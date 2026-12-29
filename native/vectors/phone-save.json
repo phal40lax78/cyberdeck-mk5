@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What Save of the phone-setup window does: Invoke-ChatqPhoneSetupOp save (src/phone-setup.ps1) over Set-ChatqNotifyConfig (src/phone.ps1) - ok, code, error, nothing, warn, next, the refusal's warn lines, config.json afterwards (secrets as {seal}), and what would have been started, reset or sent (calls). Every secret and address is invented.",
   "cases": [
     {
@@ -6502,8 +6503,7 @@
           "urgent": ["failed"],
           "say": []
         },
-        "pair": false,
-        "declines": "both"
+        "pair": false
       },
       "expect": {
         "ok": true,
@@ -6515,6 +6515,111 @@
         "messages": [],
         "config": {"join": {"apiKey": {"seal": "key-old"}, "device": "aaaa1111"}, "reply": {"on": true}},
         "calls": ["permit-chats"]
+      }
+    },
+    {
+      "name": "approvals in your chats, after what quiet hours held and before the cursor",
+      "input": {
+        "config": {
+          "join": {"apiKey": {"seal": "key-old"}, "device": "aaaa1111"},
+          "reply": {
+            "on": true,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc"}
+          },
+          "quietHours": {"from": "00:00", "to": "07:00"}
+        },
+        "form": {
+          "key": "",
+          "topic": "",
+          "token": "",
+          "devices": [{"id": "aaaa1111", "name": "", "ticked": true}],
+          "hasKey": true,
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitChats": true,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": false,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": []
+        },
+        "was": {
+          "hasKey": true,
+          "device": "aaaa1111",
+          "deviceName": "",
+          "events": ["started", "needs input", "done", "failed", "limited", "overloaded", "waiting", "usage"],
+          "quiet": "5",
+          "present": false,
+          "live": true,
+          "toast": true,
+          "replyOn": true,
+          "replyFresh": false,
+          "trustJoin": false,
+          "permit": false,
+          "permitChats": false,
+          "ask": true,
+          "full": true,
+          "compose": true,
+          "listen": false,
+          "tunnel": "",
+          "relay": "",
+          "hasTopic": false,
+          "hasToken": false,
+          "server": "",
+          "command": "",
+          "commandLinks": false,
+          "usage": true,
+          "usageAt": "90",
+          "reset": true,
+          "tasks": true,
+          "taskMin": "30",
+          "quietHours": true,
+          "from": "00:00",
+          "to": "07:00",
+          "urgent": ["failed"],
+          "say": []
+        },
+        "pair": false
+      },
+      "expect": {
+        "ok": true,
+        "code": null,
+        "error": null,
+        "nothing": false,
+        "warn": null,
+        "next": {"pair": false, "ask": null, "askHeld": false},
+        "messages": [],
+        "config": {
+          "join": {"apiKey": {"seal": "key-old"}, "device": "aaaa1111"},
+          "reply": {
+            "on": false,
+            "topic": {"seal": "topic-old"},
+            "key": {"seal": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc"}
+          }
+        },
+        "calls": ["held", "permit-chats", "cursor-close"]
       }
     }
   ]

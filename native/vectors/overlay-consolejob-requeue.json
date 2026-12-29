@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the Requeue button of the Slint console's details pane, answered by the console itself (native/overlay/collect/src/consolejob.rs, requeue::reset_job): Invoke-ChatOverlayConsoleJob (src/overlay-host.ps1) with act requeue - \"#<seq> queued again\", with \", as \"continue\" - the prompt already reached the chat\" where it had (Test-ChatqPromptLanded reads a Claude chats transcript, and a Codex chats), the watcher poked; a job not finished said with done false; a job gone - over a data/ folder, and the files and jobs.log lines each leaves. input: now, files {path under data/, text | hex; {D} in a .json file is data/'s path}, args {id, act, value, text}, viaStep (a Codex transcript with a list in it where PowerShell reads each member, and a job with no history: the Rust side answers none and writes nothing). expect: {answer: {text, tone, done, request}; files: every file of data/ but logs/jobs.log and the locks, a .json read back with data/ put back as {D}, by path; log: jobs.log's lines, the stamp cut off}",
   "cases": [
     {

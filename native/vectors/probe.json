@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The lane's probe as PowerShell answers it. set run: the real Invoke-ChatqProbe (src/queue.ps1) with Find-ChatqExe, Invoke-ChatqProcess and Invoke-ChatqCodexRpc stood in for, over the stream fixtures and lines of its own, under UTC, India and SA Pacific: the calls made and all ten fields of the result, or threw and the message. set livelimit: the real Get-ChatqCodexLiveLimit on a recorded account/rateLimits/read answer. set limittext: the real ConvertFrom-ChatqLimitText (grammar marks a shape the native grammar reads; timeOnly pins the wall time only). set find: the real Get-ChatqExePick in a child PowerShell over a folder tree (the root masked). set blocks: the real Get-ChatqClaudeBlock and Get-ChatqCodexBlock on a home the case builds, file times set and Get-Date frozen. set run also holds the rows of tests/fixtures/probe/ (real captures at S69) as the run rows named real: <file>.",
   "cases": [
     {

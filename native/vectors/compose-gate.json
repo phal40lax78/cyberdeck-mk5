@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What Receive-ChatqCompose (src/phone-board.ps1) takes, per act, at 2026-10-15T12:00:00Z: act, handle, shortId, n, tsAge (seconds since sealed, taken off the real clock), on (reply.compose), pick (the handle's record; null: none), alert (one by the id abcdefghij) and hour ([minutes ago, act, how many]). The answer: whether it was saved as taken, and then what it spent of the day's down messages. Rust: replystate",
   "cases": [
     {

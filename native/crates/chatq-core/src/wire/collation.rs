@@ -1,4 +1,4 @@
-//! What `-cne` lets by when [Open-ChatqSealed](src/phone-down.ps1) compares
+//! What `-cne` lets by when [open_sealed](super::open_sealed) compares
 //! a message's prefix. PowerShell compares two strings by the invariant
 //! culture's collation (CompareOptions None), not code unit by code unit: a
 //! character the collation gives no weight passes unseen wherever it

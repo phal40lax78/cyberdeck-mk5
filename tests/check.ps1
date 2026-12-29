@@ -12,12 +12,11 @@ code is the script's; a suite's is its count of failed checks):
   reply      node tests/reply-page-check.js
   sw         node tests/sw-check.js: the reply page's service worker
   board      node tests/board-page-check.js
-  mac        node tests/overlay-mac-check.js
   cites      node tests/cites-check.js: every citation in the docs and
              the comments still resolves (TESTING.md "Citations")
   byhand     node tests/byhand-check.js: docs/testing-by-hand.md keeps only
              what a person must still do (its "What stays here")
-  quick      ascii, extension, reply, sw, board, mac, cites, byhand: CI's fast
+  quick      ascii, extension, reply, sw, board, cites, byhand: CI's fast
              steps, seconds
   package    vsce packs extension/Chat-Session-Agent-Mk5.vsix as test.yml's
              Windows leg does, no exe asked for. Not for upload
@@ -52,7 +51,7 @@ No step given is quick.
 param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Steps, [string]$Pwsh)
 $root = Split-Path $PSScriptRoot
 Set-Location -LiteralPath $root
-$groups = @{ quick = 'ascii', 'extension', 'reply', 'sw', 'board', 'mac', 'cites', 'byhand'; ci = 'quick', 'package', 'self'; live = 'live-page', 'live-overlay', 'live-console', 'live-goldens' }
+$groups = @{ quick = 'ascii', 'extension', 'reply', 'sw', 'board', 'cites', 'byhand'; ci = 'quick', 'package', 'self'; live = 'live-page', 'live-overlay', 'live-console', 'live-goldens' }
 # each tests/live suite of a prefix in turn, its kit and smoke left out,
 # and the one that takes the real mouse and keyboard (overlay-real-input);
 # the sum of their failed checks is the step's exit code
@@ -82,7 +81,6 @@ foreach ($s in $run) {
         'reply' { node tests/reply-page-check.js }
         'sw' { node tests/sw-check.js }
         'board' { node tests/board-page-check.js }
-        'mac' { node tests/overlay-mac-check.js }
         'cites' { node tests/cites-check.js }
         'byhand' { node tests/byhand-check.js }
         'package' {
@@ -102,7 +100,7 @@ foreach ($s in $run) {
         'live-console' { Invoke-Live console }
         'live-real' { Invoke-Live real }
         'live-goldens' { powershell -NoProfile -ExecutionPolicy Bypass -File tests\live\goldens-look.ps1 }
-        default { "no step '$s': ascii extension reply sw board mac cites byhand quick package self self7 bar scene ci live-page live-overlay live-console live-real live-goldens live"; exit 1 }
+        default { "no step '$s': ascii extension reply sw board cites byhand quick package self self7 bar scene ci live-page live-overlay live-console live-real live-goldens live"; exit 1 }
     }
     if ($LASTEXITCODE) { "--- $s failed ($LASTEXITCODE)"; exit $LASTEXITCODE }
 }

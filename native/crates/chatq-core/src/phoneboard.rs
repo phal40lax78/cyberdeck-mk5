@@ -1,12 +1,11 @@
-//! The phone's board out of the running overlay's snapshot:
-//! [Get-ChatqPhoneBoard](src/phone-board.ps1) with what it reads,
-//! [ConvertTo-ChatqPhoneBoard](src/phone-board.ps1) and
-//! [Complete-ChatqDownHeader](src/phone-board.ps1). The scan
-//! ([Get-ChatqBoardScan](src/phone-board.ps1)) stays PowerShell's: with no
-//! fresh snapshot there is no board here.
+//! The phone's board out of the running overlay's snapshot, or with none out
+//! of the scan its exe makes (`--board-scan`, [Source::Scan]): what it reads,
+//! the rows made of it and the header sent down.
 //!
-//! An Err is a decline: something PowerShell throws on, or a text this
-//! PowerShell reads as something else (a date-shaped string under pwsh 7).
+//! An Err is a decline: a cast that fails, or a text PowerShell 7
+//! reads as something else (a date-shaped string under pwsh 7).
+//! A scan's own texts never went through ConvertFrom-Json, so that is not
+//! asked of them; the queue's and the settings' are.
 //! Vector: native/vectors/phone-board.json.
 //!
 //! [mark] is the board's `seen` and `unseen`, which change a dot of the same
@@ -35,16 +34,17 @@ use crate::time::{Flavour, Instant, Made, Zone, date_of_in, json_date, stamp_utc
 use crate::title::format_title;
 use chrono::Duration;
 use serde_json::{Map, Value, json};
+use std::borrow::Cow;
 use std::fs;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-/// Read-ChatChunk's size as [Get-ChatqPhoneChatMeta](src/phone-board.ps1)
-/// asks it.
+/// The read size of a transcript's end, as the chat's meta
+/// read asks it.
 const CHUNK: u64 = 262_144;
 
 /// `[string]$x` of a value read for its text: Err for what pwsh 7 reads as a
-/// time, which PowerShell would then word otherwise.
+/// time, which would then be worded otherwise.
 fn text(v: Option<&Value>, fl: Flavour) -> Result<String, String> {
     if fl == Flavour::Core
         && let Some(Value::String(s)) = v
@@ -56,7 +56,7 @@ fn text(v: Option<&Value>, fl: Flavour) -> Result<String, String> {
 }
 
 /// `[string]$o.<name>`
-fn field(o: &Value, name: &str, fl: Flavour) -> Result<String, String> {
+pub(crate) fn field(o: &Value, name: &str, fl: Flavour) -> Result<String, String> {
     text(get(Some(o), name), fl)
 }
 
@@ -69,7 +69,7 @@ fn items(v: Option<&Value>) -> &[Value] {
     }
 }
 
-/// [Test-ChatqRowMarkable](src/phone-board.ps1)
+/// Can a row be marked
 pub fn row_markable(row: &Value) -> bool {
     let text = |n: &str| to_ps_string(get(Some(row), n));
     ieq(&text("kind"), "session")
@@ -78,13 +78,13 @@ pub fn row_markable(row: &Value) -> bool {
             || truthy(get(Some(row), "background")))
 }
 
-/// [Test-ChatqJobHolds](src/phone-board.ps1)
-fn job_holds(job: &Value) -> bool {
+/// Does a job hold the chat
+pub(crate) fn job_holds(job: &Value) -> bool {
     let state = to_ps_string(get(Some(job), "state"));
     ieq(&state, "running") || (ieq(&state, "queued") && !truthy(get(Some(job), "auto")))
 }
 
-/// The test of [Read-ChatqFreshOverlay](src/phone-board.ps1): `schema` 1 and
+/// The snapshot's freshness test: `schema` 1 and
 /// an `at` within 2 minutes either way. Err where a cast throws. The alert
 /// footer's counts ask the same.
 pub fn overlay_fresh(s: &Value, now: Instant) -> Result<bool, String> {
@@ -99,8 +99,7 @@ pub fn overlay_fresh(s: &Value, now: Instant) -> Result<bool, String> {
     Ok((now - from_ms(ps_int64(at)?)?).abs() < Duration::minutes(2))
 }
 
-/// [Read-ChatqFreshOverlay](src/phone-board.ps1): the running overlay's
-/// snapshot, None when it is not running.
+/// The running overlay's snapshot, None when it is not running.
 pub fn fresh_overlay(p: &Paths, now: Instant, fl: Flavour) -> Result<Option<Value>, String> {
     let Some(s) = ps_return(read_json(&p.overlay(), fl), fl).filter(|s| truthy(Some(s))) else {
         return Ok(None);
@@ -108,9 +107,9 @@ pub fn fresh_overlay(p: &Paths, now: Instant, fl: Flavour) -> Result<Option<Valu
     Ok(overlay_fresh(&s, now)?.then_some(s))
 }
 
-/// [Get-ChatqJustGone](src/phone-board.ps1): the ids of the chats archived or
-/// deleted in the last 2 minutes. Err for an id Windows PowerShell's
-/// Get-Content, which reads ANSI, would spell otherwise.
+/// The ids of the chats archived or deleted in the last 2 minutes. Err for an
+/// id Windows PowerShell's Get-Content, which reads ANSI, would spell
+/// otherwise.
 fn just_gone(p: &Paths, now: Instant, fl: Flavour, zone: Zone) -> Result<Vec<String>, String> {
     let Ok(bytes) = fs::read(p.tombstones()) else {
         return Ok(Vec::new());
@@ -136,7 +135,7 @@ fn just_gone(p: &Paths, now: Instant, fl: Flavour, zone: Zone) -> Result<Vec<Str
 }
 
 /// The mode of a transcript's last 256 KB, or of all of one no longer than
-/// twice that: Read-ChatChunk's Tail, else its Head.
+/// twice that: the tail, else the head.
 fn chunk_mode(path: &Path) -> Option<String> {
     let mut f = fs::File::open(path).ok()?;
     let len = f.metadata().ok()?.len();
@@ -148,8 +147,8 @@ fn chunk_mode(path: &Path) -> Option<String> {
     last_mode(&String::from_utf8_lossy(&buf))
 }
 
-/// [Add-ChatqBoardModes](src/phone-board.ps1): the mode of each cut-off (10)
-/// and Recent chat (15) the snapshot has none for.
+/// The mode of each cut-off (10) and Recent chat (15) the snapshot has none
+/// for.
 fn add_modes(snap: &mut Value, claude_home: &Path, fl: Flavour) {
     let root = join(&claude_home.to_string_lossy(), "projects");
     let (mut cut, mut recent) = (0, 0);
@@ -193,7 +192,7 @@ fn add_modes(snap: &mut Value, claude_home: &Path, fl: Flavour) {
     }
 }
 
-/// [ConvertTo-ChatqIso](src/phone-board.ps1): epoch ms or a time as UTC ISO.
+/// Epoch ms or a time as UTC ISO.
 fn iso(v: Option<&Value>, fl: Flavour, zone: Zone) -> Value {
     let s = to_ps_string(v);
     let at = if s.len() >= 10 && s.bytes().all(|b| b.is_ascii_digit()) {
@@ -204,7 +203,7 @@ fn iso(v: Option<&Value>, fl: Flavour, zone: Zone) -> Value {
     at.map_or(Value::Null, |t| stamp_utc(t).into())
 }
 
-/// [Get-ChatqBoardLine](src/phone-board.ps1): the first line with text,
+/// The first line with text,
 /// whitespace folded, cut to `max` UTF-16 units without splitting a pair.
 fn board_line(s: &str, max: usize) -> String {
     let line = s.split('\n').find(|l| !l.trim().is_empty()).unwrap_or("");
@@ -220,47 +219,63 @@ fn board_line(s: &str, max: usize) -> String {
     format!("{}\u{2026}", String::from_utf16_lossy(&u[..n]).trim_end())
 }
 
-/// [Get-ChatFolderKey](src/overlay-data.ps1): `\` as `/`, no trailing slash,
+/// A folder's key: `\` as `/`, no trailing slash,
 /// ASCII letters lower-cased.
 pub fn group_key(path: &str) -> String {
     let k = path.replace('\\', "/");
     k.trim_end_matches('/').to_ascii_lowercase()
 }
 
+/// `C:`, with nothing after it.
+fn bare_drive(c: &str) -> bool {
+    c.len() == 2 && c.as_bytes()[1] == b':'
+}
+
+/// A folder cut of its trailing separators, as it is asked about and acted on:
+/// a bare drive gets its root's back, for `C:` as a path is whatever folder a
+/// process is in on that drive.
+pub(crate) fn as_folder(dir: &str) -> Cow<'_, str> {
+    if bare_drive(dir) {
+        format!("{dir}\\").into()
+    } else {
+        dir.into()
+    }
+}
+
 /// `Split-Path -Leaf` and `-Parent` of a folder with no trailing separator;
-/// the parent is None where PowerShell gives none. Err for a bare drive,
-/// whose leaf is the process's own folder on it.
-fn split_path(c: &str, fl: Flavour) -> Result<(String, Option<String>), String> {
-    let b = c.as_bytes();
-    if b.len() == 2 && b[1] == b':' {
-        return Err("a chat's folder is a bare drive".into());
+/// the parent is None where PowerShell gives none. A bare drive, a drive's
+/// root less its separator, is its own name (PowerShell names whatever folder
+/// its process is in on that drive).
+pub(crate) fn split_path(c: &str, fl: Flavour) -> (String, Option<String>) {
+    if bare_drive(c) {
+        return (c.to_string(), Some(String::new()));
     }
     let sep = std::path::MAIN_SEPARATOR_STR;
     let p = c.replace(['\\', '/'], sep);
     let Some(i) = p.rfind(sep) else {
-        return Ok((p, Some(String::new())));
+        return (p, Some(String::new()));
     };
     let (head, leaf) = (&p[..i], &p[i + 1..]);
     // a UNC share's root: Windows PowerShell gives neither part, pwsh both
     let unc_root = head.len() > 2 && head.starts_with("\\\\") && !head[2..].contains('\\');
     if unc_root && fl == Flavour::Desktop {
-        return Ok((String::new(), Some(String::new())));
+        return (String::new(), Some(String::new()));
     }
     let parent = if head.len() == 2 && head.ends_with(':') {
         format!("{head}{sep}")
     } else {
         head.to_string()
     };
-    Ok((leaf.to_string(), Some(parent)))
+    (leaf.to_string(), Some(parent))
 }
 
-/// [Test-ChatOverlayFolder](src/overlay-data.ps1): a folder on another
+/// A folder on another
 /// machine is not asked and counts as there.
-fn folder_there(path: &str) -> bool {
+pub(crate) fn folder_there(path: &str) -> bool {
     !path.is_empty() && (network_path(path) || Path::new(path).is_dir())
 }
 
-/// [Get-ChatqAskWhat](src/ask.ps1)
+/// What a question asks, in words
 fn ask_what(view: &Value) -> String {
     let names: Vec<String> = items(get(Some(view), "q"))
         .iter()
@@ -279,11 +294,39 @@ fn ask_what(view: &Value) -> String {
     }
 }
 
-/// What [convert] reads, the parameters of
-/// [ConvertTo-ChatqPhoneBoard](src/phone-board.ps1) for a snapshot of the
-/// overlay's.
+/// Where the snapshot came from.
+#[derive(Clone, Copy)]
+pub enum Source<'a> {
+    /// the running overlay's overlay.json
+    Overlay,
+    /// the scan made with no overlay running: it keeps no unread dot, so no
+    /// row is offered `seen` or `unseen`
+    Scan {
+        /// CutInfo: session id to the reset of a cut-off chat, epoch ms
+        cut_info: &'a Map<String, Value>,
+    },
+}
+
+impl Source<'_> {
+    /// The edition the snapshot's own texts are read as: a scan's are as
+    /// they are.
+    fn snap_fl(self, fl: Flavour) -> Flavour {
+        match self {
+            Source::Overlay => fl,
+            Source::Scan { .. } => Flavour::Desktop,
+        }
+    }
+
+    /// A scan's chat in a bare drive: left out of the folders and windows.
+    fn skips_folder(self, dir: &str) -> bool {
+        matches!(self, Source::Scan { .. }) && bare_drive(dir)
+    }
+}
+
+/// What [convert] reads.
 pub struct Convert<'a> {
     pub snap: &'a Value,
+    pub source: Source<'a>,
     pub jobs: &'a [Value],
     /// [board::eta]'s, by job id
     pub eta: &'a [(String, String)],
@@ -392,7 +435,7 @@ impl Rows<'_, '_> {
 
     /// `m`, `mc`, `known` for a row whose chat's mode was read, then `acts`.
     fn mode_and_acts(&self, r: &Value, row: &mut Value) -> Result<(), String> {
-        let fl = self.c.fl;
+        let fl = self.c.source.snap_fl(self.c.fl);
         let m = field(r, "mode", fl)?;
         if !m.is_empty() {
             let lim = limit_phone_mode(&m, self.c.cap, "");
@@ -407,21 +450,9 @@ impl Rows<'_, '_> {
             .jobs
             .iter()
             .any(|j| ieq(&to_ps_string(get(Some(j), "sessionId")), &sid) && job_holds(j));
-        // Get-ChatqPhoneChatActs
-        let mut acts = Vec::new();
-        if row_markable(r) {
-            let new = truthy(get(Some(r), "unread"));
-            acts.push(if new { "seen" } else { "unseen" });
-        }
-        if !cwd.is_empty() && !ieq(&place, "terminal") && is_guid(&sid) {
-            acts.push("open");
-        }
-        let busy = ["busy", "waiting"].iter().any(|s| ieq(&status, s));
-        let away = ["terminal", "run"].iter().any(|s| ieq(&place, s));
-        if !held && !busy && !away {
-            acts.extend(["archive", "delete"]);
-        }
-        row["acts"] = json!(acts);
+        let new = (matches!(self.c.source, Source::Overlay) && row_markable(r))
+            .then(|| truthy(get(Some(r), "unread")));
+        row["acts"] = json!(chat_acts(new, &cwd, &place, &sid, held, &status));
         Ok(())
     }
 
@@ -434,13 +465,56 @@ impl Rows<'_, '_> {
     }
 }
 
-fn seq(j: &Value) -> Result<i32, String> {
+/// What the page may offer for one Claude chat beside its messages, `new` its
+/// dot, None where there is none to mark.
+pub(crate) fn chat_acts(
+    new: Option<bool>,
+    cwd: &str,
+    place: &str,
+    sid: &str,
+    held: bool,
+    status: &str,
+) -> Vec<&'static str> {
+    let mut acts = Vec::new();
+    if let Some(new) = new {
+        acts.push(if new { "seen" } else { "unseen" });
+    }
+    if !cwd.is_empty() && !ieq(place, "terminal") && is_guid(sid) {
+        acts.push("open");
+    }
+    let busy = ["busy", "waiting"].iter().any(|s| ieq(status, s));
+    let away = ["terminal", "run"].iter().any(|s| ieq(place, s));
+    if !held && !busy && !away {
+        acts.extend(["archive", "delete"]);
+    }
+    acts
+}
+
+/// The chats' config dir for a pick: None for `$HOME`'s own `.claude`.
+pub(crate) fn other_home(claude_home: &Path, user_home: &Path) -> Option<String> {
+    let claude = claude_home.to_string_lossy();
+    let trim = |s: &str| s.trim_end_matches(['\\', '/']).to_lowercase();
+    let default = join(&user_home.to_string_lossy(), ".claude");
+    (trim(&claude) != trim(&default)).then(|| claude.to_string())
+}
+
+/// The folders data/console-state.json has, each as its text.
+pub(crate) fn console_folders(p: &Paths, fl: Flavour) -> Result<Vec<String>, String> {
+    let state = ps_return(read_json(&p.console_state(), fl), fl);
+    items(get(state.as_ref(), "folders"))
+        .iter()
+        .filter(|f| truthy(Some(f)))
+        .map(|f| text(Some(f), fl))
+        .collect()
+}
+
+pub(crate) fn seq(j: &Value) -> Result<i32, String> {
     let n = ps_int32(get(Some(j), "seq").unwrap_or(&Value::Null))?;
     Ok(n as i32)
 }
 
 /// `^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`
-fn is_guid(s: &str) -> bool {
+pub fn is_guid(s: &str) -> bool {
     let parts: Vec<&str> = s.split('-').collect();
     parts.len() == 5
         && parts
@@ -449,14 +523,16 @@ fn is_guid(s: &str) -> bool {
             .all(|(p, n)| p.len() == n && p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-fn first8(s: &str) -> String {
+pub(crate) fn first8(s: &str) -> String {
     let u: Vec<u16> = s.encode_utf16().take(8).collect();
     String::from_utf16_lossy(&u)
 }
 
-/// [ConvertTo-ChatqPhoneBoard](src/phone-board.ps1). Pure.
+/// The board made of what was read. Pure.
 pub fn convert(c: &Convert) -> Result<Board, String> {
     let (fl, zone) = (c.fl, c.zone);
+    // the snapshot's texts are read as `sfl`, the queue's and console's as `fl`
+    let sfl = c.source.snap_fl(fl);
     let cutoff12 = c.now - Duration::hours(12);
     let board_jobs: Vec<&Value> = c
         .jobs
@@ -482,39 +558,45 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
         if !truthy(Some(r)) {
             continue;
         }
-        let kind = field(r, "kind", fl)?;
-        let mut chat = field(r, "chat", fl)?;
-        let sid = field(r, "sessionId", fl)?;
+        let kind = field(r, "kind", sfl)?;
+        let mut chat = field(r, "chat", sfl)?;
+        let sid = field(r, "sessionId", sfl)?;
         if sid.is_empty() || ieq(&kind, "job") {
             continue;
         }
-        let raw_title = field(r, "title", fl)?;
+        let raw_title = field(r, "title", sfl)?;
         let title = format_title(&raw_title, 60);
-        let cwd = field(r, "cwd", fl)?;
+        let cwd = field(r, "cwd", sfl)?;
         let since = get(Some(r), "since");
-        let status = field(r, "status", fl)?;
+        let status = field(r, "status", sfl)?;
         let g = group_key(&cwd);
         if ieq(&chat, "cutoff") || ieq(&status, "cutoff") {
             if cut.len() >= 10 {
                 more += 1;
                 continue;
             }
-            let detail = field(r, "detail", fl)?;
+            let detail = field(r, "detail", sfl)?;
             let auto = get(Some(r), "auto").filter(|a| truthy(Some(a)));
             let cut_why = match auto {
-                Some(a) => field(a, "cutWhy", fl)?,
+                Some(a) => field(a, "cutWhy", sfl)?,
                 None => String::new(),
             };
             let busy =
                 ieq(&cut_why, "overloaded") || (cut_why.is_empty() && detail.starts_with("529"));
-            let h = b.chat_key(&sid, &cwd, &raw_title, Some(field(r, "path", fl)?));
+            let h = b.chat_key(&sid, &cwd, &raw_title, Some(field(r, "path", sfl)?));
             let jobs = b.jobs_of(&sid)?;
             let mut row = json!({"h": h, "id8": first8(&sid), "t": title,
-                "f": field(r, "project", fl)?, "g": g, "where": field(r, "where", fl)?,
+                "f": field(r, "project", sfl)?, "g": g, "where": field(r, "where", sfl)?,
                 "why": if busy { "overloaded" } else { "limit" }, "d": detail,
                 "reset": null, "age": iso(since, fl, zone), "jobs": jobs});
+            if let Source::Scan { cut_info } = c.source
+                && let Some(at) = cut_info.iter().find(|(k, _)| ieq(k, &sid))
+                && truthy(Some(at.1))
+            {
+                row["reset"] = iso(Some(at.1), fl, zone);
+            }
             if let Some(a) = auto {
-                let long = field(a, "long", fl)?;
+                let long = field(a, "long", sfl)?;
                 if !long.is_empty() {
                     row["al"] = long.into();
                 }
@@ -527,7 +609,7 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
         if !ieq(&kind, "session") || !["waiting", "busy", "idle"].iter().any(|s| ieq(&chat, s)) {
             continue;
         }
-        let provider = field(r, "provider", fl)?;
+        let provider = field(r, "provider", sfl)?;
         if ["codex", "antigravity", "copilotcli"]
             .iter()
             .any(|p| ieq(&provider, p))
@@ -545,14 +627,14 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
         let h = b.chat_key(&sid, &cwd, &raw_title, None);
         let what = match ask {
             Some(v) => ask_what(v),
-            None if ieq(&chat, "waiting") => field(r, "detail", fl)?,
+            None if ieq(&chat, "waiting") => field(r, "detail", sfl)?,
             None => String::new(),
         };
         let jobs = b.jobs_of(&sid)?;
         let mut row = json!({"h": h, "id8": first8(&sid), "t": title,
-            "f": field(r, "project", fl)?, "g": g, "where": field(r, "where", fl)?,
+            "f": field(r, "project", sfl)?, "g": g, "where": field(r, "where", sfl)?,
             "state": chat, "what": what,
-            "prompt": board_line(&field(r, "prompt", fl)?, 120),
+            "prompt": board_line(&field(r, "prompt", sfl)?, 120),
             "new": truthy(get(Some(r), "unread")), "age": iso(since, fl, zone), "jobs": jobs});
         if let Some(q) = get(Some(r), "quiet").filter(|q| truthy(Some(q)))
             && ask.is_none()
@@ -597,7 +679,7 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
         let folder = if cwd.is_empty() {
             String::new()
         } else {
-            split_path(cwd.trim_end_matches(['\\', '/']), fl)?.0
+            split_path(cwd.trim_end_matches(['\\', '/']), fl).0
         };
         let id = field(j, "id", fl)?;
         let mut row = json!({"h": b.job_key(j)?, "n": seq(j)?,
@@ -621,7 +703,7 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
         if !truthy(Some(r)) {
             continue;
         }
-        let sid = field(r, "sessionId", fl)?;
+        let sid = field(r, "sessionId", sfl)?;
         if sid.is_empty() {
             continue;
         }
@@ -629,23 +711,24 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
             more += 1;
             continue;
         }
-        let title = field(r, "title", fl)?;
-        let h = b.chat_key(&sid, &field(r, "cwd", fl)?, &title, None);
+        let title = field(r, "title", sfl)?;
+        let h = b.chat_key(&sid, &field(r, "cwd", sfl)?, &title, None);
         let mut row = json!({"h": h, "id8": first8(&sid), "t": format_title(&title, 60),
-            "f": field(r, "project", fl)?, "age": iso(get(Some(r), "since"), fl, zone)});
+            "f": field(r, "project", sfl)?, "age": iso(get(Some(r), "since"), fl, zone)});
         b.mode_and_acts(r, &mut row)?;
         recent.push(row);
     }
     // where a new chat can start: folders chatq knows, a task's row aside
     let mut cands = Vec::new();
     for r in items(get(Some(c.snap), "rows")) {
-        if !ieq(&field(r, "kind", fl)?, "task") {
-            cands.push(field(r, "cwd", fl)?);
+        if !ieq(&field(r, "kind", sfl)?, "task") {
+            cands.push(field(r, "cwd", sfl)?);
         }
     }
     for r in items(get(Some(c.snap), "recent")) {
-        cands.push(field(r, "cwd", fl)?);
+        cands.push(field(r, "cwd", sfl)?);
     }
+    cands.retain(|d| !c.source.skips_folder(d.trim_end_matches(['\\', '/'])));
     cands.extend(c.folders.iter().cloned());
     for j in &b.jobs {
         cands.push(field(j, "cwd", fl)?);
@@ -662,13 +745,13 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
             continue;
         }
         seen.push(k.clone());
-        let (mut leaf, parent) = split_path(dir, fl)?;
+        let (mut leaf, parent) = split_path(dir, fl);
         if leaf.is_empty() {
             leaf = dir.to_string();
         }
         let pick = Pick {
             kind: "folder".into(),
-            cwd: Some(dir.into()),
+            cwd: Some(as_folder(dir).into_owned()),
             title: Some(leaf.clone()),
             ..Pick::default()
         };
@@ -696,14 +779,14 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
             if matches!(pct, Some(Value::String(_))) {
                 ps_double(pct)?;
             }
-            parts.push(json!({"w": field(w, "label", fl)?,
+            parts.push(json!({"w": field(w, "label", sfl)?,
                 "pct": ps_int32(pct.unwrap_or(&Value::Null))?,
                 "reset": iso(get(Some(w), "resetsAt"), fl, zone),
                 "limited": truthy(get(Some(w), "limited")),
-                "sev": field(w, "severity", fl)?}));
+                "sev": field(w, "severity", sfl)?}));
         }
-        usage.push(json!({"p": field(u, "provider", fl)?, "parts": parts,
-            "asof": iso(at, fl, zone), "stale": stale, "st": field(u, "status", fl)?}));
+        usage.push(json!({"p": field(u, "provider", sfl)?, "parts": parts,
+            "asof": iso(at, fl, zone), "stale": stale, "st": field(u, "status", sfl)?}));
     }
     // a window on a folder no open or cut-off chat is in: its name only
     let mut row_g: Vec<String> = open
@@ -717,20 +800,24 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
         if !truthy(Some(w)) {
             continue;
         }
-        let cwd = field(w, "cwd", fl)?;
+        let cwd = field(w, "cwd", sfl)?;
         let wc = cwd.trim().trim_end_matches(['\\', '/']);
         let g = group_key(wc);
-        if g.is_empty() || row_g.iter().any(|x| ieq(x, &g)) {
+        if g.is_empty() || row_g.iter().any(|x| ieq(x, &g)) || c.source.skips_folder(wc) {
             continue;
         }
         row_g.push(g.clone());
-        let name = split_path(wc, fl)?.0;
+        let name = split_path(wc, fl).0;
         let name = if name.is_empty() { wc } else { &name };
         windows.push(json!({"n": name, "g": g}));
         b.dir(&g, wc);
     }
+    let from = match c.source {
+        Source::Overlay => "overlay",
+        Source::Scan { .. } => "scan",
+    };
     let body = json!({"v": 3, "kind": "board", "ref": "", "ts": 0, "host": "", "cap": "",
-        "newMode": "", "listen": "", "until": null, "compose": true, "from": "overlay",
+        "newMode": "", "listen": "", "until": null, "compose": true, "from": from,
         "left": 0, "usage": usage, "open": open, "cut": cut, "windows": windows,
         "dirs": b.dirs, "queue": queue, "recent": recent, "folders": folders, "more": more});
     Ok(Board {
@@ -742,10 +829,11 @@ pub fn convert(c: &Convert) -> Result<Board, String> {
 /// What [build] reads beside the files.
 pub struct Build<'a> {
     pub paths: &'a Paths,
-    /// [fresh_overlay]'s
+    /// [fresh_overlay]'s, or a scan's
     pub snap: Value,
+    pub source: Source<'a>,
     pub jobs: &'a [Value],
-    /// the lanes the watcher holds ([Get-ChatqBlocks](src/alerts.ps1))
+    /// the lanes the watcher holds
     pub blocks: &'a [(String, Block)],
     pub reserve: &'a [(String, Hold)],
     pub spare: &'a [(String, Spare)],
@@ -756,7 +844,7 @@ pub struct Build<'a> {
     pub user_home: &'a Path,
     /// the reply config's `Links`
     pub links: bool,
-    /// [Test-ChatqAskHookAlive](src/ask.ps1)
+    /// Is the question's hook still waiting
     pub alive: &'a dyn Fn(&Value) -> bool,
     pub now: Instant,
     pub fl: Flavour,
@@ -764,9 +852,8 @@ pub struct Build<'a> {
     pub culture: &'a Culture,
 }
 
-/// The requests of `data/ask/` as they are once
-/// [Remove-ChatqAskLeftovers](src/ask.ps1) has been: without those an hour
-/// past their end. Nothing is written.
+/// The requests of `data/ask/` as they are once the leftovers are removed:
+/// without those an hour past their end. Nothing is written.
 fn requests(b: &Build) -> Vec<Value> {
     read_requests(&b.paths.ask_dir(), b.fl)
         .into_iter()
@@ -795,18 +882,19 @@ fn asks(b: &Build, snap: &Value, cfg: &Value) -> Result<Vec<(String, Value)>, St
         .map(|q| to_ps_string(get(Some(q), "session")))
         .collect();
     let mut out: Vec<(String, Value)> = Vec::new();
+    let sfl = b.source.snap_fl(b.fl);
     for r in items(get(Some(snap), "rows")) {
-        if !ieq(&field(r, "kind", b.fl)?, "session") {
+        if !ieq(&field(r, "kind", sfl)?, "session") {
             continue;
         }
-        let sid = field(r, "sessionId", b.fl)?;
-        let chat = field(r, "chat", b.fl)?;
+        let sid = field(r, "sessionId", sfl)?;
+        let chat = field(r, "chat", sfl)?;
         let waits =
             ieq(&chat, "waiting") || (ieq(&chat, "busy") && held.iter().any(|h| ieq(h, &sid)));
         if sid.is_empty() || !waits || out.iter().any(|(k, _)| ieq(k, &sid)) {
             continue;
         }
-        let cwd = field(r, "cwd", b.fl)?;
+        let cwd = field(r, "cwd", sfl)?;
         if cwd.is_empty() {
             continue;
         }
@@ -838,7 +926,7 @@ fn asks(b: &Build, snap: &Value, cfg: &Value) -> Result<Vec<(String, Value)>, St
     Ok(out)
 }
 
-/// [Get-ChatqPhoneBoard](src/phone-board.ps1) over a fresh snapshot. Writes
+/// The board over a snapshot. Writes
 /// nothing: the tidy of `data/ask/` is the caller's, once it may write.
 pub fn build(mut b: Build) -> Result<Board, String> {
     let (fl, zone, now) = (b.fl, b.zone, b.now);
@@ -863,25 +951,15 @@ pub fn build(mut b: Build) -> Result<Board, String> {
     let eta = board::eta(
         b.jobs, b.blocks, b.reserve, b.spare, b.slots, now, fl, zone, b.culture,
     );
-    let claude = b.claude_home.to_string_lossy();
-    let trim = |s: &str| s.trim_end_matches(['\\', '/']).to_lowercase();
-    let default = join(&b.user_home.to_string_lossy(), ".claude");
-    let home = (trim(&claude) != trim(&default)).then(|| claude.to_string());
-    let mut folders = Vec::new();
-    let state = ps_return(read_json(&b.paths.console_state(), fl), fl);
-    for f in items(get(state.as_ref(), "folders")) {
-        if truthy(Some(f)) {
-            let f = text(Some(f), fl)?;
-            if folder_there(&f) {
-                folders.push(f);
-            }
-        }
-    }
+    let home = other_home(b.claude_home, b.user_home);
+    let mut folders = console_folders(b.paths, fl)?;
+    folders.retain(|f| folder_there(f));
     let cfg = read_config(&b.paths.config(), fl);
     let asks = asks(&b, &snap, &cfg)?;
     let cap = max_mode(&cfg);
     let mut out = convert(&Convert {
         snap: &snap,
+        source: b.source,
         jobs: b.jobs,
         eta: &eta,
         now,
@@ -908,7 +986,7 @@ pub fn build(mut b: Build) -> Result<Board, String> {
     Ok(out)
 }
 
-/// [Set-ChatqBoardHandles](src/phone-board.ps1): the handles in place of the
+/// The handles in place of the
 /// keys the board was built with.
 pub fn set_handles(body: &mut Value, map: &[(String, String)]) {
     let handle = |h: &mut Value| {
@@ -916,8 +994,10 @@ pub fn set_handles(body: &mut Value, map: &[(String, String)]) {
         let found = map.iter().find(|(k, _)| ieq(k, key));
         *h = found.map_or("", |(_, h)| h.as_str()).into();
     };
-    for section in ["open", "cut", "queue", "recent", "folders"] {
-        for row in body[section].as_array_mut().into_iter().flatten() {
+    for section in ["open", "cut", "queue", "recent", "chats", "folders"] {
+        // a list has no open or cut: indexing one would put it in as null
+        let rows = body.get_mut(section).and_then(Value::as_array_mut);
+        for row in rows.into_iter().flatten() {
             if let Some(h) = row.get_mut("h") {
                 handle(h);
             }
@@ -931,8 +1011,8 @@ pub fn set_handles(body: &mut Value, map: &[(String, String)]) {
     }
 }
 
-/// The theme word [Get-ChatOverlayConfig](src/overlay-data.ps1) gives, None
-/// where it throws: one of its numbers is no number.
+/// The theme word of the overlay's config, None
+/// where one of its numbers is no number.
 fn theme(cfg: &Value) -> Option<String> {
     let o = get(Some(cfg), "overlay").filter(|o| truthy(Some(o)));
     let val = |n: &str| get(o, n).filter(|v| !v.is_null());
@@ -971,7 +1051,7 @@ fn is_hex_colour(s: &str) -> bool {
     })
 }
 
-/// [Get-ChatqPhoneLook](src/phone-board.ps1): the Panel view's theme, None
+/// The Panel view's theme, None
 /// where no look can be made.
 fn look(p: &Paths, cfg: &Value, fl: Flavour) -> Option<Value> {
     let t = theme(cfg)?;
@@ -1023,7 +1103,7 @@ fn look(p: &Paths, cfg: &Value, fl: Flavour) -> Option<Value> {
     Some(look)
 }
 
-/// [ChatqTunnelNameRx](src/phone-down.ps1)
+/// A tunnel's name, the pattern
 fn tunnel_name(s: &str) -> bool {
     let b = s.as_bytes();
     b.first().is_some_and(u8::is_ascii_alphanumeric)
@@ -1051,7 +1131,7 @@ pub struct Header<'a> {
     pub zone: Zone,
 }
 
-/// [Complete-ChatqDownHeader](src/phone-board.ps1), over a board built now or
+/// The header sent down, completed over a board built now or
 /// one kept for a resend.
 pub fn complete_header(body: &mut Value, h: &Header) {
     let cap = max_mode(h.cfg);
@@ -1102,8 +1182,8 @@ pub struct Mark {
     pub verb: Option<String>,
 }
 
-/// The `seen` and `unseen` of [Invoke-ChatqPhoneChatAct](src/phone-board.ps1)
-/// on the handle's chat, up to the line it writes.
+/// The `seen` and `unseen` of a chat act from the phone on the handle's chat,
+/// up to the line it writes.
 pub fn mark(p: &Paths, act: &str, pick: &Pick, now: Instant, fl: Flavour) -> Result<Mark, String> {
     let no = |say: String| {
         Ok(Mark {
@@ -1148,7 +1228,7 @@ pub fn mark(p: &Paths, act: &str, pick: &Pick, now: Instant, fl: Flavour) -> Res
     })
 }
 
-/// [Send-ChatOverlayCommand](src/overlay-data.ps1): `<utc time> <verb>` and
+/// A command to the overlay: `<utc time> <verb>` and
 /// LF appended to overlay-cmd.
 pub fn overlay_command(p: &Paths, verb: &str, now: Instant) -> std::io::Result<()> {
     fs::create_dir_all(&p.data)?;
@@ -1157,4 +1237,180 @@ pub fn overlay_command(p: &Paths, verb: &str, now: Instant) -> std::io::Result<(
         .create(true)
         .open(p.overlay_cmd())?;
     f.write_all(format!("{} {verb}\n", stamp_utc(now)).as_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CWD: &str = "C:/work/projBoard";
+    const A: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+    const B: &str = "bbbbbbbb-0000-4000-8000-000000000002";
+
+    fn convert_snap(snap: &Value, asks: &[(String, Value)]) -> Value {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-10-15T12:00:00Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        convert(&Convert {
+            snap,
+            source: Source::Overlay,
+            jobs: &[],
+            eta: &[],
+            now,
+            home: None,
+            folders: &[],
+            asks,
+            cap: "acceptEdits",
+            fl: Flavour::Desktop,
+            zone: Zone::Fixed(chrono::FixedOffset::east_opt(0).unwrap()),
+        })
+        .unwrap()
+        .body
+    }
+
+    fn row(id: &str, provider: &str, status: &str) -> Value {
+        json!({"key": format!("s:{id}"), "kind": "session", "provider": provider,
+            "status": status, "chat": status, "title": "Feed test", "project": "projBoard",
+            "sessionId": id, "cwd": CWD, "where": "vscode", "detail": "input needed"})
+    }
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data/core-phoneboard")
+            .join(name);
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A waiting row says its question by the header, and two by both.
+    #[test]
+    fn a_waiting_rows_words_name_its_questions_by_header() {
+        let q = |h: &str| json!({"t": "Which way?", "h": h, "o": []});
+        let asks = |qs: Vec<Value>| vec![(A.to_string(), json!({"k": "x", "q": qs}))];
+        let snap = json!({"rows": [row(A, "claude", "waiting")]});
+        let one = convert_snap(&snap, &asks(vec![q("Stability log")]));
+        assert_eq!(one["open"][0]["what"], "a question: Stability log");
+        let two = convert_snap(&snap, &asks(vec![q("Stability log"), q("Reach")]));
+        assert_eq!(two["open"][0]["what"], "2 questions: Stability log, Reach");
+    }
+
+    /// A job's tab of another provider is no open chat, and a VS Code task is
+    /// not on the board nor its folder offered for a new chat.
+    #[test]
+    fn another_providers_tab_and_a_task_row_are_left_off() {
+        for provider in ["codex", "antigravity"] {
+            let snap = json!({"rows": [row(B, provider, "idle"), row(A, "claude", "idle")]});
+            let body = convert_snap(&snap, &[]);
+            let open = body["open"].as_array().unwrap();
+            assert_eq!(open.len(), 1, "{provider}");
+            assert_eq!(open[0]["id8"], "aaaaaaaa");
+        }
+        let task = json!({"key": "t:7:1", "kind": "task", "status": "running",
+            "project": "projOther", "title": "Package", "cwd": "C:/work"});
+        let body = convert_snap(&json!({"rows": [row(A, "claude", "idle"), task]}), &[]);
+        assert_eq!(body["open"].as_array().unwrap().len(), 1);
+        assert_eq!(body["cut"].as_array().unwrap().len(), 0);
+        let folders = body["folders"].as_array().unwrap();
+        assert_eq!(folders.len(), 1, "{folders:?}");
+    }
+
+    /// 10 cut-off chats are read for their mode and an 11th is not; a row
+    /// that has one keeps it.
+    #[test]
+    fn modes_are_read_for_ten_cut_off_chats_and_a_rows_own_is_kept() {
+        let dir = scratch("modes");
+        let chat = dir.join("chat.jsonl");
+        fs::write(&chat, "{\"type\":\"user\",\"permissionMode\":\"plan\"}\n").unwrap();
+        let path = chat.to_string_lossy().into_owned();
+        let cut = |sid: &str, path: &str| json!({"kind": "cutoff", "status": "cutoff", "sessionId": sid, "path": path});
+        let mut own = cut("own", &path);
+        own["mode"] = "default".into();
+        let mut rows = vec![own];
+        rows.extend((2..=9).map(|n| cut(&format!("e{n}"), "")));
+        rows.push(cut("tenth", &path));
+        rows.push(cut("eleventh", &path));
+        let mut snap = json!({"rows": rows, "recent": []});
+        add_modes(&mut snap, &dir, Flavour::Desktop);
+        assert_eq!(snap["rows"][0]["mode"], "default");
+        assert_eq!(snap["rows"][9]["mode"], "plan");
+        assert!(snap["rows"][10].get("mode").is_none());
+    }
+
+    /// The header's look with a theme file giving every colour it may.
+    #[test]
+    fn the_fullest_look_is_under_260_bytes() {
+        let dir = scratch("look");
+        let paths = Paths::new(&dir.to_string_lossy());
+        fs::create_dir_all(&paths.data).unwrap();
+        let colors: Map<String, Value> = [
+            "background",
+            "foreground",
+            "surface",
+            "border",
+            "accent",
+            "contrastBorder",
+            "input",
+        ]
+        .iter()
+        .map(|n| (n.to_string(), "#1a2b3c4d".into()))
+        .collect();
+        let theme = json!({"kind": "hc-light", "colors": colors});
+        fs::write(paths.vscode_theme(), theme.to_string()).unwrap();
+        let text = look(&paths, &json!({}), Flavour::Desktop)
+            .unwrap()
+            .to_string();
+        assert!(text.contains("\"input\""), "{text}");
+        assert!(text.len() < 260, "{} {text}", text.len());
+    }
+
+    /// A board kept from before `-Tunnel off` loses its link to VS Code.
+    #[test]
+    fn a_kept_boards_header_loses_the_tunnel_once_it_is_off() {
+        let dir = scratch("tunnel");
+        let paths = Paths::new(&dir.to_string_lossy());
+        let header = |body: &mut Value, cfg: &Value| {
+            complete_header(
+                body,
+                &Header {
+                    paths: &paths,
+                    cfg,
+                    cid: "tnref0",
+                    host: "pc",
+                    new_mode: "plan",
+                    compose: false,
+                    down_per_day: 0,
+                    state: None,
+                    now: Instant::UNIX_EPOCH,
+                    fl: Flavour::Desktop,
+                    zone: Zone::Local,
+                },
+            )
+        };
+        let mut body = json!({});
+        header(&mut body, &json!({"reply": {"tunnel": "my-pc_2"}}));
+        assert_eq!(body["tunnel"], "https://vscode.dev/tunnel/my-pc_2");
+        header(&mut body, &json!({"reply": {}}));
+        assert!(body.get("tunnel").is_none(), "{body}");
+    }
+
+    #[test]
+    fn a_deleted_chat_is_held_off_for_two_minutes_and_not_once_its_tombstone_is_gone() {
+        let dir = scratch("tombstone");
+        let p = Paths::new(dir.to_str().unwrap());
+        let file = p.tombstones();
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let now = chrono::Utc::now();
+        let gone = |ago: i64| {
+            let at = now - Duration::minutes(ago);
+            let line = format!("{}\tC:\\work\\chat-1.jsonl\n", at.to_rfc3339());
+            fs::write(&file, line).unwrap();
+            just_gone(&p, now, Flavour::Core, Zone::Local).unwrap()
+        };
+        assert!(gone(3).is_empty(), "held for 2 minutes only");
+        assert_eq!(gone(0), ["chat-1"]);
+        fs::remove_file(&file).unwrap();
+        let back = just_gone(&p, now, Flavour::Core, Zone::Local).unwrap();
+        assert!(back.is_empty(), "brought back");
+    }
 }

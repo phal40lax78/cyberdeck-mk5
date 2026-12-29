@@ -1,7 +1,5 @@
 //! What a needs input alert's page carries about the question its chat waits
-//! on, and whether the phone may answer it:
-//! [Get-ChatqAskView](src/ask.ps1) with its
-//! [Get-ChatqAskShown](src/ask.ps1) and [Get-ChatqAskMatch](src/ask.ps1),
+//! on, and whether the phone may answer it,
 //! over [pending_ask] and the requests on disk. Vector:
 //! native/vectors/ask-view.json.
 
@@ -16,7 +14,7 @@ use chrono::TimeDelta;
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
-/// `$script:ChatqAskCaps` ([src/ask.ps1](src/ask.ps1)), in UTF-16 units.
+/// The caps, in UTF-16 units.
 const QUESTION: usize = 2000;
 const HEADER: usize = 60;
 const LABEL: usize = 300;
@@ -45,7 +43,7 @@ fn len(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
-/// [ConvertTo-ChatqAskCut](src/ask.ps1): a text cut to `max` units, never
+/// A text cut to `max` units, never
 /// through a surrogate pair, and whether it was.
 fn cut(text: &str, max: usize) -> (String, bool) {
     let u: Vec<u16> = text.encode_utf16().collect();
@@ -70,7 +68,7 @@ struct Shown {
     o: Vec<Opt>,
 }
 
-/// [Get-ChatqAskShown](src/ask.ps1): the questions as the phone is shown
+/// The questions as the phone is shown
 /// them, how many are left out, and whether any text was cut.
 fn shown(all: &[Question]) -> (Vec<Value>, usize, bool) {
     let mut more = all.len().saturating_sub(4);
@@ -149,7 +147,7 @@ fn shown(all: &[Question]) -> (Vec<Value>, usize, bool) {
     (out, more, any)
 }
 
-/// [Get-ChatqAskMatch](src/ask.ps1): the request that stands for a pending
+/// The request that stands for a pending
 /// question, whatever its state.
 fn matching<'a>(i: &Inputs<'a>, p: &Pending) -> Option<&'a Value> {
     let mut best: Option<(&'a Value, Option<Instant>)> = None;
@@ -183,10 +181,10 @@ fn matching<'a>(i: &Inputs<'a>, p: &Pending) -> Option<&'a Value> {
     best.map(|(q, _)| q)
 }
 
-/// [Get-ChatqAskView](src/ask.ps1): `{k, at, more, cut, q}` - `k` the call
+/// `{k, at, more, cut, q}` - `k` the call
 /// id's last 12 - then `can` with the request's `rid`, `qh` and `until`, or
 /// `can` false and `why`. None when nothing is pending. `hook_alive` is
-/// [Test-ChatqAskHookAlive](src/ask.ps1) for a request.
+/// the test of whether a request's hook is alive.
 pub fn view(i: &Inputs, hook_alive: &dyn Fn(&Value) -> bool) -> Option<Value> {
     let p = pending_ask(i.path, i.fl, i.zone)?;
     if p.questions.is_empty() {
@@ -255,5 +253,27 @@ fn answerable(
     no(v, "late");
     if let Some(u) = until {
         v.insert("until".into(), stamp_utc(u).into());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Still past the total with every description squeezed (labels and
+    /// questions alone fill it): the squeeze ends all the same.
+    #[test]
+    fn a_question_too_big_for_the_squeeze_still_ends() {
+        let q = Question {
+            t: "t".repeat(QUESTION),
+            h: "h".repeat(HEADER),
+            m: false,
+            o: vec![("l".repeat(LABEL), "d".repeat(DESCRIPTION)); 4],
+        };
+        let (out, more, cut) = shown(&[q.clone(), q.clone(), q.clone(), q]);
+        assert_eq!((out.len(), more, cut), (4, 0, true));
+        for o in out.iter().flat_map(|q| q["o"].as_array().unwrap()) {
+            assert_eq!(len(o["d"].as_str().unwrap()), SQUEEZE);
+        }
     }
 }

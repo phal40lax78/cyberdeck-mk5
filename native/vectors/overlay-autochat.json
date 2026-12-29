@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the console-auto step the Rust host would run itself (native/overlay/collect/src/autochat.rs): Invoke-ChatOverlayActStep's console-auto op, so Invoke-ChatOverlayConsoleAuto - Set-ChatqAutoChat by 'the console' (a chat's always, never or default in data/auto-continue.json under Update-ChatqAutoState's lock, never removing the continues auto-continue queued for it through Remove-ChatqJob), its messages trimmed and joined - as the step's {done, say, request}, the state file after, and the jobs, prompts and jobs.log lines left; the input is one call over a data folder",
   "cases": [
     {

@@ -1,6 +1,4 @@
-//! Whether each answer the phone sent landed:
-//! [Test-ChatqAskLanded](src/ask.ps1) with
-//! [Get-ChatqAskResult](src/ask.ps1). 20 s on, the transcript's
+//! Whether each answer the phone sent landed. 20 s on, the transcript's
 //! `tool_result` for the call says it. None yet: the chat did not take it.
 //! Its answers the phone's: landed. Other answers: the PC's won. None at
 //! all: the chat went on without it. The first and the last are pushed: the
@@ -19,8 +17,7 @@ use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
 
-/// How much of the transcript's end is looked through (`Read-ChatqTail
-/// $Path 4MB`).
+/// How much of the transcript's end is looked through (4 MB).
 const TAIL: u64 = 4 * 1024 * 1024;
 
 /// What one answer came to.
@@ -29,7 +26,7 @@ pub struct Looked {
     pub rid: String,
     pub outcome: String,
     /// The `reply` alert that says so, priority 1 and loud, and the chat it
-    /// is about in a job's shape ([ConvertTo-ChatqLiveJob](src/phone.ps1)).
+    /// is about in a job's shape (that of a live chat's alert).
     /// None where the answer landed or the PC's did.
     pub say: Option<(String, Value)>,
 }
@@ -146,7 +143,7 @@ fn found_as(
     (if same { "landed" } else { "pc first" }.into(), None)
 }
 
-/// [Get-ChatqAskResult](src/ask.ps1): the `tool_result` a transcript holds
+/// The `tool_result` a transcript holds
 /// for one call. None for none; else the answers of the last one that has
 /// any, by question.
 fn result_of(path: &Path, id: &str, fl: Flavour) -> Option<Option<Vec<(String, String)>>> {

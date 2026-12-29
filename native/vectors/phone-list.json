@@ -1,0 +1,1768 @@
+{
+  "frozen": "1.6.48",
+  "about": "kind list: Get-ChatqPhoneListAnswer -Quick (src/phone-board.ps1) at 2026-10-15T12:00:00Z in UTC, en-US. files are written under a scratch folder (%ROOT% in their text is that folder, %SLUG% the project slug of %ROOT%/work, data/x is its data folder) and dirs made there; claude/ and gemini/ are the chats' homes; live is what the registry says is open. The answer: body with each handle as the key it stands for, ts 0 and host %HOST%; picks, by key, as phone-board's, len 'size' where it is the transcript's own.",
+  "cases": [
+    {
+      "name": "every provider and kind of chat",
+      "input": {
+        "kind": "list",
+        "cid": "klmnopqrst",
+        "files": [
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000001\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 1\"},\"permissionMode\":\"bypassPermissions\"}\n"
+          },
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000002.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000002\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 2\"},\"permissionMode\":\"plan\"}\n"
+          },
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000003.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/Work2\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000003\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 3\"}}\n"
+          },
+          {
+            "name": "data/claude/projects/moved/0c0c1234-0c0c-40c0-80c0-000000000006.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000006\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 6\"},\"permissionMode\":\"acceptEdits\"}\n"
+          },
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000008.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/nowhere\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000008\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 8\"},\"permissionMode\":\"default\"}\n"
+          },
+          {
+            "name": "data/codex/full.jsonl",
+            "text": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"%ROOT%/cxwork\"}}\n{\"type\":\"turn_context\",\"payload\":{\"cwd\":\"%ROOT%/cxwork\",\"sandbox_policy\":{\"type\":\"danger-full-access\"}}}\n"
+          },
+          {
+            "name": "data/codex/read.jsonl",
+            "text": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"%ROOT%/cxwork\"}}\n{\"type\":\"turn_context\",\"payload\":{\"cwd\":\"%ROOT%/cxwork\",\"sandbox_policy\":{\"type\":\"read-only\"}}}\n"
+          },
+          {
+            "name": "data/gemini/antigravity-cli/brain/0d0d1234-0d0d-40d0-80d0-000000000001/.system_generated/logs/transcript.jsonl",
+            "text": "{}\n"
+          },
+          {
+            "name": "data/gemini/antigravity-cli/cache/last_conversations.json",
+            "text": "{\"%ROOT%/agywork\":\"0d0d1234-0d0d-40d0-80d0-000000000001\"}"
+          },
+          {"name": "data/copilot/session-state/co-1/events.jsonl", "text": "{}\n"},
+          {"name": "data/copilot/session-state/co-1/workspace.yaml", "text": "cwd: %ROOT%/cowork\n"},
+          {
+            "name": "data/queue/20261015-100000-0001.json",
+            "text": "{\"id\":\"20261015-100000-0001\",\"seq\":1,\"state\":\"queued\",\"kind\":\"prompt\",\"provider\":\"claude\",\"title\":\"job 1\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000001\",\"cwd\":\"%ROOT%/work\",\"path\":\"\",\"createdAt\":\"2026-10-15T10:30:00.0000000Z\",\"attempts\":1,\"endedAt\":null,\"deferUntil\":null,\"mode\":null,\"modeAtQueue\":null,\"history\":[]}"
+          },
+          {
+            "name": "data/queue/20261015-100000-0002.json",
+            "text": "{\"id\":\"20261015-100000-0002\",\"seq\":2,\"state\":\"queued\",\"kind\":\"prompt\",\"provider\":\"claude\",\"title\":\"job 2\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000001\",\"cwd\":\"%ROOT%/work\",\"path\":\"\",\"createdAt\":\"2026-10-15T10:30:00.0000000Z\",\"attempts\":1,\"endedAt\":null,\"deferUntil\":null,\"mode\":null,\"modeAtQueue\":null,\"history\":[]}"
+          },
+          {
+            "name": "data/queue/20261015-100000-0003.json",
+            "text": "{\"id\":\"20261015-100000-0003\",\"seq\":3,\"state\":\"needs-input\",\"kind\":\"prompt\",\"provider\":\"claude\",\"title\":\"job 3\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000002\",\"cwd\":\"%ROOT%/work\",\"path\":\"\",\"createdAt\":\"2026-10-15T10:30:00.0000000Z\",\"attempts\":1,\"endedAt\":null,\"deferUntil\":null,\"mode\":null,\"modeAtQueue\":null,\"history\":[]}"
+          },
+          {
+            "name": "data/queue/20261015-100000-0004.json",
+            "text": "{\"id\":\"20261015-100000-0004\",\"seq\":4,\"state\":\"needs-input\",\"kind\":\"prompt\",\"provider\":\"claude\",\"title\":\"job 4\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000002\",\"cwd\":\"%ROOT%/work\",\"path\":\"\",\"createdAt\":\"2026-10-15T10:30:00.0000000Z\",\"attempts\":1,\"endedAt\":null,\"deferUntil\":null,\"mode\":null,\"modeAtQueue\":null,\"history\":[]}"
+          },
+          {
+            "name": "data/queue/20261015-100000-0005.json",
+            "text": "{\"id\":\"20261015-100000-0005\",\"seq\":5,\"state\":\"running\",\"kind\":\"prompt\",\"provider\":\"claude\",\"title\":\"job 5\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000003\",\"cwd\":\"%ROOT%/jobdir/\",\"path\":\"\",\"createdAt\":\"2026-10-15T10:30:00.0000000Z\",\"attempts\":1,\"endedAt\":null,\"deferUntil\":null,\"mode\":null,\"modeAtQueue\":null,\"history\":[]}"
+          },
+          {
+            "name": "data/queue/20261015-100000-0006.json",
+            "text": "{\"id\":\"20261015-100000-0006\",\"seq\":6,\"state\":\"queued\",\"kind\":\"prompt\",\"provider\":\"claude\",\"title\":\"job 6\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000007\",\"cwd\":\"\",\"path\":\"\",\"createdAt\":\"2026-10-15T10:30:00.0000000Z\",\"attempts\":1,\"endedAt\":null,\"deferUntil\":null,\"mode\":null,\"modeAtQueue\":null,\"history\":[],\"auto\":true}"
+          },
+          {
+            "name": "data/console-state.json",
+            "text": "{\"folders\":[\"%ROOT%/console/\",\"%ROOT%/nowhere\",\"%ROOT%/WORK\",\"%ROOT%/\\ud55cdir\",\"\\\\\\\\nv-server\\\\share\\\\proj\",\"\"]}"
+          },
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true,\"maxMode\":\"auto\"}}"},
+          {
+            "name": "data/chat-index.csv",
+            "text": "Provider,Path,Size,Mtime,Id,Title,Titled,Group,Hidden,When,First,Last,Cwd,NoCwd\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl,1,639276549000000000,0c0c1234-0c0c-40c0-80c0-000000000001,chat 0c0c1234-0c0c-40c0-80c0-000000000001,,,False,2026-10-15T11:55:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000002.jsonl,1,639276546000000000,0c0c1234-0c0c-40c0-80c0-000000000002,chat 0c0c1234-0c0c-40c0-80c0-000000000002,,,False,2026-10-15T11:50:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000003.jsonl,1,639276543000000000,0c0c1234-0c0c-40c0-80c0-000000000003,chat 0c0c1234-0c0c-40c0-80c0-000000000003,,,False,2026-10-15T11:45:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000004.jsonl,1,639276551400000000,0c0c1234-0c0c-40c0-80c0-000000000004,chat 0c0c1234-0c0c-40c0-80c0-000000000004,,,True,2026-10-15T11:59:00.0000000Z,,,,\r\ngemini,%ROOT%/nowhere.json,1,639276550800000000,gm-1,chat gm-1,,,False,2026-10-15T11:58:00.0000000Z,,,,\r\nclaude,%ROOT%/nowhere.jsonl,1,639276550800000000,,chat ,,,False,2026-10-15T11:58:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/old/0c0c1234-0c0c-40c0-80c0-000000000006.jsonl,1,639276540000000000,0c0c1234-0c0c-40c0-80c0-000000000006,kept in the index,,,False,2026-10-15T11:40:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/x/none.jsonl,1,639276537000000000,0c0c1234-0c0c-40c0-80c0-000000000007,chat 0c0c1234-0c0c-40c0-80c0-000000000007,,,False,2026-10-15T11:35:00.0000000Z,,,,\r\ncodex,%ROOT%/codex/full.jsonl,1,639276534000000000,cx-full,chat cx-full,,,False,2026-10-15T11:30:00.0000000Z,,,,\r\ncodex,%ROOT%/codex/read.jsonl,1,639276531000000000,cx-read,chat cx-read,,,False,2026-10-15T11:25:00.0000000Z,,,,\r\ncodex,%ROOT%/codex/gone.jsonl,1,639276528000000000,cx-gone,chat cx-gone,,,False,2026-10-15T11:20:00.0000000Z,,,,\r\nantigravity,%ROOT%/gemini/antigravity-cli/brain/0d0d1234-0d0d-40d0-80d0-000000000001/.system_generated/logs/transcript.jsonl,1,639276525000000000,0d0d1234-0d0d-40d0-80d0-000000000001,chat 0d0d1234-0d0d-40d0-80d0-000000000001,,,False,2026-10-15T11:15:00.0000000Z,,,%ROOT%/indexed,\r\nantigravity,%ROOT%/gemini/antigravity-cli/brain/0d0d1234-0d0d-40d0-80d0-000000000002/.system_generated/logs/transcript.jsonl,1,639276522000000000,0d0d1234-0d0d-40d0-80d0-000000000002,chat 0d0d1234-0d0d-40d0-80d0-000000000002,,,False,2026-10-15T11:10:00.0000000Z,,,%ROOT%/indexed,\r\ncopilotcli,%ROOT%/copilot/session-state/co-1/events.jsonl,1,639276519000000000,co-1,chat co-1,,,False,2026-10-15T11:05:00.0000000Z,,,,\r\ncopilotcli,%ROOT%/copilot/session-state/co-2/events.jsonl,1,639276516000000000,co-2,chat co-2,,,False,2026-10-15T11:00:00.0000000Z,,,%ROOT%/indexed,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000008.jsonl,1,639276513000000000,0c0c1234-0c0c-40c0-80c0-000000000008,a very long title that goes on and on and on and on and on and on past sixty,,,False,,,,,\r\n"
+          }
+        ],
+        "dirs": [
+          "work",
+          "Work2",
+          "console",
+          "\ud55cdir",
+          "jobdir",
+          "cxwork",
+          "agywork",
+          "indexed",
+          "cowork"
+        ],
+        "live": [
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode"
+          },
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000002",
+            "status": "shell",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode"
+          },
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000003",
+            "status": "waiting",
+            "kind": "interactive",
+            "entrypoint": "cli"
+          },
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000006",
+            "status": "idle",
+            "kind": "",
+            "entrypoint": "claude-vscode"
+          }
+        ]
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "list",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "auto",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "left": 200,
+          "chats": [
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000001",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "auto",
+              "mc": true,
+              "known": true,
+              "a": "2026-10-15T11:55:00.0000000Z",
+              "live": "busy",
+              "q": 2,
+              "ni": 0,
+              "acts": ["open"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000002",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000002",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "plan",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:50:00.0000000Z",
+              "live": "idle",
+              "q": 0,
+              "ni": 3,
+              "acts": ["open", "archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000003",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000003",
+              "f": "Work2",
+              "w": "%ROOT%",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T11:45:00.0000000Z",
+              "live": "waiting",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000006",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "prompt of chat 6",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "acceptEdits",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T09:30:00.0000000Z",
+              "live": "idle",
+              "q": 0,
+              "ni": 0,
+              "acts": ["open", "archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000007",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000007",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T11:35:00.0000000Z",
+              "live": "",
+              "q": 1,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|cx-full",
+              "id": "cx-full",
+              "p": "codex",
+              "t": "chat cx-full",
+              "f": "cxwork",
+              "w": "%ROOT%",
+              "m": "workspace-write",
+              "mc": true,
+              "known": true,
+              "a": "2026-10-15T11:30:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|cx-read",
+              "id": "cx-read",
+              "p": "codex",
+              "t": "chat cx-read",
+              "f": "cxwork",
+              "w": "%ROOT%",
+              "m": "read-only",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:25:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|cx-gone",
+              "id": "cx-gone",
+              "p": "codex",
+              "t": "chat cx-gone",
+              "f": "",
+              "w": "",
+              "m": "workspace-write",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:20:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|0d0d1234-0d0d-40d0-80d0-000000000001",
+              "id": "0d0d1234",
+              "p": "antigravity",
+              "t": "chat 0d0d1234-0d0d-40d0-80d0-000000000001",
+              "f": "agywork",
+              "w": "%ROOT%",
+              "m": "default",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:15:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|0d0d1234-0d0d-40d0-80d0-000000000002",
+              "id": "0d0d1234",
+              "p": "antigravity",
+              "t": "chat 0d0d1234-0d0d-40d0-80d0-000000000002",
+              "f": "indexed",
+              "w": "%ROOT%",
+              "m": "default",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:10:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|co-1",
+              "id": "co-1",
+              "p": "copilotcli",
+              "t": "chat co-1",
+              "f": "cowork",
+              "w": "%ROOT%",
+              "m": "default",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:05:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|co-2",
+              "id": "co-2",
+              "p": "copilotcli",
+              "t": "chat co-2",
+              "f": "indexed",
+              "w": "%ROOT%",
+              "m": "default",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:00:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000008",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "a very long title that goes on and on and on and on and on a...",
+              "f": "nowhere",
+              "w": "%ROOT%",
+              "m": "default",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T08:55:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["open", "archive", "delete"]
+            }
+          ],
+          "folders": [
+            {"h": "folder|%ROOT%/work", "n": "work", "w": "%ROOT%"},
+            {"h": "folder|%ROOT%/work2", "n": "Work2", "w": "%ROOT%"},
+            {"h": "folder|%ROOT%/cxwork", "n": "cxwork", "w": "%ROOT%"},
+            {"h": "folder|%ROOT%/agywork", "n": "agywork", "w": "%ROOT%"},
+            {"h": "folder|%ROOT%/indexed", "n": "indexed", "w": "%ROOT%"},
+            {"h": "folder|%ROOT%/cowork", "n": "cowork", "w": "%ROOT%"},
+            {"h": "folder|%ROOT%/console", "n": "console", "w": "%ROOT%"},
+            {"h": "folder|%ROOT%/\ud55cdir", "n": "\ud55cdir", "w": "%ROOT%"},
+            {"h": "folder|//nv-server/share/proj", "n": "proj", "w": "//nv-server/share"},
+            {"h": "folder|%ROOT%/jobdir", "n": "jobdir", "w": "%ROOT%"}
+          ],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000001": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000001",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+            "len": "size",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000002": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000002",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000002.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000002",
+            "len": "size",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000003": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000003",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000003.jsonl",
+            "cwd": "%ROOT%/Work2",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000003",
+            "len": "size",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000006": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000006",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/moved/0c0c1234-0c0c-40c0-80c0-000000000006.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "prompt of chat 6",
+            "len": "size",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000007": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000007",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/x/none.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000007",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000008": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000008",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000008.jsonl",
+            "cwd": "%ROOT%/nowhere",
+            "home": "%ROOT%/claude",
+            "title": "a very long title that goes on and on and on and on and on and on past sixty",
+            "len": "size",
+            "until": 43200
+          },
+          "chat|0d0d1234-0d0d-40d0-80d0-000000000001": {
+            "kind": "chat",
+            "sessionId": "0d0d1234-0d0d-40d0-80d0-000000000001",
+            "provider": "antigravity",
+            "path": "%ROOT%/gemini/antigravity-cli/brain/0d0d1234-0d0d-40d0-80d0-000000000001/.system_generated/logs/transcript.jsonl",
+            "cwd": "%ROOT%/agywork",
+            "title": "chat 0d0d1234-0d0d-40d0-80d0-000000000001",
+            "until": 43200
+          },
+          "chat|0d0d1234-0d0d-40d0-80d0-000000000002": {
+            "kind": "chat",
+            "sessionId": "0d0d1234-0d0d-40d0-80d0-000000000002",
+            "provider": "antigravity",
+            "path": "%ROOT%/gemini/antigravity-cli/brain/0d0d1234-0d0d-40d0-80d0-000000000002/.system_generated/logs/transcript.jsonl",
+            "cwd": "%ROOT%/indexed",
+            "title": "chat 0d0d1234-0d0d-40d0-80d0-000000000002",
+            "until": 43200
+          },
+          "chat|co-1": {
+            "kind": "chat",
+            "sessionId": "co-1",
+            "provider": "copilotcli",
+            "path": "%ROOT%/copilot/session-state/co-1/events.jsonl",
+            "cwd": "%ROOT%/cowork",
+            "title": "chat co-1",
+            "until": 43200
+          },
+          "chat|co-2": {
+            "kind": "chat",
+            "sessionId": "co-2",
+            "provider": "copilotcli",
+            "path": "%ROOT%/copilot/session-state/co-2/events.jsonl",
+            "cwd": "%ROOT%/indexed",
+            "title": "chat co-2",
+            "until": 43200
+          },
+          "chat|cx-full": {
+            "kind": "chat",
+            "sessionId": "cx-full",
+            "provider": "codex",
+            "path": "%ROOT%/codex/full.jsonl",
+            "cwd": "%ROOT%/cxwork",
+            "title": "chat cx-full",
+            "until": 43200
+          },
+          "chat|cx-gone": {
+            "kind": "chat",
+            "sessionId": "cx-gone",
+            "provider": "codex",
+            "path": "%ROOT%/codex/gone.jsonl",
+            "cwd": "",
+            "title": "chat cx-gone",
+            "until": 43200
+          },
+          "chat|cx-read": {
+            "kind": "chat",
+            "sessionId": "cx-read",
+            "provider": "codex",
+            "path": "%ROOT%/codex/read.jsonl",
+            "cwd": "%ROOT%/cxwork",
+            "title": "chat cx-read",
+            "until": 43200
+          },
+          "folder|//nv-server/share/proj": {"kind": "folder", "cwd": "//nv-server/share/proj", "title": "proj", "until": 43200},
+          "folder|%ROOT%/agywork": {"kind": "folder", "cwd": "%ROOT%/agywork", "title": "agywork", "until": 43200},
+          "folder|%ROOT%/console": {"kind": "folder", "cwd": "%ROOT%/console", "title": "console", "until": 43200},
+          "folder|%ROOT%/cowork": {"kind": "folder", "cwd": "%ROOT%/cowork", "title": "cowork", "until": 43200},
+          "folder|%ROOT%/cxwork": {"kind": "folder", "cwd": "%ROOT%/cxwork", "title": "cxwork", "until": 43200},
+          "folder|%ROOT%/indexed": {"kind": "folder", "cwd": "%ROOT%/indexed", "title": "indexed", "until": 43200},
+          "folder|%ROOT%/jobdir": {"kind": "folder", "cwd": "%ROOT%/jobdir", "title": "jobdir", "until": 43200},
+          "folder|%ROOT%/work": {"kind": "folder", "cwd": "%ROOT%/work", "title": "work", "until": 43200},
+          "folder|%ROOT%/work2": {"kind": "folder", "cwd": "%ROOT%/Work2", "title": "Work2", "until": 43200},
+          "folder|%ROOT%/\ud55cdir": {"kind": "folder", "cwd": "%ROOT%/\ud55cdir", "title": "\ud55cdir", "until": 43200}
+        }
+      }
+    },
+    {
+      "name": "no chats and no index",
+      "input": {
+        "kind": "list",
+        "cid": "klmnopqrst",
+        "files": [{"name": "data/config.json", "text": "{\"reply\":{\"on\":true,\"maxMode\":\"auto\"}}"}],
+        "dirs": ["work"],
+        "live": []
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "list",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "auto",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "left": 200,
+          "chats": [],
+          "folders": [],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {}
+      }
+    },
+    {
+      "name": "more than thirty",
+      "input": {
+        "kind": "list",
+        "cid": "klmnopqrst",
+        "files": [
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true,\"maxMode\":\"auto\"}}"},
+          {
+            "name": "data/chat-index.csv",
+            "text": "Provider,Path,Size,Mtime,Id,Title,Titled,Group,Hidden,When,First,Last,Cwd,NoCwd\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl,1,639276496200000000,0c0c1234-0c0c-40c0-80c0-000000000001,chat 0c0c1234-0c0c-40c0-80c0-000000000001,,,False,2026-10-15T10:27:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000002.jsonl,1,639276500400000000,0c0c1234-0c0c-40c0-80c0-000000000002,chat 0c0c1234-0c0c-40c0-80c0-000000000002,,,False,2026-10-15T10:34:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000003.jsonl,1,639276504600000000,0c0c1234-0c0c-40c0-80c0-000000000003,chat 0c0c1234-0c0c-40c0-80c0-000000000003,,,False,2026-10-15T10:41:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000004.jsonl,1,639276508800000000,0c0c1234-0c0c-40c0-80c0-000000000004,chat 0c0c1234-0c0c-40c0-80c0-000000000004,,,False,2026-10-15T10:48:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000005.jsonl,1,639276513000000000,0c0c1234-0c0c-40c0-80c0-000000000005,chat 0c0c1234-0c0c-40c0-80c0-000000000005,,,False,,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000006.jsonl,1,639276495000000000,0c0c1234-0c0c-40c0-80c0-000000000006,chat 0c0c1234-0c0c-40c0-80c0-000000000006,,,False,2026-10-15T10:25:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000007.jsonl,1,639276499200000000,0c0c1234-0c0c-40c0-80c0-000000000007,chat 0c0c1234-0c0c-40c0-80c0-000000000007,,,False,2026-10-15T10:32:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000008.jsonl,1,639276503400000000,0c0c1234-0c0c-40c0-80c0-000000000008,chat 0c0c1234-0c0c-40c0-80c0-000000000008,,,False,2026-10-15T10:39:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000009.jsonl,1,639276507600000000,0c0c1234-0c0c-40c0-80c0-000000000009,chat 0c0c1234-0c0c-40c0-80c0-000000000009,,,False,2026-10-15T10:46:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000010.jsonl,1,639276511800000000,0c0c1234-0c0c-40c0-80c0-000000000010,chat 0c0c1234-0c0c-40c0-80c0-000000000010,,,False,,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000011.jsonl,1,639276493800000000,0c0c1234-0c0c-40c0-80c0-000000000011,chat 0c0c1234-0c0c-40c0-80c0-000000000011,,,False,2026-10-15T10:23:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000012.jsonl,1,639276498000000000,0c0c1234-0c0c-40c0-80c0-000000000012,chat 0c0c1234-0c0c-40c0-80c0-000000000012,,,False,2026-10-15T10:30:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000013.jsonl,1,639276502200000000,0c0c1234-0c0c-40c0-80c0-000000000013,chat 0c0c1234-0c0c-40c0-80c0-000000000013,,,False,2026-10-15T10:37:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000014.jsonl,1,639276506400000000,0c0c1234-0c0c-40c0-80c0-000000000014,chat 0c0c1234-0c0c-40c0-80c0-000000000014,,,False,2026-10-15T10:44:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000015.jsonl,1,639276510600000000,0c0c1234-0c0c-40c0-80c0-000000000015,chat 0c0c1234-0c0c-40c0-80c0-000000000015,,,False,,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000016.jsonl,1,639276492600000000,0c0c1234-0c0c-40c0-80c0-000000000016,chat 0c0c1234-0c0c-40c0-80c0-000000000016,,,False,2026-10-15T10:21:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000017.jsonl,1,639276496800000000,0c0c1234-0c0c-40c0-80c0-000000000017,chat 0c0c1234-0c0c-40c0-80c0-000000000017,,,False,2026-10-15T10:28:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000018.jsonl,1,639276501000000000,0c0c1234-0c0c-40c0-80c0-000000000018,chat 0c0c1234-0c0c-40c0-80c0-000000000018,,,False,2026-10-15T10:35:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000019.jsonl,1,639276505200000000,0c0c1234-0c0c-40c0-80c0-000000000019,chat 0c0c1234-0c0c-40c0-80c0-000000000019,,,False,2026-10-15T10:42:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000020.jsonl,1,639276509400000000,0c0c1234-0c0c-40c0-80c0-000000000020,chat 0c0c1234-0c0c-40c0-80c0-000000000020,,,False,,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000021.jsonl,1,639276513600000000,0c0c1234-0c0c-40c0-80c0-000000000021,chat 0c0c1234-0c0c-40c0-80c0-000000000021,,,False,2026-10-15T10:56:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000022.jsonl,1,639276495600000000,0c0c1234-0c0c-40c0-80c0-000000000022,chat 0c0c1234-0c0c-40c0-80c0-000000000022,,,False,2026-10-15T10:26:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000023.jsonl,1,639276499800000000,0c0c1234-0c0c-40c0-80c0-000000000023,chat 0c0c1234-0c0c-40c0-80c0-000000000023,,,False,2026-10-15T10:33:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000024.jsonl,1,639276504000000000,0c0c1234-0c0c-40c0-80c0-000000000024,chat 0c0c1234-0c0c-40c0-80c0-000000000024,,,False,2026-10-15T10:40:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000025.jsonl,1,639276508200000000,0c0c1234-0c0c-40c0-80c0-000000000025,chat 0c0c1234-0c0c-40c0-80c0-000000000025,,,False,,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000026.jsonl,1,639276512400000000,0c0c1234-0c0c-40c0-80c0-000000000026,chat 0c0c1234-0c0c-40c0-80c0-000000000026,,,False,2026-10-15T10:54:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000027.jsonl,1,639276494400000000,0c0c1234-0c0c-40c0-80c0-000000000027,chat 0c0c1234-0c0c-40c0-80c0-000000000027,,,False,2026-10-15T10:24:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000028.jsonl,1,639276498600000000,0c0c1234-0c0c-40c0-80c0-000000000028,chat 0c0c1234-0c0c-40c0-80c0-000000000028,,,False,2026-10-15T10:31:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000029.jsonl,1,639276502800000000,0c0c1234-0c0c-40c0-80c0-000000000029,chat 0c0c1234-0c0c-40c0-80c0-000000000029,,,False,2026-10-15T10:38:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000030.jsonl,1,639276507000000000,0c0c1234-0c0c-40c0-80c0-000000000030,chat 0c0c1234-0c0c-40c0-80c0-000000000030,,,False,,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000031.jsonl,1,639276511200000000,0c0c1234-0c0c-40c0-80c0-000000000031,chat 0c0c1234-0c0c-40c0-80c0-000000000031,,,False,2026-10-15T10:52:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000032.jsonl,1,639276493200000000,0c0c1234-0c0c-40c0-80c0-000000000032,chat 0c0c1234-0c0c-40c0-80c0-000000000032,,,False,2026-10-15T10:22:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000033.jsonl,1,639276497400000000,0c0c1234-0c0c-40c0-80c0-000000000033,chat 0c0c1234-0c0c-40c0-80c0-000000000033,,,False,2026-10-15T10:29:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000034.jsonl,1,639276501600000000,0c0c1234-0c0c-40c0-80c0-000000000034,chat 0c0c1234-0c0c-40c0-80c0-000000000034,,,False,2026-10-15T10:36:00.0000000Z,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000035.jsonl,1,639276505800000000,0c0c1234-0c0c-40c0-80c0-000000000035,chat 0c0c1234-0c0c-40c0-80c0-000000000035,,,False,,,,,\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000036.jsonl,1,639276510000000000,0c0c1234-0c0c-40c0-80c0-000000000036,chat 0c0c1234-0c0c-40c0-80c0-000000000036,,,False,2026-10-15T10:50:00.0000000Z,,,,\r\n"
+          }
+        ],
+        "dirs": ["work"],
+        "live": [
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000001",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode"
+          }
+        ]
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "list",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "auto",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "left": 200,
+          "chats": [
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000021",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000021",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:56:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000026",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000026",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:54:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000031",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000031",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:52:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000036",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000036",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:50:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000004",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000004",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:48:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000009",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000009",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:46:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000014",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000014",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:44:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000019",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000019",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:42:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000003",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000003",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:41:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000024",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000024",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:40:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000008",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000008",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:39:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000029",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000029",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:38:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000013",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000013",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:37:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000034",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000034",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:36:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000018",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000018",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:35:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000002",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000002",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:34:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000023",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000023",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:33:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000007",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000007",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:32:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000028",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000028",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:31:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000012",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000012",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:30:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000033",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000033",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:29:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000017",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000017",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:28:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000001",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:27:00.0000000Z",
+              "live": "busy",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000022",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000022",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:26:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000006",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000006",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:25:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000027",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000027",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:24:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000011",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000011",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:23:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000032",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000032",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:22:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000016",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000016",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T10:21:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000005",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000005",
+              "f": "",
+              "w": "",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T08:55:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["archive", "delete"]
+            }
+          ],
+          "folders": [],
+          "more": 6,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000001": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000001",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000002": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000002",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000002.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000002",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000003": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000003",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000003.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000003",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000004": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000004",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000004.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000004",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000005": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000005",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000005.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000005",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000006": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000006",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000006.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000006",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000007": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000007",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000007.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000007",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000008": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000008",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000008.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000008",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000009": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000009",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000009.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000009",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000011": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000011",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000011.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000011",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000012": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000012",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000012.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000012",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000013": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000013",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000013.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000013",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000014": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000014",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000014.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000014",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000016": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000016",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000016.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000016",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000017": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000017",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000017.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000017",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000018": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000018",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000018.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000018",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000019": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000019",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000019.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000019",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000021": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000021",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000021.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000021",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000022": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000022",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000022.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000022",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000023": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000023",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000023.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000023",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000024": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000024",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000024.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000024",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000026": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000026",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000026.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000026",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000027": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000027",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000027.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000027",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000028": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000028",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000028.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000028",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000029": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000029",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000029.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000029",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000031": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000031",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000031.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000031",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000032": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000032",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000032.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000032",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000033": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000033",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000033.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000033",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000034": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000034",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000034.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000034",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000036": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000036",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000036.jsonl",
+            "cwd": "",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000036",
+            "until": 43200
+          }
+        }
+      }
+    },
+    {
+      "name": "fifteen folders and no more",
+      "input": {
+        "kind": "list",
+        "cid": "klmnopqrst",
+        "files": [
+          {
+            "name": "data/console-state.json",
+            "text": "{\"folders\":[\"%ROOT%/f/0\",\"%ROOT%/gone\",\"%ROOT%/f/0\",\"%ROOT%/f/1\",\"%ROOT%/f/2\",\"%ROOT%/f/3\",\"%ROOT%/f/4\",\"%ROOT%/f/5\",\"%ROOT%/f/6\",\"%ROOT%/f/7\",\"%ROOT%/f/8\",\"%ROOT%/f/9\",\"%ROOT%/f/10\",\"%ROOT%/f/11\",\"%ROOT%/f/12\",\"%ROOT%/f/13\",\"%ROOT%/f/14\",\"%ROOT%/f/15\",\"%ROOT%/f/16\",\"%ROOT%/f/17\"]}"
+          },
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true,\"maxMode\":\"auto\"}}"},
+          {
+            "name": "data/chat-index.csv",
+            "text": "Provider,Path,Size,Mtime,Id,Title,Titled,Group,Hidden,When,First,Last,Cwd,NoCwd\r\n"
+          }
+        ],
+        "dirs": [
+          "work",
+          "f/0",
+          "f/1",
+          "f/2",
+          "f/3",
+          "f/4",
+          "f/5",
+          "f/6",
+          "f/7",
+          "f/8",
+          "f/9",
+          "f/10",
+          "f/11",
+          "f/12",
+          "f/13",
+          "f/14",
+          "f/15",
+          "f/16",
+          "f/17"
+        ],
+        "live": []
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "list",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "auto",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "left": 200,
+          "chats": [],
+          "folders": [
+            {"h": "folder|%ROOT%/f/0", "n": "0", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/1", "n": "1", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/2", "n": "2", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/3", "n": "3", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/4", "n": "4", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/5", "n": "5", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/6", "n": "6", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/7", "n": "7", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/8", "n": "8", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/9", "n": "9", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/10", "n": "10", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/11", "n": "11", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/12", "n": "12", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/13", "n": "13", "w": "%ROOT%/f"},
+            {"h": "folder|%ROOT%/f/14", "n": "14", "w": "%ROOT%/f"}
+          ],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "folder|%ROOT%/f/0": {"kind": "folder", "cwd": "%ROOT%/f/0", "title": "0", "until": 43200},
+          "folder|%ROOT%/f/1": {"kind": "folder", "cwd": "%ROOT%/f/1", "title": "1", "until": 43200},
+          "folder|%ROOT%/f/10": {"kind": "folder", "cwd": "%ROOT%/f/10", "title": "10", "until": 43200},
+          "folder|%ROOT%/f/11": {"kind": "folder", "cwd": "%ROOT%/f/11", "title": "11", "until": 43200},
+          "folder|%ROOT%/f/12": {"kind": "folder", "cwd": "%ROOT%/f/12", "title": "12", "until": 43200},
+          "folder|%ROOT%/f/13": {"kind": "folder", "cwd": "%ROOT%/f/13", "title": "13", "until": 43200},
+          "folder|%ROOT%/f/14": {"kind": "folder", "cwd": "%ROOT%/f/14", "title": "14", "until": 43200},
+          "folder|%ROOT%/f/2": {"kind": "folder", "cwd": "%ROOT%/f/2", "title": "2", "until": 43200},
+          "folder|%ROOT%/f/3": {"kind": "folder", "cwd": "%ROOT%/f/3", "title": "3", "until": 43200},
+          "folder|%ROOT%/f/4": {"kind": "folder", "cwd": "%ROOT%/f/4", "title": "4", "until": 43200},
+          "folder|%ROOT%/f/5": {"kind": "folder", "cwd": "%ROOT%/f/5", "title": "5", "until": 43200},
+          "folder|%ROOT%/f/6": {"kind": "folder", "cwd": "%ROOT%/f/6", "title": "6", "until": 43200},
+          "folder|%ROOT%/f/7": {"kind": "folder", "cwd": "%ROOT%/f/7", "title": "7", "until": 43200},
+          "folder|%ROOT%/f/8": {"kind": "folder", "cwd": "%ROOT%/f/8", "title": "8", "until": 43200},
+          "folder|%ROOT%/f/9": {"kind": "folder", "cwd": "%ROOT%/f/9", "title": "9", "until": 43200}
+        }
+      }
+    },
+    {
+      "name": "a plan cap, Copilot and Claude",
+      "input": {
+        "kind": "list",
+        "cid": "klmnopqrst",
+        "files": [
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000001\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 1\"},\"permissionMode\":\"acceptEdits\"}\n"
+          },
+          {
+            "name": "data/codex/full.jsonl",
+            "text": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"%ROOT%/work\"}}\n{\"type\":\"turn_context\",\"payload\":{\"cwd\":\"%ROOT%/work\",\"sandbox_policy\":{\"type\":\"workspace-write\"}}}\n"
+          },
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true,\"maxMode\":\"plan\"}}"},
+          {
+            "name": "data/chat-index.csv",
+            "text": "Provider,Path,Size,Mtime,Id,Title,Titled,Group,Hidden,When,First,Last,Cwd,NoCwd\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl,1,639276549000000000,0c0c1234-0c0c-40c0-80c0-000000000001,chat 0c0c1234-0c0c-40c0-80c0-000000000001,,,False,2026-10-15T11:55:00.0000000Z,,,,\r\ncopilotcli,%ROOT%/copilot/session-state/co-1/events.jsonl,1,639276519000000000,co-1,chat co-1,,,False,2026-10-15T11:05:00.0000000Z,,,%ROOT%/work,\r\ncodex,%ROOT%/codex/full.jsonl,1,639276534000000000,cx-full,chat cx-full,,,False,2026-10-15T11:30:00.0000000Z,,,,\r\n"
+          }
+        ],
+        "dirs": ["work"],
+        "live": []
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "list",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "plan",
+          "newMode": "plan",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "left": 200,
+          "chats": [
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000001",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "plan",
+              "mc": true,
+              "known": true,
+              "a": "2026-10-15T11:55:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["open", "archive", "delete"]
+            },
+            {
+              "h": "chat|cx-full",
+              "id": "cx-full",
+              "p": "codex",
+              "t": "chat cx-full",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "workspace-write",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:30:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            },
+            {
+              "h": "chat|co-1",
+              "id": "co-1",
+              "p": "copilotcli",
+              "t": "chat co-1",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "plan",
+              "mc": true,
+              "known": true,
+              "a": "2026-10-15T11:05:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            }
+          ],
+          "folders": [{"h": "folder|%ROOT%/work", "n": "work", "w": "%ROOT%"}],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000001": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000001",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+            "len": "size",
+            "until": 43200
+          },
+          "chat|co-1": {
+            "kind": "chat",
+            "sessionId": "co-1",
+            "provider": "copilotcli",
+            "path": "%ROOT%/copilot/session-state/co-1/events.jsonl",
+            "cwd": "%ROOT%/work",
+            "title": "chat co-1",
+            "until": 43200
+          },
+          "chat|cx-full": {
+            "kind": "chat",
+            "sessionId": "cx-full",
+            "provider": "codex",
+            "path": "%ROOT%/codex/full.jsonl",
+            "cwd": "%ROOT%/work",
+            "title": "chat cx-full",
+            "until": 43200
+          },
+          "folder|%ROOT%/work": {"kind": "folder", "cwd": "%ROOT%/work", "title": "work", "until": 43200}
+        }
+      }
+    },
+    {
+      "name": "an open chat not in the index, in a terminal",
+      "input": {
+        "kind": "list",
+        "cid": "klmnopqrst",
+        "files": [
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000001\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 1\"},\"permissionMode\":\"default\"}\n"
+          },
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000009.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000009\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 9\"},\"permissionMode\":\"acceptEdits\"}\n"
+          },
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true,\"maxMode\":\"auto\"}}"},
+          {
+            "name": "data/chat-index.csv",
+            "text": "Provider,Path,Size,Mtime,Id,Title,Titled,Group,Hidden,When,First,Last,Cwd,NoCwd\r\nclaude,%ROOT%/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl,1,639276549000000000,0c0c1234-0c0c-40c0-80c0-000000000001,chat 0c0c1234-0c0c-40c0-80c0-000000000001,,,False,2026-10-15T11:55:00.0000000Z,,,,\r\n"
+          }
+        ],
+        "dirs": ["work"],
+        "live": [
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000009",
+            "status": "busy",
+            "kind": "interactive",
+            "entrypoint": "cli"
+          }
+        ]
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "list",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "auto",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "left": 200,
+          "chats": [
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000001",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "default",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T11:55:00.0000000Z",
+              "live": "",
+              "q": 0,
+              "ni": 0,
+              "acts": ["open", "archive", "delete"]
+            },
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000009",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "prompt of chat 9",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "acceptEdits",
+              "mc": false,
+              "known": true,
+              "a": "2026-10-15T09:30:00.0000000Z",
+              "live": "busy",
+              "q": 0,
+              "ni": 0,
+              "acts": []
+            }
+          ],
+          "folders": [{"h": "folder|%ROOT%/work", "n": "work", "w": "%ROOT%"}],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000001": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000001",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000001.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat 0c0c1234-0c0c-40c0-80c0-000000000001",
+            "len": "size",
+            "until": 43200
+          },
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000009": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000009",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000009.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "prompt of chat 9",
+            "len": "size",
+            "until": 43200
+          },
+          "folder|%ROOT%/work": {"kind": "folder", "cwd": "%ROOT%/work", "title": "work", "until": 43200}
+        }
+      }
+    },
+    {
+      "name": "an open chat not in the index, idle, and a print run",
+      "input": {
+        "kind": "list",
+        "cid": "klmnopqrst",
+        "files": [
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000009.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000009\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 9\"}}\n"
+          },
+          {
+            "name": "data/claude/projects/%SLUG%/0c0c1234-0c0c-40c0-80c0-000000000010.jsonl",
+            "text": "{\"type\":\"user\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"0c0c1234-0c0c-40c0-80c0-000000000010\",\"timestamp\":\"2026-10-15T09:30:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"prompt of chat 10\"}}\n"
+          },
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true,\"maxMode\":\"auto\"}}"},
+          {
+            "name": "data/chat-index.csv",
+            "text": "Provider,Path,Size,Mtime,Id,Title,Titled,Group,Hidden,When,First,Last,Cwd,NoCwd\r\n"
+          }
+        ],
+        "dirs": ["work"],
+        "live": [
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000009",
+            "status": "idle",
+            "kind": "interactive",
+            "entrypoint": "claude-vscode"
+          },
+          {
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000010",
+            "status": "busy",
+            "kind": "print",
+            "entrypoint": "claude-vscode"
+          }
+        ]
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "list",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "auto",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "left": 200,
+          "chats": [
+            {
+              "h": "chat|0c0c1234-0c0c-40c0-80c0-000000000009",
+              "id": "0c0c1234",
+              "p": "claude",
+              "t": "prompt of chat 9",
+              "f": "work",
+              "w": "%ROOT%",
+              "m": "auto",
+              "mc": false,
+              "known": false,
+              "a": "2026-10-15T09:30:00.0000000Z",
+              "live": "idle",
+              "q": 0,
+              "ni": 0,
+              "acts": ["open", "archive", "delete"]
+            }
+          ],
+          "folders": [{"h": "folder|%ROOT%/work", "n": "work", "w": "%ROOT%"}],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "chat|0c0c1234-0c0c-40c0-80c0-000000000009": {
+            "kind": "chat",
+            "sessionId": "0c0c1234-0c0c-40c0-80c0-000000000009",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/%SLUG%-work/0c0c1234-0c0c-40c0-80c0-000000000009.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "prompt of chat 9",
+            "len": "size",
+            "until": 43200
+          },
+          "folder|%ROOT%/work": {"kind": "folder", "cwd": "%ROOT%/work", "title": "work", "until": 43200}
+        }
+      }
+    }
+  ]
+}

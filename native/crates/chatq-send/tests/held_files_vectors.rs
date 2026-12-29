@@ -1,4 +1,4 @@
-//! native/vectors/held-files.json (tests/vectors/held-files.ps1) through
+//! native/vectors/held-files.json through
 //! chatq_send::held: the hold of an alert for quiet hours (held.jsonl, the
 //! report and error it leaves) and the held summary's claim and restore
 //! (held-<random>.sending), with the push a stub that answers what the case

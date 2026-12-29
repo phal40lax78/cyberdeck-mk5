@@ -1,6 +1,5 @@
-//! The copilotcli provider of [src/providers.ps1](src/providers.ps1): its
-//! `Discover` and `Describe`, [Read-CopilotCliPrompt] and its rule of
-//! [Test-ChatIndexRowCurrent] ([src/core.ps1](src/core.ps1)), over a
+//! The copilotcli provider of the index: its `Discover` and `Describe`, the
+//! prompt read and its rule of when a row is still current, over a
 //! `.copilot` folder given to them (native/vectors/index-describe.json; a
 //! whole sync's in index-sync.json). workspace.yaml is read by
 //! [chatq_core::copilot::workspace].
@@ -44,8 +43,8 @@ pub(super) fn discover(home: &Path) -> Vec<Found> {
         .collect()
 }
 
-/// Read-CopilotCliPrompt: a `user.message`'s `data.content`, never its
-/// `transformedContent`, which has the CLI's own date line in front.
+/// A `user.message`'s `data.content`, never its `transformedContent`, which
+/// has the CLI's own date line in front.
 fn read_prompt(line: &str, fl: Flavour, zone: Zone) -> Option<String> {
     let mut rec = Line::parse(line.as_bytes(), fl, zone)?;
     let v = rec.v.clone();
@@ -99,7 +98,7 @@ pub(super) fn describe(f: &Found, env: &Env) -> Option<Rec> {
     })
 }
 
-/// Test-ChatIndexRowCurrent's copilotcli rule: a rename rewrites
+/// The copilotcli rule of a row still current: a rename rewrites
 /// workspace.yaml alone, so the chat's own file does not move.
 pub(super) fn row_current(row: &IndexRow, fl: Flavour) -> bool {
     workspace(Path::new(&row.path), fl)

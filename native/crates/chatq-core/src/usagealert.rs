@@ -1,7 +1,7 @@
 //! data/usage-alerts.json: the usage heads-ups already sent, a key and a
-//! time each, as [Use-ChatqUsageAlertState](src/phone-extras.ps1) keeps it.
-//! A heads-up is claimed here before it is sent, by the watcher and by the
-//! overlay, so a crash between the two loses one and never sends two.
+//! time each. A heads-up is claimed here before it is sent, by the watcher
+//! and by the overlay, so a crash between the two loses one and never sends
+//! two.
 //! Vector: native/vectors/usage-keys.json.
 
 use crate::fsx;
@@ -16,10 +16,10 @@ use std::time::Duration;
 /// How many keys the file keeps, the oldest going.
 const KEEP: usize = 200;
 
-/// `Open-ChatqLock`'s 3 s.
+/// How long a claim waits for the file's lock.
 const LOCK_WAIT: Duration = Duration::from_secs(3);
 
-/// The data folder, `Get-Date`, and the edition and zone the file is read in.
+/// The data folder, the time now, and the edition and zone the file is read in.
 pub struct Ctx<'a> {
     pub paths: &'a Paths,
     pub now: Instant,
@@ -34,9 +34,8 @@ pub struct Claim {
     pub keys: Vec<String>,
 }
 
-/// The file as [Get-ChatqUsageAlertState](src/phone-extras.ps1) keeps it in a
-/// hashtable: key to time sent, keys compared case-blind, the first spelling
-/// kept.
+/// The file as read: key to time sent, keys compared case-blind, the first
+/// spelling kept.
 #[derive(Debug, Default)]
 struct State(Vec<(String, Instant)>);
 
@@ -53,7 +52,7 @@ impl State {
     }
 }
 
-/// [Get-ChatqUsageAlertState](src/phone-extras.ps1): a missing file is empty,
+/// A missing file is empty,
 /// so is one that cannot be read (it only keeps a heads-up from going twice,
 /// and a file that wedged every heads-up for good would be worse than one
 /// repeat), and a value that is no time is left out. pwsh 7 unrolls a list of
@@ -80,7 +79,7 @@ fn read_state(cx: &Ctx) -> State {
     st
 }
 
-/// [Save-ChatqUsageAlertState](src/phone-extras.ps1): pruned on every save: a
+/// Pruned on every save: a
 /// key whose reset passed more than a day ago, an `x` key (a window with no
 /// reset time) 5 h after it went for a 5-hour window and 7 days for any
 /// other, and anything past 200, the oldest going first (ties by key, which
@@ -133,7 +132,7 @@ fn save_state(cx: &Ctx, st: &State) -> Result<(), String> {
     fsx::save_text(&cx.paths.usage_alerts(), &text).map_err(|e| e.to_string())
 }
 
-/// [Use-ChatqUsageAlertState](src/phone-extras.ps1) over the claims, in
+/// The claims taken, in
 /// order, under data/usage-alerts.lock and saved once: the overlay and the
 /// watcher both write the file. Which of them go, in the same order; Err when
 /// the lock cannot be had or the save fails, and then the caller sends

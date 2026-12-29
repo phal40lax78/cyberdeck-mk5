@@ -745,7 +745,7 @@
       }
     },
     {
-      "name": "caps: 3 providers of 3 windows",
+      "name": "caps: 6 providers of 3 windows",
       "input": {
         "op": "build",
         "file": {
@@ -894,6 +894,111 @@
                     "limited": false
                   }
                 ]
+              },
+              {
+                "provider": "Fifth",
+                "spentAt": 1765843190000,
+                "stale": false,
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 1,
+                    "resetsAt": null,
+                    "severity": "normal",
+                    "limited": false
+                  },
+                  {
+                    "label": "week",
+                    "percent": 2,
+                    "resetsAt": null,
+                    "severity": "warning",
+                    "limited": false
+                  },
+                  {
+                    "label": "month",
+                    "percent": 3,
+                    "resetsAt": null,
+                    "severity": "critical",
+                    "limited": true
+                  },
+                  {
+                    "label": "fourth",
+                    "percent": 4,
+                    "resetsAt": null,
+                    "severity": "normal",
+                    "limited": false
+                  }
+                ]
+              },
+              {
+                "provider": "Sixth",
+                "spentAt": 1765843190000,
+                "stale": false,
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 1,
+                    "resetsAt": null,
+                    "severity": "normal",
+                    "limited": false
+                  },
+                  {
+                    "label": "week",
+                    "percent": 2,
+                    "resetsAt": null,
+                    "severity": "warning",
+                    "limited": false
+                  },
+                  {
+                    "label": "month",
+                    "percent": 3,
+                    "resetsAt": null,
+                    "severity": "critical",
+                    "limited": true
+                  },
+                  {
+                    "label": "fourth",
+                    "percent": 4,
+                    "resetsAt": null,
+                    "severity": "normal",
+                    "limited": false
+                  }
+                ]
+              },
+              {
+                "provider": "Seventh",
+                "spentAt": 1765843190000,
+                "stale": false,
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 1,
+                    "resetsAt": null,
+                    "severity": "normal",
+                    "limited": false
+                  },
+                  {
+                    "label": "week",
+                    "percent": 2,
+                    "resetsAt": null,
+                    "severity": "warning",
+                    "limited": false
+                  },
+                  {
+                    "label": "month",
+                    "percent": 3,
+                    "resetsAt": null,
+                    "severity": "critical",
+                    "limited": true
+                  },
+                  {
+                    "label": "fourth",
+                    "percent": 4,
+                    "resetsAt": null,
+                    "severity": "normal",
+                    "limited": false
+                  }
+                ]
               }
             ],
             "ask": null,
@@ -957,6 +1062,42 @@
           },
           {
             "p": "antigravity",
+            "old": false,
+            "asof": null,
+            "exp": null,
+            "back": null,
+            "w": [
+              {"l": "5h", "pct": 1, "reset": null, "sev": "normal", "lim": false},
+              {"l": "week", "pct": 2, "reset": null, "sev": "warning", "lim": false},
+              {"l": "month", "pct": 3, "reset": null, "sev": "critical", "lim": true}
+            ]
+          },
+          {
+            "p": "fourth",
+            "old": false,
+            "asof": null,
+            "exp": null,
+            "back": null,
+            "w": [
+              {"l": "5h", "pct": 1, "reset": null, "sev": "normal", "lim": false},
+              {"l": "week", "pct": 2, "reset": null, "sev": "warning", "lim": false},
+              {"l": "month", "pct": 3, "reset": null, "sev": "critical", "lim": true}
+            ]
+          },
+          {
+            "p": "fifth",
+            "old": false,
+            "asof": null,
+            "exp": null,
+            "back": null,
+            "w": [
+              {"l": "5h", "pct": 1, "reset": null, "sev": "normal", "lim": false},
+              {"l": "week", "pct": 2, "reset": null, "sev": "warning", "lim": false},
+              {"l": "month", "pct": 3, "reset": null, "sev": "critical", "lim": true}
+            ]
+          },
+          {
+            "p": "sixth",
             "old": false,
             "asof": null,
             "exp": null,

@@ -1,4 +1,4 @@
-//! native/vectors/overlay-launch.json (tests/vectors/overlay-launch.ps1): the
+//! native/vectors/overlay-launch.json: the
 //! overlay's launcher, as PowerShell's watch of a start does it and
 //! [chatq_overlay_collect::host::launch] does it.
 // its one test is Windows' own, so off it the rest would be unused

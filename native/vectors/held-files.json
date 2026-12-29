@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What quiet hours leave in data/: Test-ChatqHoldAlert and Add-ChatqHeldAlert (src/phone-extras.ps1) over a config.json and data/held.jsonl (held: its lines, or heldText: its text), and Send-ChatqHeldSummary with Send-ChatqAlert stubbed (send {ok, error, during, lockDuring}: what it answers, ChatqLastAlertError, held lines it writes while it runs, and whether it holds data/held.lock for the rest of the call). Each case is KST at now (23:00, inside 22:00-07:00 unless said). op hold: the answer {held, report, lastError, files}. op summary: {returned, sent [{event, priority, sending, claims, held}], triedAt none|now|unchanged, files}, with claims [{name, lines, ageMinutes}] left in data/, random (hex, the claim name's 8 bytes), triedAgoMinutes, sending (the flag already up), force, lockHeld (data/held.lock taken before the call). files: every held* file but the lock by ordinal name, {lines (JSON read back), finalLf, cr, ageMinutes (claims only)}. The summary text and the hold's report lines are Rust unit tests.",
   "cases": [
     {

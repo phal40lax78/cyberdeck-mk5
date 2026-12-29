@@ -207,6 +207,7 @@ fn drive(
     ctx.fresh.forget_sent();
     ctx.rewear();
     ctx.rechoose();
+    ctx.relook();
     // no talk is open: nothing to send
     ctx.lines.wear(&ctx.skin, Utc::now().timestamp_millis());
     let cfg = ctx.cfg_body();
@@ -356,7 +357,7 @@ fn housekeep(
             clock.next_skins = now + SKINS_EVERY;
             listed = ctx.rechoose();
         }
-        if worn || listed {
+        if ctx.relook() || worn || listed {
             wire.send(&ctx.cfg_body())?;
         }
         lines_tick(wire, ctx, now)?;
@@ -460,7 +461,12 @@ fn card_step(wire: &mut Wire, ctx: &Ctx, chats: &mut Chats, now: Instant) -> Res
     let Some(file) = ctx.fresh.last() else {
         return Ok(());
     };
-    match chats.cards.step(ctx.opts, file, &chats.offer, now) {
+    let pending = &chats.pending;
+    let answered = |key: &str| pending.has_ask(key);
+    match chats
+        .cards
+        .step(ctx.opts, file, &chats.offer, answered, now)
+    {
         Some(body) => wire.send(&body),
         None => Ok(()),
     }
@@ -486,6 +492,7 @@ fn open_chat(ctx: &Ctx, key: &str) -> Result<(), &'static str> {
         data: ctx.opts.paths.data(),
         watch_job: model::row_watch_job(row),
         pids: model::row_terminal_pids(row),
+        transcript: None,
     };
     if ctx.opening.swap(true, Ordering::SeqCst) {
         return Err(act::STILL_OPENING);

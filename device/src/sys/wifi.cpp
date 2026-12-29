@@ -33,6 +33,7 @@ QueueHandle_t g_events = nullptr;
 std::atomic<State> g_state{State::None};
 Phase g_phase = Phase::Idle;
 std::atomic<bool> g_joining{false};
+std::atomic<uint8_t> g_reason{0};
 uint32_t g_since = 0;  // when the phase began
 uint32_t g_wait = 0;   // Waiting: how long
 uint32_t g_backoff = kRetryFirstMs;
@@ -159,6 +160,7 @@ void take(const Ev& e) {
       // our own leaving comes back late, when we are already past it
       if (e.reason == WIFI_REASON_ASSOC_LEAVE && g_phase != Phase::Associated && g_phase != Phase::Joined) break;
       dlog::line("net: WiFi dropped, reason %u", e.reason);
+      g_reason = e.reason;
       if (g_phase == Phase::Joined) {
         // a lost join is no try: the round begins at this network. With one
         // network a gone one is said at once.
@@ -217,6 +219,7 @@ void use(const store::Net* nets, int count) {
     return;
   }
   g_state = State::Connecting;
+  g_reason = 0;
   attempt();
 }
 
@@ -238,6 +241,7 @@ void poll() {
 
 State state() { return g_state; }
 bool joining() { return g_joining; }
+uint8_t reason() { return g_reason; }
 
 const char* word(State s) {
   switch (s) {

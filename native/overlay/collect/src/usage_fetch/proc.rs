@@ -1,7 +1,6 @@
 //! The child processes the usage fetch starts - `gh` and `codex` - found
-//! and started as chatq starts every CLI ([New-ChatqProcessStartInfo](src/queue.ps1)):
-//! no window, the session's own variables dropped, a tree ended whole
-//! ([Stop-ChatqTree](src/queue.ps1)).
+//! and started as chatq starts every CLI: no window, the session's own
+//! variables dropped, a tree ended whole.
 
 use super::Ctx;
 use chatq_core::live::procs::{KILL_BOUND, kill_tree_bounded};
@@ -181,7 +180,7 @@ static CLI_VERSIONS: LazyLock<Mutex<HashMap<PathBuf, Option<String>>>> =
 static SEMVER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(\d+\.\d+\.\d+)").expect("a valid pattern"));
 
-/// [Get-ChatqCliVersion](src/queue.ps1): `<exe> --version`'s first line's
+/// `<exe> --version`'s first line's
 /// x.y.z, cached by path for the process's life; `fresh` asks again. A
 /// version that will not come in 10 s is none.
 pub fn cli_version(exe: &Path, fresh: bool) -> Option<String> {
@@ -200,4 +199,26 @@ pub fn cli_version(exe: &Path, fresh: bool) -> Option<String> {
         m.insert(exe.to_path_buf(), v.clone());
     }
     v
+}
+
+#[cfg(test)]
+mod stdin_tests {
+    use super::*;
+
+    /// A child that reads its stdin first (agy, gh) gets its own, closed: it
+    /// does not wait on the console.
+    #[test]
+    fn a_child_that_reads_its_stdin_first_ends_at_once() {
+        let c = if cfg!(windows) {
+            command(Path::new("cmd"), &["/d", "/c", "set /p x=& echo done"])
+        } else {
+            command(Path::new("sh"), &["-c", "cat; echo done"])
+        };
+        let ctx = Ctx {
+            deadline: Instant::now() + Duration::from_secs(10),
+            stop: Default::default(),
+        };
+        let r = run(c, &ctx).unwrap_or_else(|_| panic!("it waited on its stdin"));
+        assert!(r.out.contains("done"), "{}", r.out);
+    }
 }

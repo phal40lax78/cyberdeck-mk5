@@ -15,7 +15,11 @@
 // phone, so that traffic spends none of ntfy.sh's daily messages:
 //   POST /<topic>/keep?title=<did>   the PC stores a sealed message
 // The poll and /file/ then answer from D1 what is there, and go to ntfy.sh
-// for the rest. The phone's messages stay here too, while a PC reads them:
+// for the rest, except a poll with &kept=1: that one is answered from D1
+// alone, so the page may ask it every second. Its first line, KEPT_LINE,
+// says so; a page that does not get it is talking to an older worker, and
+// asks at ntfy.sh's pace. The phone's messages stay here too, while a PC
+// reads them:
 //   GET  /<topic>/up?since=<id>      what the phone sent, after that one
 // A PC that asked within the hour gets the phone's next message from D1 and
 // ntfy.sh never sees it; otherwise, or when D1 fails, it goes to ntfy.sh, so
@@ -58,6 +62,8 @@ const HEARD_AGAIN = 600;
 const UP_ROWS = 100;
 // a kept row's id, 112 random bits: 32 characters, where ntfy.sh's names are 12
 const KEPT = /^keep[0-9a-f]{28}$/;
+// ahead of the answer to a poll with &kept=1; no message, so parseFeed drops it
+const KEPT_LINE = '{"event":"kept"}\n';
 
 const cors = (extra) => Object.assign({ 'Access-Control-Allow-Origin': '*' }, extra);
 const fail = (status, error) => new Response(JSON.stringify({ error }), {
@@ -244,7 +250,8 @@ export default {
                 const title = url.searchParams.get('title'), since = url.searchParams.get('since');
                 if (env.KEEP && title && /^[0-9]+$/.test(since || '')) {
                     // nothing here, or the store failing: ntfy.sh is asked as ever
-                    const feed = await keptFeed(env.KEEP, parts[0], title, Number(since), url.origin).catch(() => '');
+                    const feed = await keptFeed(env.KEEP, parts[0], title, Number(since), url.origin)
+                        .then((f) => (url.searchParams.get('kept') === '1' ? KEPT_LINE + f : f), () => '');
                     if (feed) return new Response(feed, { status: 200, headers: cors({ 'Content-Type': 'application/x-ndjson; charset=utf-8' }) });
                 }
                 const res = await ask('/' + parts[0] + '/json' + url.search, { method: 'GET' });

@@ -1,5 +1,5 @@
-//! native/vectors/ask-view.json: [chatq_core::askview] against src/ask.ps1's
-//! Get-ChatqAskView, under both PowerShells. Each case writes its transcript
+//! native/vectors/ask-view.json: [chatq_core::askview] against the frozen
+//! answers of both PowerShells. Each case writes its transcript
 //! and its `data/ask/` under a folder of its own. The zone is UTC.
 //!
 //! The PowerShell paths are Windows ones, so this runs only there.

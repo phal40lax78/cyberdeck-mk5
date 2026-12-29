@@ -1,5 +1,5 @@
 //! PowerShell's `-like`, which the bridge asks of each tool name against
-//! `permit.tools` ([Get-ChatqPermitRule](src/permit.ps1)): case-blind, `*`,
+//! `permit.tools`: case-blind, `*`,
 //! `?`, `[...]` sets with ranges, and the backtick that makes the next
 //! character plain. Probed under both PowerShells, where the pattern is
 //! read as follows:

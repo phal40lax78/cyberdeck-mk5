@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatOverlayConfig (src/overlay-data.ps1) of data/config.json: the overlay block defaulted, cast and clamped ([int] rounds half to even and parses text as each edition does), theme, usageView and panel lowercased to their words, autoContinue and autoContinueCrash from the top level (Get-ChatqAutoContinue, Get-ChatqAutoContinueCrash in src/queue.ps1), keys found case-blind, lists unrolled as a pipeline unrolls them. The answer is the object in its key order, a NaN as the string NaN, or null where a refused cast fails the function.",
   "cases": [
     {
@@ -111,7 +112,7 @@
         "restartMB": 300,
         "panel": "native",
         "panelChosen": false,
-        "host": "ps",
+        "host": "rust",
         "usageAt": [90]
       }
     },
@@ -5549,7 +5550,7 @@
         "restartMB": 300,
         "panel": "native",
         "panelChosen": false,
-        "host": "ps",
+        "host": "rust",
         "usageAt": [90]
       }
     },
@@ -5572,6 +5573,44 @@
         "nextHotkey": "Ctrl+Alt+Shift+U",
         "autoStart": false,
         "liveUsage": true,
+        "usageSeconds": 300,
+        "usageView": "lines",
+        "copilotUsage": true,
+        "codexUsage": true,
+        "antigravityUsage": true,
+        "cutOff": true,
+        "recent": 5,
+        "autoContinue": "ask",
+        "autoContinueCrash": true,
+        "askAutoSeconds": 0,
+        "memoryWarn": 95,
+        "leakGB": 2,
+        "restartMB": 300,
+        "panel": "native",
+        "panelChosen": false,
+        "host": "rust",
+        "usageAt": [90]
+      }
+    },
+    {
+      "name": "host ps on a Mac",
+      "input": {"text": "{\"overlay\":{\"host\":\"ps\"}}", "windows": false, "mac": true},
+      "expect": {
+        "width": 380,
+        "maxRows": 8,
+        "opacity": 0.94,
+        "hudSize": 150,
+        "characterSize": 150,
+        "animations": "on",
+        "panelLines": "off",
+        "theme": "vscode",
+        "prompts": true,
+        "chipDelayMs": 400,
+        "hotkey": "Ctrl+Alt+Shift+O",
+        "consoleHotkey": "Ctrl+Alt+Shift+Q",
+        "nextHotkey": "Ctrl+Alt+Shift+U",
+        "autoStart": false,
+        "liveUsage": false,
         "usageSeconds": 300,
         "usageView": "lines",
         "copilotUsage": true,

@@ -1,19 +1,40 @@
 # Cyberdeck Mk.5, src/discoverability.ps1: dot-sourced by Chat-Session-Agent-Mk5.ps1
 # in its turn, never on its own - see the list there.
 
-#region discoverability -------------------------------------------------------
+# The tool's folders and system, set as this part loads: the two parts after
+# shell.ps1 read them. This file stays pure ASCII: Windows PowerShell 5.1 reads
+# a .ps1 without a BOM in the ANSI code page - 949 on a Korean machine - so a
+# literal middle dot or Hangul in a string is mangled before a line of it runs.
+$script:ChatClaudeHome = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+$script:ChatCodexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+# $IsMacOS exists only on pwsh 6+. On 5.1 it is undefined, and under StrictMode
+# reading an undefined variable throws outright rather than yielding $false -
+# this file is dot-sourced into whatever session the user already has, so it
+# cannot assume strict mode is off. Get-Variable answers without touching it.
+$script:ChatIsMac = [bool](Get-Variable -Name IsMacOS -ValueOnly -EA SilentlyContinue)
+$script:ChatqIsWindows = [System.Environment]::OSVersion.Platform -eq 'Win32NT'
+# the bin/ folder's name, not the compiled triple: both slices of the Mac's
+# universal binary say universal-apple-darwin. None on Linux: no program of
+# this tool runs there.
+$script:ChatqNativeTarget = if ($script:ChatqIsWindows) { 'x86_64-pc-windows-msvc' } elseif ($script:ChatIsMac) { 'universal-apple-darwin' } else { $null }
+$script:ChatIndexPath = Join-Path (Join-Path $script:ChatRoot 'data') 'chat-index.csv'
+$script:ChatTombPath = Join-Path (Join-Path $script:ChatRoot 'data') 'rewritten.txt'
+$script:ChatqScriptPath = $script:ChatScriptPath
+$script:ChatqDot = [string][char]0x00B7
+$script:ChatqSpareDefault = 30       # minutes, what -WhenSpare alone means
+# tests: where the VS Code extensions are looked for in place of $HOME, which
+# a test cannot move
+$script:ChatqExtHomeSeam = $null
+$script:ChatGhostWatcher = $null
+$script:ChatNoIndex = $false
+# kept across a second load: Get-ChatArrowWas needs what the first recorded
+$script:ChatArrowWas = $ExecutionContext.SessionState.PSVariable.GetValue('ChatArrowWas')
+if ($script:ChatArrowWas -isnot [hashtable]) { $script:ChatArrowWas = @{} }
+# set by the tests: a FileSystemWatcher event firing between their statements
+# would delete fixtures out from under them
+$script:ChatNoGhostWatch = $false
 
-function Compare-ChatVersion {
-    # -1 A older, 0 same, 1 A newer, $null if either side will not parse.
-    # $null is not "equal" - a stamp written by hand, or by some future format,
-    # has to read as a change rather than silently as "unchanged".
-    param([string]$A, [string]$B)
-    $pa = $null
-    $pb = $null
-    if (-not [version]::TryParse($A, [ref]$pa)) { return $null }
-    if (-not [version]::TryParse($B, [ref]$pb)) { return $null }
-    return $pa.CompareTo($pb)
-}
+#region discoverability -------------------------------------------------------
 
 function Get-ChatBuildStamp {
     <#
@@ -104,14 +125,6 @@ function chatinstall {
         Get-ChildItem -LiteralPath (Join-Path $script:ChatRoot 'src') -Filter *.ps1 -EA SilentlyContinue | Unblock-File -EA SilentlyContinue
     }
 
-    # read before anything is written: data/ outlives the .ps1 an update
-    # overwrites, so this is the only trace of which copy was here before
-    $was = $null
-    if (Test-Path -LiteralPath $script:ChatVersionPath) {
-        $was = Get-Content -LiteralPath $script:ChatVersionPath -TotalCount 1 -EA SilentlyContinue
-        if ($was) { $was = $was.Trim() }
-    }
-
     $dir = Split-Path $PROFILE -Parent
     if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $lines = if (Test-Path -LiteralPath $PROFILE) { @(Get-Content -LiteralPath $PROFILE) } else { @() }
@@ -137,9 +150,7 @@ function chatinstall {
         # the whole file is rewritten to drop a stale line, so keep a copy: this
         # is the user's profile and may hold plenty unrelated to us
         if (Test-Path -LiteralPath $PROFILE) { Copy-Item -LiteralPath $PROFILE -Destination "$PROFILE.bak" -Force }
-        $kept = @($lines | Where-Object { $_ -notmatch $script:ChatProfilePattern })
-        $kept += ". `"$me`""
-        Set-Content -LiteralPath $PROFILE -Value $kept -Encoding UTF8
+        Set-ChatProfileText $PROFILE ". `"$me`""
 
         Write-Host '  installed' -ForegroundColor Green
         Write-Host "    $PROFILE"
@@ -157,54 +168,16 @@ function chatinstall {
         Write-Host '    every new shell picks it up from now on' -ForegroundColor DarkGray
     }
 
-    # Both branches print this. "installed" on its own cannot tell a real upgrade
-    # from the CDN handing back the copy you already had, which it does for
-    # minutes after a push - so say which of the two just happened.
-    # the build it came from, when data/build.json says (Get-ChatBuildStamp)
-    $stamp = Get-ChatBuildStamp
-    $tag = if ($stamp) { " ($stamp)" } else { '' }
-    if (-not $was) {
-        Write-Host "    version $script:ChatVersion$tag" -ForegroundColor DarkGray
-    }
-    elseif ($was -eq $script:ChatVersion) {
-        Write-Host "    version $script:ChatVersion - unchanged$tag" -ForegroundColor DarkGray
-    }
-    elseif ((Compare-ChatVersion $was $script:ChatVersion) -eq 1) {
-        Write-Host "    DOWNGRADED $was -> $script:ChatVersion$tag" -ForegroundColor Yellow
-        Write-Host '    an older copy just overwrote a newer one' -ForegroundColor Yellow
-    }
+    # The rest is chatq-cli's (`install-finish`, cmd/install.rs): the version
+    # line, the index for Tab, the CLIs found, and what runs moved onto this
+    # copy. The line above is in whether or not the exe starts.
+    $exe = Get-ChatCliPath
+    $said = if ([System.IO.File]::Exists($exe)) { Test-ChatCliStart $exe } else { @{ Version = ''; Why = 'it is not there' } }
+    if ($said.Version) { Invoke-ChatCli install-finish @{ NoRestart = [bool]$NoRestart } }
     else {
-        Write-Host "    updated $was -> $script:ChatVersion$tag" -ForegroundColor Green
+        Write-Host "    chatq-cli does not run, so there is no index for Tab and nothing was restarted - run chatdoctor" -ForegroundColor Yellow
+        Write-Host "      ${exe}: $($said.Why)" -ForegroundColor DarkGray
     }
-
-    # Either path, first install or reinstall. Tab reads the index and never
-    # builds it - a keypress cannot afford 30s - so anything that removed data/
-    # left nothing to complete from until some search happened to run.
-    if (-not (Test-Path -LiteralPath $script:ChatIndexPath)) {
-        Write-Host '    building the index for Tab completion (~30s)...' -ForegroundColor DarkGray
-        # never let this fail the install - the index rebuilds on any search
-        try {
-            $n = @(Sync-ChatIndex).Count
-            Write-Host "    indexed $n chat$(if ($n -ne 1) { 's' })" -ForegroundColor DarkGray
-        }
-        catch {
-            Write-Host '    could not build it - run chatindex when convenient' -ForegroundColor Yellow
-        }
-    }
-
-    Write-ChatCliReport
-    if (-not $NoRestart) { Restart-ChatBackground }
-
-    # The overlay on Windows is the Rust exe alone. The VSIX and install.ps1
-    # put it there before this runs; where neither did, or the download
-    # failed, say so now rather than leave an overlay that never appears
-    try {
-        if ($script:ChatqIsWindows -and -not (Get-ChatOverlayPanelExe)) {
-            Write-Host "    no overlay on this PC for $script:ChatVersion - there is no chatq-overlay.exe for it" -ForegroundColor Yellow
-            Write-Host "      $((Get-ChatOverlayPanelMissing $script:ChatVersion).Fix)" -ForegroundColor DarkGray
-        }
-    }
-    catch {}
 
     # The extension defaults to ~/Tools/Chat-Session-Agent-Mk5, or to the
     # folder from before 0.11.11 while that one holds the tool and the new one
@@ -216,15 +189,6 @@ function chatinstall {
         Write-Host '    using the VS Code extension? set chatManager.folder to' -ForegroundColor DarkGray
         Write-Host "      $($script:ChatRoot)" -ForegroundColor DarkGray
     }
-
-    # last, so a run that died earlier leaves the old stamp alone and the next
-    # one still reports the real delta rather than comparing against a version
-    # that never finished installing
-    try {
-        New-ChatqDir (Split-Path $script:ChatVersionPath -Parent)
-        Set-Content -LiteralPath $script:ChatVersionPath -Value $script:ChatVersion -Encoding UTF8
-    }
-    catch {}
 }
 
 function chatdoctor {
@@ -242,6 +206,17 @@ function chatdoctor {
     #>
     Set-StrictMode -Off
     $checks = @(Get-ChatDoctorChecks)
+    $cli = $checks | Where-Object { $null -ne $_.Runs } | Select-Object -First 1
+    if ($cli -and $cli.Runs) {
+        # the rest is chatq-cli's (`chatdoctor`, cmd/doctor.rs), which prints
+        # these two among its own
+        $line = { param($c) [string[]]@($c.Tag, $c.Text, [string]$c.Hint) }
+        Invoke-ChatCli chatdoctor @{
+            ProfileLine = & $line $checks[0]
+            CliLine     = & $line $cli
+        }
+        return
+    }
     Write-Host ''
     foreach ($c in $checks) {
         $col = switch ($c.Tag) { 'ok' { 'Green' } 'warn' { 'Yellow' } default { 'Red' } }
@@ -251,25 +226,46 @@ function chatdoctor {
     }
     $n = { param($t) @($checks | Where-Object { $_.Tag -eq $t }).Count }
     Write-Host ''
+    Write-Host '  The other checks are chatq-cli''s, so they were not made.'
     Write-Host "  $(& $n 'ok') ok, $(& $n 'warn') warn, $(& $n 'fail') fail"
     Write-Host ''
 }
 
+function Test-ChatCliStart {
+    # What -Path says to --version: @{ Version; Why }. Why is what Windows
+    # says where it would not start it (Smart App Control, an antivirus), or
+    # how it ended; '' with a version.
+    param([string]$Path)
+    try {
+        $si = New-Object System.Diagnostics.ProcessStartInfo
+        $si.FileName = $Path
+        $si.Arguments = '--version'
+        $si.UseShellExecute = $false
+        $si.CreateNoWindow = $true
+        $si.RedirectStandardOutput = $true
+        $p = [System.Diagnostics.Process]::Start($si)
+        $out = $p.StandardOutput.ReadToEndAsync()
+        if (-not $p.WaitForExit(10000)) {
+            $p.Kill()
+            return @{ Version = ''; Why = 'it did not answer in 10 s' }
+        }
+        if ($out.Wait(1000) -and $out.Result -match '^chatq-cli (\d+\.\d+\.\d+)') { return @{ Version = $Matches[1]; Why = '' } }
+        return @{ Version = ''; Why = "it ended with code $($p.ExitCode) and no version" }
+    }
+    catch { return @{ Version = ''; Why = [string]$_.Exception.GetBaseException().Message } }
+}
+
 function Get-ChatDoctorChecks {
-    # chatdoctor's findings, each { Tag ok|warn|fail; Text; Hint }, built
-    # from the functions that decide each thing for real (the profile line,
-    # the watcher, the overlay, the CLIs ...) rather than a second opinion.
-    # A check that throws is a warn of its own, never the end of the rest.
+    # chatdoctor's two findings that no exe can make, each { Tag ok|warn|fail;
+    # Text; Hint }: the profile line, and whether chatq-cli is there and
+    # starts (its Runs: the rest can be asked of it).
     Set-StrictMode -Off
     $out = New-Object System.Collections.Generic.List[object]
-    $add = { param($Tag, $Text, $Hint) $out.Add([pscustomobject]@{ Tag = $Tag; Text = $Text; Hint = $Hint }) }
+    $add = { param($Tag, $Text, $Hint, $Runs) $out.Add([pscustomobject]@{ Tag = $Tag; Text = $Text; Hint = $Hint; Runs = $Runs }) }
     $try = {
         param($Name, $Block)
         try { & $Block } catch { & $add 'warn' "could not check $Name - $($_.Exception.Message)" $null }
     }
-    $cfg = try { Get-ChatqConfig } catch { [pscustomobject]@{} }
-    $jobs = @(try { Get-ChatqJobs } catch { })
-    $queued = @($jobs | Where-Object { $_.state -eq 'queued' })
 
     & $try 'the profile line' {
         $files = @(Get-ChatUninstallProfiles | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
@@ -278,203 +274,26 @@ function Get-ChatDoctorChecks {
         else { & $add 'warn' 'no line in your profile loads this copy, so new shells do not have the chat commands' 'chatinstall' }
     }
 
-    & $try 'the watcher' {
-        if (Test-ChatqWatcherAlive) {
-            $p = try { Get-Process -Id ([int](Get-Content -LiteralPath $script:ChatqPidPath -TotalCount 1)) -EA Stop } catch { $null }
-            $what = if (-not $p) { 'a watcher' } elseif ($p.ProcessName -eq 'chatqd') { 'chatqd, the native watcher' } else { 'the PowerShell watcher' }
-            & $add 'ok' "$what is running" $null
-        }
-        elseif ($queued.Count) { & $add 'warn' "no watcher is running, and $($queued.Count) queued job$(if ($queued.Count -ne 1) { 's' }) wait for one" 'chatqrun' }
-        else { & $add 'ok' 'no watcher running (it starts when something is queued)' $null }
-    }
-
-    & $try 'the native watcher' {
-        if (-not $script:ChatqNativeTarget) { return }
-        # the loader's version on disk, as Get-ChatqWatcherEngine reads it, and
-        # bin/<that>/ only: the stable copy in bin/current/ may be an older
-        # release's, and telling which means running it
+    & $try 'chatq-cli' {
+        if (-not $script:ChatqIsWindows -and -not $script:ChatIsMac) { return }
+        # the loader on disk, as a launch reads it
         $ver = Get-ChatqLoaderVersion $script:ChatqScriptPath
         if (-not $ver) { $ver = $script:ChatVersion }
-        $bin = Get-ChatqNativePath $ver
-        if (-not (Test-ChatqNativeWanted)) { & $add 'ok' 'the engine is set to ps: the PowerShell watcher runs' $null }
-        elseif (Test-ChatqNativeFuseBlown $ver) {
-            & $add 'warn' "chatqd failed 3 times for $ver, so the PowerShell watcher runs instead" 'delete data/native/fuse.json to let chatqd try again'
-        }
-        elseif (Test-ChatqNativeRunnable $bin) { & $add 'ok' "chatqd for $ver is there" $null }
-        else { & $add 'ok' "no chatqd for $ver here: the PowerShell watcher runs" $null }
-    }
-
-    & $try 'the overlay' {
-        $exe = if ($script:ChatqIsWindows) { Get-ChatOverlayPanelExe } else { $null }
-        # none where only the files were copied, or install.ps1's download
-        # failed: a warn while auto-start wants one, else nothing wrong
-        if ($script:ChatqIsWindows -and -not $exe) {
-            $pv = Get-ChatOverlayPanelVersion
-            if (Test-ChatOverlayAutoStart) { & $add 'warn' "no chatq-overlay.exe for $pv, so there is no overlay" (Get-ChatOverlayPanelMissing $pv).Fix }
-            else { & $add 'ok' "no chatq-overlay.exe for $pv (auto-start is off)" $null }
-        }
-        elseif (Test-ChatOverlayAlive) { & $add 'ok' 'the overlay is running' $null }
-        elseif (Test-ChatOverlayAutoStart) { & $add 'warn' 'the overlay is not running' 'cyberdeck' }
-        else { & $add 'ok' 'the overlay is not running (auto-start is off)' $null }
-    }
-
-    # a live chat whose status word this version does not know
-    & $try 'what the chats say they do' {
-        $odd = @(Read-ChatqSessionRegistry (Join-Path $script:ChatClaudeHome 'sessions') |
-                Where-Object { (Get-ChatField $_ 'StatusWord') -and (Test-ChatqSessionAlive $_) } |
-                ForEach-Object { [pscustomobject]@{ word = $_.StatusWord; version = $_.Version } })
-        if ($odd.Count) {
-            $head, $rest = Get-ChatqUnknownStatusText $odd
-            & $add 'warn' $head $rest
-        }
-    }
-
-    # What the overlay last wrote of the providers' status pages
-    # (Get-ChatqServiceStatus): its data/overlay.json is read, nothing asked.
-    & $try 'service status' {
-        $sv = Get-ChatqServiceStatus
-        $at = if ($sv.CheckedAt) { ", checked $($sv.CheckedAt.ToString('HH:mm'))" } else { '' }
-        switch ($sv.State) {
-            'notwatched' { & $add 'ok' 'service status: not watched here (no overlay runs, or this one does not check)' $null }
-            'off' { & $add 'ok' 'service status: off (cyberdeck -ServiceStatus on turns it on)' $null }
-            'unread' { & $add 'ok' 'service status: not read yet (the overlay asks about every 2 minutes)' $null }
-            'unreadable' { & $add 'warn' "service status: could not be read - $($sv.Why)" 'data/logs/overlay.log says why; cyberdeck -ServiceStatus off stops the asking' }
-            'ok' {
-                # a fresh reading of one page and a failed other: not "all"
-                if ($sv.Why) { & $add 'warn' "service status: all operational for what was read, but $($sv.Why)" 'data/logs/overlay.log says why; cyberdeck -ServiceStatus off stops the asking' }
-                else { & $add 'ok' "service status: all operational$at" $null }
-            }
-            default {
-                foreach ($it in $sv.Items) {
-                    if ($it.Tone -eq 'dim') { & $add 'ok' "service status: $($it.Line)" $null }
-                    else { & $add 'warn' "service status: $($it.Line)" $(if ($it.Link) { $it.Link } else { 'cyberdeck -ServiceStatus off stops the asking' }) }
-                }
-            }
-        }
-    }
-
-    # Only found, not run: Get-ChatqCliReport asks each one its version, and
-    # a CLI that hangs there would hang this; chatinstall prints those
-    & $try 'claude' {
-        $p = Get-ChatqExePick 'claude'
-        if (-not $p) { & $add 'fail' 'no claude CLI found' 'install Claude Code, or set CHATQ_CLAUDE to its path' }
-        elseif (-not (Test-Path -LiteralPath $p.Path)) { & $add 'fail' "$($p.From) points at a claude that is not there: $($p.Path)" 'fix CHATQ_CLAUDE, or remove it to use the one on PATH' }
-        else { & $add 'ok' "claude found ($($p.From)): $($p.Path)" $null }
-    }
-    & $try 'codex' {
-        $p = Get-ChatqExePick 'codex'
-        if (-not $p) { & $add 'ok' 'no codex CLI (only needed for Codex chats)' $null }
-        elseif (-not (Test-Path -LiteralPath $p.Path)) { & $add 'fail' "$($p.From) points at a codex that is not there: $($p.Path)" 'fix CHATQ_CODEX, or remove it to use the one on PATH' }
-        else { & $add 'ok' "codex found ($($p.From)): $($p.Path)" $null }
-    }
-    & $try 'agy' {
-        $p = Get-ChatqExePick 'antigravity'
-        if (-not $p) { & $add 'ok' 'no agy CLI (only needed for Antigravity chats)' $null }
-        elseif (-not (Test-Path -LiteralPath $p.Path)) { & $add 'fail' "$($p.From) points at an agy that is not there: $($p.Path)" 'fix CHATQ_ANTIGRAVITY, or remove it to use the one agy installed' }
-        else { & $add 'ok' "agy found ($($p.From)): $($p.Path)" $null }
-    }
-    & $try 'copilot' {
-        $p = Get-ChatqExePick 'copilotcli'
-        if (-not $p) { & $add 'ok' 'no copilot CLI (only needed for Copilot CLI chats)' $null }
-        elseif (-not (Test-Path -LiteralPath $p.Path)) { & $add 'fail' "$($p.From) points at a copilot that is not there: $($p.Path)" 'fix CHATQ_COPILOTCLI, or remove it to use the one on PATH' }
-        else { & $add 'ok' "copilot found ($($p.From)): $($p.Path)" $null }
-    }
-
-    # the file's presence only: Get-ChatqClaudeToken would open the token
-    & $try 'the Claude login' {
-        if (Test-Path -LiteralPath (Join-Path $script:ChatClaudeHome '.credentials.json')) { & $add 'ok' 'a Claude login is saved' $null }
-        elseif ($script:ChatIsMac) { & $add 'ok' 'the Claude login is in the keychain (not checked)' $null }
-        else { & $add 'warn' 'no saved Claude login, so live usage and queued runs cannot sign in' 'run claude once and log in' }
-    }
-
-    & $try 'the phone channel' {
-        $set = Test-ChatqPhoneChannel $cfg
-        $rc = Get-ChatqReplyConfig $cfg
-        $paired = [bool]$rc.Paired
-        $yn = { param($b) if ($b) { 'yes' } else { 'no' } }
-        $say = "phone: a channel is set $(& $yn $set), paired $(& $yn $paired)"
-        # replies switched off (reply.on false, or never chosen) is alerts
-        # only, a choice: unpaired is a fault only when replies are wanted
-        if ($set -and $rc.Wanted -and -not $paired) { & $add 'warn' "$say - a tap on an alert opens nothing" 'chatnotify -Pair' }
-        else { & $add 'ok' "$say$(if (-not $set) { ' (optional: chatnotify -Setup)' } elseif (-not $rc.Wanted) { ' (replies off)' })" $null }
-    }
-
-    & $try 'data/' {
-        $probe = Join-Path $script:ChatqData "doctor-$PID.tmp"
-        try {
-            New-ChatqDir $script:ChatqData
-            [System.IO.File]::WriteAllText($probe, 'x')
-            & $add 'ok' "data/ is writable ($script:ChatqData)" $null
-        }
-        catch { & $add 'fail' "cannot write to $script:ChatqData" 'give your user write access to that folder' }
-        finally { try { [System.IO.File]::Delete($probe) } catch {} }
-    }
-
-    & $try 'the chat index' {
-        if (-not (Test-Path -LiteralPath $script:ChatIndexPath)) {
-            & $add 'warn' 'no chat index, so Tab has nothing to complete from' 'chatindex'
+        $exe = Get-ChatCliPath
+        $fix = "install or update the VS Code extension, or in a checkout run $(if ($script:ChatqIsWindows) { 'native\stage.ps1' } else { 'sh native/stage-mac.sh' })"
+        if (-not [System.IO.File]::Exists($exe)) {
+            & $add 'warn' "no chatq-cli for $ver, so the chat commands do not run" $fix $false
             return
         }
-        $n = @(Get-ChatIndex).Count
-        $hours = [int]((Get-Date) - (Get-Item -LiteralPath $script:ChatIndexPath).LastWriteTime).TotalHours
-        $age = if ($hours -lt 48) { "$hours h" } else { "$([int]($hours / 24)) days" }
-        if ($n) { & $add 'ok' "chat index has $n chat$(if ($n -ne 1) { 's' }), built $age ago" $null }
-        else { & $add 'warn' 'the chat index is empty' 'chatindex' }
-    }
-
-    & $try 'the queue' {
-        $failed = @($jobs | Where-Object { $_.state -eq 'failed' })
-        $say = "queue: $($queued.Count) queued, $(@($jobs | Where-Object { $_.state -eq 'running' }).Count) running, $($failed.Count) failed"
-        if ($failed.Count) { & $add 'warn' $say 'chatqlist, then chatqlog <n> for why, chatqrun <n> to try again' }
-        else { & $add 'ok' $say $null }
-    }
-
-    # skipped where no extension folder is installed
-    & $try 'the VS Code extension' {
-        $vers = @(Get-ChatExtensionInstalled | ForEach-Object { if ((Split-Path $_ -Leaf) -match '-(\d+\.\d+\.\d+)(?:-|$)') { $Matches[1] } })
-        if (-not $vers) { return }
-        $newest = $vers[0]
-        foreach ($v in $vers) { if ((Compare-ChatVersion $v $newest) -eq 1) { $newest = $v } }
-        if ($newest -eq $script:ChatVersion) { & $add 'ok' "the VS Code extension is $newest, the same as these scripts" $null }
-        else { & $add 'warn' "the VS Code extension is $newest but these scripts are $script:ChatVersion" 'reload VS Code, or run chatinstall from the newer copy' }
+        $said = Test-ChatCliStart $exe
+        if (-not $said.Version) {
+            & $add 'fail' "chatq-cli does not start ($exe): $($said.Why)$(if ($script:ChatqIsWindows) { " - see 'Windows blocks the program' in the guide" })" $fix $false
+        }
+        elseif ($said.Version -cne $ver) { & $add 'warn' "chatq-cli is $($said.Version) and the scripts $ver" $fix $false }
+        else { & $add 'ok' "chatq-cli for $ver is there" $null $true }
     }
 
     return $out.ToArray()
-}
-
-function Write-ChatCliReport {
-    # chatinstall's lines for the CLIs chatq runs: each one found, its version
-    # and where it came from - PATH, the VS Code extension's copy, or an
-    # override - since which of two codex installs runs the jobs is otherwise
-    # invisible. A PATH one older than the extension's gets a warning
-    # (Get-ChatqCliReport). The queue half needs a CLI to resume chats with;
-    # finding and deleting do not, so none at all is a warning, not a stop.
-    $found = @(foreach ($p in 'claude', 'codex', 'antigravity', 'copilotcli') { Get-ChatqCliReport $p }) | Where-Object { $_.Path }
-    if (-not $found) {
-        Write-Host '    no claude, codex, agy or copilot CLI found - chatq needs one, or CHATQ_CLAUDE / CHATQ_CODEX / CHATQ_ANTIGRAVITY / CHATQ_COPILOTCLI' -ForegroundColor Yellow
-        return
-    }
-    foreach ($r in $found) {
-        Write-Host "    $($r.Say)" -ForegroundColor DarkGray
-        Write-Host "      $($r.Path)" -ForegroundColor DarkGray
-        if ($r.Warn) { Write-Host "    $($r.Warn)" -ForegroundColor Yellow }
-    }
-}
-
-function Restart-ChatBackground {
-    # A watcher already running is still the old code. It hands over to one
-    # running this copy after its current job - never in the middle of one;
-    # with N jobs side by side (state.json's slots), after the jobs it is
-    # running.
-    if (Test-ChatqWatcherAlive) {
-        Save-ChatqText $script:ChatqRestartPath 'restart'
-        Write-Host "    the running watcher switches to this copy after $(if ((Get-ChatqSlots) -gt 1) { 'the jobs it is running' } else { 'its current job' })" -ForegroundColor DarkGray
-    }
-    # the overlay has no job to finish: it starts again on this copy now
-    if (Test-ChatOverlayAlive) {
-        Send-ChatOverlayCommand 'restart'
-        Write-Host '    the overlay restarts on this copy' -ForegroundColor DarkGray
-    }
 }
 
 function Get-ChatDefaultRoot {
@@ -492,6 +311,41 @@ function Get-ChatDefaultRoot {
         if ([System.IO.Directory]::Exists((Join-Path $was $in)) -or [System.IO.File]::Exists((Join-Path $was $in))) { return $was }
     }
     return $now
+}
+
+function Set-ChatProfileText {
+    # -Path without the lines that load this tool, under any name it has had,
+    # and with -Add after the rest. The file's encoding, BOM, line ends and
+    # every other line stay byte for byte; a new one is written as
+    # Set-Content -Encoding UTF8 would.
+    param([string]$Path, [string]$Add)
+    $bytes = [byte[]]@()
+    if (Test-Path -LiteralPath $Path) { $bytes = [System.IO.File]::ReadAllBytes($Path) }
+    # read: the text a line is matched as. same: every byte one char, so what
+    # is not ours goes back untouched whatever it was written in
+    $read = [System.Text.Encoding]::Default
+    $same = [System.Text.Encoding]::GetEncoding(28591)
+    $bom = 0
+    if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) { $bom = 2; $read = $same = [System.Text.Encoding]::Unicode }
+    elseif ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFE -and $bytes[1] -eq 0xFF) { $bom = 2; $read = $same = [System.Text.Encoding]::BigEndianUnicode }
+    elseif ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) { $bom = 3; $read = [System.Text.Encoding]::UTF8 }
+    $head = [byte[]]@()
+    if ($bom) { $head = [byte[]]$bytes[0..($bom - 1)] }
+    elseif (-not $bytes.Length) {
+        $read = [System.Text.UTF8Encoding]::new($false)
+        if ($PSVersionTable.PSVersion.Major -lt 6) { $head = [byte[]](0xEF, 0xBB, 0xBF) }
+    }
+    $text = $same.GetString($bytes, $bom, $bytes.Length - $bom)
+    $eol = if ($text.Contains("`r`n")) { "`r`n" } elseif ($text.Contains("`n")) { "`n" } else { [Environment]::NewLine }
+    $out = New-Object System.Text.StringBuilder
+    foreach ($m in [regex]::Matches($text, '[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$')) {
+        if ($read.GetString($same.GetBytes($m.Value.TrimEnd("`r", "`n"))) -notmatch $script:ChatProfilePattern) { [void]$out.Append($m.Value) }
+    }
+    if ($Add) {
+        if ($out.Length -and $out[$out.Length - 1] -notin "`r"[0], "`n"[0]) { [void]$out.Append($eol) }
+        [void]$out.Append($same.GetString($read.GetBytes($Add))).Append($eol)
+    }
+    [System.IO.File]::WriteAllBytes($Path, [byte[]]($head + $same.GetBytes($out.ToString())))
 }
 
 # Deferred: DEFERRED.md "A profile line in its own words"
@@ -514,8 +368,8 @@ function Test-ChatProfileLine {
 function Get-ChatExtensionInstalled {
     # The VS Code extension's folders still installed, as full paths: this
     # ID's and the one before 0.11.20 (extension/setup.js RENAMED_FROM),
-    # each <id>-<version>[-<platform>], in every editor's extensions folder
-    # Find-ChatqBundledExe looks in. Either one's next window puts the
+    # each <id>-<version>[-<platform>], in every editor's extensions folder.
+    # Either one's next window puts the
     # scripts back in the tool folder and starts the overlay. A folder VS
     # Code has uninstalled stays until its next start, named in .obsolete
     # meanwhile, and one it is deleting ends .vsctmp: neither counts.
@@ -555,6 +409,27 @@ function Get-ChatUninstallProfiles {
     }
 }
 
+function Test-ChatFileHeld {
+    # a lock file some process holds open for itself alone
+    param([string]$Path)
+    if (-not [System.IO.File]::Exists($Path)) { return $false }
+    try { [System.IO.File]::Open($Path, 'Open', 'ReadWrite', 'None').Dispose(); return $false }
+    catch { return $true }
+}
+
+function Get-ChatHookLeftovers {
+    # what uninstall-prepare would have taken out of the CLIs' files, named
+    # for the user where no exe can
+    $data = Join-Path $script:ChatRoot 'data'
+    if (Test-Path -LiteralPath (Join-Path $data 'claude-plugin')) {
+        'the Claude Code plugin chatq-ask - claude plugin uninstall chatq-ask@chatq-local, then claude plugin marketplace remove chatq-local'
+    }
+    $copilot = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' }
+    foreach ($f in (Join-Path $script:ChatCodexHome 'hooks.json'), (Join-Path (Join-Path $copilot 'hooks') 'chatq-permit.json')) {
+        if ((Test-Path -LiteralPath $f) -and (Select-String -LiteralPath $f -Pattern 'chatqd|chatq-permit' -Quiet)) { "chatq's hook in $f" }
+    }
+}
+
 function Remove-ChatStartMenu {
     <#
     The Start menu's Cyberdeck Mk.5, which the overlay made
@@ -562,7 +437,7 @@ function Remove-ChatStartMenu {
     left where it opens another folder's. What remembers it goes too, so a
     chatinstall after this has one again.
     #>
-    $made = Get-ChatqNativeFile 'start-menu.json'
+    $made = Join-Path (Join-Path (Join-Path $script:ChatRoot 'data') 'native') 'start-menu.json'
     if (-not (Test-Path -LiteralPath $made)) { return }
     $link = Join-Path "$env:APPDATA" 'Microsoft\Windows\Start Menu\Programs\Cyberdeck Mk.5.lnk'
     if (Test-Path -LiteralPath $link) {
@@ -625,7 +500,7 @@ function chatuninstall {
     # profile line out.
     param([switch]$All, [switch]$Force, [Parameter(DontShow)][switch]$ByExtension, [Parameter(DontShow)][switch]$Preflight)
     Set-StrictMode -Off
-    $kept = @(Get-ChatArchive | Where-Object { $_.Dir })
+    $kept = @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $script:ChatRoot 'data') 'archive') -Recurse -File -Filter manifest.json -EA SilentlyContinue)
     if ($All -and $kept -and -not $Force) {
         Write-Host "  $($kept.Count) archived chat$(if ($kept.Count -ne 1) { 's are' } else { ' is' }) in data/archive/ - the only copy there is" -ForegroundColor Yellow
         Write-Host '  chatrestore brings them back; chatuninstall -All -Force deletes them with the rest' -ForegroundColor DarkGray
@@ -653,93 +528,30 @@ function chatuninstall {
         Write-Host '  move them out, or chatuninstall -All -Force deletes them with the rest' -ForegroundColor DarkGray
         return
     }
-    # the question hook (src/ask.ps1) runs a file in this folder from every
-    # Claude Code chat: removed before the folder can go, and -All stops
-    # when it cannot be - never a launcher deleted from under a live plugin
-    $ask = Get-ChatqAskConfig
-    # the plugin's folder stays until the plugin is gone, whatever ask.on says:
-    # an -Ask off whose uninstall failed leaves it, and the plugin with it
-    $plugged = Test-Path -LiteralPath (Get-ChatqAskPluginDir)
-    # the token saver's hook is in the same plugin (docs/maintenance-spec.md 8.4,
-    # D23): when it is on, the words name the plugin, not the question hook
-    $plugWant = Get-ChatqPluginWant
-    $saverOn = [bool]$plugWant.Saver
-    # approvals in the user's own chats are in it too (native/SPEC.md 5.5.9)
-    $permitsOn = [bool]$plugWant.Permits
-    $hookName = if ($saverOn -or $permitsOn) { 'the Claude Code plugin chatq-ask' } else { 'the question hook' }
-    $offs = @('chatnotify -Ask off'; if ($permitsOn) { 'chatnotify -PermitChats off' })
-    $hookOff = $offs -join ' and '
-    if ($saverOn) { $hookOff = "$($offs -join ', ') and Token saver Off in Settings > Setup view" }
-    if (($ask.On -or $plugged) -and $All) {
-        if ($ask.Manual -and $ask.On) {
-            Write-Host '  take the PermissionRequest hook naming ask-hook.ps1 out of your Claude settings first - it runs a file in this folder' -ForegroundColor Yellow
+    # Hooks out of the CLIs' files, then the watcher and the overlay stopped:
+    # chatq-cli's (`uninstall-prepare`, cmd/uninstall.rs). With no exe that
+    # starts, the profile lines still go, and -All only where nothing runs.
+    $exe = Get-ChatCliPath
+    $said = if ([System.IO.File]::Exists($exe)) { Test-ChatCliStart $exe } else { @{ Version = ''; Why = 'it is not there' } }
+    # the ghost watch in this shell first
+    if (-not $Preflight) { Stop-ChatGhostWatch }
+    if ($said.Version) {
+        Invoke-ChatCli uninstall-prepare @{ All = [bool]$All; Preflight = [bool]$Preflight }
+        if ($LASTEXITCODE -ne 0 -or $Preflight) { return }
+    }
+    else {
+        Write-Host "  chatq-cli does not run, so nothing was stopped and no hook was taken out ($($said.Why))" -ForegroundColor Yellow
+        $held = @(foreach ($n in 'watcher.lock', 'overlay.lock') {
+                if (Test-ChatFileHeld (Join-Path (Join-Path $script:ChatRoot 'data') $n)) { $n }
+            })
+        foreach ($l in @(Get-ChatHookLeftovers)) { Write-Host "    still in place: $l" -ForegroundColor DarkGray }
+        if ($All -and $held) {
+            Write-Host "  data/$($held -join ' and data/') $(if ($held.Count -ne 1) { 'are' } else { 'is' }) held: something still runs - nothing deleted" -ForegroundColor Yellow
+            Write-Host '  close the overlay from its menu, end the watcher (or sign out and in), then chatuninstall -All again' -ForegroundColor DarkGray
             return
         }
-        # -Preflight removes nothing: the extension's -All after it does. It
-        # refuses only where that removal cannot run at all - no claude to
-        # run it with (Invoke-ChatqAskCli) - so a -All refused for it has
-        # not already cost another PowerShell its profile line
-        if ($Preflight) {
-            if (-not $script:ChatqAskCliSeam -and -not (Find-ChatqExe 'claude')) {
-                Write-Host "  $hookName could not be removed (claude is not on PATH) - nothing deleted; $hookOff, then chatuninstall -All again" -ForegroundColor Yellow
-                return
-            }
-        }
-        else {
-            $un = Uninstall-ChatqAskHook
-            if (-not $un.Ok) {
-                Write-Host "  $hookName could not be removed ($($un.Say)) - nothing deleted; $hookOff, then chatuninstall -All again" -ForegroundColor Yellow
-                return
-            }
-            $with = @(if ($saverOn) { 'the token saver hook' }; if ($permitsOn) { 'the approval hook' }) -join ' and '
-            Write-Host $(if ($with) { "  removed the Claude Code plugin chatq-ask, $with with it" } else { '  removed the question hook (the Claude Code plugin chatq-ask)' }) -ForegroundColor DarkGray
-        }
+        if ($Preflight) { Write-Output 'preflight ok'; return }
     }
-    elseif ($ask.On) { Write-Host '  the question hook stays - chatnotify -Ask off removes it' -ForegroundColor DarkGray }
-    if ($permitsOn -and -not $All) { Write-Host '  approvals in your own chats stay - chatnotify -PermitChats off removes them' -ForegroundColor DarkGray }
-    if ($saverOn -and -not $All) { Write-Host '  the token saver stays - turn it Off in Settings > Setup view to remove it' -ForegroundColor DarkGray }
-    # approvals in Codex's and Copilot CLI's chats: a hook in their own files
-    if (-not $Preflight) {
-        foreach ($cli in 'codex', 'copilotcli') {
-            $name = Get-ChatqPermitCliName $cli
-            if ($All) {
-                $un = Set-ChatqPermitCliHook $cli
-                if (-not $un.Ok) { Write-Host "  chatq's hook for $name may remain, doing nothing - $($un.Why)" -ForegroundColor Yellow }
-                elseif ($un.Changed) { Write-Host "  removed chatq's hook from $($un.Path)" -ForegroundColor DarkGray }
-            }
-            elseif (@(Get-ChatqPermitChatsIn) -contains $cli) { Write-Host "  approvals in $name chats stay - chatnotify -PermitIn none removes them" -ForegroundColor DarkGray }
-        }
-    }
-    if ($Preflight) { Write-Output 'preflight ok'; return }
-
-    # a live watcher outlasts the file it was started for, so stop it first -
-    # the ghost watch in this shell, and chatq's background one
-    Stop-ChatGhostWatch
-    $pending = @(Get-ChatqJobs | Where-Object { $_.state -in 'queued', 'running' })
-    if ($pending) {
-        Write-Host "  $($pending.Count) job$(if ($pending.Count -ne 1) { 's' }) still queued - they will not be sent" -ForegroundColor Yellow
-    }
-    if (Test-ChatqWatcherAlive) {
-        Save-ChatqText $script:ChatqStopPath 'stop'
-        # chatqd lets go of data/watcher.lock as it exits, after every run it holds has ended and
-        # finished (up to 25 s of exit waits for each run), so the
-        # lock is what is waited on, not a fixed 10 s: -All would delete data/ under post-runs still
-        # writing to it. A watcher still there after 10 minutes is hung, and nothing is deleted.
-        $until = (Get-Date).AddMinutes(10)
-        while ((Test-ChatqWatcherAlive) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 250 }
-        if (Test-ChatqWatcherAlive) {
-            Write-Host "  the watcher is still running 10 minutes after the stop$(if ($All) { ' - nothing deleted' })" -ForegroundColor Yellow
-            if ($All) { return }
-        }
-        else { Write-Host '  stopped the watcher' -ForegroundColor DarkGray }
-    }
-    # and the overlay, whose open lock file would keep -All from deleting data/
-    if ((Test-ChatOverlayAlive) -and (Stop-ChatOverlay)) { Write-Host '  stopped the overlay' -ForegroundColor DarkGray }
-    # The overlay keeps every stop as a close by hand, held until the next
-    # sign-in (the Rust host does, as the WPF panel did). An uninstall is no such close: a
-    # chatinstall after it, in this same sign-in, would leave every new
-    # shell and VS Code window saying off with nothing to say why.
-    try { Clear-ChatOverlayClosed } catch {}
     try { Remove-ChatStartMenu } catch { Write-Host "  Cyberdeck Mk.5 stays in the Start menu - $($_.Exception.Message)" -ForegroundColor Yellow }
 
     $removed = 0
@@ -748,8 +560,7 @@ function chatuninstall {
         $mine = @($lines | Where-Object { $_ -match $script:ChatProfilePattern })
         if (-not $mine.Count) { continue }
         Copy-Item -LiteralPath $prof -Destination "$prof.bak" -Force
-        Set-Content -LiteralPath $prof -Encoding UTF8 -Value `
-        @($lines | Where-Object { $_ -notmatch $script:ChatProfilePattern })
+        Set-ChatProfileText $prof
         Write-Host "  removed $($mine.Count) line$(if ($mine.Count -ne 1) { 's' }) from the profile" -ForegroundColor Green
         Write-Host "    $prof" -ForegroundColor DarkGray
         Write-Host "    backup: $prof.bak" -ForegroundColor DarkGray
@@ -791,66 +602,6 @@ function chatuninstall {
     Write-Host '  these commands stay in this shell until you close it' -ForegroundColor DarkGray
 }
 
-function chat {
-    <#
-    .SYNOPSIS
-    Cheat sheet for the chat commands. Type chat<Tab> to cycle through them.
-    #>
-    Set-StrictMode -Off
-    Write-Host ''
-    Write-Host '  find and delete' -ForegroundColor DarkGray
-    Write-Host '  chatfind "text"        find chats by title or message' -ForegroundColor Cyan
-    Write-Host '  chatdigest [-Since 12h]  what each chat did since then, in one screen' -ForegroundColor Cyan
-    Write-Host '  chatchanges ["title"] [-Turns 5]  the files each turn of a chat changed' -ForegroundColor Cyan
-    Write-Host '  chatusage [-Days 7] [-ByProject]  tokens and turns per day, from the transcripts' -ForegroundColor Cyan
-    Write-Host '  chatcache [-AllProjects]  which chats'' prompt cache is still warm, and for how long' -ForegroundColor Cyan
-    Write-Host '  chatrm <id> | "title"  delete a chat' -ForegroundColor Cyan
-    Write-Host '  chatarchive ...        put it away instead; chatrestore brings it back' -ForegroundColor Cyan
-    Write-Host '  chatarchive -OlderThan 25   archive chats before Claude Code''s 30-day cleanup' -ForegroundColor Cyan
-    Write-Host '  chatclean              delete ghost chats, list hidden ones again' -ForegroundColor Cyan
-    Write-Host '  chatproviders          which tools were found, and where' -ForegroundColor Cyan
-    Write-Host '  chatindex              rebuild the tab-completion index' -ForegroundColor Cyan
-    Write-Host ''
-    Write-Host '  queue prompts for when the usage limit resets' -ForegroundColor DarkGray
-    Write-Host '  chatq "title" [-Prompt s]  queue a prompt for that chat' -ForegroundColor Cyan
-    Write-Host '  chatq "title" -Prompt s -Every 2h|daily 09:00|weekdays 09:00  repeat it on a schedule' -ForegroundColor Cyan
-    Write-Host '  chatq "title" -Prompt s -WhenSpare [30]  run it only in the 5h window''s last minutes, if quota is left' -ForegroundColor Cyan
-    Write-Host '  chatq -Checkpoint 90|off  near the usage limit, chats at work write a handoff note the continue quotes' -ForegroundColor Cyan
-    Write-Host '  chatprompts [-Save n t]  saved prompts; chatq "title" -Use n sends one' -ForegroundColor Cyan
-    Write-Host '  chatqlist [-Board]     what is queued, when it sends, what ran' -ForegroundColor Cyan
-    Write-Host '  chatq -New "folder" -Worktree [-Prompt s]  a new chat on a branch of its own, in a worktree beside the repo' -ForegroundColor Cyan
-    Write-Host '  chatqrm / chatqrun     drop a job / requeue one, or -Now' -ForegroundColor Cyan
-    Write-Host '  chatqrm -Worktrees     remove the clean worktrees of finished jobs' -ForegroundColor Cyan
-    Write-Host '  chatqlog / chatnotify  what a run did / phone alerts' -ForegroundColor Cyan
-    Write-Host '  chatnotify -Setup      phone alerts and replies from the phone, in a window' -ForegroundColor Cyan
-    Write-Host '  chatnotify -Pair -Qr   pair the phone by its camera: a QR code in this console' -ForegroundColor Cyan
-    Write-Host ''
-    Write-Host '  see what is running' -ForegroundColor DarkGray
-    Write-Host '  chatrun "cmd" [-Name n]  a long command that outlives the chat; chatruns lists, -Wait n / -Stop n (not chatqrun, which starts the queue)' -ForegroundColor Cyan
-    Write-Host '  cyberdeck                  every open chat and live usage, always on top' -ForegroundColor Cyan
-    Write-Host '  cyberdeck -Print           the same, once, in this console' -ForegroundColor Cyan
-    Write-Host '  cyberdeck -Theme           dark, light, system or vscode; -Opacity 85' -ForegroundColor Cyan
-    Write-Host '  cyberdeck -Rows            1 to 30 chats shown' -ForegroundColor Cyan
-    Write-Host '  cyberdeck -UsageView       lines, or bars with reset countdowns (macOS, -Print)' -ForegroundColor Cyan
-    Write-Host '  cyberdeck -Compact         on: no prompt lines (macOS, -Print); -ChipDelay 400 ms' -ForegroundColor Cyan
-    Write-Host '  cyberdeck -Recent          0 to 20 chats not open listed under them' -ForegroundColor Cyan
-    Write-Host '  cyberdeck -ServiceStatus on|off  a badge when Claude Code or Codex is down on its status page' -ForegroundColor Cyan
-    Write-Host '  chatconsole            write, queue and continue chats in a window' -ForegroundColor Cyan
-    Write-Host ''
-    Write-Host '  chatinstall            load these in every new shell (once)' -ForegroundColor DarkGray
-    Write-Host '  chatuninstall [-All]   undo that; -All removes the folder too' -ForegroundColor DarkGray
-    Write-Host '  chatdoctor             check the install: what is wrong and how to fix it' -ForegroundColor DarkGray
-    Write-Host ''
-    Write-Host '  Tab fills in the argument: type any part of a title, no quotes needed'
-    Write-Host '  -Provider claude|copilot|codex|gemini|antigravity|copilotcli   -Deep   -All   -AllProjects   -Force'
-    Write-Host '  Get-Help chatfind -Full           full help, examples and notes'
-    Write-Host ''
-    $stamp = Get-ChatBuildStamp
-    Write-Host "  Cyberdeck Mk.5 $script:ChatVersion$(if ($stamp) { " ($stamp)" })" -ForegroundColor DarkGray
-    Write-Host "  $script:ChatScriptPath" -ForegroundColor DarkGray
-    Write-Host ''
-}
-
 # the aliases, in shell.ps1: a lazy shell sets them before the tool loads
 Set-ChatShellAliases
 
@@ -861,192 +612,21 @@ Register-ArgumentCompleter -CommandName chatfind, chatdigest, chatrm, chatarchiv
     }
 }
 
-function Get-ChatCells {
-    # width in console cells, not characters: Hangul and CJK draw two cells
-    # each, so String.Length leaves a column of Korean titles ragged
-    param([string]$Text)
-    $n = 0
-    foreach ($c in $Text.ToCharArray()) {
-        $u = [int]$c
-        if (($u -ge 0x1100 -and $u -le 0x115F) -or ($u -ge 0x2E80 -and $u -le 0x303E) -or
-            ($u -ge 0x3041 -and $u -le 0x33FF) -or ($u -ge 0x3400 -and $u -le 0x4DBF) -or
-            ($u -ge 0x4E00 -and $u -le 0x9FFF) -or ($u -ge 0xA000 -and $u -le 0xA4CF) -or
-            ($u -ge 0xAC00 -and $u -le 0xD7A3) -or ($u -ge 0xF900 -and $u -le 0xFAFF) -or
-            ($u -ge 0xFE30 -and $u -le 0xFE6F) -or ($u -ge 0xFF00 -and $u -le 0xFF60) -or
-            ($u -ge 0xFFE0 -and $u -le 0xFFE6)) { $n += 2 } else { $n++ }
-    }
-    return $n
-}
-
-function Format-ChatCell {
-    # clip to exactly $Cells console cells, padding short text out to the same
-    # unless -NoPad, which callers use when they are joining pieces themselves
-    param([string]$Text, [int]$Cells, [switch]$NoPad)
-    # a narrow terminal can hand in zero or less, and ' ' * -1 throws
-    if ($Cells -le 0) { return '' }
-    $w = Get-ChatCells $Text
-    if ($w -le $Cells) {
-        if ($NoPad) { return $Text }
-        return $Text + (' ' * ($Cells - $w))
-    }
-    # three ASCII dots, not U+2026: the ellipsis and the middle dot draw two
-    # cells wide in a CP949 console, which throws off every in-place redraw
-    if ($Cells -le 3) { return '.' * $Cells }
-    # one character at a time rather than re-measuring a growing prefix
-    $len = 0
-    $used = 0
-    while ($len -lt $Text.Length) {
-        $cw = Get-ChatCells $Text.Substring($len, 1)
-        if ($used + $cw -gt $Cells - 3) { break }
-        $used += $cw
-        $len++
-    }
-    $out = $Text.Substring(0, $len) + '...'
-    if ($NoPad) { return $out }
-    return $out + (' ' * [Math]::Max(0, $Cells - $used - 3))
-}
-
-function Get-ChatSyntaxColor {
-    # PSReadLine's own colours, read from the live options rather than guessed,
-    # so the walked line is painted exactly like the line Tab writes into the
-    # buffer - and follows the user's theme if they changed it
-    if ($script:ChatColors) { return $script:ChatColors }
-    $esc = [char]27
-    $c = @{
-        Command = "$esc[93m"; String = "$esc[36m"
-        Param   = "$esc[90m"; Comment = "$esc[32m"; Reset = "$esc[0m"
-    }
-    $o = try { Get-PSReadLineOption -EA Stop } catch { $null }
-    if ($o) {
-        if ($o.CommandColor) { $c.Command = $o.CommandColor }
-        if ($o.StringColor) { $c.String = $o.StringColor }
-        if ($o.ParameterColor) { $c.Param = $o.ParameterColor }
-        if ($o.CommentColor) { $c.Comment = $o.CommentColor }
-    }
-    $script:ChatColors = $c
-    return $c
-}
-
-function Format-ChatMenuRow {
-    # One menu row: title, owner, age, opening prompt. PSReadLine 2.0 draws no
-    # tooltip, so this line is the whole preview. Fixed columns rather than
-    # free text - run together, the rows read as one paragraph.
-    param($Row, [int]$Extra = 0)
-    $when = try {
-        Get-ChatAge ([datetime]::Parse($Row.When, [System.Globalization.CultureInfo]::InvariantCulture,
-                [System.Globalization.DateTimeStyles]::RoundtripKind))
-    }
-    catch { '?' }
-    $tag = if ($Extra) { "[$Extra chats $when]" } else { "[$($Row.Provider) $when]" }
-
-    $total = [Math]::Max(24, $Host.UI.RawUI.WindowSize.Width - 4)
-    $tagCells = 15
-    $titleCells = [Math]::Max(12, [Math]::Min(44, [int]($total * 0.42)))
-    $rest = $total - $titleCells - $tagCells - 2
-    if ($rest -lt 12) {
-        # too narrow for an excerpt - give the space back to the title
-        $titleCells = [Math]::Max(8, $total - $tagCells - 1)
-        $rest = 0
-    }
-
-    $text = (Format-ChatCell $Row.Title $titleCells) + ' ' + (Format-ChatCell $tag $tagCells)
-    $first = @($Row.First)[0]
-    if ($rest -and $first) {
-        $text += ' ' + (Format-ChatCell ('> ' + ($first -replace '\s+', ' ')) $rest)
-    }
-    return $text
-}
-
-function Get-ChatCompletionPreview {
-    # the multi-line tooltip - shown by Ctrl+Space and PSReadLine 2.2+
-    param($Row, [int]$Extra = 0)
-    $when = try {
-        Get-ChatAge ([datetime]::Parse($Row.When, [System.Globalization.CultureInfo]::InvariantCulture,
-                [System.Globalization.DateTimeStyles]::RoundtripKind))
-    }
-    catch { '?' }
-    $lines = @("$($Row.Title)", "$($Row.Provider) / $($Row.Group) / $when")
-    if ($Extra) { $lines += "$Extra chats share this title - you pick from a list" }
-    $clip = { param($t) if ($t.Length -gt 76) { $t.Substring(0, 76) + '...' } else { $t } }
-    foreach ($m in @($Row.First) | Select-Object -First 2) { $lines += '  > ' + (& $clip $m) }
-    $tail = @($Row.Last)
-    if ($tail -and (@($Row.First) -join "`n") -ne ($tail -join "`n")) {
-        $lines += '  ...'
-        $lines += '  > ' + (& $clip $tail[-1])
-    }
-    return ($lines -join "`n")
-}
-
 $script:ChatTitleCompleter = {
-    # One completer for chatrm, chatarchive, chatfind and chatq. All five parameters, because
-    # the last one - the switches already typed - is how -All and -AllProjects
-    # reach it; with three, Tab offered what the command then refused to match.
+    # One completer for chatrm, chatarchive, chatfind and chatq. All five
+    # parameters, because the last one - the switches already typed - is how
+    # -All and -AllProjects reach it. The rows are chatq-cli's (`complete
+    # titles`, cmd/tab.rs).
     param($cmd, $param, $word, $ast, $bound)
     Set-StrictMode -Off
-    $w = ([string]$word).Trim('"', "'")
-    $queue = $cmd -eq 'chatq'
-    # chatq 3 means job 3 - a number is not the start of a title
-    if ($queue -and $w -match '^\d{1,4}$') { return }
-    # chatq -New <folder> <name>: a name for a chat not made yet, not a title
-    if ($queue -and $bound -and $bound.ContainsKey('New')) { return }
-    $all = $bound -and [bool]$bound['All']
-    $wide = $bound -and [bool]$bound['AllProjects']
-    # (empty) are abandoned sessions; Hidden ones are subagents, which the
-    # search skips without -All, so Tab must not offer them either
-    $rows = @(Get-ChatIndex | Where-Object { $_.Title -ne '(empty)' -and ($all -or -not $_.Hidden) })
-    # a queued prompt needs a CLI to resume the chat, and VS Code's Copilot
-    # Chat has none
-    if ($queue) { $rows = @($rows | Where-Object { $_.Provider -in 'claude', 'codex', 'antigravity', 'copilotcli' }) }
-    if (-not $rows) {
-        # Hand back what was typed, never ''. CompletionText REPLACES the word,
-        # so returning '' wiped the argument and left a bare pair of quotes on
-        # the line - it read as a broken completer rather than an empty index.
-        # Echoing the word leaves the line alone; the hint rides in the tooltip.
-        return [System.Management.Automation.CompletionResult]::new(
-            $word, 'no index yet - run chatindex', 'ParameterValue',
-            'No index yet - run chatindex once (~30s), or any chatfind')
+    $width = try { [int]$Host.UI.RawUI.WindowSize.Width } catch { 80 }
+    Get-ChatCliCompletion titles ([string]$word) @{
+        queue = $cmd -eq 'chatq'; width = $width
+        new = [bool]($bound -and $bound.ContainsKey('New'))
+        all = [bool]($bound -and $bound['All'])
+        wide = [bool]($bound -and $bound['AllProjects'])
     }
-
-    # hex looks like an id - and ids are never scoped: a whole one is one chat. A
-    # title can start with hex letters too ('add', 'cafe'), so no id match
-    # falls through to titles rather than completing nothing.
-    if ($w -match '^[0-9a-fA-F]{2,}$') {
-        $ids = @($rows | Where-Object { $_.Id -like "$w*" })
-        if ($ids) {
-            return $ids | Sort-Object When -Descending | Select-Object -First 25 | ForEach-Object {
-                [System.Management.Automation.CompletionResult]::new(
-                    $_.Id, (Format-ChatMenuRow $_), 'ParameterValue',
-                    (Get-ChatCompletionPreview $_))
-            }
-        }
-    }
-
-    # titles are scoped like the search is
-    $rows = @(Select-ChatInProject $rows -AllProjects:$wide)
-    $starts = @($rows | Where-Object { -not $w -or $_.Title.StartsWith($w, [StringComparison]::OrdinalIgnoreCase) })
-    if (-not $starts -and $w) {
-        $starts = @($rows | Where-Object { $_.Title.IndexOf($w, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
-    }
-    $starts |
-        Group-Object Title | ForEach-Object {
-            $newest = ($_.Group | Sort-Object When -Descending)[0]
-            $extra = if ($_.Count -gt 1) { $_.Count } else { 0 }
-            [pscustomobject]@{
-                Title = $_.Name; When = $newest.When
-                Label = Format-ChatMenuRow $newest $extra
-                Tip   = Get-ChatCompletionPreview $newest $extra
-            }
-        } |
-        Sort-Object When -Descending | Select-Object -First 25 | ForEach-Object {
-            # single quotes: titles carry apostrophes, $ and braces that would
-            # otherwise be interpreted when the line is run - and every quote
-            # PowerShell treats as one is doubled, typographic ones included
-            $quoted = "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($_.Title) + "'"
-            [System.Management.Automation.CompletionResult]::new($quoted, $_.Label, 'ParameterValue', $_.Tip)
-        }
 }
-
-# the same titles for all four, under their own parameter names
 Register-ArgumentCompleter -CommandName chatrm, chatarchive -ParameterName Target -ScriptBlock $script:ChatTitleCompleter
 Register-ArgumentCompleter -CommandName chatfind -ParameterName Text -ScriptBlock $script:ChatTitleCompleter
 Register-ArgumentCompleter -CommandName chatq, chatchanges -ParameterName Target -ScriptBlock $script:ChatTitleCompleter
@@ -1054,15 +634,11 @@ Register-ArgumentCompleter -CommandName chatq, chatchanges -ParameterName Target
 # the saved prompts' names (chatprompts), for chatq -Use and chatprompts -Remove
 Register-ArgumentCompleter -CommandName chatq -ParameterName Use -ScriptBlock {
     param($cmd, $param, $word)
-    @(Get-ChatqSavedPrompts) | Where-Object { $_.Name -like "$word*" } | Sort-Object Name | ForEach-Object {
-        [System.Management.Automation.CompletionResult]::new($_.Name, $_.Name, 'ParameterValue', $_.Name)
-    }
+    Get-ChatCliCompletion prompts $word
 }
 Register-ArgumentCompleter -CommandName chatprompts -ParameterName Remove -ScriptBlock {
     param($cmd, $param, $word)
-    @(Get-ChatqSavedPrompts) | Where-Object { $_.Name -like "$word*" } | Sort-Object Name | ForEach-Object {
-        [System.Management.Automation.CompletionResult]::new($_.Name, $_.Name, 'ParameterValue', $_.Name)
-    }
+    Get-ChatCliCompletion prompts $word
 }
 
 # ---------------------------- the one-line cycler ----------------------------
@@ -1076,54 +652,29 @@ Register-ArgumentCompleter -CommandName chatprompts -ParameterName Remove -Scrip
 
 $script:ChatCycle = $null
 
-function Get-ChatCycleRows {
-    # candidates for the cycler: ids if it looks like one, else titles,
-    # prefix first and only then widening to a contains-match
-    param([string]$Filter, [ref]$ById, [switch]$Queue)
-    # scoped like the search is: offering a chat from another project that
-    # chatrm would then refuse to match is worse than offering nothing. Hidden
-    # rows (subagents) too, which the search skips without -All.
-    $all = @(Get-ChatIndex | Where-Object { $_.Title -ne '(empty)' -and -not $_.Hidden })
-    # chatq can only resume what a CLI can: no Copilot
-    if ($Queue) { $all = @($all | Where-Object { $_.Provider -in 'claude', 'codex', 'antigravity', 'copilotcli' }) }
-    $all = @(Select-ChatInProject $all)
-    if ($Filter -match '^[0-9a-fA-F]{2,}$') {
-        $hit = @($all | Where-Object { $_.Id -like "$Filter*" })
-        if ($hit) {
-            $ById.Value = $true
-            return @($hit | Sort-Object When -Descending | Select-Object -First 40)
-        }
-    }
-    $ById.Value = $false
-    $rows = @($all | Where-Object { -not $Filter -or $_.Title.StartsWith($Filter, [StringComparison]::OrdinalIgnoreCase) })
-    if (-not $rows -and $Filter) {
-        $rows = @($all | Where-Object { $_.Title.IndexOf($Filter, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
-    }
-    # one entry per title - chatrm sorts out duplicates itself, with its own list
-    $uniq = $rows | Group-Object Title | ForEach-Object { ($_.Group | Sort-Object When -Descending)[0] }
-    return @($uniq | Sort-Object When -Descending | Select-Object -First 40)
+# What Format-ChatPickTail writes, anchored, so Enter can take it back off.
+# It has to come off: "#1/3" alone was a comment and harmless to leave, but
+# "(5d)" in front of it is not - PowerShell would run it as an expression.
+$script:ChatTailPattern = '\s*(\([^)]*\))?\s*#\d+/\d+\s*$'
+# The same tail with more typed after it. Narrow on purpose - only an age as
+# the list writes it - so text in a prompt is never mistaken for one.
+$script:ChatMidTailPattern = '\s(?:\((?:now|\d+(?:mo|m|h|d|y))\)\s)?#\d+/\d+(?=\s)'
+
+function Format-ChatPickTail {
+    # The decoration every path shares: the age, then where you are in the run.
+    # Tab puts this straight into the command line, so Enter strips it again
+    # before running - see the Enter handler.
+    param([string]$Age, [int]$Index, [int]$Count)
+    $t = ''
+    if ($Age) { $t = " ($Age)" }
+    return "$t #$Index/$Count"
 }
 
-function Get-ChatRowAge {
-    # The cycler runs off the cached index, which is only as fresh as the last
-    # chatfind or chatrm - it read 2h for a chat the panel called 32m, because
-    # the chat had grown 1.1 MB since the index was written. Only one row is
-    # ever on screen, so re-read that one when its file has moved. The walk
-    # after Enter needs none of this: Find-ChatSessions syncs first.
-    param($Row)
-    $when = try {
-        [datetime]::Parse($Row.When, [System.Globalization.CultureInfo]::InvariantCulture,
-            [System.Globalization.DateTimeStyles]::RoundtripKind)
-    }
-    catch { $null }
-    $f = Get-Item -LiteralPath $Row.Path -EA SilentlyContinue
-    if ($f -and ($f.Length -ne $Row.Size -or $f.LastWriteTimeUtc.Ticks -ne $Row.Mtime)) {
-        $name = Get-ChatProviderForPath $Row.Path
-        $rec = if ($name) { & $script:ChatProviders[$name].Describe $f } else { $null }
-        if ($rec) { $when = $rec.When }
-    }
-    if ($when) { return Get-ChatAge $when }
-    return ''
+function Get-ChatCycleRows {
+    # The cycler's candidates, chatq-cli's (`complete cycle`): CompletionText
+    # is what goes on the line, ListItemText the chat's file.
+    param([string]$Filter, [switch]$Queue)
+    Get-ChatCliCompletion cycle $Filter @{ queue = [bool]$Queue }
 }
 
 function Set-ChatCycleLine {
@@ -1134,13 +685,13 @@ function Set-ChatCycleLine {
     if ($c.Index -lt 0) { $c.Index += $c.Items.Count }
     $row = $c.Items[$c.Index]
 
-    $pick = if ($c.ById) { $row.Id } else { "'" + $row.Title.Replace("'", "''") + "'" }
-    $head = $c.Head + $pick
-    # once per chat per run: re-reading a growing transcript costs ~300ms, and
-    # arrowing back and forth would pay it again every time
-    if (-not $c.Ages.ContainsKey($row.Path)) { $c.Ages[$row.Path] = Get-ChatRowAge $row }
+    $head = $c.Head + $row.CompletionText
+    # once per chat per run: a grown transcript is read again for its age
+    # (`complete age`), and arrowing back and forth would pay it every time
+    $path = $row.ListItemText
+    if (-not $c.Ages.ContainsKey($path)) { $c.Ages[$path] = [string](@(Get-ChatCliCompletion age $path) | ForEach-Object { $_.CompletionText }) }
     # the same tail the walk shows, so both look like one another
-    $line = $head + (Format-ChatPickTail $c.Ages[$row.Path] ($c.Index + 1) $c.Items.Count)
+    $line = $head + (Format-ChatPickTail $c.Ages[$path] ($c.Index + 1) $c.Items.Count)
 
     $cur = $null; $pos = 0
     [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$cur, [ref]$pos)
@@ -1177,17 +728,7 @@ function Test-ChatPartialTarget {
         # several - and is never scoped to a project
         if ($arg -match '^[0-9a-fA-F]{6,}(-[0-9a-fA-F-]*)?$') { return $false }
         if (-not (Test-Path -LiteralPath $script:ChatIndexPath)) { return $false }
-
-        $rows = @(Select-ChatInProject @(Get-ChatIndex | Where-Object { $_.Title -ne '(empty)' -and -not $_.Hidden }))
-        if (-not $rows) { return $false }
-        # a title typed in full is a decision, however many others contain it
-        foreach ($r in $rows) {
-            if ($r.Title.Equals($arg, [StringComparison]::OrdinalIgnoreCase)) { return $false }
-        }
-        foreach ($r in $rows) {
-            if ($r.Title.IndexOf($arg, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
-        }
-        return $false
+        return @(Get-ChatCliCompletion partial $arg).Count -gt 0
     }
     catch { return $false }
 }
@@ -1206,7 +747,6 @@ function Start-ChatCycle {
     if ($arg.StartsWith('-')) { return $false }        # a parameter, not a title
     # chatq 3 is job 3, and chatq 'title' -Prompt ... is past the title already
     if ($queue -and ($arg -match '^\d{1,4}$' -or $arg -match '\s-\w')) { return $false }
-    $byId = $false
     # an absent index is not the same as no match, and silence made the two look
     # identical - the caller says so rather than leaving Tab looking broken
     if (-not (Test-Path -LiteralPath $script:ChatIndexPath)) {
@@ -1214,13 +754,12 @@ function Start-ChatCycle {
         return $false
     }
     $script:ChatNoIndex = $false
-    $rows = @(Get-ChatCycleRows $arg ([ref]$byId) -Queue:$queue)
+    $rows = @(Get-ChatCycleRows $arg -Queue:$queue)
     if (-not $rows) { return $false }
     $script:ChatCycle = @{
         Head  = $Line.Substring(0, $m.Length)
         Items = $rows
         Index = -1
-        ById  = $byId
         Line  = ''
         Ages  = @{}
     }

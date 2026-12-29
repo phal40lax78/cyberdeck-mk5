@@ -1,8 +1,7 @@
-//! Whether the phone may answer this question:
-//! [Test-ChatqAskGates](src/ask.ps1) over plain inputs (the hook's stdin,
-//! the config, the registry's entries, the requests on disk, a liveness
-//! function and the time), and the lock half of
-//! [Test-ChatqAskHookAlive](src/ask.ps1). Vector: native/vectors/ask-hook.json.
+//! Whether the phone may answer this question: the gates over plain inputs
+//! (the hook's stdin, the config, the registry's entries, the requests on
+//! disk, a liveness function and the time), and the lock half of the test of
+//! whether a request's hook is alive. Vector: native/vectors/ask-hook.json.
 
 use super::config::{ask_config, max_mode, mode_rank};
 use crate::clifind::{cmp_version, parse_version};
@@ -16,7 +15,7 @@ use chrono::TimeDelta;
 use serde_json::Value;
 use std::path::Path;
 
-/// `$script:ChatqAskMin` ([src/ask.ps1](src/ask.ps1)): the CLI answers were
+/// The CLI answers were
 /// first seen taken on; an older one is declined as `cli`.
 pub const MIN_CLI: &str = "2.1.283";
 
@@ -42,7 +41,7 @@ pub struct Inputs<'a> {
     pub zone: Zone,
 }
 
-/// [Test-ChatqAskGates](src/ask.ps1)'s answer. `silent`: nothing is written,
+/// The gates' answer. `silent`: nothing is written,
 /// the dialog is all there is (off, a session chatq cannot see). Else `why`
 /// is None when `ok`, and a declined request's reason when not. `extra` are
 /// the fields a declined request carries beside it: `cli` (the CLI's version)
@@ -57,8 +56,8 @@ pub struct Gate {
 }
 
 /// The first gate that fails decides, in PowerShell's order. `session_alive`
-/// is [Test-ChatqSessionAlive](src/live-chats.ps1) for a registry entry and
-/// `hook_alive` [Test-ChatqAskHookAlive](src/ask.ps1) for a request.
+/// says whether a registry entry's process is alive and `hook_alive`
+/// whether a request's hook is.
 pub fn check(
     i: &Inputs,
     session_alive: &dyn Fn(&Entry) -> bool,
@@ -142,7 +141,7 @@ pub fn check(
     }
 }
 
-/// [Test-ChatqAskHookAlive](src/ask.ps1) for a request that says `lock`: its
+/// For a request that says `lock`: its
 /// hook holds `<rid>.lock` in `ask_dir`, and the OS lets go of it when the
 /// hook ends or dies, so held is alive and a missing file is a hook that
 /// ended. None for a request without the field (a hook from before the

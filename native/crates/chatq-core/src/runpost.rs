@@ -1,31 +1,26 @@
-//! The post-run of a native run:
-//! [Complete-ChatqJobRun](src/watcher.ps1) as a pure function over a
-//! [PostIo], as [crate::runpre::plan] is the start's. [finish] follows the
-//! PowerShell line by line: the outcome, the permit's close and its start
-//! failure, the late window, what the run took, the chat listed again and
-//! shown fresh, then [policy] (the retry table, its texts, the
-//! job's fields), the worktree line, the `tookSay` history, [hand_off] (the
-//! auto streak the run's end steps), W's save and the board, and
-//! Invoke-ChatqJob's `finally`, the `ended` run-state.
+//! The post-run of a native run, as a pure function over a [PostIo], as
+//! [crate::runpre::plan] is the start's. [finish] goes through: the outcome,
+//! the permit's close and its start failure, the late window, what the run
+//! took, the chat listed again and shown fresh, then [policy] (the retry table,
+//! its texts, the job's fields), the worktree line, the `tookSay` history,
+//! [hand_off] (the auto streak the run's end steps), W's save and the board,
+//! and the `ended` run-state written last.
 //!
 //! [PostIo] is [LaneIo] and the calls the post-run makes on top of it: the
-//! lane's own readers (`LaneIo::block` is `Get-ChatqClaudeBlock` and
-//! `Get-ChatqCodexBlock`, which [gates::force_block]'s one-lane
-//! `Update-ChatqBlock -Force` reads; `LaneIo::status` and `LaneIo::log`
+//! lane's own readers (`LaneIo::block` is what a forced one-lane block
+//! rescan, [gates::force_block], reads; `LaneIo::status` and `LaneIo::log`
 //! are what [lane::enter_outage] and [lane::block_login] use), and the
 //! leaves of the job and the files (the completion helper, the state move,
 //! the config, the transcript's last turn, the auto streak, the live
-//! chats). Each method stands for one PowerShell function, named for it, so
+//! chats). Each method is named as the vector names its call, so
 //! the vector's call lists are compared one to one.
 //!
-//! The job and the outcome are changed in place, as PowerShell changes the
-//! objects it holds, and the job is written once: [PostIo::complete_job] and
-//! [PostIo::set_job_state] are the job's moves in memory, and
-//! [PostIo::write_job] is the one write that carries every field set and the
-//! move. The alerts are
-//! gathered in PowerShell's order, which [Post] hands the caller for its one
-//! `alert` step, also where `Err` says PowerShell would have thrown, since
-//! the ones before the throw were sent. Vector: native/vectors/run-complete.json.
+//! The job and the outcome are changed in place, and the job is written once:
+//! [PostIo::complete_job] and [PostIo::set_job_state] are the job's moves in
+//! memory, and [PostIo::write_job] is the one write that carries every field
+//! set and the move. The alerts are gathered in order, which [Post] hands the
+//! caller for its one `alert` step, also where it ends in `Err`, since the ones
+//! before the throw were sent. Vector: native/vectors/run-complete.json.
 
 use crate::autostreak::{self, Stepped};
 use crate::gates;
@@ -45,12 +40,12 @@ use chrono::Duration;
 use serde_json::{Value, json};
 use std::path::Path;
 
-/// `$script:ChatqDot`
+/// The dot between the parts of a line
 const DOT: char = '\u{00B7}';
-/// Invoke-ChatqJob: a network drop is tried again after 1, 2, then 5 minutes
+/// A network drop is tried again after 1, 2, then 5 minutes
 /// (`@(1, 2, 5)[$k - 1]`), and given up after the third.
 const NET_WAITS: [i64; 3] = [1, 2, 5];
-/// Get-ChatqMaxRetries: `maxRetries` of config.json, else this.
+/// `maxRetries` of config.json where it gives none.
 pub const DEFAULT_MAX_RETRIES: i64 = 5;
 /// What PowerShell throws for a `[int]` cast that fails.
 const CAST: &str = "Cannot convert value to type \"System.Int32\".";
@@ -58,18 +53,18 @@ const CAST: &str = "Cannot convert value to type \"System.Int32\".";
 /// Every read and write the policy makes beyond the lane's own. `Err` is a
 /// throw.
 pub trait PostIo: LaneIo {
-    /// [Test-ChatqPromptLanded](src/queue.ps1) of the job's transcript, the
-    /// prompt it was given, when the job started and its provider
+    /// Whether the job's transcript holds the prompt it was given, by when the
+    /// job started and its provider
     fn prompt_landed(&mut self, job: &Value, prompt: &str) -> bool;
-    /// [Get-ChatqLastTurn](src/queue.ps1) of the chat's transcript
+    /// The last turn of the chat's transcript
     fn last_turn(&mut self, path: &str) -> Result<Option<Last>, String>;
-    /// [Get-ChatqConfig](src/alerts.ps1)
+    /// config.json
     fn config(&mut self) -> Value;
-    /// [Complete-ChatqJob](src/watcher.ps1) without `-Existing`: the job
-    /// takes `result`, `endedAt`, `endLen`, a null `runnerPid` and the state
-    /// move, and a repeating job's next copy is made
+    /// The job completed, without `-Existing`: the job takes `result`,
+    /// `endedAt`, `endLen`, a null `runnerPid` and the state move, and a
+    /// repeating job's next copy is made
     fn complete_job(&mut self, job: &mut Value, state: &str, result: &Value, why: &str);
-    /// [Set-ChatqJobState](src/queue.ps1) without `-Existing`: the job takes
+    /// The job's state move, without `-Existing`: the job takes
     /// [crate::runpre::move_state]
     fn set_job_state(&mut self, job: &mut Value, state: &str, why: &str);
     /// [PostIo::complete_job] with `-Existing`: a job removed meanwhile is
@@ -82,61 +77,59 @@ pub trait PostIo: LaneIo {
     fn set_job_state_existing(&mut self, job: &mut Value, state: &str, why: &str) {
         self.set_job_state(job, state, why);
     }
-    /// [Step-ChatqAutoStreak](src/auto-continue.ps1) over
-    /// [autostreak::step], asking the transcript's last turn through
-    /// `last_turn`
+    /// The auto streak stepped, over [autostreak::step], asking the
+    /// transcript's last turn through `last_turn`
     fn auto_streak(&mut self, job: &Value) -> Stepped;
-    /// [Save-ChatqWatchState](src/watcher.ps1)
+    /// W saved
     fn save_state(&mut self, w: &WatchState);
-    /// [Write-ChatqBoard](src/alerts.ps1)
+    /// The board written
     fn board(&mut self);
 
-    // ---- what only [finish] asks, the first half of Complete-ChatqJobRun
-    /// [Get-ChatqRunOutcome](src/queue.ps1) of the run just ended: what the
-    /// process left, which the Io holds. Asked only where the launch did not
-    /// refuse (`plan.launch.out`). Err is its throw.
+    // ---- what only [finish] asks, the first half of the run's end
+    /// The outcome of the run just ended: what the process left, which the Io
+    /// holds. Asked only where the launch did not refuse (`plan.launch.out`).
+    /// Err is its throw.
     fn run_outcome(&mut self, plan: &Plan) -> Result<Value, String>;
     /// `Remove-Item` of the job's cancel file, where there is one
     fn remove_cancel(&mut self, path: &Path);
-    /// [Close-ChatqPermitRun](src/permit.ps1), asked only where the run's
-    /// folder is still there (`Test-Path`): its open requests end and the
-    /// folder goes, and the job's `permitWaiting`, where set, goes null
+    /// The permit run closed, asked only where the run's folder is still there
+    /// (`Test-Path`): its open requests end and the folder goes, and the job's
+    /// `permitWaiting`, where set, goes null
     fn close_permit_run(&mut self, job: &mut Value, permit: &PermitPlan);
-    /// [Clear-ChatqPermitFailure](src/permit.ps1)
+    /// The permit failure's record cleared
     fn clear_permit_failure(&mut self);
-    /// [Update-ChatqNewChatPath](src/queue.ps1): `path` and `group` of the job
+    /// `path` and `group` of a new chat's job
     fn new_chat_path(&mut self, job: &mut Value);
-    /// [Update-ChatqHeldTitle](src/queue.ps1): `title` and `titleHeld`
+    /// `title` and `titleHeld`
     fn held_title(&mut self, job: &mut Value);
-    /// [Write-ChatqPermitLog](src/permit.ps1)
+    /// A line of the permit log
     fn permit_log(&mut self, text: &str);
-    /// `Save-ChatqJson $script:ChatqPermitFailPath`: data/permit's
+    /// The permit failure saved: data/permit's
     /// `bridge-failed.json`, `{at, seq, why}` as the Io's clock stamps it,
     /// `seq` as the job holds it (a number, as a rule). A failed write is not
     /// a throw.
     fn save_permit_failure(&mut self, seq: &Value, why: &str);
-    /// The late window's registry read: [Get-ChatqLiveSessions](src/live-chats.ps1)
-    /// `-RegistryOnly` of the job's home, for entries of the job's session
-    /// that a window opened at or after `run_start` ([runlive::late_window]).
-    /// Err where the registry or the process table cannot be read.
+    /// The late window's registry read: the live sessions of the job's home,
+    /// for entries of the job's session that a window opened at or after
+    /// `run_start` ([runlive::late_window]). Err where the registry or the
+    /// process table cannot be read.
     fn late_window(&mut self, job: &Value, run_start: Instant) -> Result<bool, String>;
-    /// [Get-ChatqRunTook](src/queue.ps1) of the chat's transcript from where
+    /// What the run took, read from the chat's transcript from where
     /// it began, None where the records do not say
     fn run_took(&mut self, path: &str, from: i64) -> Option<Took>;
-    /// [Repair-ChatListed](src/live-chats.ps1) of the job's chat over
-    /// [Get-ChatqLiveSessions](src/live-chats.ps1) `-RegistryOnly`; Err where
+    /// The job's chat listed again, over the registry's sessions; Err where
     /// either throws
     fn relist(&mut self, job: &Value) -> Result<Listed, String>;
-    /// [Get-ChatqIdleSeconds](src/alerts.ps1)
+    /// The machine's idle seconds
     fn idle_seconds(&mut self) -> Option<f64>;
-    /// [Show-ChatFresh](src/live-chats.ps1) `-Via run`: its answer's
+    /// The chat shown fresh, `-Via run`: its answer's
     /// `OldProcess`, None for no answer or an empty one
     fn show_fresh(&mut self, job: &Value, args: &ShowArgs) -> Result<Option<String>, String>;
-    /// [Write-ChatReloadRequest](src/chatrm.ps1)
+    /// A reload asked of the window
     fn reload_request(&mut self, title: &str, cwd: &str, kind: &str);
-    /// [Get-ChatqWorktreeStatus](src/queue.ps1) of a job's `worktree` field
+    /// The status of a job's `worktree` field
     fn worktree_status(&mut self, entry: &Value) -> Status;
-    /// [Write-ChatqJobLog](src/queue.ps1)
+    /// A line of jobs.log
     fn job_log(&mut self, text: &str);
     /// The job's one write: `job` is the job as the run's end leaves it, with
     /// the one move [PostIo::complete_job] or [PostIo::set_job_state] made.
@@ -144,8 +137,8 @@ pub trait PostIo: LaneIo {
     /// ` - <took>`, "" for nothing), which the move's jobs.log line leaves
     /// out. Update-only: the write is lost where the job is gone.
     fn write_job(&mut self, job: &Value, took: &str);
-    /// [Write-ChatqRunEnded](src/watcher.ps1) of the job and the run's start
-    /// record: Invoke-ChatqJob's `finally`
+    /// The `ended` run-state of the job and the run's start
+    /// record, written however the run's end went
     fn write_ended(&mut self, job: &Value, run: &Run);
 
     /// The post-run's one `alert` step, `alerts` for the job `tag` (`#<seq>`,
@@ -155,8 +148,8 @@ pub trait PostIo: LaneIo {
     fn send_alerts(&mut self, alerts: &[Alert], tag: &str) -> bool;
 }
 
-/// What the run's end tells [finish] beside the plan: [Complete-ChatqJobRun](src/watcher.ps1)'s
-/// `$wasCancelled` and `$Ran.ByStop`.
+/// What the run's end tells [finish] beside the plan: whether the job was
+/// cancelled and whether a stop ended it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Ran {
     /// the cancel file was there, or a stop ended the run, as the reader
@@ -178,7 +171,7 @@ pub struct Post {
     pub out: Value,
 }
 
-/// What Complete-ChatqJobRun holds of the run, as the policy reads it.
+/// What the run's end holds of the run, as the policy reads it.
 #[derive(Clone, Debug)]
 pub struct Ctx<'a> {
     /// `$Plan.Lane`
@@ -199,6 +192,8 @@ pub struct Ctx<'a> {
     pub run_start: Instant,
     /// `$was`: the job as the start found it, put back for a held run
     pub was: &'a Was,
+    /// [crate::run::Kept::into]
+    pub into: bool,
 }
 
 /// `$text` as a `[string]` of the field, "" for none.
@@ -217,7 +212,7 @@ fn int(v: &Value, name: &str, fl: Flavour) -> Result<i64, String> {
         .ok_or_else(|| CAST.to_string())
 }
 
-/// Get-ChatAge of the time a run started at, `<1m` for `now`: what the done
+/// The age of the time a run started at, `<1m` for `now`: what the done
 /// alert says the run took. "" where the job has no start that reads as one.
 pub fn dur(started: Option<Instant>, now: Instant) -> String {
     let Some(s0) = started else {
@@ -241,7 +236,7 @@ pub fn dur(started: Option<Instant>, now: Instant) -> String {
 }
 
 /// What to do before typing in a chat the run was shown in, by what became of
-/// its old process (`OldProcess` of Show-ChatFresh; None where it was not
+/// its old process (the fresh show's `OldProcess`; None where it was not
 /// asked).
 pub fn reload_text(old: Option<&str>) -> String {
     let words = match old {
@@ -253,8 +248,8 @@ pub fn reload_text(old: Option<&str>) -> String {
     format!(" {DOT} {words}")
 }
 
-/// [Get-ChatqMaxRetries](src/watcher.ps1): config `maxRetries` of 1 or more,
-/// else [DEFAULT_MAX_RETRIES]. A value that will not cast is the throw.
+/// config `maxRetries` of 1 or more, else [DEFAULT_MAX_RETRIES]. A value that
+/// will not cast is the throw.
 pub fn max_retries(cfg: &Value, fl: Flavour) -> Result<i64, String> {
     match get(Some(cfg), "maxRetries") {
         Some(v) => {
@@ -321,7 +316,7 @@ fn is_claude(job: &Value) -> bool {
     eq_str(get(Some(job), "provider"), "claude")
 }
 
-/// Complete-ChatqJobRun's retry policy and the outcome's switch: what the run
+/// The retry policy of the run's end and the outcome's switch: what the run
 /// that ended as `out` does to the job's fields and state, to W, and what it
 /// says. Returns true where it ended the run (a job given up on: W is saved
 /// and the board written already, and the caller does no more).
@@ -450,7 +445,7 @@ pub fn policy(
             io.complete_job(job, "failed", out, "cancelled");
         } else {
             // Codex has no status page read: it is tried again after 1, 2,
-            // 5, 10, then every 15 minutes (Test-ChatqOutageOver)
+            // 5, 10, then every 15 minutes (as the outage is waited out)
             let wait = if is_claude(job) {
                 "waiting for status.claude.com".to_string()
             } else {
@@ -466,6 +461,8 @@ pub fn policy(
     } else if is("held") {
         if ctx.cancelled {
             io.complete_job(job, "failed", out, "cancelled");
+        } else if ctx.into {
+            not_sent(io, job, &reason(out), ctx);
         } else {
             held(io, job, out, ctx, alerts)?;
         }
@@ -601,6 +598,18 @@ fn held(
     Ok(())
 }
 
+/// The `held` row of a prompt that did not get into the open chat
+/// ([crate::livesend]): the start is put back, and the job waits for the chat
+/// as one always did, with no second try. Nothing is lost by it, so no alert.
+fn not_sent(io: &mut dyn PostIo, job: &mut Value, why: &str, ctx: &Ctx) {
+    runstate::undo_start(job, ctx.was);
+    set_prop(job, "state", json!("running"));
+    set_prop(job, "liveOff", json!(true));
+    let said = format!("not sent into the open chat ({why}) - waits for it");
+    io.set_job_state_existing(job, "queued", &said);
+    io.log(&format!("#{} {said}", text(job, "seq")));
+}
+
 /// The `limited` row: the lane waits until the run's own reset, else the
 /// chat's last turn's (Claude), else what a scan of the lane's files finds,
 /// else 15 minutes - for Copilot CLI longer after each limited run in a row.
@@ -691,10 +700,9 @@ fn limited(
     Ok(())
 }
 
-/// The auto-continue hand-off, as Invoke-ChatqJob ends: an `auto` job that
-/// ended `done` or `failed`, not cancelled, steps its chat's streak
-/// ([Step-ChatqAutoStreak](src/auto-continue.ps1)), and a failed one at the
-/// cap gets the auto stop text's alert.
+/// The auto-continue hand-off, as a job's run ends: an `auto` job that ended
+/// `done` or `failed`, not cancelled, steps its chat's streak, and a failed one
+/// at the cap gets the auto stop text's alert.
 pub fn hand_off(io: &mut dyn PostIo, job: &Value, cancelled: bool, alerts: &mut Vec<Alert>) {
     let state = text(job, "state");
     if cancelled || !has(job, "auto") || !(ieq(&state, "done") || ieq(&state, "failed")) {
@@ -709,9 +717,9 @@ pub fn hand_off(io: &mut dyn PostIo, job: &Value, cancelled: bool, alerts: &mut 
     }
 }
 
-/// `$script:ChatqEllipsis`
+/// The mark that ends a text cut short
 const ELLIPSIS: char = '\u{2026}';
-/// Complete-ChatqPermitStartFailure's longest reason, in UTF-16 units
+/// The permit start failure's longest reason, in UTF-16 units
 const WHY_MAX: usize = 300;
 
 /// `@($Job.history).Count`: a list's length, 1 for a single entry or none
@@ -723,10 +731,9 @@ fn hist_count(job: &Value) -> usize {
     }
 }
 
-/// [Complete-ChatqPermitStartFailure](src/permit.ps1): the run's bridge never
-/// came up, so the job goes back in the queue once, as a continue where the
-/// prompt reached the chat, and `permitOff` keeps it from asking the phone
-/// again. Err is a throw.
+/// The permit's start failure: the run's bridge never came up, so the job goes
+/// back in the queue once, as a continue where the prompt reached the chat, and
+/// `permitOff` keeps it from asking the phone again. Err is a throw.
 fn permit_failure(
     io: &mut dyn PostIo,
     w: &mut WatchState,
@@ -793,12 +800,10 @@ fn squeeze(s: &str) -> String {
     out
 }
 
-/// [Complete-ChatqJobRun](src/watcher.ps1) and the `finally` of
-/// [Invoke-ChatqJob](src/watcher.ps1) over `io`: the run `plan` ended as
-/// `ran` says. The plan's job is the one the run's end changes, and
-/// `Post::alerts` are what it sent, in order. `w.current` is cleared.
-/// `ended` is written whichever way the end went, a throw included, as
-/// PowerShell's `finally` does it.
+/// The end of a run over `io`: the run `plan` ended as `ran` says. The plan's
+/// job is the one the run's end changes, and `Post::alerts` are what it sent,
+/// in order. `w.current` is cleared. `ended` is written whichever way the end
+/// went, a throw included.
 pub fn finish(io: &mut dyn PostIo, w: &mut WatchState, plan: &Plan, ran: &Ran) -> Post {
     let mut job = plan.job.clone();
     let mut out = Value::Null;
@@ -812,7 +817,7 @@ pub fn finish(io: &mut dyn PostIo, w: &mut WatchState, plan: &Plan, ran: &Ran) -
     }
 }
 
-/// Complete-ChatqJobRun's body: `Err` is where it throws.
+/// The body of the run's end: `Err` is where it throws.
 fn complete(
     io: &mut dyn PostIo,
     w: &mut WatchState,
@@ -853,6 +858,7 @@ fn complete(
     let mut was_live = k.was_live;
     let mut stale = k.stale;
     if !was_live
+        && !k.into
         && !cancelled
         && is_claude(job)
         && !k.fresh
@@ -884,7 +890,8 @@ fn complete(
     let hist_at = hist_count(job);
     // The run stamped its records sdk-cli, which leaves a chat out of Claude
     // Code's lists: listed again now, however the run ended.
-    if is_claude(job) && has(job, "path") && has(job, "sessionId") {
+    // Not one sent into the open chat, whose records are its own.
+    if !k.into && is_claude(job) && has(job, "path") && has(job, "sessionId") {
         let listed = io.relist(job)?;
         if listed == Listed::Relisted {
             io.log(&format!(
@@ -901,7 +908,7 @@ fn complete(
             let cfg = io.config();
             let quiet = runlive::quiet_minutes(&cfg)?;
             runlive::recent_seconds(quiet)?;
-            // Test-ChatqUserAway reads the idle clock only for a quiet time
+            // the user-away check reads the idle clock only for a quiet time
             let idle = if quiet > 0.0 { io.idle_seconds() } else { None };
             let handed = has_text(k.run.handover_id.as_deref());
             let args = runlive::show_args(job, &cfg, idle, handed, &k.run.host_pids)?;
@@ -932,6 +939,7 @@ fn complete(
         reload: &reload,
         run_start: k.run_start,
         was: &k.was,
+        into: k.into,
     };
     if policy(io, w, job, out, &ctx, alerts)? {
         io.write_job(job, "");

@@ -3,7 +3,7 @@
 // each permit card with ChatqCrypto.openCard, the page's crypto, logic and
 // board blocks lifted out as tests/wire-vectors.js lifts them and run under
 // Node's webcrypto and DecompressionStream. The file is the Rust test
-// seal_out's, as for tests/send-seal-check.ps1:
+// seal_out's:
 //
 //     cargo test --manifest-path native/crates/chatq-send/Cargo.toml --test send_seal_out
 //     node tests/send-seal-page-check.js native/crates/chatq-send/target/tmp/send-seal-out.json

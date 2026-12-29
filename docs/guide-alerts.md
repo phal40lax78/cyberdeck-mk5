@@ -115,12 +115,11 @@ line gives Windows' reason; when it cannot make its window (it ends with exit
 69), the line says so and `data/logs/setup.log` says why. No other window
 opens instead.
 
-The native window runs each action in a helper script,
-`src/phone-setup-ops.ps1`. If that file is missing the window says so, and
-if the helper cannot start or ends with no answer it says `PowerShell did
-not start` or `it ended without saying how it went`; each time
-`data/logs/phone-setup.log` gets one line naming the action, what
-happened and the script's path.
+The window runs each action in chatq's own program (the same file as the
+panel's). If it cannot start, or ends with no answer, the window says
+`chatq's program did not start: <why>` or `it ended without saying how it
+went`, and `data/logs/phone-setup.log` gets one line naming the action and
+what happened.
 
 ```powershell
 chatnotify -Setup                                   # all of it in a window (Windows)
@@ -198,7 +197,7 @@ A few settings are only in `data/config.json`:
 | `permit.maxPerRun` | `10` | how many calls one run may ask about |
 | `ask.on` | `true` | the phone may answer Claude's questions in a chat you run yourself (`-Ask`) |
 | `ask.waitMinutes` | `240` | 5-720; how long the hook holds a question for the phone - the dialog stays open either way (`-AskWait`) |
-| `ask.maxOpen` | `5` | 1-20; questions held for the phone at once, one hidden PowerShell each (about 130 MB) |
+| `ask.maxOpen` | `5` | 1-20; questions held for the phone at once, one hidden `chatqd` process each |
 | `reply.fullMax` | `30000` | the characters of a whole answer sent at most (2000 to 200000); over it the start is left out |
 | `reply.downPerDay` | `150` | whole answers sent through ntfy.sh a day at most; boards, lists and acks stop 50 after that (at most 200). What a relay keeps is not counted |
 | `reply.tunnel` | none | this PC's VS Code Remote Tunnel name, for the board's **Open in VS Code** link (`-Tunnel`) |
@@ -271,9 +270,7 @@ dropped, and the log of what sent the alert says so once (`replies.log`,
 
 **What the PC keeps** is in `data/config.json`, `push`: its own signing key,
 and each browser's address and secret, the key and the secrets protected as
-the Join key is. No log line holds an address. Only the native watcher takes
-the page's switch: the PowerShell one answers that it needs the native
-program.
+the Join key is. No log line holds an address.
 
 ## Reply from the phone
 
@@ -675,9 +672,10 @@ words, such as `cut off - limit over` - with the overlay running or not.
 **The PC has to be listening.** It reads the phone while an alert is out,
 as for a reply - usually the case while you are away and chats finish. For
 any time, `chatnotify -Listen always`, or **Listen all the time** in the
-setup window (Replies page): while a phone is paired, one hidden PowerShell stays running
-(about 60-120 MB) and asks ntfy.sh every 20 s - every 6 s for two minutes
-after the phone asked for something. It never keeps the PC awake: a
+setup window (Replies page): while a phone is paired, the watcher stays running
+and asks ntfy.sh every 20 s - every 6 s for two minutes
+after the phone asked for something, and your own relay's store, where you
+have one, every 2 s for those two minutes. It never keeps the PC awake: a
 sleeping PC answers when it wakes, if the board's ask is under 10 minutes
 old and a change under 30. `chatqrun -Stop` ends it until the next shell
 or overlay start. A PC that does not answer within 45 s gets the card `No
@@ -813,7 +811,17 @@ posted within an hour of that is kept for it, and ntfy.sh never sees it;
 otherwise, or when the database fails, the Worker sends it on to ntfy.sh,
 which the PC still reads. So a PC that was off, or on an older version,
 misses nothing. The PC's asking counts toward the Worker's 100,000 free
-requests a day: 5,760 for a day at one every 15 seconds. A Worker that fails
+requests a day: 5,760 for a day at one every 15 seconds.
+
+For two minutes after the phone asked for something, `chatqd.exe` also asks
+the Worker alone every 2 s between those polls, and reads what it finds at
+once: at most 7,200 such looks a UTC day (4 hours of use), then the 6 s
+polls alone. The page looks in the store every second while it waits
+(`&kept=1` on its poll, which the Worker never sends on to ntfy.sh), and
+everywhere every 5 s, for what the PC had to send through ntfy.sh. After an
+answer from the store it also asks for the next page of earlier messages
+before you pull; each counts toward the 60 an hour. On the alert page it
+does so only after the first page you asked for. A Worker that fails
 is left alone for a minute, one with an older `worker.js` for 10, and
 `replies.log` says "the relay could not be asked for replies" for the first.
 
@@ -984,8 +992,8 @@ window to ask in, and the toast says so. Anything else, and the run denies
 as it always did.
 
 **How.** The run starts `claude -p` with `--permission-prompt-tool` and a
-small MCP server of Cyberdeck's own, the bridge: this script, in a hidden
-Windows PowerShell, which claude starts itself. The bridge does no network:
+small MCP server of Cyberdeck's own, the bridge: `chatqd permit`, which
+claude starts itself. The bridge does no network:
 it writes each request into `data/permit/<job>/`, and the watcher - the one
 process that sends pushes and polls the reply topic - sends the push and
 hands the phone's sealed answer back. The bridge believes an allow only
@@ -1025,8 +1033,7 @@ window and on the desk device, and first of all on the panel's notice:
   be written so that it is not seen. Read the call before you allow it.
 - They change nothing: no call is held, allowed or denied for one, and the
   notification and the logs do not name them.
-- The phone's page needs the native watcher for them: the fallback one sends
-  the request without. The PC and the desk device show them with either.
+- The phone's page, the PC and the desk device all show them.
 
 ### In a chat you run yourself
 
@@ -1208,11 +1215,9 @@ transcript after each answer it relayed, and says when it did not work:
 `data/logs/replies.log` has the line. A push names the chat, never the
 question or the answer.
 
-**What it costs.** Each held question is one hidden Windows PowerShell of
-up to about 130 MB, loading only the parts of Cyberdeck the hook uses (18 of
-25): 4-8 seconds to start, which
-delays nothing at the PC. At most 5 are open at once (`ask.maxOpen`), so up
-to about 0.65 GB. The hook does no network: the watcher alone polls the
+**What it costs.** Each held question is one hidden `chatqd` process, started
+by Claude Code's hook; starting it delays nothing at the PC. At most 5 are
+open at once (`ask.maxOpen`). The hook does no network: the watcher alone polls the
 reply topic and sends pushes, as for permits. `data/logs/ask.log` is the
 hook's side. Any failure of the hook leaves the dialog exactly as it was.
 
@@ -1277,8 +1282,7 @@ channel set up, the code is asked as before. A reply page served from your
 own copy (`-ReplyPage`) still shows the code until it is updated; the PC
 pairs all the same.
 
-On Windows chatq's own program takes these steps; `CHATQ_ENGINE_PAIR=ps`
-keeps them in PowerShell. If the program ends without saying how a pairing
+chatq's own program takes these steps. If it ends without saying how a pairing
 started, `chatnotify` says so and does not start another: the phone paired
 before may be cut off, so pair again.
 
@@ -1449,8 +1453,8 @@ chat is idle - while the chat still waits on a prompt at the PC, the push
 says it goes once that is answered there.
 
 **The overlay has to be running** - on Windows it starts by itself - and
-only the Windows overlay sends them; there are none on macOS or Linux. The
-overlay loads its code once, as it starts, and restarts on a newer copy by
+only the Windows overlay sends them; there are none on a Mac. The
+overlay restarts on a newer copy by
 itself within a minute or so ([it keeps up with its code](guide-overlay.md#the-overlay)).
 One started by a copy older than that look has none: `cyberdeck -Stop`,
 then `cyberdeck`, once. The alert is written to `data/outbox/` and a
@@ -1614,9 +1618,9 @@ that alert again after the time set, worded `still waiting on you`, and
 a last one as long after that; then no more. An answer typed at the PC,
 a reply queued from the phone, or the job removed or run again stops it,
 and a job that stops again starts afresh. A reminder more than three
-hours overdue is skipped, so switching it on does not ping old jobs. Both
-watchers send them and stay up for the next one
-([Invoke-ChatqReping](../src/watcher.ps1)); one that falls due while another
+hours overdue is skipped, so switching it on does not ping old jobs. The
+watcher sends them and stays up for the next one
+([Duties::reping](../native/crates/chatqd/src/watch/loop.rs)); one that falls due while another
 job runs goes when that job ends. Presence and
 [quiet hours](#quiet-hours) apply as to any alert. Only queued jobs: a
 chat you run yourself gets no reminder.

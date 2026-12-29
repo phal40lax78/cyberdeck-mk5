@@ -1,5 +1,6 @@
 {
-  "about": "Get-ChatAgyHub (src/agyhub.ps1): the live hub of an Antigravity home from its daemon\\hub_*.json files and the processes that run: {files [{name, text, mtime}] or null, procs {pid: start}} (times in Unix seconds) -> {found, port, pid}",
+  "frozen": "1.6.48",
+  "about": "Get-ChatAgyHub (src/agyhub.ps1): the live hub of an Antigravity home from its daemon\\hub_*.json files and the processes that run: {files [{name, text, mtime}] or null, procs {pid: start}} (times in Unix seconds) -> {found, port, pid}. kind run and cancel: Invoke-ChatAgyHubRun and Invoke-ChatAgyHubCancel over a scripted hub, clock and send note: {port, hubPort, id, prompt, answers [{value | throw, times}], noteBefore, noteDir} -> {code, lines, calls [{method, body, sec}], note, noted, waited} or {took, calls, note, noted}",
   "cases": [
     {
       "name": "one live hub",
@@ -161,6 +162,1830 @@
       "name": "no daemon folder",
       "input": {"files": null, "procs": {"100": 1000}},
       "expect": {"found": false, "port": null, "pid": null}
+    },
+    {
+      "name": "run: one reply",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {"steps": [{"type": "CORTEX_STEP_TYPE_USER_INPUT"}]},
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "done it"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {
+              "step_index": 1,
+              "state": "DONE",
+              "step_type": "agent_response",
+              "text_delta": "done it"
+            }
+          },
+          {
+            "event": "result",
+            "result": {"status": "SUCCESS", "response": "done it", "num_turns": 1}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 4
+      }
+    },
+    {
+      "name": "run: a prompt with Hangul and lines",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "\ud55c\uad6d\uc5b4 \"q\" <a&b>\r\n\ub450 \uc904",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "done it"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {
+              "step_index": 1,
+              "state": "DONE",
+              "step_type": "agent_response",
+              "text_delta": "done it"
+            }
+          },
+          {
+            "event": "result",
+            "result": {"status": "SUCCESS", "response": "done it", "num_turns": 1}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "\ud55c\uad6d\uc5b4 \"q\" <a&b>\r\n\ub450 \uc904"}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 2
+      }
+    },
+    {
+      "name": "run: the user's own turn is waited out, and its steps are not ours",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {
+            "value": {
+              "trajectory": {"steps": [{"type": "CORTEX_STEP_TYPE_USER_INPUT"}]},
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "theirs"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "theirs"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          },
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "theirs"}
+                  },
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "ours"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {"step_index": 3, "state": "DONE", "step_type": "agent_response", "text_delta": "ours"}
+          },
+          {"event": "result", "result": {"status": "SUCCESS", "response": "ours", "num_turns": 1}}
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 6
+      }
+    },
+    {
+      "name": "run: a reply is whole once a later step exists",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "first"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "first"}
+                  },
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "sec"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "first"}
+                  },
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "second"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {"step_index": 1, "state": "DONE", "step_type": "agent_response", "text_delta": "first"}
+          },
+          {
+            "event": "step_update",
+            "step_update": {
+              "step_index": 2,
+              "state": "DONE",
+              "step_type": "agent_response",
+              "text_delta": "second"
+            }
+          },
+          {"event": "result", "result": {"status": "SUCCESS", "response": "second", "num_turns": 2}}
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 6
+      }
+    },
+    {
+      "name": "run: an empty last reply keeps the one before",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "kept"}
+                  },
+                  {"type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE", "plannerResponse": {"response": ""}}
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {"step_index": 1, "state": "DONE", "step_type": "agent_response", "text_delta": "kept"}
+          },
+          {
+            "event": "step_update",
+            "step_update": {"step_index": 2, "state": "DONE", "step_type": "agent_response", "text_delta": ""}
+          },
+          {"event": "result", "result": {"status": "SUCCESS", "response": "kept", "num_turns": 2}}
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 2
+      }
+    },
+    {
+      "name": "run: idle with a reply, never seen busy",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "done it"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {
+              "step_index": 1,
+              "state": "DONE",
+              "step_type": "agent_response",
+              "text_delta": "done it"
+            }
+          },
+          {
+            "event": "result",
+            "result": {"status": "SUCCESS", "response": "done it", "num_turns": 1}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 4
+      }
+    },
+    {
+      "name": "run: a status left out is idle, a null step is none",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": [null]}}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  null,
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "r"}
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {"step_index": 1, "state": "DONE", "step_type": "agent_response", "text_delta": "r"}
+          },
+          {"event": "result", "result": {"status": "SUCCESS", "response": "r", "num_turns": 1}}
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 2
+      }
+    },
+    {
+      "name": "run: an empty answer reads as an idle chat with no steps",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": null},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "done it"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {
+              "step_index": 1,
+              "state": "DONE",
+              "step_type": "agent_response",
+              "text_delta": "done it"
+            }
+          },
+          {
+            "event": "result",
+            "result": {"status": "SUCCESS", "response": "done it", "num_turns": 1}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 2
+      }
+    },
+    {
+      "name": "run: an error step",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {"steps": [{"type": "CORTEX_STEP_TYPE_USER_INPUT"}]},
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_ERROR_MESSAGE",
+                    "errorMessage": {"error": {"shortError": "quota reached"}}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {"event": "result", "result": {"status": "ERROR", "error": "quota reached"}}
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 4
+      }
+    },
+    {
+      "name": "run: an error step with no words",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {"type": "CORTEX_STEP_TYPE_ERROR_MESSAGE"}
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "result",
+            "result": {"status": "ERROR", "error": "the Antigravity sidebar ended the turn with an error"}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 2
+      }
+    },
+    {
+      "name": "run: an error by its message alone, after a reply",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "half"}
+                  },
+                  {"errorMessage": {}}
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {"step_index": 1, "state": "DONE", "step_type": "agent_response", "text_delta": "half"}
+          },
+          {
+            "event": "result",
+            "result": {"status": "ERROR", "error": "the Antigravity sidebar ended the turn with an error"}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 2
+      }
+    },
+    {
+      "name": "run: a long error is cut at 200",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_ERROR_MESSAGE",
+                    "errorMessage": {
+                      "error": {
+                        "shortError": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+                      }
+                    }
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "result",
+            "result": {
+              "status": "ERROR",
+              "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee..."
+            }
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 2
+      }
+    },
+    {
+      "name": "run: no hub",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": null,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {
+            "event": "result",
+            "result": {
+              "status": "ERROR",
+              "error": "the Antigravity sidebar closed before the prompt was sent"
+            }
+          }
+        ],
+        "calls": [],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": false,
+        "waited": 0
+      }
+    },
+    {
+      "name": "run: the hub has another port",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5001,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {
+            "event": "result",
+            "result": {
+              "status": "ERROR",
+              "error": "the Antigravity sidebar closed before the prompt was sent"
+            }
+          }
+        ],
+        "calls": [],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": false,
+        "waited": 0
+      }
+    },
+    {
+      "name": "run: the chat cannot be read before the send",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [{"throw": "the Antigravity sidebar answered HTTP 500"}],
+        "noteBefore": true,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "result",
+            "result": {"status": "ERROR", "error": "the Antigravity sidebar answered HTTP 500"}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": false,
+        "waited": 0
+      }
+    },
+    {
+      "name": "run: the send is refused",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"throw": "the Antigravity sidebar answered HTTP 403"}
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "result",
+            "result": {"status": "ERROR", "error": "the Antigravity sidebar answered HTTP 403"}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 0
+      }
+    },
+    {
+      "name": "run: the send goes unanswered: said, not sent again",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"throw": "the Antigravity sidebar did not answer"}
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "result",
+            "result": {"status": "ERROR", "error": "the Antigravity sidebar did not answer"}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 0
+      }
+    },
+    {
+      "name": "run: the note cannot be written: nothing sent",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [{"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}}],
+        "noteBefore": false,
+        "noteDir": false
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {"event": "result", "result": {"status": "ERROR", "error": "<the note>"}}
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": false,
+        "waited": 0
+      }
+    },
+    {
+      "name": "run: two misses, then on",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {"steps": [{"type": "CORTEX_STEP_TYPE_USER_INPUT"}]},
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {"throw": "x"},
+          {"throw": "x"},
+          {
+            "value": {
+              "trajectory": {"steps": [{"type": "CORTEX_STEP_TYPE_USER_INPUT"}]},
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "done it"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {
+              "step_index": 1,
+              "state": "DONE",
+              "step_type": "agent_response",
+              "text_delta": "done it"
+            }
+          },
+          {
+            "event": "result",
+            "result": {"status": "SUCCESS", "response": "done it", "num_turns": 1}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 10
+      }
+    },
+    {
+      "name": "run: three misses in a row",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {
+            "value": {
+              "trajectory": {"steps": [{"type": "CORTEX_STEP_TYPE_USER_INPUT"}]},
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {"throw": "x"},
+          {"throw": "x"},
+          {"throw": "x"},
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "done it"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "result",
+            "result": {
+              "status": "ERROR",
+              "error": "the Antigravity sidebar stopped answering mid-turn - the turn may still finish there"
+            }
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 8
+      }
+    },
+    {
+      "name": "run: the turn never starts",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}, "times": 40}
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "result",
+            "result": {"status": "ERROR", "error": "the Antigravity sidebar did not start the turn"}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 60
+      }
+    },
+    {
+      "name": "run: a turn that starts late",
+      "input": {
+        "kind": "run",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "22222222-2222-4222-8222-222222222222",
+        "prompt": "Fix the build.",
+        "answers": [
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}},
+          {"value": {}},
+          {"value": {"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"}, "times": 28},
+          {
+            "value": {
+              "trajectory": {"steps": [{"type": "CORTEX_STEP_TYPE_USER_INPUT"}]},
+              "status": "CASCADE_RUN_STATUS_RUNNING"
+            }
+          },
+          {
+            "value": {
+              "trajectory": {
+                "steps": [
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {
+                    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+                    "plannerResponse": {"response": "done it"}
+                  }
+                ]
+              },
+              "status": "CASCADE_RUN_STATUS_IDLE"
+            }
+          }
+        ],
+        "noteBefore": false,
+        "noteDir": true
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"event": "init", "conversation_id": "22222222-2222-4222-8222-222222222222", "init": {}},
+          {
+            "event": "step_update",
+            "step_update": {
+              "step_index": 1,
+              "state": "DONE",
+              "step_type": "agent_response",
+              "text_delta": "done it"
+            }
+          },
+          {
+            "event": "result",
+            "result": {"status": "SUCCESS", "response": "done it", "num_turns": 1}
+          }
+        ],
+        "calls": [
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "SendUserCascadeMessage",
+            "body": {
+              "cascadeId": "22222222-2222-4222-8222-222222222222",
+              "items": [{"text": "Fix the build."}]
+            },
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          }
+        ],
+        "note": "22222222-2222-4222-8222-222222222222",
+        "noted": true,
+        "waited": 60
+      }
+    },
+    {
+      "name": "cancel: a prompt was sent",
+      "input": {
+        "kind": "cancel",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "a-1_b.c d",
+        "noteBefore": true,
+        "noteDir": true,
+        "answers": [{"value": {}}]
+      },
+      "expect": {
+        "took": true,
+        "calls": [{"method": "CancelCascadeInvocation", "body": {"cascadeId": "a-1_b.c d"}, "sec": 10}],
+        "note": "a-1_bcd",
+        "noted": false
+      }
+    },
+    {
+      "name": "cancel: nothing sent: nothing cancelled",
+      "input": {
+        "kind": "cancel",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "a-1_b.c d",
+        "noteBefore": false,
+        "noteDir": true,
+        "answers": [{"value": {}}]
+      },
+      "expect": {"took": false, "calls": [], "note": "a-1_bcd", "noted": false}
+    },
+    {
+      "name": "cancel: the hub refuses",
+      "input": {
+        "kind": "cancel",
+        "port": 5000,
+        "hubPort": 5000,
+        "id": "a-1_b.c d",
+        "noteBefore": true,
+        "noteDir": true,
+        "answers": [{"throw": "the Antigravity sidebar answered HTTP 500"}]
+      },
+      "expect": {
+        "took": false,
+        "calls": [{"method": "CancelCascadeInvocation", "body": {"cascadeId": "a-1_b.c d"}, "sec": 10}],
+        "note": "a-1_bcd",
+        "noted": false
+      }
+    },
+    {
+      "name": "cancel: the hub moved",
+      "input": {
+        "kind": "cancel",
+        "port": 5000,
+        "hubPort": 5001,
+        "id": "a-1_b.c d",
+        "noteBefore": true,
+        "noteDir": true,
+        "answers": [{"value": {}}]
+      },
+      "expect": {"took": false, "calls": [], "note": "a-1_bcd", "noted": false}
     }
   ]
 }

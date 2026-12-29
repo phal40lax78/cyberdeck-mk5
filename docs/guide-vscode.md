@@ -113,21 +113,14 @@ chats' work does not hold it up. If a queued prompt is going into the chat by th
 goes in while Show it works, its live view opens instead; that run's own
 end puts the chat back.
 
-On Windows Show it's checks run in the overlay's exe
-(`chatq-overlay.exe --show-it`) with no PowerShell started, and say the
-same as PowerShell's. The extension's output has one line per check,
-`Show it check: native` or `Show it check: PowerShell (<why>)`: PowerShell
-runs where the exe is not there, cannot answer before it ended anything
-(it exits 2 on an argument it cannot read, or a process list it cannot
-get), or is from before this check (exit 101, remembered until VS Code's
-extension host restarts). A check that ended a process and then failed is
-not run again. When `taskkill` cannot end the process and it is still
+Show it's checks run in the overlay's program (`chatq-overlay --show-it`),
+on Windows and a Mac. The extension's output has one line per check,
+`Show it check: native` or `Show it check failed: <why>`. A check that
+failed, or judged nothing, leaves what the run's request said: a new tab
+if the old process was ended, else the offer to reload; never a tab beside a
+process still running. When the process cannot be ended and is still
 running, the check says `kept` and the log `could not end idle chat
-process`, where PowerShell said `ended`.
-
-| | |
-|---|---|
-| `CHATQ_SHOWIT=ps` | every Show it check runs in PowerShell. Read from VS Code's own environment when its extension host starts, so it takes effect only after VS Code is **restarted** with it set; `CHATQ_SHOWIT` unset, or any other value, is the native check |
+process`.
 
 **Never ended:** only a VS Code window's `claude` is ever ended - its entry in
 `~/.claude/sessions/` says `claude-vscode` and its parent process is
@@ -224,8 +217,9 @@ long ago it was written and what runs it, from `~/.claude/sessions/`:
 **open** in VS Code, **working**, **in a terminal**, or **a queued prompt
 running**; in a window of several folders, the folder too. Side
 transcripts and empty ones are left out. On Windows each process those
-entries name is looked at too, in one PowerShell for all of them, beside
-the titles' reads: an entry whose pid is now some other process's - a
+entries name is looked at too, in one process snapshot for all of them
+(`chatq-cli procs`), beside the titles' reads: an entry whose pid is now
+some other process's - a
 claude that crashed, its pid handed on - runs nothing, so its chat reads
 closed; and a panel's process says its window, by its parent, the window's
 extension host, as for the chip - **open in this window**, **working in
@@ -327,8 +321,8 @@ notice still waiting in VS Code. VS Code cannot take a
 notice down, so one answered from the overlay stays up; its button still
 does what it says. Answered in VS Code, the
 line goes at the next look. Folded in Panel view, it counts it (`1 reload
-asked`), and so does the tray's tooltip; `cyberdeck -Print` and the
-macOS panel show it as a line, with no chip. The window lists its
+asked`), and so does the tray's tooltip; `cyberdeck -Print` shows it
+as a line, with no chip. The window lists its
 questions in `data/reload-pending/<its extension host's pid>.json` and
 reads the answer from `data/reload-answer/`; a file a crashed window
 left is dropped some 10 s after its process goes.

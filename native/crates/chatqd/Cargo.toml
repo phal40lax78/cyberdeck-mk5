@@ -38,3 +38,8 @@ windows = { workspace = true, features = ["Win32_Security_Cryptography"] }
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
+
+# mac.rs's system proxy: CFNetwork's two calls over core-foundation's types,
+# which native-tls already brings into both lock files
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10.1"

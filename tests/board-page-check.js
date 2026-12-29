@@ -2,7 +2,7 @@
 // board: lifts the page's crypto and board blocks
 // out and holds them to tests/fixtures/down-vector.json and
 // compose-vector.json - made by Node's own crypto and zlib, as the watcher is
-// held to them in tests/sections/phone-board.ps1 - then drives what the board
+// held to them in native/crates/chatq-send - then drives what the board
 // block decides (the answer's blocks, the search, each chat's acts), and last
 // the whole page under a small fake DOM, a clock and timers it moves by
 // hand, and a fake ntfy server: the board drawn from a sealed answer, a tap,
@@ -114,11 +114,11 @@ check('the board block runs on top of the other two, under Node\'s webcrypto', !
 
 // the watcher's own lists, read from its source: every act the page sends is
 // one it takes, and every one it takes is one the page can send
-const psBoard = fs.readFileSync(path.join(root, 'src', 'phone-board.ps1'), 'latin1');
-const actsBlock = (/\$script:ChatqComposeActs = @\{([\s\S]*?)\n\}/.exec(psBoard) || [])[1] || '';
-const watcherActs = [...actsBlock.matchAll(/^\s+(\w+) = @\{ Age/gm)].map((m) => m[1]).sort();
-const psPhone = fs.readFileSync(path.join(root, 'src', 'phone.ps1'), 'latin1');
-const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1');
+const rs = (...p) => fs.readFileSync(path.join(root, 'native', 'crates', ...p), 'utf8');
+const rsState = rs('chatq-core', 'src', 'replystate.rs');
+const actsBlock = (/const COMPOSE_ACTS[\s\S]*?\n\};/.exec(rsState) || [''])[0];
+const watcherActs = [...actsBlock.matchAll(/^\s+row\("(\w+)"/gm)].map((m) => m[1]).sort();
+const rsDown = rs('chatq-send', 'src', 'down.rs');
 
 (async () => {
     if (!B) { finish(); return; }
@@ -145,11 +145,11 @@ const psDown = fs.readFileSync(path.join(root, 'src', 'phone-down.ps1'), 'latin1
     // push (notifications) is in the page whether or not the PC's side lists it
     // among the compose acts
     const wantActs = [...new Set(watcherActs.concat('push'))].sort().join();
-    check('the page\'s acts are the watcher\'s ($script:ChatqComposeActs) and push, both ways', watcherActs.length > 0 && B.ACTS.slice().sort().join() === wantActs, B.ACTS.slice().sort().join() + ' vs ' + wantActs);
-    const psFull = (/\$Event -notin ([^)]*)\) \{ \$script:ChatqReplyTextWhy = "a \$Event alert has no answer to send"/.exec(psDown) || [])[1] || '';
-    check('the events whose alert page asks for the whole answer (FULL_EVENTS) are the ones Send-ChatqReplyText sends it for - done, needs input, failed and limited, a turn the limit ended',
-        B.FULL_EVENTS.join() === 'done,needs input,failed,limited' && psFull.split(',').map((e) => e.trim().replace(/'/g, '')).join() === B.FULL_EVENTS.join(), B.FULL_EVENTS.join() + ' vs ' + psFull);
-    check('and read, the alert act the page adds, is one Invoke-ChatqReply takes', B.ALERT_ACTS.join() === 'read' && /^\s+'read' \{/m.test(psPhone));
+    check('the page\'s acts are the watcher\'s (COMPOSE_ACTS) and push, both ways', watcherActs.length > 0 && B.ACTS.slice().sort().join() === wantActs, B.ACTS.slice().sort().join() + ' vs ' + wantActs);
+    const rsFull = (/if !\[([^\]]*)\]\s*\.iter\(\)\s*\.any\(\|e\| ieq\(event, e\)\)\s*\{\s*return refused\(format!\("a \{event\} alert has no answer to send"/.exec(rsDown) || [])[1] || '';
+    check('the events whose alert page asks for the whole answer (FULL_EVENTS) are the ones send_reply_text sends it for - done, needs input, failed and limited, a turn the limit ended',
+        B.FULL_EVENTS.join() === 'done,needs input,failed,limited' && rsFull.split(',').map((e) => e.trim().replace(/"/g, '')).join() === B.FULL_EVENTS.join(), B.FULL_EVENTS.join() + ' vs ' + rsFull);
+    check('and read, the alert act the page adds, is one the watcher takes', B.ALERT_ACTS.join() === 'read' && actsBlock.includes('row("read"'));
     check('answer is in both ACTS - the board\'s and the alert page\'s', B.ACTS.indexOf('answer') >= 0 && P.ACTS.indexOf('answer') >= 0);
     check('earlier is a board act only, and a pull is a number in the payload, not text', B.ACTS.indexOf('earlier') >= 0 && P.ACTS.indexOf('earlier') < 0 &&
         JSON.parse(B.buildComposePayload('earlier', B.fieldsFor('earlier', { h: 'abcdef', from: 1048576 }), 'n', 1)).from === 1048576);
@@ -620,7 +620,9 @@ async function drive() {
                 const f = page.files.get(u.pathname);
                 return Promise.resolve(f ? { ok: true, status: 200, text: async () => f } : { ok: false, status: 404 });
             }
-            const lines = (page.feed.get(u.searchParams.get('title')) || []).map((m, i) => JSON.stringify(Object.assign({ id: 'm' + i, time: 1, event: 'message', topic: DOWN, title: u.searchParams.get('title') }, m)));
+            // page.store: the server is a relay whose store holds the feed
+            const lines = (page.feed.get(u.searchParams.get('title')) || []).map((m, i) => JSON.stringify(Object.assign({ id: page.store ? 'keep' + String(i).padStart(28, '0') : 'm' + i, time: 1, event: 'message', topic: DOWN, title: u.searchParams.get('title') }, m)));
+            if (page.store && u.searchParams.get('kept') === '1') lines.unshift('{"event":"kept"}');
             return Promise.resolve({ ok: true, status: 200, text: async () => lines.join('\n') + '\n' });
         };
         const fakeSetTimeout = (fn, ms) => { page.timers.push({ fn, ms, at: clock + (ms || 0) }); return page.timers.length; };
@@ -1785,6 +1787,65 @@ async function drive() {
     const copy = ap.find((e) => e._text === 'Copy');
     copy.fire('click');
     check('Copy with no clipboard here: says so', /Copy is blocked here/.test(alert.text(alert.$('answer'))));
+
+    // a relay with a store: looked in every second, ntfy.sh through it every 5 s, and the
+    // next earlier page asked for ahead of the pull
+    const phoneRec = dbs.get('chatq').stores.get('phone').get('phone');
+    phoneRec.s = 'https://relay.example.workers.dev';
+    const relayStore = new Map(store), relayLocal = new Map(local);
+    // the board, not the alert this tab showed last
+    store.delete('chatq-reply');
+    const looks = (page, from) => page.gets.slice(from).map((g) => (/&kept=1$/.test(g.url) ? 'store' : 'full')).join();
+    const oldRelay = await load('');
+    await waitFor(() => oldRelay.posts.length === 1);
+    await oldRelay.run(9500);
+    check('an older relay: one look in the store at 1 s, which it does not know, then the 4 s of before', looks(oldRelay, 0) === 'store,full,full', looks(oldRelay, 0));
+    const sBoard = await load('');
+    sBoard.store = true;
+    await waitFor(() => sBoard.posts.length === 1);
+    await sBoard.run(10500);
+    check('a relay with a store: its store every second, everywhere every 5 s', looks(sBoard, 0) === 'store,store,store,store,full,store,store,store,store,full', looks(sBoard, 0));
+    sBoard.answer(0, board);
+    await sBoard.run(1000);
+    check('and the board is drawn within a second of its answer', sBoard.rows().length === 7);
+    const sPosts = () => sBoard.posts.map((p, i) => i).filter((i) => sBoard.opened(i).json.act === 'earlier');
+    const sNext = async (had) => { await waitFor(() => sPosts().length > had); return sPosts()[had]; };
+    const sMore = () => sBoard.$('cMore').textContent, sKinds = () => sBoard.$('cPages').kids.length;
+    const sOpen = async () => {
+        const n = sBoard.posts.length, read = () => sBoard.posts.map((p, i) => i).filter((i) => i >= n && sBoard.opened(i).json.act === 'read')[0];
+        sBoard.row('Parser').fire('click');
+        await waitFor(() => read() !== undefined);
+        sBoard.answer(read(), { kind: 'reply', event: '', title: 'Parser', at: iso(clock), cut: 0, from: 5000, parts: [{ t: 'text', s: 'newest answer' }] });
+        await sBoard.run(1000);
+    };
+    await sOpen();
+    const s1 = await sNext(0);
+    check('a chat opened from the store: the page above is asked for with no pull, and nothing shows it', sBoard.opened(s1).json.from === 5000 && sMore() === B.EARLIER.idle && !sBoard.$('cMore').disabled && sKinds() === 0);
+    sBoard.answer(s1, Object.assign({ from: 2000 }, EARLY));
+    await sBoard.run(1000);
+    check('it came: still not drawn, nothing more asked', sKinds() === 0 && sPosts().length === 1);
+    sBoard.$('cMore').fire('click');
+    check('the pull draws it at once, no wait', sKinds() === 4 && sMore() === B.EARLIER.idle, sKinds() + ' ' + sMore());
+    const s2 = await sNext(1);
+    check('and the one above it is asked for in turn', sBoard.opened(s2).json.from === 2000 && sPosts().length === 2);
+    sBoard.$('cMore').fire('click');
+    check('a pull while it is on its way: the line says so, no second ask', sMore() === B.EARLIER.loading && sPosts().length === 2);
+    sBoard.answer(s2, { kind: 'earlier', from: 0, top: true, cut: 0, parts: [{ t: 'you', s: 'first question' }] });
+    await sBoard.run(1000);
+    check('it is drawn as it comes; at the start nothing more is asked', sKinds() === 5 && sMore() === B.EARLIER.top && sPosts().length === 2, sKinds() + ' ' + sMore());
+    sBoard.$('cBack').fire('click');
+    await sOpen();
+    const s3 = await sNext(2);
+    sBoard.answer(s3, { kind: 'ack', act: 'earlier', ok: false, say: 'too many (earlier)' });
+    await sBoard.run(1000);
+    check('one refused ahead of a pull is not said', sMore() === B.EARLIER.idle && !sBoard.$('cMore').disabled);
+    sBoard.$('cMore').fire('click');
+    const s4 = await sNext(3);
+    check('and the pull asks for itself', sBoard.opened(s4).json.from === 5000 && sMore() === B.EARLIER.loading);
+    sBoard.$('cBack').fire('click');
+    phoneRec.s = SERVER;
+    store.clear(); relayStore.forEach((v, k) => store.set(k, v));
+    local.clear(); relayLocal.forEach((v, k) => local.set(k, v));
 
     // D1, D3: the alert page's talk is the one scroller, opened at its foot - and its earlier
     // messages, asked by the alert's own id on the compose channel. A page of its own for each

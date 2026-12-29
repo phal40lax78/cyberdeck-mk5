@@ -120,7 +120,7 @@ pub fn settled_payload(tag: &str, text: &str) -> String {
 }
 
 /// The tag a later push of the same thing replaces: the caller's own, else
-/// Join's notification id for the chat ([Send-ChatqJoin](src/alerts.ps1)),
+/// Join's notification id for the chat ([join_url](crate::join::join_url)),
 /// else the alert's id, as the worker's renotify needs one.
 pub fn tag_of(cfg: &Value, tag: Option<&str>, job: Option<&Value>, aid: Option<&str>) -> String {
     if let Some(t) = tag.filter(|t| !t.is_empty()) {

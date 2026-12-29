@@ -1,25 +1,33 @@
-//! [Add-ChatqLogLine](src/queue.ps1) (SPEC 2.3): one stamped line onto
-//! `data/logs/<name>`, rolled to `<name>.1` past 1 MB; and the two other lines
-//! the logs get, [Write-ChatqReplyLog](src/phone.ps1)'s and alerts.log's
-//! ([Send-ChatqAlert](src/alerts.ps1)). Vector: native/vectors/log.json.
+//! The data logs (SPEC 2.3): one stamped line onto `data/logs/<name>`, rolled
+//! to `<name>.1` past 1 MB; and the two other lines the logs get, the reply
+//! log's and alerts.log's. Vector: native/vectors/log.json.
 
 use crate::time::{Instant, Zone, stamp_in};
 use std::fs;
 use std::io;
 use std::path::Path;
 
-/// [Add-ChatqLogLine](src/queue.ps1)'s `1MB`: a log longer than this moves
-/// to `<name>.1`, over any old one, before the next line.
+/// 1 MB: a log longer than this moves to `<name>.1`, over any old one,
+/// before the next line.
 pub const ROLL_BYTES: u64 = 1024 * 1024;
 
-/// [Add-ChatqLogLine](src/queue.ps1) in the system's zone:
+/// What also takes each line of watcher.log: set by a watcher run in a
+/// console (`chatqrun -Foreground`), which says them there.
+static ECHO: std::sync::OnceLock<fn(&str)> = std::sync::OnceLock::new();
+
+/// Has `f` given each line this process writes to watcher.log from now on.
+pub fn echo_watcher_log(f: fn(&str)) {
+    let _ = ECHO.set(f);
+}
+
+/// One line in the system's zone:
 /// `<local o><two spaces><text>\n`, UTF-8 without a BOM, LF on every OS,
 /// the text as it came.
 pub fn add_log_line(log_dir: &Path, name: &str, text: &str, now: Instant) -> io::Result<()> {
     add_log_line_in(log_dir, name, text, now, Zone::Local)
 }
 
-/// [Add-ChatqLogLine](src/queue.ps1) with `zone` the system's, which the
+/// [add_log_line] with `zone` the system's, which the
 /// stamp is written in.
 pub fn add_log_line_in(
     log_dir: &Path,
@@ -31,7 +39,13 @@ pub fn add_log_line_in(
     fs::create_dir_all(log_dir)?;
     let p = log_dir.join(name);
     roll(&p)?;
-    crate::fsx::append(&p, &format!("{}  {}\n", stamp_in(now, zone), text))
+    crate::fsx::append(&p, &format!("{}  {}\n", stamp_in(now, zone), text))?;
+    if name == "watcher.log"
+        && let Some(f) = ECHO.get()
+    {
+        f(text);
+    }
+    Ok(())
 }
 
 /// The roll: a log longer than [ROLL_BYTES] moves to `<name>.1`, over any
@@ -45,20 +59,20 @@ fn roll(p: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// [Write-ChatqReplyLog](src/phone.ps1): `text` on one line, each run of
-/// line breaks a space, as `phone: <text>` in watcher.log and as itself in
-/// replies.log. A write that fails is let go, as PowerShell lets it go.
+/// The reply log: `text` on one line, each run of line breaks a space, as
+/// `phone: <text>` in watcher.log and as itself in replies.log. A write that
+/// fails is let go.
 pub fn write_reply_log(log_dir: &Path, text: &str, now: Instant, zone: Zone) {
     let one = collapse(text, |c| c == '\r' || c == '\n');
     let _ = add_log_line_in(log_dir, "watcher.log", &format!("phone: {one}"), now, zone);
     let _ = add_log_line_in(log_dir, "replies.log", &one, now, zone);
 }
 
-/// The line [Send-ChatqAlert](src/alerts.ps1) writes before any channel:
+/// The line an alert writes before any channel:
 /// `<local o>\t<event>\t<text>\n` onto alerts.log, the text's `-replace
 /// '\s+', ' '` (.NET's `\s` is the 25 characters [char::is_whitespace]
 /// takes, under both PowerShells) and the event as it came. alerts.log
-/// rolls past 1 MB as the others do; PowerShell lets a failed write go.
+/// rolls past 1 MB as the others do; a failed write is let go.
 pub fn add_alert_line(
     log_dir: &Path,
     event: &str,

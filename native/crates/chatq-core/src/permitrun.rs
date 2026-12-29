@@ -1,16 +1,13 @@
-//! The permit run of [src/permit.ps1](src/permit.ps1), as far as a run's
-//! start and end go: [config] and [ready] (is
-//! this run to ask the phone), [new_run] (its folder, its `mcp.json` and
+//! The permit run, as far as a run's start and end go: [config] and [ready]
+//! (is this run to ask the phone), [new_run] (its folder, its `mcp.json` and
 //! `settings.json`, the bridge's launch inside the first), and the close,
 //! split for the journal into [close_read] and [close_write]. The asking
 //! while it runs is [crate::permittick]'s. `claude` starts the bridge from
 //! `mcp.json`, whoever started `claude`.
 //!
-//! Each function follows its PowerShell original. [new_run] reaches what is
-//! not a file of its folder through [PermitIo], named for the function it
-//! stands for, so the vector's call to `New-ChatqPermitRun` and this one
-//! see the same effects in the same order. Windows only, as chatqd is: the
-//! bridge's launch is `Get-ChatqPermitLaunch`'s Windows branch.
+//! [new_run] reaches what is not a file of its folder through [PermitIo],
+//! whose calls the vector holds in their order. Windows only, as chatqd is:
+//! the bridge's launch is `chatqd permit`.
 //! Vector: native/vectors/permit-run.json.
 
 use crate::clifind::{cmp_version, parse_version};
@@ -18,8 +15,7 @@ use crate::fsx::list_dir;
 use crate::fsx::read_json;
 use crate::jobs::ps_int;
 use crate::json::{eq_true, get, ieq, to_ps_string, truthy};
-use crate::launch::{encode_command, join_path, ps_quote};
-use crate::paths::{NEWLINE, Paths, SEP};
+use crate::paths::{NEWLINE, Paths};
 use crate::replyconfig;
 use crate::replystate::{self, PermitClosed, PermitMoved};
 use crate::runlaunch::{ExeFound, PERMIT_TOOL};
@@ -28,11 +24,11 @@ use serde_json::{Map, Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// `$script:ChatqPermitMin`: the oldest Claude Code with
+/// The oldest Claude Code with
 /// `--permission-prompts host|none`.
 pub const MIN: &str = "2.1.259";
 
-/// `$script:ChatqPermitDefaultTools`
+/// The tools the phone is asked about by default.
 const DEFAULT_TOOLS: [&str; 7] = [
     "Bash",
     "PowerShell",
@@ -43,14 +39,14 @@ const DEFAULT_TOOLS: [&str; 7] = [
     "WebFetch",
 ];
 
-/// `$script:ChatqPermitModes`: the modes that prompt at all.
+/// The modes that prompt at all.
 const MODES: [&str; 4] = ["default", "manual", "acceptEdits", "auto"];
 
-/// `$script:ChatqPermitTool`, [PERMIT_TOOL]: what the run's
+/// [PERMIT_TOOL]: what the run's
 /// `--permission-prompt-tool` names.
 pub const TOOL: &str = PERMIT_TOOL;
 
-/// [Get-ChatqPermitConfig](src/permit.ps1)'s answer.
+/// What [config] answers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     /// `On`: `permit.on -eq $true`
@@ -63,8 +59,8 @@ pub struct Config {
     pub max_per_run: i32,
 }
 
-/// [Get-ChatqPermitConfig](src/permit.ps1) of config.json's value `cfg`
-/// (`$Cfg`, as [crate::config::read_config] reads it): the `permit` block
+/// [config] of config.json's value `cfg` (as [crate::config::read_config]
+/// reads it): the `permit` block
 /// with its defaults. A field counts only when it is there and not null. A
 /// number is read as `-as [int]` reads it (a fraction rounds half to even);
 /// `permit` as a list of one is its item, as the `if` hands it on.
@@ -98,8 +94,8 @@ pub fn config(cfg: &Value, fl: Flavour) -> Config {
     }
 }
 
-/// [Get-ChatqPermitMode](src/permit.ps1): the mode a run goes in as
-/// Invoke-ChatqRun picks it.
+/// The mode a run goes in as
+/// the run picks it.
 pub fn mode(job: &Value) -> String {
     let m = to_ps_string(get(Some(job), "mode"));
     if !m.is_empty() {
@@ -109,20 +105,20 @@ pub fn mode(job: &Value) -> String {
     if m.is_empty() { "default".into() } else { m }
 }
 
-/// [Test-ChatqCommandLinks](src/alerts.ps1): your command is set and carries
+/// Your command is set and carries
 /// the reply link.
 pub fn command_links(cfg: &Value) -> bool {
     truthy(get(Some(cfg), "command")) && eq_true(get(Some(cfg), "commandLinks"))
 }
 
-/// [Test-ChatqLinkChannel](src/phone.ps1): can any phone channel carry a
+/// Can any phone channel carry a
 /// link a tap opens. Join and Web Push always can; your command when it is
 /// given the link; ntfy only over https (`-match` reads the scheme in any case).
 pub fn link_channel(cfg: &Value) -> bool {
     crate::pushconf::ready(cfg) || crate::pairing::link_channel(cfg)
 }
 
-/// [Test-ChatqPermitReady](src/permit.ps1)'s answer: `why` is None when
+/// [ready]'s answer: `why` is None when
 /// `ok`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ready {
@@ -130,10 +126,10 @@ pub struct Ready {
     pub why: Option<String>,
 }
 
-/// `(Compare-ChatVersion $v $floor) -lt 0` negated: `Compare-ChatVersion`
-/// gives `$null` for a version that will not parse, and `$null -lt 0` is
-/// true there, so a version such as `weird` or `2.1.283-beta` is refused
-/// (where [crate::clifind::version_ok] lets such a version pass).
+/// The version floor, negated from a three-way compare that gives none for a
+/// version that will not parse, which counts as below: a version such as
+/// `weird` or `2.1.283-beta` is refused (where [crate::clifind::version_ok]
+/// lets such a version pass).
 fn at_least(version: &str, floor: &str) -> bool {
     match (parse_version(version), parse_version(floor)) {
         (Some(v), Some(f)) => cmp_version(&v, &f).is_ge(),
@@ -141,11 +137,10 @@ fn at_least(version: &str, floor: &str) -> bool {
     }
 }
 
-/// [Test-ChatqPermitReady](src/permit.ps1): does this run ask the phone.
-/// Every one of the checks, or the run goes as before
-/// (`--permission-prompts none`); the CLI is asked only when the others
-/// pass, as `Find-ChatqExe` is, through `exe`. `Err` is `exe`'s: a throw in
-/// PowerShell. chatqd's own finder has none.
+/// Does this run ask the phone. Every one of the checks, or the run goes as
+/// before (`--permission-prompts none`); the CLI is asked only when the others
+/// pass, through `exe`. `Err` is `exe`'s: a throw there. chatqd's own finder
+/// has none.
 pub fn ready(
     cfg: &Value,
     job: &Value,
@@ -192,7 +187,7 @@ pub fn ready(
     }
 }
 
-/// [Get-ChatqPermitDataRule](src/permit.ps1): chatq's data folder as a
+/// chatq's data folder as a
 /// Claude Code permission rule path: an absolute path is `//c/Users/...`
 /// there, forward slashes, the drive letter lower case.
 pub fn data_rule(path: &str) -> String {
@@ -202,14 +197,18 @@ pub fn data_rule(path: &str) -> String {
     let drive = b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':';
     let p = if drive && (b.len() == 2 || b[2] == b'/') {
         format!("//{}{}", char::from(b[0].to_ascii_lowercase()), &p[2..])
+    } else if p.starts_with('/') && !p.starts_with("//") {
+        // a Mac's path: one slash would be read from the settings file's own
+        // folder, so the rule would guard nothing
+        format!("/{p}")
     } else {
         p.to_string()
     };
     format!("{p}/**")
 }
 
-/// What [Get-ChatqPermitLaunch](src/permit.ps1) reads of the process: the
-/// environment variables it names, and the Documents folder.
+/// What [bridge] reads of the process for
+/// `chatqd permit`: the environment variables it names.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BridgeEnv {
     /// `$env:SystemRoot`; None or empty is `C:\Windows`
@@ -217,90 +216,38 @@ pub struct BridgeEnv {
     pub user_profile: Option<String>,
     pub app_data: Option<String>,
     pub local_app_data: Option<String>,
-    /// `$env:ProgramFiles`; None or empty is `C:\Program Files`
-    pub program_files: Option<String>,
-    /// `[Environment]::GetFolderPath('MyDocuments')`
-    pub documents: String,
-    /// Off Windows, the PowerShell the bridge starts: this process's own, as
-    /// `(Get-Process -Id $PID).Path` names it there. None is the Windows
-    /// shape, which the vectors ask for on any system.
-    pub host: Option<String>,
 }
 
 impl BridgeEnv {
-    /// This process's, as chatqd runs in the user's session. `_ps` is the
-    /// PowerShell the watcher was started with.
-    #[cfg(windows)]
-    pub fn process(_ps: &str) -> BridgeEnv {
-        let var = |n: &str| std::env::var(n).ok();
+    /// This process's, as chatqd runs in the user's session. None of these
+    /// is a Mac's, so there [bridge] names none.
+    pub fn process() -> BridgeEnv {
+        let var = |n: &str| cfg!(windows).then(|| std::env::var(n).ok()).flatten();
         BridgeEnv {
             system_root: var("SystemRoot"),
             user_profile: var("USERPROFILE"),
             app_data: var("APPDATA"),
             local_app_data: var("LOCALAPPDATA"),
-            program_files: var("ProgramFiles"),
-            documents: documents_folder().unwrap_or_default(),
-            host: None,
-        }
-    }
-
-    /// None of these folders is a Mac's, so the bridge gets none, and runs
-    /// under `ps`.
-    #[cfg(not(windows))]
-    pub fn process(ps: &str) -> BridgeEnv {
-        BridgeEnv {
-            host: Some(ps.to_string()),
-            ..BridgeEnv::default()
         }
     }
 }
 
-/// The known folder `FOLDERID_Documents`, as `GetFolderPath('MyDocuments')`
-/// reads it: a redirected or OneDrive Documents folder is where it says,
-/// never `%USERPROFILE%\Documents`.
-#[cfg(windows)]
-#[allow(unsafe_code)]
-pub fn documents_folder() -> Option<String> {
-    use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{FOLDERID_Documents, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
-    // SAFETY: the folder id is a valid static, the token is null (the
-    // current user); a success hands back a CoTaskMem string, read once
-    // and freed once.
-    unsafe {
-        let p = SHGetKnownFolderPath(&FOLDERID_Documents, KF_FLAG_DEFAULT, None).ok()?;
-        let s = p.to_string().ok();
-        CoTaskMemFree(Some(p.as_ptr().cast()));
-        s.filter(|s| !s.is_empty())
-    }
-}
-
-/// [Get-ChatqPermitLaunch](src/permit.ps1)'s answer: how `claude` starts
-/// the bridge.
+/// How `claude` starts the bridge.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bridge {
     pub exe: String,
     pub args: Vec<String>,
     /// mcp.json's `env`, in its order
     pub env: Vec<(String, String)>,
-    /// The command `-EncodedCommand` carries (`Command`)
-    pub command: String,
 }
 
-/// [Get-ChatqPermitLaunch](src/permit.ps1): Windows PowerShell, no profile,
-/// `-ExecutionPolicy Bypass` for that process alone, dot-sourcing `script`
-/// (`$script:ChatqScriptPath`) with `CHATQ_OVERLAY` and `CHATQ_ROLE=permit`
-/// set and calling `Start-ChatqPermitBridge`. `wait_seconds` above 0 is the
-/// bridge's deadline in place of `permit.waitMinutes` (a test seam);
-/// `exe_seam` names the exe in place of Windows PowerShell
-/// (`$script:ChatqPermitExeSeam`). `native` is the exe the hooks' decision
-/// picked (native/SPEC.md 5.5.4), and with no seam makes the launch
-/// `chatqd permit` (native/SPEC.md 5.5.3). With `env.host`, the launch off
-/// Windows: that PowerShell, and no variables. `Err` is a throw: no Documents
-/// folder.
-#[allow(clippy::too_many_arguments)]
+/// The bridge's launch (native/SPEC.md 5.5.3): `chatqd permit`. `native` is
+/// the exe the hooks' decision picked (native/SPEC.md 5.5.4); `exe_seam`
+/// names the exe in its place (a test seam); `wait_seconds` above 0 is the
+/// bridge's deadline in place of `permit.waitMinutes` (a test seam). `Err`
+/// with neither exe.
 pub fn bridge(
     paths: &Paths,
-    script: &str,
     job_id: &str,
     run_id: &str,
     wait_seconds: u32,
@@ -309,96 +256,35 @@ pub fn bridge(
     env: &BridgeEnv,
 ) -> Result<Bridge, String> {
     let pick = |v: &Option<String>| v.clone().filter(|v| !v.is_empty());
-    let root = pick(&env.system_root).unwrap_or_else(|| r"C:\Windows".into());
-    if let (None, Some(exe)) = (exe_seam.filter(|s| !s.is_empty()), native) {
-        // `permit --root R --job J --run N [--wait S]`, and the env names
-        // the PowerShell launch has but PSModulePath: the profile variables
-        // serve DPAPI, and only PSModulePath served PowerShell's module load
-        let mut args: Vec<String> = [
-            "permit",
-            "--root",
-            &paths.root,
-            "--job",
-            job_id,
-            "--run",
-            run_id,
-        ]
-        .map(String::from)
-        .into();
-        if wait_seconds > 0 {
-            args.extend(["--wait".to_string(), wait_seconds.to_string()]);
+    let Some(exe) = exe_seam.filter(|s| !s.is_empty()).or(native) else {
+        return Err(if cfg!(windows) {
+            "chatq-cli is missing or Windows blocked it - no permission bridge"
+        } else {
+            "chatqd is missing or will not run - no permission bridge"
         }
-        let mut vars = vec![("SystemRoot".to_string(), root)];
-        for (n, v) in [
-            ("USERPROFILE", &env.user_profile),
-            ("APPDATA", &env.app_data),
-            ("LOCALAPPDATA", &env.local_app_data),
-        ] {
-            if let Some(v) = pick(v) {
-                vars.push((n.to_string(), v));
-            }
-        }
-        return Ok(Bridge {
-            exe: exe.to_string(),
-            args,
-            env: vars,
-            command: String::new(),
-        });
-    }
-    let host = pick(&env.host);
-    let exe = match exe_seam.filter(|s| !s.is_empty()) {
-        Some(s) => s.to_string(),
-        None => host.clone().unwrap_or_else(|| {
-            join_path(
-                &root,
-                r"System32\WindowsPowerShell\v1.0\powershell.exe",
-                SEP,
-            )
-        }),
+        .into());
     };
-    let log = join_path(&paths.logs, "permit.log", SEP);
-    let wait = if wait_seconds > 0 {
-        format!(" -WaitSeconds {wait_seconds}")
-    } else {
-        String::new()
-    };
-    let command = format!(
-        "$ProgressPreference = 'SilentlyContinue'; $env:CHATQ_OVERLAY = '1'; $env:CHATQ_ROLE = 'permit'; \
-         try {{ . {} *> $null }} catch {{ try {{ [void][IO.Directory]::CreateDirectory({}); \
-         [IO.File]::AppendAllText({}, (Get-Date).ToString('o') + '  bridge: the script did not load: ' + $_.Exception.Message + [char]10) }} catch {{}}; exit 1 }}; \
-         Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; \
-         exit (Start-ChatqPermitBridge -JobId {} -RunId {}{wait})",
-        ps_quote(script),
-        ps_quote(&paths.logs),
-        ps_quote(&log),
-        ps_quote(job_id),
-        ps_quote(run_id),
-    );
-    let args = [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-OutputFormat",
-        "Text",
-        "-EncodedCommand",
+    // `permit --root R --job J --run N [--wait S]`, and the env names the
+    // profile variables, which serve DPAPI
+    let mut args: Vec<String> = [
+        "permit",
+        "--root",
+        &paths.root,
+        "--job",
+        job_id,
+        "--run",
+        run_id,
     ]
     .map(String::from)
-    .into_iter()
-    .chain([encode_command(&command)])
-    .collect();
-    // the variables below are Windows'; a Mac has no Documents folder to
-    // refuse the launch over
-    if host.is_some() {
-        return Ok(Bridge {
-            exe,
-            args,
-            env: Vec::new(),
-            command,
-        });
+    .into();
+    if wait_seconds > 0 {
+        args.extend(["--wait".to_string(), wait_seconds.to_string()]);
     }
-    let mut vars = vec![("SystemRoot".to_string(), root.clone())];
+    let mut vars = Vec::new();
+    if cfg!(windows) {
+        let root = pick(&env.system_root).unwrap_or_else(|| r"C:\Windows".into());
+        vars.push(("SystemRoot".to_string(), root));
+    }
     for (n, v) in [
         ("USERPROFILE", &env.user_profile),
         ("APPDATA", &env.app_data),
@@ -408,24 +294,10 @@ pub fn bridge(
             vars.push((n.to_string(), v));
         }
     }
-    // `Join-Path ''` throws, as a Documents folder this account lacks does
-    if env.documents.is_empty() {
-        return Err(
-            "Cannot bind argument to parameter 'Path' because it is an empty string.".into(),
-        );
-    }
-    let pf = pick(&env.program_files).unwrap_or_else(|| r"C:\Program Files".into());
-    let mods = [
-        join_path(&env.documents, r"WindowsPowerShell\Modules", SEP),
-        join_path(&pf, r"WindowsPowerShell\Modules", SEP),
-        join_path(&root, r"System32\WindowsPowerShell\v1.0\Modules", SEP),
-    ];
-    vars.push(("PSModulePath".to_string(), mods.join(";")));
     Ok(Bridge {
-        exe,
+        exe: exe.to_string(),
         args,
         env: vars,
-        command,
     })
 }
 
@@ -558,7 +430,7 @@ fn write_json(v: &Value, fl: Flavour, col: usize, depth: usize, out: &mut String
     out.push(close);
 }
 
-/// A permit run: [New-ChatqPermitRun](src/permit.ps1)'s object, as far as a
+/// A permit run: what [new_run] makes, as far as a
 /// run and its end read it (`St`, `Seen` and `Open` are the run's own and
 /// come with the permission gate).
 #[derive(Clone, Debug)]
@@ -579,35 +451,32 @@ pub struct PermitRun {
 }
 
 impl PermitRun {
-    /// What `$Permit.Settings['ultracode'] = $true; Save-ChatqJson
-    /// $Permit.SettingsPath $Permit.Settings` writes: the rules, and
+    /// The settings rewritten with Ultracode on: the rules, and
     /// Ultracode on.
-    pub fn settings_with_ultracode(&self, fl: Flavour) -> String {
+    pub fn settings_with_ultracode(&self) -> String {
         let mut s = self.settings.clone();
         s["ultracode"] = Value::Bool(true);
-        json_text(&s, fl)
+        json_text(&s, Flavour::Desktop)
     }
 }
 
 /// Every effect of [new_run] besides its folder's files.
 pub trait PermitIo {
-    /// [New-ChatqRandomName](src/phone.ps1): `len` letters of `[a-z2-7]`.
+    /// `len` random letters of `[a-z2-7]`.
     fn random_name(&mut self, len: usize) -> String;
-    /// `Set-ChatqProp $Job 'runId' $runId; Set-ChatqProp $Job 'permitWaiting'
-    /// $null; Save-ChatqJob $Job`: natively the job's own write, whichever
-    /// way the pre-run makes it.
+    /// The job's `runId` set, its `permitWaiting` cleared and the job saved:
+    /// natively the job's own write, whichever way the pre-run makes it.
     fn save_run_id(&mut self, run_id: &str) -> Result<(), String>;
-    /// [Write-ChatqWatchLog](src/watcher.ps1).
+    /// One line in watcher.log.
     fn watch_log(&mut self, text: &str);
 }
 
-/// [New-ChatqPermitRun](src/permit.ps1): a run id kept on the job, and
-/// `data/permit/<jobId>/` made afresh with `mcp.json` (the bridge) and
-/// `settings.json` (the run's own rules over the user's: `AskUserQuestion`
-/// denied, no edit of chatq's data folder without a prompt). `job` gives
-/// `id` and `seq`; `script`, `wait_seconds`, `exe_seam` and `native` are
-/// [bridge]'s. `Err` is a throw: the caller logs it as PowerShell's `try`
-/// does and the run goes without a permit.
+/// A run id kept on the job, and `data/permit/<jobId>/` made afresh with
+/// `mcp.json` (the bridge) and `settings.json` (the run's own rules over the
+/// user's: `AskUserQuestion` denied, no edit of chatq's data folder without a
+/// prompt). `job` gives `id` and `seq`; `wait_seconds`, `exe_seam` and
+/// `native` are [bridge]'s. `Err` is a throw: the caller logs it and the run
+/// goes without a permit.
 #[allow(clippy::too_many_arguments)]
 pub fn new_run<I: PermitIo>(
     io: &mut I,
@@ -615,7 +484,6 @@ pub fn new_run<I: PermitIo>(
     fl: Flavour,
     cfg: &Value,
     job: &Value,
-    script: &str,
     wait_seconds: u32,
     exe_seam: Option<&str>,
     native: Option<&str>,
@@ -628,28 +496,19 @@ pub fn new_run<I: PermitIo>(
     let dir = paths.permit_dir().join(&job_id);
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let b = bridge(
-        paths,
-        script,
-        &job_id,
-        &run_id,
-        wait_seconds,
-        exe_seam,
-        native,
-        env,
-    )?;
+    let b = bridge(paths, &job_id, &run_id, wait_seconds, exe_seam, native, env)?;
     let env_map: Map<String, Value> = b.env.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
     let mcp = json!({"mcpServers": {"chatqpermit": {
         "type": "stdio", "command": b.exe, "args": b.args, "env": env_map,
     }}});
     let mcp_path = dir.join("mcp.json");
-    save(&mcp_path, &json_text(&mcp, fl))?;
+    save(&mcp_path, &json_text(&mcp, Flavour::Desktop))?;
     let rule = data_rule(&paths.data);
     let settings = json!({"permissions": {"deny": [
         "AskUserQuestion", format!("Edit({rule})"), format!("Write({rule})"), format!("NotebookEdit({rule})"),
     ]}});
     let settings_path = dir.join("settings.json");
-    save(&settings_path, &json_text(&settings, fl))?;
+    save(&settings_path, &json_text(&settings, Flavour::Desktop))?;
     io.watch_log(&format!(
         "#{} asks the phone for permissions (run {run_id}, {} min each)",
         to_ps_string(get(Some(job), "seq")),
@@ -672,7 +531,7 @@ fn save(path: &Path, text: &str) -> Result<(), String> {
     crate::fsx::save_text(path, text).map_err(|e| e.to_string())
 }
 
-/// [Close-ChatqPermitRun](src/permit.ps1)'s answer, and the entries it
+/// The close's answer, and the entries it
 /// moved: `refused` and `no_answer` are the tool_use ids the phone refused
 /// and the ones nobody answered, which the outcome reads the run's denials
 /// by.
@@ -702,7 +561,7 @@ fn answered(dir: &Path, fl: Flavour) -> Vec<(String, String)> {
 /// The close's read, for post-run's journal: what [close_write] would
 /// leave of run `run_id`'s entries at `now`, without writing. Idempotent,
 /// and the same answer before and after the write. `Err` is
-/// Use-ChatqReplyState's throw, which the close logs and carries on from
+/// the reply state's failure, which the close logs and carries on from
 /// with nothing refused.
 pub fn close_read(
     paths: &Paths,
@@ -718,11 +577,10 @@ pub fn close_read(
 
 /// The close's write: run `run_id`'s `open` entries of replies.json set to
 /// their request's answer, `timeout` or `gone` under replies.lock, and the
-/// run's folder `dir` deleted, whether or not the state could be written (as PowerShell's
-/// `try` is followed by the delete). Returns what moved, for the
-/// replies.log lines ([line]); a second call moves nothing. The job's
-/// `permitWaiting` is a field of post-run's one job write, not
-/// this function's.
+/// run's folder `dir` deleted, whether or not the state could be written.
+/// Returns what moved, for the replies.log lines ([line]); a second call
+/// moves nothing. The job's `permitWaiting` is a field of post-run's one job
+/// write, not this function's.
 pub fn close_write(
     paths: &Paths,
     fl: Flavour,
@@ -740,7 +598,7 @@ pub fn close_write(
     moved
 }
 
-/// [Write-ChatqPermitLine](src/permit.ps1)'s text: one answer or decline,
+/// The text of one answer or decline,
 /// as replies.log holds it.
 pub fn line(rid: &str, seq: &str, tool: &str, what: &str) -> String {
     format!("permit {rid} #{seq} {tool}: {what}")
@@ -772,20 +630,15 @@ mod tests {
     }
 
     #[test]
-    fn off_windows_the_bridge_is_the_watchers_powershell_with_no_variables() {
+    fn with_no_exe_there_is_no_bridge() {
         let p = Paths::new("root");
-        let env = BridgeEnv {
-            host: Some("/usr/local/bin/pwsh".into()),
-            ..BridgeEnv::default()
-        };
-        let make = |seam, env: &BridgeEnv| bridge(&p, "s.ps1", "j", "r", 0, seam, None, env);
-        let b = make(None, &env).unwrap();
-        assert_eq!(b.exe, "/usr/local/bin/pwsh");
-        assert_eq!(b.env, Vec::new());
-        assert_eq!(b.args.last(), Some(&encode_command(&b.command)));
-        assert_eq!(make(Some("seam"), &env).unwrap().exe, "seam");
-        // without a host it is Windows', which needs its Documents folder
-        assert!(make(None, &BridgeEnv::default()).is_err());
+        let env = BridgeEnv::default();
+        let make = |seam, native| bridge(&p, "j", "r", 0, seam, native, &env);
+        assert!(make(None, None).is_err());
+        assert!(make(Some(""), None).is_err());
+        assert_eq!(make(Some("seam"), Some("x")).unwrap().exe, "seam");
+        let b = make(None, Some("x")).unwrap();
+        assert_eq!((b.exe.as_str(), b.args[0].as_str()), ("x", "permit"));
     }
 
     #[test]
@@ -793,6 +646,9 @@ mod tests {
         assert_eq!(data_rule(r"C:\Users\a\data"), "//c/Users/a/data/**");
         assert_eq!(data_rule(r"D:\"), "//d/**");
         assert_eq!(data_rule("data/sub/"), "data/sub/**");
+        // a Mac's absolute path, which Claude Code takes only after `//`
+        assert_eq!(data_rule("/Users/a/data/"), "//Users/a/data/**");
+        assert_eq!(data_rule(r"\\srv\c\data"), "//srv/c/data/**");
         assert_eq!(data_rule("C:x"), "C:x/**");
     }
 

@@ -1,5 +1,5 @@
 //! The ntfy poll's one HTTPS GET (SPEC 7 "M3: Native listening"), as
-//! [Get-ChatqReplyFeed](src/phone.ps1) makes it: no Authorization header,
+//! the reply poll makes it: no Authorization header,
 //! the body read whole and decoded once, never a throw. A fresh agent per
 //! poll burst, dropped after it, so nothing of TLS stays between polls.
 
@@ -92,7 +92,11 @@ pub(crate) fn agent(proxy: Option<&str>, timeout: Duration) -> Result<Agent, Fai
 }
 
 /// [agent] that follows `redirects` at most.
-fn agent_with(proxy: Option<&str>, timeout: Duration, redirects: u32) -> Result<Agent, Fail> {
+pub(crate) fn agent_with(
+    proxy: Option<&str>,
+    timeout: Duration,
+    redirects: u32,
+) -> Result<Agent, Fail> {
     let proxy = match proxy {
         Some(p) => Some(ureq::Proxy::new(p).map_err(|_| Fail::Proxy)?),
         None => None,

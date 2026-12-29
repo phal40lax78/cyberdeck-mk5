@@ -19,8 +19,8 @@ fn fixture(name: &str) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
 }
 
-/// CNG is what opens: Windows only.
-#[cfg(windows)]
+/// CNG opens it on Windows, Security.framework on a Mac.
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn an_answer_opens_as_powershell_opens_it() {
     use chatq_core::json::{get, to_ps_string};

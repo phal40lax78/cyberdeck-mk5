@@ -24,6 +24,7 @@ use chrono::{SecondsFormat, Utc};
 use serde_json::{Map, Value, json};
 use zeroize::Zeroizing;
 
+use super::update::Ui;
 use super::usb::{Cable, Ports, Usb};
 use super::{act, addr, config, link, relay, req, update};
 
@@ -206,7 +207,7 @@ pub fn handle(env: &Env, input: &str) -> (Value, i32) {
         "set" => set(env, &ask),
         "forget" => forget(env),
         "sync" => sync(env, &ask),
-        "update" => send_update(env),
+        "update" => send_update(env, &ask),
         _ => Err(Fail::Usage(
             "Give one JSON object with an op on standard input.",
         )),
@@ -647,25 +648,36 @@ fn sync(env: &Env, ask: &Value) -> Result<Done, Fail> {
     })
 }
 
-/// `update`: the same, for the firmware this version ships. The question goes
-/// up on the device, so one at a time.
-fn send_update(env: &Env) -> Result<Done, Fail> {
+/// `update`: the same, for a firmware this version ships: the `ui` one, or with
+/// none the one the device runs. The question goes up on the device, so one at
+/// a time.
+fn send_update(env: &Env, ask: &Value) -> Result<Done, Fail> {
+    let ui = match &ask["ui"] {
+        Value::Null => {
+            let state = chatq_core::fsx::read_json(&env.paths.device_json(), env.fl);
+            let ui = state.and_then(|s| Ui::of(s["device"]["ui"].as_str()?));
+            ui.unwrap_or_default()
+        }
+        v => v.as_str().and_then(Ui::of).ok_or(Fail::Usage(
+            "update takes the ui character or panel, or none.",
+        ))?,
+    };
     let block = device_block(env);
     if block["id"].is_null() || block["key"].is_null() {
         return Err(Fail::NotPaired);
     }
-    let fw = update::shipped(&env.firmware).ok_or(Fail::NoImage)?;
+    let fw = update::shipped(&env.firmware, ui).ok_or(Fail::NoImage)?;
     if !linked(env) {
         return Err(Fail::NoLink);
     }
     if req::pending(&env.paths).iter().any(|r| r.op == "update") {
         return Err(Fail::Busy);
     }
-    req::put(&env.paths, "update").map_err(|e| Fail::Save(e.to_string()))?;
+    req::put_update(&env.paths, ui).map_err(|e| Fail::Save(e.to_string()))?;
     Ok(Done {
         say: "When the device asks, tap Install on it within 60 seconds.".into(),
         outcome: "queued",
-        more: json!({ "fw": fw }),
+        more: json!({ "fw": fw, "ui": ui.word() }),
     })
 }
 
@@ -1002,6 +1014,8 @@ mod tests {
             json!({"op": "set", "addr": "chatq-abcde.local"}),
             json!({"op": "set", "addr": 5}),
             json!({"op": "set", "addr": "other-pc, 8.8.8.8"}),
+            json!({"op": "update", "ui": "x"}),
+            json!({"op": "update", "ui": 1}),
             json!({"op": "set", "login": "me"}),
             json!({"op": "set", "login": {"at": "other-pc", "name": "-oX=y"}}),
             json!({"op": "set", "login": {"at": "8.8.8.8", "name": "me"}}),
@@ -1028,13 +1042,25 @@ mod tests {
         assert_eq!(ask(), ("not-paired".into(), 1));
         write_config(&p, json!({"device": {"id": "abcdefghij", "key": {}}}));
         assert_eq!(ask(), ("no-image".into(), 1));
-        update::put(&p.data().join("fw"), "0.2.0", 100);
+        update::put(&p.data().join("fw"), Ui::Character, "0.2.0", 100);
         assert_eq!(ask(), ("no-link".into(), 1));
         assert!(req::pending(&p).is_empty());
         let _held = chatq_core::fsx::try_lock(&p.device_lock()).expect("device.lock");
         assert_eq!(ask(), (String::new(), 0));
         assert_eq!(ask(), ("busy".into(), 1));
-        assert_eq!(req::pending(&p).len(), 1);
+        let left = req::pending(&p);
+        assert_eq!((left.len(), req::ui(&left[0])), (1, Ui::Character));
+        // the Panel firmware: named, or the one the device runs
+        req::clear(&p);
+        let of = |ask: Value| run(&p, &cable, ask).0["code"].as_str().unwrap().to_string();
+        assert_eq!(of(json!({"op": "update", "ui": "panel"})), "no-image");
+        update::put(&p.data().join("fw"), Ui::Panel, "0.2.0", 100);
+        assert_eq!(of(json!({"op": "update", "ui": "panel"})), "");
+        assert_eq!(req::ui(&req::pending(&p)[0]), Ui::Panel);
+        req::clear(&p);
+        std::fs::write(p.device_json(), r#"{"device": {"ui": "panel"}}"#).unwrap();
+        assert_eq!(of(json!({"op": "update"})), "");
+        assert_eq!(req::ui(&req::pending(&p)[0]), Ui::Panel);
     }
 
     #[test]

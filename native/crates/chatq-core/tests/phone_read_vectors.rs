@@ -1,4 +1,4 @@
-//! native/vectors/phone-read.json (tests/vectors/phone-read.ps1): the phone
+//! native/vectors/phone-read.json: the phone
 //! setup window's read op through [chatq_core::phonesetup::read], from a
 //! config.json and a replies.json in a data/ of the case's own, at the
 //! case's clock, in a zone of a fixed offset and a time separator. And what

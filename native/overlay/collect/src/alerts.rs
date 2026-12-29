@@ -1,20 +1,20 @@
-//! The live alerts' candidates: ports [Update-ChatqLiveAlerts](src/phone.ps1)
-//! up to the alert it would hand to the outbox - which chats you run
-//! yourself waited on you 20 s (`needs input`) or went from busy to idle
-//! and stayed 5 s (`done`, `limited` where auto-continue queued a continue),
-//! while you are away, once per chat and event every 3 minutes - with its
-//! gates in [crate::phone] and [Get-ChatqWatchedSessions](src/phone.ps1).
+//! The live alerts' candidates, everything up to the alert it would hand to
+//! the outbox - which chats you run yourself waited on you 20 s
+//! (`needs input`) or went from busy to idle and stayed 5 s (`done`, `limited`
+//! where auto-continue queued a continue), while you are away, once per chat
+//! and event every 3 minutes - with its gates in [crate::phone].
 //!
 //! The alert itself - the stopped-by-hand and side-chat checks, its title
-//! and words, Send-ChatqLiveAlert - is PowerShell's: the Rust host sends a
+//! and words, the send - is not made here: the host sends a
 //! candidate through its `live-alert` job ([crate::host::act::alert_job]).
 //! A candidate is settled and its time kept as a sent alert's is; one the
 //! step did not send has its time taken back ([unsend]); one whose step
 //! gave no answer is offered again 3 minutes on ([retry]). Two deliberate
-//! differences: PowerShell reads the stopped-by-hand check once a done
-//! comes due, at the PC or not; here it is read only once you are away, in
-//! the step, which a done at the PC never starts. And PowerShell, sending
-//! in its own process, never loses one to a step that failed.
+//! differences from the PowerShell the vector froze: it read the
+//! stopped-by-hand check once a done comes due, at the PC or not; here it is
+//! read only once you are away, in the step, which a done at the PC never
+//! starts. And it, sending in its own process, never lost one to a step
+//! that failed.
 
 use crate::paths::OverlayPaths;
 use crate::types::{AutoState, BgInfo, CiMap, Entry, Env, JobView, TextEntry};
@@ -64,7 +64,7 @@ pub struct Candidate {
     /// `limited`'s job: the continue auto-continue queued
     pub job_id: Option<String>,
     /// the chat's registry entries, in the registry's order, as
-    /// Get-ChatqLiveAlertText reads them: `{Cwd, Name, WaitingFor}`
+    /// the live alert's text reads them: `{Cwd, Name, WaitingFor}`
     pub entries: Vec<serde_json::Value>,
 }
 
@@ -104,8 +104,8 @@ pub struct State {
 }
 
 impl State {
-    /// config.json as the live alerts read it (Get-ChatqLiveAlertConfig,
-    /// its 10 s cache), for the phone extras' gate too
+    /// config.json as the live alerts read it (cached its 10 s cache), for the
+    /// phone extras' gate too
     pub fn config(
         &mut self,
         path: &Path,
@@ -154,15 +154,14 @@ fn rank(s: &str) -> u8 {
     }
 }
 
-/// Get-ChatqLiveAutoJob: auto-continue's job for the chat while it is
-/// armed or due.
+/// auto-continue's job for the chat while it is armed or due.
 fn auto_job(auto: &CiMap<AutoState>, sid: &str) -> Option<String> {
     let s = auto.get(sid)?;
     (["armed", "due"].iter().any(|x| ieq(&s.state, x)) && truthy(Some(&s.job_id)))
         .then(|| to_ps_string(Some(&s.job_id)))
 }
 
-/// Get-ChatqWatchedSessions over the pass's jobs: the running jobs' chats
+/// The watched chats over the pass's jobs: the running jobs' chats
 /// and the chats of the jobs state.json's `runs` names (its `current` where
 /// it has no runs), each found in them or in the queue.
 fn watched(jobs: &[JobView], state: &Path, queue: &Path, env: &Env) -> CiMap<()> {
@@ -197,10 +196,9 @@ fn watched(jobs: &[JobView], state: &Path, queue: &Path, env: &Env) -> CiMap<()>
     out
 }
 
-/// Test-ChatqLiveWorkOut: the chat's background work is still out. A
-/// workflow or an agent for as long as it runs; shells alone 20 minutes from
-/// the oldest one's start at most, as a queued run waits on them - a dev
-/// server never ends.
+/// The chat's background work is still out. A workflow or an agent for as long
+/// as it runs; shells alone 20 minutes from the oldest one's start at most, as
+/// a queued run waits on them - a dev server never ends.
 fn work_out(b: Option<&BgInfo>, now: NaiveDateTime, env: &Env) -> bool {
     let Some(b) = b.filter(|b| b.count > 0) else {
         return false;
@@ -211,10 +209,10 @@ fn work_out(b: Option<&BgInfo>, now: NaiveDateTime, env: &Env) -> bool {
             .is_some_and(|s| now < env.zone.wall(s) + Duration::minutes(SHELL_WAIT_MINUTES))
 }
 
-/// Test-ChatqLiveNeedsYou: the turn ended on a question, or the usage limit
-/// or an overload ended it - its alert waits for no background work. Nor
-/// does a turn you stopped: the step tells that by its last message, which a
-/// /cost typed during the wait would replace.
+/// The turn ended on a question, or the usage limit or an overload ended it -
+/// its alert waits for no background work. Nor does a turn you stopped: the
+/// step tells that by its last message, which a /cost typed during the wait
+/// would replace.
 fn needs_you(path: Option<&Path>, env: &Env) -> bool {
     path.and_then(|p| crate::cutoff::last_turn(p, env).ok().flatten())
         .is_some_and(|l| {
@@ -242,8 +240,8 @@ fn chats_asking(dir: &Path, now: NaiveDateTime, env: &Env) -> CiMap<()> {
     out
 }
 
-/// One pass at `now` (Get-Date), `mono` the config's 10 s clock, `idle`
-/// Get-ChatqIdleSeconds: the candidates, by session id. What PowerShell
+/// One pass at `now`, `mono` the config's 10 s clock, `idle`
+/// the seconds the PC has been idle: the candidates, by session id. What PowerShell
 /// logs goes to `logs`.
 #[allow(clippy::too_many_arguments)]
 pub fn update(

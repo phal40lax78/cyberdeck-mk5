@@ -1,6 +1,7 @@
-//! `chatqd phone`: read, save and devices on a scratch root, every send to
-//! the capture seam, every watcher start recorded and Join a server of this
-//! test's own. Nothing leaves this PC.
+//! `chatqd phone`: read, save, devices and ask on a scratch root, every send
+//! to the capture seam, every watcher start recorded, Join a server of this
+//! test's own and `claude` a stand-in that notes what it was asked. Nothing
+//! leaves this PC and no user's file is touched.
 #![cfg(windows)]
 
 use chatq_core::paths::Paths;
@@ -42,6 +43,43 @@ fn paired() -> Value {
     c
 }
 
+struct Seen {
+    args: String,
+    config: Value,
+    replies: Value,
+    held: bool,
+    spawned: bool,
+}
+
+/// The `claude` stand-in: it notes its arguments, and what config.json and
+/// replies.json say, whether alerts are still held and whether a watcher was
+/// started.
+fn stand_in(paths: &Paths) -> String {
+    let root = PathBuf::from(&paths.root);
+    let here = |p: PathBuf| {
+        let rest = p.strip_prefix(&root).unwrap().to_string_lossy();
+        format!("\"%~dp0{}\"", rest.replace('/', "\\"))
+    };
+    let (config, replies) = (here(paths.config()), here(paths.replies()));
+    let held = here(paths.held());
+    let seen = ">>\"%~dp0claude.seen\"";
+    [
+        "@echo off".to_string(),
+        ">>\"%~dp0claude.log\" echo %*".to_string(),
+        format!("{seen} echo #CALL %*"),
+        format!("{seen} type {config}"),
+        format!("{seen} echo."),
+        format!("{seen} echo #REPLIES"),
+        format!("if exist {replies} {seen} type {replies}"),
+        format!("{seen} echo."),
+        format!("if exist {held} {seen} echo #HELD"),
+        format!("if exist \"%~dp0capture\\spawn-*\" {seen} echo #SPAWN"),
+        "exit /b 0".to_string(),
+        String::new(),
+    ]
+    .join("\r\n")
+}
+
 impl Root {
     fn new(name: &str, config: &Value) -> Root {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -53,9 +91,52 @@ impl Root {
         let paths = Paths::new(&dir.to_string_lossy());
         fs::create_dir_all(paths.config().parent().unwrap()).unwrap();
         fs::write(paths.config(), config.to_string()).unwrap();
+        fs::write(dir.join("claude.cmd"), stand_in(&paths)).unwrap();
+        // what the approval hook's binary is asked to be: of the scripts' version
+        let version = format!("$script:ChatVersion = '{}'\r\n", env!("CARGO_PKG_VERSION"));
+        fs::write(paths.loader(), version).unwrap();
         let root = Root { dir, paths };
         root.seams(json!({"alive": true}));
         root
+    }
+
+    /// What the stand-in `claude` was asked, a line a command.
+    fn claude(&self) -> Vec<String> {
+        fs::read_to_string(self.dir.join("claude.log"))
+            .unwrap_or_default()
+            .lines()
+            .map(|l| l.trim().to_string())
+            .collect()
+    }
+
+    /// What was on disk as each of those commands ran.
+    fn seen(&self) -> Vec<Seen> {
+        let all = fs::read_to_string(self.dir.join("claude.seen")).unwrap_or_default();
+        all.split("#CALL ")
+            .skip(1)
+            .map(|call| {
+                let (args, rest) = call.split_once('\n').unwrap();
+                let (config, rest) = rest.split_once("#REPLIES").unwrap();
+                let replies = rest.split("\n#").next().unwrap();
+                Seen {
+                    args: args.trim().to_string(),
+                    config: serde_json::from_str(config.trim()).unwrap(),
+                    replies: serde_json::from_str(replies.trim()).unwrap_or(Value::Null),
+                    held: rest.contains("#HELD"),
+                    spawned: rest.contains("#SPAWN"),
+                }
+            })
+            .collect()
+    }
+
+    fn lock(&self) -> fs::File {
+        fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .share_mode(0)
+            .open(self.paths.config().with_file_name("config.lock"))
+            .unwrap()
     }
 
     fn seams(&self, more: Value) {
@@ -77,6 +158,11 @@ impl Root {
             .env("CHATQ_NATIVE_SEAMS", self.dir.join("seams.json"))
             .env("CLAUDE_CONFIG_DIR", self.dir.join("home"))
             .env("CODEX_HOME", self.dir.join("home"))
+            .env("COPILOT_HOME", self.dir.join("home"))
+            .env("USERPROFILE", self.dir.join("home"))
+            .env("CHATQ_CLAUDE", self.dir.join("claude.cmd"))
+            .env("CHATQ_CHATQD", env!("CARGO_BIN_EXE_chatqd"))
+            .env_remove("CHATQ_ENGINE_HOOKS")
             .env_remove("CHATQ_WATCHER")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -193,6 +279,7 @@ fn what_is_not_a_request_is_usage_and_another_format_says_nothing() {
             r#"{"ps":"core","form":{},"was":{},"pair":"no"}"#,
         ),
         (vec!["devices", "--format", "1"], r#"{"ps":"core","key":1}"#),
+        (vec!["ask", "--format", "1"], r#"{"ps":"core","on":"yes"}"#),
     ] {
         let (code, out, _) = root.call(&args, stdin);
         assert_eq!((code, out.as_str()), (64, ""), "{args:?} {stdin}");
@@ -238,11 +325,20 @@ fn what_is_powershell_s_leaves_the_files_and_sends_nothing() {
         )
         .0
     };
-    // permitChats runs claude plugin commands, whatever else is changed
+    // the tick where a CLI's hook file is in doubt: two keys that differ by
+    // case alone, which 5.1 and pwsh 7 read each their own way
     let mut f = form.clone();
     f["permitChats"] = json!(!was["permitChats"].as_bool().unwrap());
     f["quiet"] = json!("9");
+    let hooks = root.dir.join("home").join("hooks.json");
+    let doubt = "{\"a\": \"chatqd permit-hook\", \"A\": 1}";
+    fs::write(&hooks, doubt).unwrap();
     assert_eq!(ask(&f, &was), 2);
+    assert_eq!(root.files(), before);
+    assert_eq!(fs::read_to_string(&hooks).unwrap(), doubt);
+    assert!(!root.dir.join("home").join("hooks.json.bak").exists());
+    assert_eq!(root.claude(), Vec::<String>::new());
+    fs::remove_file(&hooks).unwrap();
     // a field the window never sends so
     let mut f = form.clone();
     f["present"] = json!("yes");
@@ -258,6 +354,281 @@ fn what_is_powershell_s_leaves_the_files_and_sends_nothing() {
     assert_eq!(root.verb("read", json!({"ps": "desktop"})).0, 2);
     assert_eq!(root.files(), lossy);
     assert_eq!(root.captured(), (0, 0));
+}
+
+#[test]
+fn a_plain_permit_tick_is_done_here() {
+    let root = Root::new("permit", &paired());
+    let (code, a) = root.save(|f| f["permitChats"] = json!(false));
+    assert_eq!(code, 0, "{a}");
+    assert_eq!(root.config()["permit"]["chats"], false);
+    // the question hook is on by default, so the plugin stays without the
+    // approval's
+    let ran = root.claude();
+    assert!(
+        ran.last().unwrap().starts_with("plugin install "),
+        "{ran:?}"
+    );
+    assert_eq!(a["warn"], Value::Null, "{a}");
+    let off = root.seen();
+    assert!(off.iter().all(|s| s.config["permit"]["chats"] == false));
+
+    let (code, a) = root.save(|f| f["permitChats"] = json!(true));
+    assert_eq!(code, 0, "{a}");
+    assert_eq!(root.config()["permit"]["chats"], true, "{a}");
+    // installed first, then switched on
+    let on = &root.seen()[off.len()..];
+    assert!(!on.is_empty());
+    for s in on {
+        assert_eq!(s.config["permit"]["chats"], false, "{}", s.args);
+    }
+}
+
+#[test]
+fn the_permit_tick_writes_and_removes_the_cli_hooks() {
+    let mut cfg = paired();
+    cfg["permit"] = json!({"chats": false, "chatsIn": ["codex", "copilotcli"]});
+    let root = Root::new("permit-hooks", &cfg);
+    let home = root.dir.join("home");
+    let (codex, copilot) = (
+        home.join("hooks.json"),
+        home.join("hooks").join("chatq-permit.json"),
+    );
+    let mine = "{\n  \"mine\": 1\n}\n";
+    fs::write(&codex, mine).unwrap();
+
+    let (code, a) = root.save(|f| f["permitChats"] = json!(true));
+    assert_eq!(code, 0, "{a}");
+    assert_eq!(root.config()["permit"]["chats"], true);
+    let on = fs::read_to_string(&codex).unwrap();
+    assert!(on.starts_with("{\n  \"mine\": 1,\n"), "{on}");
+    assert!(on.contains("permit-hook"), "{on}");
+    assert!(
+        fs::read_to_string(&copilot)
+            .unwrap()
+            .contains("permit-hook")
+    );
+    assert_eq!(
+        fs::read_to_string(home.join("hooks.json.bak")).unwrap(),
+        mine
+    );
+    let warn = a["warn"].to_string();
+    assert!(warn.contains("permit-in-copilot"), "{a}");
+
+    let (code, a) = root.save(|f| f["permitChats"] = json!(false));
+    assert_eq!(code, 0, "{a}");
+    assert_eq!(fs::read_to_string(&codex).unwrap(), mine);
+    assert!(!copilot.exists(), "the file chatq made goes");
+}
+
+#[test]
+fn a_hook_file_that_will_not_write_puts_the_tick_back() {
+    let mut cfg = paired();
+    cfg["permit"] = json!({"chats": false, "chatsIn": ["codex", "copilotcli"]});
+    let root = Root::new("permit-back", &cfg);
+    let home = root.dir.join("home");
+    // the swap's own file cannot be made: a folder holds its name
+    fs::create_dir_all(home.join("hooks.json.tmp")).unwrap();
+    let (code, a) = root.save(|f| {
+        f["permitChats"] = json!(true);
+        f["quiet"] = json!("9");
+    });
+    assert_eq!(code, 0, "{a}");
+    assert_eq!(root.config()["permit"]["chats"], false, "{a}");
+    assert_eq!(root.config()["quietMinutes"], 9, "the rest stays saved");
+    let warn = a["warn"].to_string();
+    assert!(warn.contains("permit-in-kept"), "{a}");
+    assert!(warn.contains("the approvals setting was put back"), "{a}");
+    assert!(!home.join("hooks.json").exists());
+    // and the other CLI's entry, written before the put back, is gone
+    assert!(
+        !home.join("hooks").join("chatq-permit.json").exists(),
+        "{a}"
+    );
+}
+
+/// Off stays off where a hook file will not be changed: the other entries
+/// go, and the file that keeps its own is named. A left entry stands aside
+/// by itself, the config saying off.
+#[test]
+fn turning_off_stays_off_where_a_hook_file_will_not_write() {
+    let mut cfg = paired();
+    cfg["permit"] = json!({"chats": false, "chatsIn": ["codex", "copilotcli"]});
+    let root = Root::new("permit-off-kept", &cfg);
+    let home = root.dir.join("home");
+    let codex = home.join("hooks.json");
+    let copilot = home.join("hooks").join("chatq-permit.json");
+    let (code, a) = root.save(|f| f["permitChats"] = json!(true));
+    assert_eq!(code, 0, "{a}");
+    let entry = fs::read_to_string(&codex).unwrap();
+    assert!(copilot.exists(), "{a}");
+    // no .bak can be made now, so the file is not changed
+    let _ = fs::remove_file(home.join("hooks.json.bak"));
+    fs::create_dir_all(home.join("hooks.json.bak")).unwrap();
+    let (code, a) = root.save(|f| f["permitChats"] = json!(false));
+    assert_eq!(code, 0, "{a}");
+    assert_eq!(root.config()["permit"]["chats"], false, "{a}");
+    assert!(!copilot.exists(), "{a}");
+    assert_eq!(fs::read_to_string(&codex).unwrap(), entry);
+    let warn = a["warn"].to_string();
+    assert!(warn.contains("permit-in-kept"), "{a}");
+    assert!(warn.contains("hooks.json was left alone"), "{a}");
+    assert!(!warn.contains("put back"), "{a}");
+}
+
+#[test]
+fn a_put_back_keeps_the_first_backup() {
+    let mut cfg = paired();
+    cfg["permit"] = json!({"chats": false, "chatsIn": ["codex", "copilotcli"]});
+    let root = Root::new("permit-first-bak", &cfg);
+    let home = root.dir.join("home");
+    let copilot = home.join("hooks").join("chatq-permit.json");
+    let mine = "{\n  \"version\": 1,\n  \"mine\": 1\n}\n";
+    fs::create_dir_all(copilot.parent().unwrap()).unwrap();
+    fs::write(&copilot, mine).unwrap();
+    fs::create_dir_all(home.join("hooks.json.tmp")).unwrap();
+    let (code, a) = root.save(|f| f["permitChats"] = json!(true));
+    assert_eq!(code, 0, "{a}");
+    assert!(a["warn"].to_string().contains("put back"), "{a}");
+    let bak = home.join("hooks").join("chatq-permit.json.bak");
+    assert_eq!(fs::read_to_string(bak).unwrap(), mine, "{a}");
+}
+
+#[test]
+fn ask_installs_before_on_and_turns_off_before_uninstalling() {
+    let mut off = paired();
+    off["ask"] = json!({"on": false});
+    off["permit"] = json!({"chats": false});
+    let root = Root::new("ask", &off);
+    let (code, a) = root.verb("ask", json!({"ps": "desktop", "on": true}));
+    assert_eq!((code, &a["ok"]), (0, &json!(true)), "{a}");
+    assert_eq!(a["on"], true, "{a}");
+    assert_eq!(a["messages"][0]["tone"], "ok", "{a}");
+    assert_eq!(root.config()["ask"], json!({"on": true, "manual": false}));
+    let ran = root.claude();
+    assert!(
+        ran.last().unwrap().starts_with("plugin install "),
+        "{ran:?}"
+    );
+    let on = root.seen();
+    for s in &on {
+        assert_eq!(s.config["ask"]["on"], false, "on before: {}", s.args);
+    }
+
+    let (code, a) = root.verb("ask", json!({"ps": "desktop", "on": false}));
+    assert_eq!((code, &a["on"]), (0, &json!(false)), "{a}");
+    assert_eq!(root.config()["ask"]["on"], false);
+    let ran = root.claude();
+    assert_eq!(
+        ran[ran.len() - 2..],
+        [
+            "plugin uninstall chatq-ask@chatq-local".to_string(),
+            "plugin marketplace remove chatq-local".to_string()
+        ],
+        "{ran:?}"
+    );
+    let off = &root.seen()[on.len()..];
+    assert!(!off.is_empty());
+    for s in off {
+        assert_eq!(s.config["ask"]["on"], false, "off after: {}", s.args);
+    }
+}
+
+#[test]
+fn a_save_sends_the_held_then_ticks_permits_then_moves_the_cursor_and_listens() {
+    let mut cfg = paired();
+    cfg.as_object_mut().unwrap().remove("join");
+    cfg["reply"]["on"] = json!(false);
+    cfg["permit"] = json!({"chats": false});
+    cfg["quietHours"] = json!({"from": "00:00", "to": "07:00"});
+    let root = Root::new("after-order", &cfg);
+    root.seams(json!({"alive": false}));
+    let line = json!({"event": "done", "text": "one", "at": "2026-10-15T01:00:00Z"});
+    fs::write(root.paths.held(), format!("{line}\n")).unwrap();
+    let before = json!({"lastId": "abc", "since": 1, "standing": false});
+    fs::write(root.paths.replies(), before.to_string()).unwrap();
+
+    let (code, a) = root.save(|f| {
+        f["quietHours"] = json!(false);
+        f["permitChats"] = json!(true);
+        f["replyOn"] = json!(true);
+        f["listen"] = json!(true);
+    });
+    assert_eq!(code, 0, "{a}");
+    let seen = root.seen();
+    assert!(!seen.is_empty());
+    for s in &seen {
+        assert!(!s.held, "the held summary goes before: {}", s.args);
+        assert_eq!(s.replies["lastId"], "abc", "the cursor moves after");
+        assert_eq!(s.replies["standing"], false, "the listen starts after");
+        assert!(!s.spawned, "the watcher starts after");
+    }
+    let st = root.replies();
+    assert_eq!(
+        (&st["lastId"], &st["standing"]),
+        (&Value::Null, &json!(true))
+    );
+    assert_eq!(root.captured().0, 1);
+}
+
+#[test]
+fn a_block_that_is_no_object_is_powershell_s() {
+    let root = Root::new("block-permit", &paired());
+    let (mut form, was) = root.window();
+    form["permitChats"] = json!(!was["permitChats"].as_bool().unwrap());
+    let mut cfg = paired();
+    cfg["permit"] = json!("x");
+    fs::write(root.paths.config(), cfg.to_string()).unwrap();
+    let before = root.files();
+    let request = json!({"ps": "desktop", "form": form, "was": was, "pair": false});
+    assert_eq!(root.verb("save", request).0, 2);
+    assert_eq!(root.files(), before);
+    assert_eq!(root.claude(), Vec::<String>::new());
+
+    let mut cfg = paired();
+    cfg["ask"] = json!("x");
+    let root = Root::new("block-ask", &cfg);
+    let before = root.files();
+    for on in [true, false] {
+        let request = json!({"ps": "desktop", "on": on});
+        assert_eq!(root.verb("ask", request).0, 2, "on {on}");
+    }
+    assert_eq!(root.files(), before);
+    assert_eq!(root.claude(), Vec::<String>::new());
+}
+
+#[test]
+fn ask_with_the_lock_held_is_config_busy_and_runs_nothing() {
+    let mut cfg = paired();
+    cfg["ask"] = json!({"on": false});
+    let root = Root::new("ask-busy", &cfg);
+    let before = root.files();
+    let _held = root.lock();
+    let (code, a) = root.verb("ask", json!({"ps": "desktop", "on": true}));
+    assert_eq!((code, &a["code"]), (1, &json!("config-busy")), "{a}");
+    assert_eq!(a["messages"][0]["tone"], "warn", "{a}");
+    assert_eq!(a["on"], false, "{a}");
+    assert_eq!(root.files(), before);
+    assert_eq!(root.claude(), Vec::<String>::new());
+}
+
+#[test]
+fn a_permit_step_that_fails_after_the_write_is_refused_not_handed_back() {
+    let mut cfg = paired();
+    cfg["permit"] = json!({"chats": false});
+    let root = Root::new("permit-fails", &cfg);
+    // a file where the plugin's folder goes: its files cannot be written
+    let plugin = PathBuf::from(&root.paths.data).join("claude-plugin");
+    fs::create_dir_all(plugin.parent().unwrap()).unwrap();
+    fs::write(&plugin, "in the way").unwrap();
+    let (code, a) = root.save(|f| {
+        f["permitChats"] = json!(true);
+        f["quiet"] = json!("9");
+    });
+    assert_eq!((code, &a["code"]), (1, &json!("refused")), "{a}");
+    assert_eq!(a["messages"], json!([]), "{a}");
+    assert_eq!(root.config()["quietMinutes"], 9);
+    assert_eq!(root.config()["permit"]["chats"], false);
 }
 
 #[test]
@@ -481,4 +852,52 @@ fn devices_asks_join_once_with_the_saved_key_or_the_typed_one() {
     let root = Root::new("devices-nokey", &json!({}));
     let (code, a) = root.verb("devices", json!({"ps": "desktop", "key": ""}));
     assert_eq!((code, &a["code"]), (1, &json!("no-key")), "{a}");
+}
+
+#[test]
+fn devices_that_times_out_has_a_code_of_its_own() {
+    let root = Root::new("devices-late", &base());
+    // accepted by the system and never answered
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = format!("http://{}", l.local_addr().unwrap());
+    root.seams(json!({"joinBase": at}));
+    let (code, a) = root.verb("devices", json!({"ps": "desktop", "key": ""}));
+    assert_eq!((code, &a["code"]), (1, &json!("join-timeout")), "{a}");
+    assert_eq!(a["devices"], json!([]));
+    drop(l);
+}
+
+#[test]
+fn a_hangul_device_name_sent_as_utf8_is_saved_byte_for_byte() {
+    let root = Root::new("hangul", &base());
+    let name = "\u{AC24}\u{B7ED}\u{C2DC} \u{D3F0}";
+    let (code, a) = root.save(|f| {
+        f["devices"] = json!([{"id": "aaaa1111", "name": name, "ticked": true}]);
+    });
+    assert_eq!(code, 0, "{a}");
+    assert_eq!(root.config()["join"]["deviceName"], name);
+    let bytes = fs::read(root.paths.config()).unwrap();
+    assert!(
+        bytes.windows(name.len()).any(|w| w == name.as_bytes()),
+        "config.json holds the name as UTF-8"
+    );
+}
+
+#[test]
+fn a_refused_save_is_one_line_in_the_setup_log() {
+    let root = Root::new("setuplog", &base());
+    let (mut form, was) = root.window();
+    for row in form["devices"].as_array_mut().unwrap() {
+        row["ticked"] = json!(false);
+    }
+    let (code, a) = root.verb(
+        "save",
+        json!({"ps": "desktop", "form": form, "was": was, "pair": false}),
+    );
+    assert_eq!((code, &a["code"]), (1, &json!("need-device")), "{a}");
+    let log = fs::read_to_string(root.paths.log_dir().join("phone-setup.log")).unwrap();
+    let lines: Vec<&str> = log.lines().collect();
+    assert_eq!(lines.len(), 1, "{log}");
+    let want = format!("save: need-device - {}", a["error"].as_str().unwrap());
+    assert!(lines[0].ends_with(&want), "{log}");
 }

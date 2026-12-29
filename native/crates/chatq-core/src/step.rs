@@ -1,11 +1,9 @@
-//! The helper-step runner chatqd and the overlay's collector share (SPEC
-//! 3.6, 3.9): one op of PowerShell work, run by a fresh PowerShell through
-//! a step script, its In written here and its Out read back. Safe code
-//! alone: the launch, the wait and the start ticks are each binary's own
-//! `sys` behind [Spawn], as is the window a step gets (chatqd's a hidden
-//! console, the overlay's none). A step is never waited for here: the
-//! caller polls [Running::try_wait], or waits a slice at a time. Ending a
-//! step that runs too long is the caller's too ([Running::child_mut]).
+//! What an act's run answered ([Answer], which the overlay's host uses), and
+//! a runner for a script with In and Out files (SPEC 3.6) that nothing
+//! outside this module's tests starts. Safe code alone: the launch, the wait
+//! and the start ticks are behind [Spawn]. The runner never waits: the
+//! caller polls [Running::try_wait], and ends one that runs too long
+//! ([Running::child_mut]).
 
 use crate::fsx::{read_json, save_text};
 use crate::json::to_pretty;

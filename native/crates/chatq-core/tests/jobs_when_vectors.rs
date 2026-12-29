@@ -1,7 +1,7 @@
-//! native/vectors/jobs-when.json: [ConvertFrom-ChatqWhen](src/commands.ps1)
-//! called directly, answered by chatq_core::when. A case gives the clock
-//! (`now`, and `date` or, left out, a day the answer only counts from) and
-//! the function's `at` and `in`; the answer is what it returned or threw.
+//! native/vectors/jobs-when.json: what `-At` and `-In` come to, answered by
+//! chatq_core::when. A case gives the clock (`now`, and `date` or, left out, a
+//! day the answer only counts from) and the `at` and `in`; the answer is what
+//! PowerShell returned or threw.
 
 mod common;
 

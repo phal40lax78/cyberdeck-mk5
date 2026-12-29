@@ -1,6 +1,4 @@
-//! The raw text of one member of a JSON text, as
-//! [Get-ChatqJsonRaw](src/permit.ps1) finds it, with its helpers
-//! `Get-ChatqJsonStringEnd` and `Skip-ChatqJsonValue`, ported as written and
+//! The raw text of one member of a JSON text, found by a string scan and
 //! not through `serde_json`'s `RawValue`: the bytes Claude sent are spliced
 //! back verbatim (the ask hook's decision line, the bridge's digest), so
 //! nothing here parses or re-serializes a value. The first member whose raw

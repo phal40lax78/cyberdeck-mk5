@@ -1,6 +1,6 @@
-//! The job store as [Get-ChatqJobs](src/queue.ps1) reads it: every job file
+//! The job store as the queue reads it: every job file
 //! in the queue folder, in the one queue order (SPEC 2.4), and the lane a
-//! job's limits apply to ([Get-ChatqLane](src/watcher.ps1)). Vector:
+//! job's limits apply to. Vector:
 //! native/vectors/jobs-order.json. And the two writes chatqd makes to a job
 //! file (SPEC 2.4): the `-Now` wake's ([clear_defer]) and a failed pick's
 //! ([fail_job]).
@@ -15,7 +15,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// The files [Get-ChatqJobs](src/queue.ps1) reads,
+/// The job files the queue reads,
 /// `Get-ChildItem <queue> -Filter *.json -File`, in the order Windows
 /// PowerShell 5.1 lists them: NTFS's, by name with case folded. pwsh 7 sorts
 /// by the culture's collation instead, which agrees for the names chatq
@@ -40,11 +40,11 @@ pub fn job_files(queue_dir: &Path) -> Vec<PathBuf> {
     files.into_iter().map(|(_, p)| p).collect()
 }
 
-/// Every job [Get-ChatqJobs](src/queue.ps1) finds, in [job_files]' order and
+/// Every job, in [job_files]' order and
 /// not yet sorted ([get_jobs] sorts). A file holding an object with an id is
-/// one job; a file holding an array is as Read-ChatqJson's `return` hands it
+/// one job; a file holding an array is as the file read's `return` hands it
 /// on (see `jobs_of`); a file that does not parse is left out, as
-/// Read-ChatqJson's $null is. Each file is read as the PowerShell `fl` reads
+/// its $null is. Each file is read as the PowerShell `fl` reads
 /// it.
 pub fn read_jobs(queue_dir: &Path, fl: Flavour) -> Vec<Value> {
     job_files(queue_dir)
@@ -54,7 +54,7 @@ pub fn read_jobs(queue_dir: &Path, fl: Flavour) -> Vec<Value> {
         .collect()
 }
 
-/// [Get-ChatqJobs](src/queue.ps1): [read_jobs] in the queue order
+/// The queue: [read_jobs] in the queue order
 /// ([order_jobs]), a zoneless date read in `zone` as pwsh 7 reads it.
 pub fn get_jobs(queue_dir: &Path, fl: Flavour, zone: Zone) -> Vec<Value> {
     order_jobs(read_jobs(queue_dir, fl), fl, zone)
@@ -127,8 +127,8 @@ struct Key {
     seq: i64,
 }
 
-/// `$job.kind -eq 'continue'` as an `if` sees it, in [Get-ChatqJobs](src/queue.ps1)'s
-/// order and [Write-ChatqBoard](src/alerts.ps1)'s texts: the word in any
+/// `$job.kind -eq 'continue'` as an `if` sees it, in the queue's
+/// order and the board's texts: the word in any
 /// case, `$true` (the word converts to it), or an array holding either.
 pub fn is_continue(v: Option<&Value>) -> bool {
     fn one(x: &Value) -> bool {
@@ -169,7 +169,7 @@ fn key_of(j: &Value, fl: Flavour, zone: Zone, zero: NaiveDateTime) -> Key {
     }
 }
 
-/// The order of [Get-ChatqJobs](src/queue.ps1)'s `Sort-Object`: put first
+/// The queue order, as PowerShell's `Sort-Object` sorted it: put first
 /// (latest `first` ahead), then the continues, then the rest, each oldest
 /// `createdAt` first, then by `[int]seq`. Not stable: jobs whose four keys
 /// tie come out as .NET's unstable sort leaves them, which differs by
@@ -362,8 +362,8 @@ fn down_heap(k: &mut [usize], mut i: usize, n: usize, c: &dyn Fn(usize, usize) -
     k[i - 1] = d;
 }
 
-/// `[int]$x` on a value read from JSON, as [Get-ChatqJobs](src/queue.ps1)
-/// ranks `seq` and [Restore-ChatqWatchState](src/watcher.ps1) reads
+/// `[int]$x` on a value read from JSON, as the queue
+/// ranks `seq` and the watcher's restored state reads
 /// `attempts`, or None where the conversion throws: $null is 0, a bool 0 or 1, a fraction rounds half to even, a
 /// string is read as an integer, `0x` hex, or a number with `,` separators,
 /// a fraction or an exponent, and arrays and objects never convert. Only
@@ -461,7 +461,7 @@ fn float_text(t: &str) -> Option<String> {
     (i == b.len()).then_some(out)
 }
 
-/// [Get-ChatqLane](src/watcher.ps1): what a limit or an overload applies
+/// What a limit or an overload applies
 /// to - the provider, or `provider|home` when the job names a home - each
 /// part as PowerShell makes a string of it.
 pub fn lane(job: &Value) -> String {
@@ -474,8 +474,7 @@ pub fn lane(job: &Value) -> String {
     }
 }
 
-/// `$job.state -in <states>`, as [Invoke-ChatqJob](src/watcher.ps1) and
-/// [Invoke-ChatqWatchLoop](src/watcher.ps1) test a job: case-blind as `-in`
+/// `$job.state -in <states>`, as the watcher tests a job: case-blind as `-in`
 /// is.
 pub fn state_in(job: &Value, states: &[&str]) -> bool {
     states
@@ -483,8 +482,8 @@ pub fn state_in(job: &Value, states: &[&str]) -> bool {
         .any(|s| json::eq_str(json::get(Some(job), "state"), s))
 }
 
-/// Any job `queued`: [Invoke-ChatqWatchLoop](src/watcher.ps1)'s `$queued`,
-/// `Get-ChatqJobs | Where-Object { $_.state -eq 'queued' }`, not empty.
+/// Any job `queued`: the watcher loop's `$queued`,
+/// those whose `state -eq 'queued'`, not empty.
 pub fn any_queued(jobs: &[Value]) -> bool {
     jobs.iter().any(|j| state_in(j, &["queued"]))
 }
@@ -494,7 +493,7 @@ fn id_of(job: &Value) -> String {
     json::to_ps_string(json::get(Some(job), "id"))
 }
 
-/// [Find-ChatqJob](src/queue.ps1) `-Exact` over `jobs`: the one job whose id
+/// Over `jobs`, the exact id only: the one job whose id
 /// is `id` trimmed, a leading `#` taken off, as `-eq` compares; None when no
 /// job's is, or more than one's.
 pub fn find_exact<'a>(jobs: &'a [Value], id: &str) -> Option<&'a Value> {
@@ -509,7 +508,7 @@ pub fn find_exact<'a>(jobs: &'a [Value], id: &str) -> Option<&'a Value> {
     }
 }
 
-/// [Test-ChatqJobFound](src/watcher.ps1): whether `job`'s own id finds it
+/// Whether `job`'s own id finds it
 /// in `jobs`, the whole queue, as the pick will look for it. No when a
 /// second job file holds the same id, or the id is blank or finds another
 /// job: the pick would find nothing every pass, with no wait between.
@@ -518,7 +517,7 @@ pub fn found_by_id(jobs: &[Value], job: &Value) -> bool {
     find_exact(jobs, &id).is_some_and(|f| json::ieq(&id_of(f), &id))
 }
 
-/// [Get-ChatqJobFiles](src/queue.ps1): the names of the job files holding a
+/// The names of the job files holding a
 /// job with this id, as `-eq` compares one, in [job_files]' order.
 pub fn files_with_id(queue_dir: &Path, id: &str, fl: Flavour) -> Vec<String> {
     job_files(queue_dir)
@@ -551,7 +550,7 @@ pub enum Written {
 }
 
 /// A job as the one file of the queue that holds it has it now, which is the
-/// file [Save-ChatqJob](src/queue.ps1) saves it to: the one it was read
+/// file a save writes it to: the one it was read
 /// from, whatever its name.
 struct Reread {
     path: PathBuf,
@@ -562,7 +561,7 @@ struct Reread {
     list: Option<(Vec<Value>, usize)>,
 }
 
-/// Every job with id `id` (as [Find-ChatqJob](src/queue.ps1) `-Exact`
+/// Every job with id `id` (as [find_exact]
 /// compares one), each in the file it is saved to, read as `fl` reads it, in
 /// [job_files]' order.
 fn rereads(p: &Paths, id: &str, fl: Flavour) -> Vec<Reread> {
@@ -595,7 +594,7 @@ fn reread(p: &Paths, id: &str, fl: Flavour) -> Option<Reread> {
 }
 
 impl Reread {
-    /// [Save-ChatqJob](src/queue.ps1) `-Existing` of `job`. A string a 5.1
+    /// The update-only save of `job`. A string a 5.1
     /// `ConvertTo-Json` wrote as `"\/Date(...)\/"` is written so again, as
     /// that is the one spelling 5.1 reads as a date (SPEC 2.2 Dates). A list
     /// of the job alone is written as the job, as there; one of more jobs
@@ -638,7 +637,7 @@ fn ms_dates<'a>(v: &'a Value, out: &mut Vec<&'a str>) {
     }
 }
 
-/// [Set-ChatqProp](src/alerts.ps1): the property of that name, found
+/// The property of that name, found
 /// case-blind and keeping its spelling and place, set; else added at the
 /// end.
 pub fn set_prop(job: &mut Value, name: &str, v: Value) {
@@ -653,9 +652,9 @@ pub fn set_prop(job: &mut Value, name: &str, v: Value) {
     m.insert(key.unwrap_or_else(|| name.to_string()), v);
 }
 
-/// The `-Now` wake's write in [Invoke-ChatqWatchLoop](src/watcher.ps1), on
-/// the job as its file holds it now: `if ($j.deferUntil) { Set-ChatqProp $j
-/// 'deferUntil' $null; $null = Save-ChatqJob $j -Existing }`.
+/// The `-Now` wake's write in the watcher loop, on
+/// the job as its file holds it now: where `deferUntil` is set, it is set to
+/// null and the job saved, update-only.
 pub fn clear_defer(p: &Paths, id: &str, fl: Flavour) -> io::Result<Written> {
     let Some(mut f) = reread(p, id, fl) else {
         return Ok(Written::Left);
@@ -674,24 +673,22 @@ pub enum Updated {
     /// Written over its file: the job as it now stands.
     Saved(Value),
     /// Nothing written: no file holds the job, or its file was removed
-    /// while the edit was made - [Save-ChatqJob](src/queue.ps1)
-    /// `-Existing`'s `$false`, the job not made again.
+    /// while the edit was made - the update-only save's `$false`, the job not
+    /// made again.
     Gone,
-    /// The id is in this many job files: none is written, as
-    /// [Remove-ChatqJob](src/commands.ps1) and
-    /// [Set-ChatqJobRunAs](src/commands.ps1) leave it, and the caller says
-    /// so.
+    /// The id is in this many job files: none is written, as removing a job
+    /// and changing its run-as leave it, and the caller says so.
     Twin(usize),
     /// The edit looked at the job as the file has it now and left it as it
     /// was: the job as read.
     Declined(Value),
 }
 
-/// [Save-ChatqJob](src/queue.ps1) `-Existing` of a job edited: found by its
+/// The update-only save of a job edited: found by its
 /// id in the file that holds it now (whatever the file is named) and given
 /// to `edit` as that file has it - its state now, not the caller's copy,
 /// which the watcher may have moved on since - to change as
-/// [Set-ChatqProp](src/alerts.ps1) does ([set_prop]). False from `edit`
+/// [set_prop] does. False from `edit`
 /// leaves the job unwritten ([Updated::Declined]). The write is over that
 /// file only: a job removed meanwhile is not made again ([Updated::Gone]).
 /// An id two files hold is refused ([Updated::Twin]).
@@ -729,14 +726,11 @@ pub fn fail_complete(reason: &str) -> Value {
     })
 }
 
-/// The pick-failure write (SPEC 2.4 items 2 to 4), as the loop's catch in
-/// [Invoke-ChatqWatchLoop](src/watcher.ps1) fails a job through
-/// [Complete-ChatqJob](src/watcher.ps1) and
-/// [Set-ChatqJobState](src/queue.ps1), but Update-only: the job read again,
-/// written only while `queued` or `running`, and then its `jobs.log` line
-/// ([Write-ChatqJobLog](src/queue.ps1), a failed append let go). A job with
-/// no `history` is not written: Set-ChatqJobState's `$Job.history = ...`
-/// throws there before the save.
+/// The pick-failure write (SPEC 2.4 items 2 to 4), as the watcher loop failed
+/// a job, but Update-only: the job read again, written only while `queued` or
+/// `running`, and then its `jobs.log` line (a failed append let go). A job
+/// with no `history` is not written: PowerShell's `$Job.history = ...` threw
+/// there before the save.
 pub fn fail_job(
     p: &Paths,
     id: &str,
@@ -754,15 +748,17 @@ pub fn fail_job(
     )
 }
 
-/// [Complete-ChatqJob](src/watcher.ps1) of the job `id`, as its file holds it
+/// The job `id` completed, as its file holds it
 /// now, to `state` for `why` with `result`: Update-only (a file removed
 /// meanwhile stays removed), written only while its state is one of `from`
 /// (`(from, state, why)`), and then its `jobs.log` line
-/// ([Write-ChatqJobLog](src/queue.ps1), a failed append let go, stamped in
+/// (a failed append let go, stamped in
 /// `zone` where one is given, else the system's). `(fl, now, zone)` is the
 /// edition the file is read as, the clock and that zone. A job with no
-/// `history` is not written: Set-ChatqJobState's `$Job.history = ...` throws
-/// there before the save.
+/// `history` is not written: PowerShell's `$Job.history = ...` threw
+/// there before the save. A `result` that says `behindAsk` (the pre-run's
+/// park) clears the job's own `behindAsk` in the same write: kept from the
+/// read again, a Continue would park it once more.
 pub fn finish_job(
     p: &Paths,
     id: &str,
@@ -780,6 +776,9 @@ pub fn finish_job(
         return Ok(Written::Left);
     }
     let mut job = std::mem::take(&mut f.job);
+    if json::truthy(json::get(Some(&result), "behindAsk")) {
+        set_prop(&mut job, "behindAsk", Value::Null);
+    }
     set_prop(&mut job, "result", result);
     set_prop(&mut job, "endedAt", Value::String(stamp_utc(now)));
     let end_len = end_len(&job);
@@ -793,7 +792,7 @@ pub fn finish_job(
     Ok(w)
 }
 
-/// [Repair-ChatqInterrupted](src/watcher.ps1)'s write of the job `id`, in
+/// The repair's write of the job `id`, in
 /// each file that holds it `running` under a runner other than `runner`, this
 /// chatqd, whose lock says no other can be running it: `failed` for
 /// `interrupted`, `retryAs` `continue` where `landed` says its prompt had gone
@@ -854,7 +853,7 @@ pub fn interrupted_result(job: &Value) -> Value {
     })
 }
 
-/// [Set-ChatqJobState](src/queue.ps1)'s two sets: `state`, and one more entry
+/// The two sets of a change of state: `state`, and one more entry
 /// of `history`. `@($Job.history)`: a list as it is, anything else (null too)
 /// a list of one.
 fn move_to(job: &mut Value, state: &str, why: &str, now: Instant) {
@@ -867,7 +866,7 @@ fn move_to(job: &mut Value, state: &str, why: &str, now: Instant) {
     set_prop(job, "history", Value::Array(history));
 }
 
-/// [Write-ChatqJobLog](src/queue.ps1) of a job just moved, a failed append
+/// The jobs.log line of a job just moved, a failed append
 /// let go.
 fn state_line(p: &Paths, job: &Value, state: &str, why: &str, now: Instant, zone: Option<Zone>) {
     let line = format!(
@@ -886,7 +885,7 @@ fn state_line(p: &Paths, job: &Value, state: &str, why: &str, now: Instant, zone
     };
 }
 
-/// [Complete-ChatqJob](src/watcher.ps1)'s `endLen`: the length of the file
+/// A completed job's `endLen`: the length of the file
 /// the job's `path` names, or null when it names none.
 fn end_len(job: &Value) -> Value {
     let path = json::to_ps_string(json::get(Some(job), "path"));
@@ -1082,7 +1081,7 @@ mod tests {
 
     #[test]
     fn a_failed_pick_is_written_as_complete_chatqjob_writes_it() {
-        // Complete-ChatqJob -Existing over this file, under 5.1 and pwsh 7,
+        // PowerShell's completion, update-only, over this file, under 5.1 and pwsh 7,
         // gave these keys in this order and these values (the reason 'x')
         let p = root("fail", &[]);
         let transcript = p.queue_dir().join("t.jsonl");
@@ -1164,7 +1163,7 @@ mod tests {
             assert_eq!(j["history"], want, "{id}");
             assert_eq!(j["endLen"], Value::Null, "{id}");
         }
-        // no history: Set-ChatqJobState throws before the save
+        // no history: PowerShell's change of state threw before the save
         let before = file(&p, "d");
         assert_eq!(
             fail_job(&p, "d", "x", Flavour::Core, now()).unwrap(),

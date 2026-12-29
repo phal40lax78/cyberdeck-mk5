@@ -101,8 +101,8 @@ impl Content {
 pub(super) struct SayUp {
     now: Option<Content>,
     since: i64,
-    /// when the turn up came: it flickers in anew
-    turn: i64,
+    /// when the turn up came: it is typed anew
+    pub(super) turn: i64,
     /// a switch under way: the reply selected before, since when
     switch: Option<(usize, i64)>,
     sel: usize,
@@ -305,10 +305,7 @@ impl App {
             return;
         };
         let title = model::quest_title(row);
-        let now = ui::epoch_ms();
-        // the desk device plays it too
-        crate::device::ev::tell(&self.data, kind == Kind::Done, key, &title, now);
-        self.banner_put(kind, key, title, now);
+        self.banner_put(kind, key, title, ui::epoch_ms());
     }
 
     /// A banner to play once those before it have: at once with none on.
@@ -541,6 +538,80 @@ impl App {
         }
     }
 
+    /// An EXP line's reset come: its badge plays the level-up, and the log
+    /// says so, in either view.
+    pub(super) fn levels_step(&mut self, now_ms: i64) {
+        let now = bars::levels(&self.gauge_fx.levels, &self.snap, now_ms);
+        let was = std::mem::replace(&mut self.gauge_fx.levels, now);
+        if !self.shown {
+            return;
+        }
+        for u in model::active_usage(&self.snap) {
+            let p = model::s(u, "provider").trim().to_lowercase();
+            let up = self.gauge_fx.levels.get(&p).is_some_and(|l| l.at == now_ms);
+            if up && was.get(&p).is_some_and(|l| l.at != now_ms) {
+                self.log.window(&p, crate::card::counts_five(u), now_ms);
+            }
+        }
+    }
+
+    /// The pickup log drawn at the lower left of `work`: when it next
+    /// changes. Bent in Character view alone (App::bend).
+    fn draw_log(&mut self, work: model::Rect, now_ms: i64) -> Option<i64> {
+        let c = Colours::of(look::look("dark"), &self.anim.skin().manifest.colours);
+        let lpx = f64::from(self.scenes[LOG].window().scale_factor());
+        let log = picklog::draw(
+            &picklog::In {
+                log: &self.log,
+                snap: &self.snap,
+                face: self.face,
+                ink: c.text,
+                red: c.cut,
+                now_ms,
+                opacity: self.opacity(),
+                scale: lpx,
+                still: !self.motion,
+                lines: picklog::room(work.h, lpx),
+            },
+            &self.m,
+        );
+        let (lw, lh) = picklog::size();
+        let b = self.bend(
+            LOG,
+            log.prims,
+            ((lw * lpx).ceil() as i32, (lh * lpx).ceil() as i32),
+            picklog::corner(work, lpx),
+            Some((work.y, work.bottom())),
+            &|_, _| false,
+        );
+        self.size_px(LOG, b.size.0, b.size.1);
+        let region: Vec<[f64; 4]> = log.region.iter().map(|r| b.rect(*r)).collect();
+        self.region(LOG, &region);
+        self.log_items = log.items.into_iter().map(|it| b.item(it)).collect();
+        self.bent_at[LOG] = Some(b.origin);
+        scene::show(&self.scenes[LOG], b.prims);
+        log.wake
+    }
+
+    /// Panel view's part of the log: a new window's line, and nothing of the
+    /// chats'. The panel's own picture is redrawn with it while it types.
+    pub(super) fn panel_log(&mut self, now_ms: i64) {
+        self.levels_step(now_ms);
+        let live = self.log.live(now_ms, !self.motion);
+        if !live && self.regions[LOG].as_ref().is_none_or(Vec::is_empty) {
+            return;
+        }
+        let wake = self.draw_log(super::rect_of(self.work), now_ms);
+        match wake {
+            Some(t) => self.hud_timer.start(
+                TimerMode::SingleShot,
+                Duration::from_millis((t - now_ms).max(16) as u64),
+                || with_app(|a| a.redraw()),
+            ),
+            None => self.hud_timer.stop(),
+        }
+    }
+
     /// The stage drawn anew (App::redraw for the HUD).
     pub(super) fn redraw_hud(&mut self, now_ms: i64) {
         // the gauges' bars: a usage ask just out makes them vanish and
@@ -558,8 +629,7 @@ impl App {
         self.gauge_fx.bars = bars_now;
         // a 5 h window that will not last, or will again: its bar's yellow
         self.gauge_fx.rush = bars::rushes(&self.gauge_fx.rush, &self.snap, now_ms);
-        // an EXP line's reset come: its badge plays the level-up
-        self.gauge_fx.levels = bars::levels(&self.gauge_fx.levels, &self.snap, now_ms);
+        self.levels_step(now_ms);
         if self
             .flat
             .as_ref()
@@ -601,8 +671,8 @@ impl App {
             self.glitch_at = None;
         }
         // a new face's swap: the pack's own atlas where it ships one, which
-        // is decoded here at the first one played (Anim::swap) and runs its
-        // own length; else hud::SWAP's. A sheet that fails to decode leaves
+        // App::swap_start decoded (Anim::swap) and which runs its own
+        // length; else hud::SWAP's. A sheet that fails to decode leaves
         // the swap_len of a pack with none from here on.
         let swap = self.swap_at.map(|g| now_ms - g);
         let atlas_len = self.anim.swap_len();
@@ -617,6 +687,7 @@ impl App {
         let swap = swap.filter(|&t| t < swap_len);
         if swap.is_none() {
             self.swap_at = None;
+            self.anim.swap_over();
         }
         // each chat new to the quest list since the last frame brings its
         // banner; not on the first frame from a snapshot, whose rows are the
@@ -844,38 +915,8 @@ impl App {
         } else {
             self.log.reset();
         }
-        let lpx = f64::from(self.scenes[LOG].window().scale_factor());
-        let log = picklog::draw(
-            &picklog::In {
-                log: &self.log,
-                snap: &self.snap,
-                face: self.face,
-                ink: c.text,
-                red: c.cut,
-                now_ms,
-                opacity: self.opacity(),
-                scale: lpx,
-                still: !self.motion,
-                lines: picklog::room(work.h, lpx),
-            },
-            &self.m,
-        );
-        let wake = wake.into_iter().chain(log.wake).min();
-        let (lw, lh) = picklog::size();
-        let b = self.bend(
-            LOG,
-            log.prims,
-            ((lw * lpx).ceil() as i32, (lh * lpx).ceil() as i32),
-            picklog::corner(work, lpx),
-            Some((work.y, work.bottom())),
-            &|_, _| false,
-        );
-        self.size_px(LOG, b.size.0, b.size.1);
-        let region: Vec<[f64; 4]> = log.region.iter().map(|r| b.rect(*r)).collect();
-        self.region(LOG, &region);
-        self.log_items = log.items.into_iter().map(|it| b.item(it)).collect();
-        self.bent_at[LOG] = Some(b.origin);
-        scene::show(&self.scenes[LOG], b.prims);
+        let log_wake = self.draw_log(work, now_ms);
+        let wake = wake.into_iter().chain(log_wake).min();
         // the loading screen, a window of its own at the work area's bottom
         // centre (App::layout places it), unbent: off the character, so the
         // stage's region never cuts it
@@ -1203,7 +1244,7 @@ impl App {
     }
 
     /// The box given what it says now: a new one appears, a new turn
-    /// flickers in anew, none any more is cut at once.
+    /// is typed anew, none any more is cut at once.
     pub(super) fn set_say(&mut self, next: Option<Content>) {
         let now = ui::epoch_ms();
         let was = self.say.now.take();
@@ -1275,8 +1316,24 @@ impl App {
         self.say.now.is_some() && self.rows_at().is_some_and(|at| now < at)
     }
 
-    /// The replies shown now, the line hurried by a click on the box.
+    /// The turn up is still being typed.
+    fn typing(&self, now: i64) -> bool {
+        self.say.now.as_ref().is_some_and(|c| {
+            let total = c.text.chars().count();
+            hud::typed_at(hud::step(now - self.say.turn), total) < total
+        })
+    }
+
+    /// The turn up whole now, hurried by a click on the box.
+    fn typed_now(&mut self, now: i64) {
+        self.say.turn = now - hud::step_at(hud::TYPE_REST);
+        self.say_wake();
+        self.layout(self.pos[PANEL]);
+    }
+
+    /// The replies shown now, the line whole, hurried by a click on the box.
     fn rows_now(&mut self, now: i64) {
+        self.say.turn = self.say.turn.min(now - hud::step_at(hud::TYPE_REST));
         self.say.list_at = Some(now);
         self.say.list_wait = 0;
         self.say_wake();
@@ -1284,7 +1341,7 @@ impl App {
     }
 
     /// The say timer: a single shot to the replies' coming, the next step
-    /// of the line's flicker, the picker's appear, its switch or the reply
+    /// of the line's typing, the picker's appear, its switch or the reply
     /// timer's drain; else none. The box's own, whatever Windows' animations
     /// setting says.
     pub(super) fn say_wake(&mut self) {
@@ -1293,7 +1350,7 @@ impl App {
         // the replies come when the line is said
         let rows = self.rows_at().filter(|&at| now < at);
         let steps = [
-            hud::next_step(s.turn, hud::LINE_REST, now),
+            hud::next_step(s.turn, hud::TYPE_REST, now),
             self.rows_at()
                 .filter(|&at| now >= at)
                 .and_then(|at| hud::next_step(at, hud::HUB_REST, now)),
@@ -1457,6 +1514,7 @@ impl App {
         let now = ui::epoch_ms();
         match (kind, reply) {
             ("up", None) if id == "speech" && self.rows_pending(now) => self.rows_now(now),
+            ("up", None) if id == "speech" && self.typing(now) => self.typed_now(now),
             ("up", None) if id == "speech" && self.say_is_talk() => self.talk_click(),
             ("up", None) if id == "speech" => self.speech_click(),
             // the bar goes with the mouse: the lit row left, none is lit
@@ -2092,6 +2150,30 @@ mod tests {
         assert!(a.say_timer.running(), "the entrance's next step");
         a.say_hit("reply:1", "enter");
         assert!(a.say.sel == 1 && matches!(a.say.switch, Some((0, _))));
+    }
+
+    /// A click on a box still being typed shows all of it, and its replies;
+    /// it does not turn the page or dismiss the line.
+    #[test]
+    fn a_click_on_a_box_being_typed_makes_it_whole() {
+        let mut a = rows_app("say-typing");
+        let now = ui::epoch_ms();
+        a.say.turn = now;
+        a.say.list_at = None;
+        assert!(a.typing(now) && !a.rows_pending(now));
+        let key = a.say.now.as_ref().map(|c| c.key.clone());
+        a.say_hit("speech", "up");
+        let now = ui::epoch_ms();
+        assert!(!a.typing(now));
+        assert_eq!(a.motion_now(now).line, hud::TYPE_REST);
+        assert_eq!(a.say.now.as_ref().map(|c| c.key.clone()), key);
+        // with replies on their way, one click brings both
+        a.say.turn = now;
+        a.say.list_at = Some(now);
+        a.say.list_wait = 5_000;
+        a.say_hit("speech", "up");
+        let now = ui::epoch_ms();
+        assert!(!a.typing(now) && a.say_waits(now));
     }
 
     /// The bar goes with the mouse: leaving the lit row lights none, entering

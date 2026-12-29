@@ -1,4 +1,4 @@
-//! native/vectors/overlay-chip.json (tests/vectors/overlay-chip.ps1): the
+//! native/vectors/overlay-chip.json: the
 //! chip's open as Show-ChatFresh `-Via chip` does it and
 //! [chatq_overlay_collect::chip::show] runs it.
 //!
@@ -280,6 +280,7 @@ fn run(case: &Case, i: usize, rep: &mut Report) {
         data: dir.clone(),
         watch_job: String::new(),
         pids: Vec::new(),
+        transcript: None,
     };
     let wrote = AtomicBool::new(false);
     let steps = Mutex::new(Vec::new());

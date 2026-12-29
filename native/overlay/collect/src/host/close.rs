@@ -1,23 +1,18 @@
 //! The panel's close by hand, as the PowerShell headless host makes it
-//! (Start-ChatOverlayHeadlessClose (removed in 0.12.0) and its undo):
-//! said in a balloon, the panel hidden 4 s, then the host's end, the close
-//! kept in overlay-state.json against this sign-in so that no auto start
-//! brings the overlay back before the next ([mark],
-//! [Set-ChatOverlayClosed](src/overlay-data.ps1)); lifted at every start
-//! ([clear], [Clear-ChatOverlayClosed](src/overlay-data.ps1)). The loop's
-//! part - the verbs taken while it runs, the restart that becomes a stop -
-//! is [super::host]'s.
+//! (and its undo): said in a balloon, the panel hidden 4 s, then the host's
+//! end, the close kept in overlay-state.json against this sign-in so that no
+//! auto start brings the overlay back before the next ([mark]); lifted at
+//! every start ([clear]). The loop's part - the verbs taken while it runs, the
+//! restart that becomes a stop - is [super::host]'s.
 //!
 //! The file is the panel's too (`App::save_place`), which keeps every key
-//! it does not set: so do these, where PowerShell's
-//! [Read-ChatOverlayState](src/overlay-data.ps1) writes its own list back.
-//! A file that is no object - or that ConvertFrom-Json throws on, as on two
-//! keys one but for case - is written as `closedSignIn` alone, which every
-//! reader takes as PowerShell's defaults with the mark. So is one that
-//! cannot be read through [fsx::read_json]'s three tries (held, or half
-//! written): its place is lost, as Read-ChatqJson's `$null` loses it to
-//! PowerShell's defaults, and the close is kept. A write that fails is not
-//! said, as Save-ChatOverlayState says none.
+//! it does not set: so do these, where PowerShell's state reader writes its
+//! own list back. A file that is no object - or that ConvertFrom-Json throws
+//! on, as on two keys one but for case - is written as `closedSignIn` alone,
+//! which every reader takes as PowerShell's defaults with the mark. So is one
+//! that cannot be read through [fsx::read_json]'s three tries (held, or half
+//! written): its place is lost, as PowerShell's `$null` read loses it to its
+//! defaults, and the close is kept. A write that fails is not said.
 
 use super::events::{Balloon, Events};
 use crate::words::ps_int64;
@@ -34,14 +29,14 @@ use std::time::{Duration, Instant};
 pub const HOLD: Duration = Duration::from_secs(4);
 /// The key the mark is kept under.
 const KEY: &str = "closedSignIn";
-/// [Test-ChatOverlayClosedByHand](src/overlay-data.ps1)'s: a mark this
-/// near the sign-in's start is this sign-in's.
+/// The closed-by-hand test's: a mark this near the sign-in's start is this
+/// sign-in's.
 pub const NEAR_MS: i64 = 2000;
 
 /// When this sign-in began ([crate::sys::procs::sign_in_at]), read once a
 /// time is found: the host lives inside one sign-in, as Windows ends it at
 /// the sign-out. One not found is looked for again at the next ask, as
-/// [Get-ChatqSignInAt](src/overlay-data.ps1) looks at every call.
+/// the sign-in time is looked at on every call until found.
 pub struct SignIn {
     read: fn() -> Option<i64>,
     got: Option<i64>,
@@ -73,10 +68,9 @@ impl Close {
         self.at.is_some()
     }
 
-    /// Start-ChatOverlayHeadlessClose once the
-    /// sign-in is known: the end [HOLD] past `now`, every balloon but its
-    /// own held back ([Events::closing]), said in that balloon. The end,
-    /// which the loop's wait is to stop at.
+    /// The close started once the sign-in is known: the end [HOLD] past `now`,
+    /// every balloon but its own held back ([Events::closing]), said in that
+    /// balloon. The end, which the loop's wait is to stop at.
     pub fn start(
         &mut self,
         now: Instant,
@@ -98,8 +92,8 @@ impl Close {
         at
     }
 
-    /// Undo-ChatOverlayHeadlessClose: taken back,
-    /// the balloons let through again; whether one was on its way.
+    /// The close undone: taken back, the balloons let through again; whether
+    /// one was on its way.
     pub fn undo(&mut self, events: &mut Events) -> bool {
         events.closing = false;
         self.at.take().is_some()
@@ -122,23 +116,22 @@ fn state_object(path: &Path, fl: Flavour) -> Map<String, Value> {
 
 /// `closedSignIn` set to `v`, its key in any other case dropped - a reader
 /// takes the name in any case - and the file written, pretty, as
-/// Save-ChatqJson writes it.
+/// state files are saved.
 fn write_mark(path: &Path, mut m: Map<String, Value>, v: Value) -> io::Result<()> {
     m.retain(|k, _| k == KEY || !k.eq_ignore_ascii_case(KEY));
     m.insert(KEY.into(), v);
     fsx::save_text(path, &serde_json::to_string_pretty(&Value::Object(m))?)
 }
 
-/// [Set-ChatOverlayClosed](src/overlay-data.ps1) with no state of the
-/// panel's: the file read now - the panel saves its place as it goes - and
-/// its mark set to this sign-in's start, `at` (epoch ms).
+/// The mark set, with no state of the panel's: the file read now - the panel
+/// saves its place as it goes - and its mark set to this sign-in's start, `at`
+/// (epoch ms).
 pub fn mark(path: &Path, at: i64, fl: Flavour) -> io::Result<()> {
     write_mark(path, state_object(path, fl), Value::from(at))
 }
 
-/// [Clear-ChatOverlayClosed](src/overlay-data.ps1): a mark that is there
-/// and not null set to null, the rest kept; whether the file was written.
-/// One with none is not written.
+/// The mark cleared: a mark that is there and not null set to null, the rest
+/// kept; whether the file was written. One with none is not written.
 pub fn clear(path: &Path, fl: Flavour) -> io::Result<bool> {
     let m = state_object(path, fl);
     if matches!(get_ci(&m), None | Some(Value::Null)) {
@@ -203,13 +196,12 @@ fn get_ci(m: &Map<String, Value>) -> Option<&Value> {
     })
 }
 
-/// [Test-ChatOverlayClosedByHand](src/overlay-data.ps1): `state`, the
-/// file as read ([fsx::read_json]), holds a mark within [NEAR_MS] of `now`,
-/// this sign-in's start. A mark of a sign-in before, none, or no sign-in
-/// known (`-not $now`) holds nothing, and so does one `[int64]` cannot cast,
-/// or whose distance overflows it. The reader the mark is written for:
-/// pinned here so the Rust host's mark is the one PowerShell's auto start
-/// takes.
+/// The closed-by-hand test: `state`, the file as read ([fsx::read_json]),
+/// holds a mark within [NEAR_MS] of `now`, this sign-in's start. A mark of a
+/// sign-in before, none, or no sign-in known (`-not $now`) holds nothing, and
+/// so does one `[int64]` cannot cast, or whose distance overflows it. The
+/// reader the mark is written for: pinned here so the Rust host's mark is the
+/// one PowerShell's auto start takes.
 pub fn closed_by_hand(state: Option<&Value>, now: Option<i64>) -> bool {
     let was = match get(state, KEY) {
         None | Some(Value::Null) => return false,

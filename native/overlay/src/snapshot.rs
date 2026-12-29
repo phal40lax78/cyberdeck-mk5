@@ -12,7 +12,7 @@ use std::rc::Rc;
 use serde_json::Value;
 
 /// What the host has for the panel to say: a balloon's words today
-/// (Add-ChatOverlayEvent), kept in the snapshot until the panel has seen it.
+/// kept in the snapshot until the panel has seen it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Event {
     pub id: String,
@@ -26,7 +26,7 @@ pub struct Event {
     pub keys: Vec<String>,
     /// a balloon's icon: None, Info, Warning, Error
     pub icon: String,
-    /// a said event's kind (Add-ChatOverlaySaid): done, busy, late, delete...
+    /// a said event's kind: done, busy, late, delete...
     pub said: String,
     /// a said event's colour: a palette name (dim, warn, error...)
     pub tone: String,
@@ -131,7 +131,7 @@ pub fn deep_paths(v: &Value) -> Vec<String> {
 /// The reset ask's (header.ask) deadline: the epoch ms its host answers it
 /// by itself, the HUD's timer running to it; None for an ask with no timed
 /// default - config overlay.askAutoSeconds 0, the default, or a restart's
-/// chat in it (Update-ChatOverlayAskTimer, src/overlay-data.ps1).
+/// chat in it.
 pub fn ask_deadline(ask: &Value) -> Option<i64> {
     Some(i(ask, "deadline")).filter(|&d| d > 0)
 }

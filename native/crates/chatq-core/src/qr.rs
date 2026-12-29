@@ -1,9 +1,8 @@
-//! The pairing link as a QR code, as [New-ChatqQrCode](src/phone.ps1) makes
-//! it, module for module: byte mode, error correction L (a screen takes no
-//! print damage), versions 1 to 20 (858 bytes), the mask with the lowest
-//! penalty. Held to a known encoder's symbols by
-//! tests/fixtures/qr-vector.json and to PowerShell's by
-//! native/vectors/pair-qr.json.
+//! The pairing link as a QR code: byte mode, error correction L (a screen
+//! takes no print damage), versions 1 to 20 (858 bytes), the mask with the
+//! lowest penalty. Held to a known encoder's symbols by
+//! tests/fixtures/qr-vector.json and to the ones PowerShell made, module for
+//! module, by native/vectors/pair-qr.json.
 //!
 //! The text is a pairing link, which holds the reply topic: no error says
 //! any of it, and [Code] has no `Debug`.
@@ -350,10 +349,10 @@ impl Sheet {
     }
 }
 
-/// The ISO 18004 mask penalty, as [Get-ChatqQrPenalty](src/phone.ps1) counts
-/// it: 3 per run of five or more and 1 for each module past five; 3 per 2x2
-/// block of one colour; 40 per 10111010000 or 00001011101 inside a row or a
-/// column; 10 per 5 points of dark's share off half.
+/// The ISO 18004 mask penalty: 3 per run of five or more and 1 for each module
+/// past five; 3 per 2x2 block of one colour; 40 per 10111010000 or
+/// 00001011101 inside a row or a column; 10 per 5 points of dark's share off
+/// half.
 fn penalty(modules: &[u8], size: usize) -> usize {
     let mut score = 0;
     let dark: usize = modules.iter().map(|m| usize::from(*m)).sum();
@@ -413,5 +412,49 @@ mod tests {
             err.as_deref(),
             Some("too long for a QR code: 859 bytes, 858 at most")
         );
+    }
+
+    fn board(size: usize, odd: usize) -> Vec<u8> {
+        (0..size * size)
+            .map(|i| u8::from((i / size + i % size) % 2 == odd))
+            .collect()
+    }
+
+    /// Penalties worked by hand: one colour, a checkerboard, and 10111010000
+    /// in a row or a column, either way round.
+    #[test]
+    fn the_mask_penalty_by_hand() {
+        // rule 1: 42 lines of one run of 21 (19 each); rule 2: 400 blocks of
+        // 3; rule 4: 10 steps of 10
+        assert_eq!(penalty(&[0; 441], 21), 2098);
+        assert_eq!(penalty(&[1; 441], 21), 2098);
+        assert_eq!(penalty(&board(21, 1), 21), 0);
+        let mut row = board(11, 1);
+        row[..11].copy_from_slice(&[1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0]);
+        assert_eq!(penalty(&row, 11), 40);
+        let column: Vec<u8> = (0..121).map(|i| row[(i % 11) * 11 + i / 11]).collect();
+        assert_eq!(penalty(&column, 11), 40);
+        let mut back = board(11, 1);
+        back[..11].copy_from_slice(&[0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1]);
+        assert_eq!(penalty(&back, 11), 40);
+        assert_eq!(penalty(&[0; 121], 11), 598);
+    }
+
+    /// Rule 2 alone (one 2 x 2 block) and rule 4 alone (dark's share).
+    #[test]
+    fn the_block_and_share_rules_apart() {
+        let mut one = board(21, 1);
+        one[1] = 0;
+        one[21] = 0;
+        assert_eq!(penalty(&one, 21), 3);
+        let mut five = board(5, 0);
+        assert_eq!(penalty(&five, 5), 0);
+        five[1] = 1;
+        assert_eq!(penalty(&five, 5), 10);
+        five[11] = 1;
+        assert_eq!(penalty(&five, 5), 20);
+        let mut low = board(5, 1);
+        low[1] = 0;
+        assert_eq!(penalty(&low, 5), 10);
     }
 }

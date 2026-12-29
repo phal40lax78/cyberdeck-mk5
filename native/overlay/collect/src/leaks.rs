@@ -1,8 +1,7 @@
-//! A program growing fast: ports [Update-ChatOverlayLeaks](src/overlay-data.ps1).
-//! Once a minute each process's bytes are kept, 15 minutes of them, and
-//! held against the newest kept at least 10 minutes back. The listing is
-//! [crate::memory]'s, shared with memory's top programs. Vector:
-//! native/vectors/overlay-memory.json (kind `leaks`).
+//! A program growing fast. Once a minute each process's bytes are kept, 15
+//! minutes of them, and held against the newest kept at least 10 minutes back.
+//! The listing is [crate::memory]'s, shared with memory's top programs.
+//! Vector: native/vectors/overlay-memory.json (kind `leaks`).
 //!
 //! A sample keeps `(pid, name id, bytes)` with names interned once, not
 //! PowerShell's `"<pid>|<name>"` strings: 16 of them over a few hundred
@@ -113,7 +112,7 @@ fn total_minutes(d: TimeDelta) -> f64 {
         .map_or(f64::MAX, |n| (n / 100) as f64 / 600_000_000.0)
 }
 
-/// Update-ChatOverlayLeaks at `now`, `gb` being `[double]` of config
+/// The leaks pass at `now`, `gb` being `[double]` of config
 /// overlay.leakGB: the programs with a process grown `gb` GB or more since
 /// the newest sample at least 10 minutes back, the most grown first. A
 /// process not in that sample does not count. `act` (a pass not -Peek)

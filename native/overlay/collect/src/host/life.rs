@@ -2,15 +2,13 @@
 //! commands as the PowerShell host takes them; host-starts.json, the
 //! crash-loop guard on the host's starts; the loader's version; and the
 //! relaunch, which starts this exe as the launcher ([super::launch]), so
-//! that the next host is the exe of whichever version is then on disk -
-//! and PowerShell's ([Start-ChatOverlayProcess](src/overlay.ps1)) where
-//! that cannot be done.
+//! that the next host is the exe of whichever version is then on disk.
 
 use super::verbs;
 use crate::paths::OverlayPaths;
 use chatq_core::fsx;
 use chatq_core::json::truthy;
-use chatq_core::launch::{encode_command, join_path, ps_quote, read_loader_version};
+use chatq_core::launch::read_loader_version;
 use chatq_core::time::Flavour;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -19,7 +17,7 @@ use std::io;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// [Lock-ChatOverlay](src/overlay-host.ps1)'s tries and the gap between:
+/// The lock's tries and the gap between:
 /// an overlay handing over lets go of the lock only as it exits.
 pub const LOCK_TRIES: u32 = 5;
 pub const LOCK_GAP: Duration = Duration::from_millis(200);
@@ -30,8 +28,8 @@ pub const FUSE_WINDOW_MS: i64 = 10 * 60 * 1000;
 /// host-starts.json keeps this many.
 const STARTS_KEPT: usize = 10;
 
-/// The overlay's lock, as [Lock-ChatOverlay](src/overlay-host.ps1) takes it
-/// (FileShare None): `tries` tries `gap` apart. Held while the file lives.
+/// The overlay's lock, opened with FileShare None, as the overlay's alive
+/// check looks for it: `tries` tries `gap` apart. Held while the file lives.
 pub fn lock(path: &Path, tries: u32, gap: Duration) -> Option<File> {
     for t in 1..=tries {
         if let Ok(f) = fsx::try_lock(path) {
@@ -141,7 +139,7 @@ impl Starts {
     }
 }
 
-/// [Get-ChatqStamp](src/queue.ps1): UTC, `o`.
+/// UTC, `o`.
 pub fn utc_stamp(t: chrono::DateTime<chrono::Utc>) -> String {
     format!(
         "{}.{:07}Z",
@@ -150,8 +148,7 @@ pub fn utc_stamp(t: chrono::DateTime<chrono::Utc>) -> String {
     )
 }
 
-/// What shells and the panel asked for since the last look, taken as
-/// [Receive-ChatOverlayCommands](src/overlay-data.ps1) takes them: the file
+/// What shells and the panel asked for since the last look: the file
 /// renamed to `overlay-cmd.<pid>` first, read, deleted; its lines read as
 /// [verbs::read] reads them. A file that cannot be taken is left, tried
 /// again at each look and said once, and [Commands::waiting] does not wake
@@ -198,7 +195,7 @@ impl Commands {
     }
 
     /// A verb in overlay-cmd for the next look, as the waits between passes
-    /// look for one ([Test-ChatOverlayCmdWaiting](src/overlay-data.ps1)).
+    /// look for one.
     pub fn waiting(&self, paths: &OverlayPaths) -> bool {
         !self.stuck && paths.cmd().is_file()
     }
@@ -211,8 +208,7 @@ pub fn new_version(paths: &OverlayPaths, mine: &str) -> Option<String> {
     read_loader_version(&paths.script()).filter(|v| v != mine)
 }
 
-/// [Test-ChatOverlayCodeChanged](src/overlay-data.ps1)'s timing, on the
-/// loader's version in place of its code stamp: a look once in `every`,
+/// When a new version restarts the host: a look once in `every`,
 /// every call once a new version is seen, and due only once that version
 /// has held `hold`, as an update part way through copying would restart
 /// it on half of each.
@@ -224,8 +220,6 @@ pub struct VersionLook {
     at: Instant,
     /// `CodeSeen`, `CodeSeenAt`
     seen: Option<(String, Instant)>,
-    /// the next call looks whatever `every` says ([VersionLook::soon])
-    soon: bool,
 }
 
 impl VersionLook {
@@ -236,24 +230,15 @@ impl VersionLook {
             hold,
             at: now,
             seen: None,
-            soon: false,
         }
-    }
-
-    /// A step refused this host's version ([refused]): the code on disk is
-    /// another, so the next call looks at once rather than up to `every`
-    /// on - each step meanwhile would be refused the same.
-    pub fn soon(&mut self) {
-        self.soon = true;
     }
 
     /// At `now`, `read` giving a version not the host's ([new_version]):
     /// the version to restart on, once due.
     pub fn due(&mut self, now: Instant, read: impl FnOnce() -> Option<String>) -> Option<String> {
-        if self.seen.is_none() && !self.soon && now.duration_since(self.at) < self.every {
+        if self.seen.is_none() && now.duration_since(self.at) < self.every {
             return None;
         }
-        self.soon = false;
         self.at = now;
         let Some(v) = read() else {
             self.seen = None;
@@ -269,20 +254,9 @@ impl VersionLook {
     }
 }
 
-/// A step's failure, as `helper step <reason>` or its `<reason>`, that is
-/// the step refusing this host's version (`version X is not Y`,
-/// Invoke-ChatOverlayStep): the code on disk is not the code running.
-pub fn refused(why: &str) -> bool {
-    why.strip_prefix("helper step ")
-        .unwrap_or(why)
-        .strip_prefix("failed: version ")
-        .is_some_and(|r| r.contains(" is not "))
-}
-
 /// A restart onto new code while something is under way: held, said once,
 /// and taken anyway once held `max` - a pointer left on the panel, or a
-/// flag that never clears, must not keep a host on old code that every
-/// step refuses.
+/// flag that never clears, must not keep a host on old code.
 #[derive(Clone, Debug, Default)]
 pub struct CodeHold {
     /// the version held, and since when
@@ -337,8 +311,8 @@ impl CodeHold {
     }
 }
 
-/// Test-ChatOverlayUiUnderWay (removed in 0.12.0): the panel says
-/// something is under way, in a word under 10 s old.
+/// The UI under way: the panel says something is under way, in a word under 10
+/// s old.
 pub fn under_way(ui: Option<&Value>, now_ms: i64) -> bool {
     let Some(ui) = ui else { return false };
     if !truthy(ui.get("underWay")) {
@@ -349,49 +323,6 @@ pub fn under_way(ui: Option<&Value>, now_ms: i64) -> bool {
     };
     let age = now_ms - at as i64;
     (-2000..10_000).contains(&age)
-}
-
-/// The short PowerShell that starts the next host: the loader, then
-/// [Start-ChatOverlayProcess](src/overlay.ps1), then it ends. CHATQ_OVERLAY,
-/// as [Get-ChatOverlayLaunch](src/overlay.ps1) sets it, keeps the loader
-/// from starting anything of its own; a failure goes to overlay.log.
-/// `open`: the console asked for (`--open console`) and not yet opened,
-/// handed on as `-Open`. It is the loader on disk that finds the exe, so
-/// after an update the next host is the new version's.
-pub fn relaunch_command(paths: &OverlayPaths, open: bool) -> String {
-    let script = paths.script().to_string_lossy().into_owned();
-    let logs = paths.core.logs.clone();
-    let log = paths.overlay_log().to_string_lossy().into_owned();
-    let open = if open { " -Open 'console'" } else { "" };
-    format!(
-        "$env:CHATQ_OVERLAY='1'; try {{ . {}; [void](Start-ChatOverlayProcess{open}) }} catch {{ try {{ [void][IO.Directory]::CreateDirectory({}); \
-         [IO.File]::AppendAllText({}, (Get-Date).ToString('o') + '  overlay failed to start: ' + $_.Exception.Message + [char]10) }} catch {{}} }}",
-        ps_quote(&script),
-        ps_quote(&logs),
-        ps_quote(&log)
-    )
-}
-
-/// Windows PowerShell, as [Get-ChatOverlayLaunch](src/overlay.ps1) finds it.
-pub fn powershell_exe() -> String {
-    powershell_exe_of(std::env::var("SystemRoot").ok().as_deref())
-}
-
-/// [powershell_exe] under `root`, SystemRoot as given: `C:\Windows` for
-/// none, joined as Join-Path joins it.
-pub fn powershell_exe_of(root: Option<&str>) -> String {
-    let root = root.filter(|s| !s.is_empty()).unwrap_or(r"C:\Windows");
-    join_path(
-        root,
-        r"System32\WindowsPowerShell\v1.0\powershell.exe",
-        '\\',
-    )
-}
-
-/// Whether the launcher is this exe: unless CHATQ_ENGINE_LAUNCH, `engine`,
-/// says `ps`.
-pub fn launch_native(engine: Option<&str>) -> bool {
-    !engine.is_some_and(|e| e.trim().eq_ignore_ascii_case("ps"))
 }
 
 /// The launcher's words ([super::launch::relaunch]): `pid` is the host it
@@ -410,78 +341,26 @@ pub fn relaunch_words(data: &str, pid: u32, open: bool) -> Vec<String> {
 }
 
 /// Starts the next host and leaves: this exe as `--relaunch`, which waits
-/// for this process to go; [relaunch_ps] under CHATQ_ENGINE_LAUNCH=ps, where
-/// the launcher cannot be started, and on a system that is neither Windows
-/// nor a Mac.
+/// for this process to go.
 /// CHATQ_OVERLAY goes with it, as the host PowerShell started here had it.
 pub fn relaunch(paths: &OverlayPaths, open: bool) -> io::Result<()> {
     use std::process::{Command, Stdio};
-    let engine = std::env::var("CHATQ_ENGINE_LAUNCH").ok();
-    if cfg!(any(windows, target_os = "macos"))
-        && launch_native(engine.as_deref())
-        && let Ok(exe) = std::env::current_exe()
-        && Command::new(exe)
-            .args(relaunch_words(&paths.core.data, std::process::id(), open))
-            .env("CHATQ_OVERLAY", "1")
-            .current_dir(crate::paths::user_home())
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .is_ok()
-    {
-        return Ok(());
-    }
-    relaunch_ps(paths, open)
-}
-
-/// Starts [relaunch_command] in a PowerShell with no window, in the user's
-/// home, and leaves it: it outlives this process.
-pub fn relaunch_ps(paths: &OverlayPaths, open: bool) -> io::Result<()> {
-    ps_command(paths, open).spawn().map(drop)
-}
-
-/// [relaunch_ps] under CHATQ_ENGINE_LAUNCH=ps, so that it cannot choose this
-/// exe again: a Mac's way out of a Rust host that did not start. The host it
-/// starts inherits it, and so restarts as PowerShell's until a shell starts
-/// an overlay afresh.
-pub fn relaunch_ps_forced(paths: &OverlayPaths, open: bool) -> io::Result<()> {
-    forced_command(paths, open).spawn().map(drop)
-}
-
-fn forced_command(paths: &OverlayPaths, open: bool) -> std::process::Command {
-    let mut c = ps_command(paths, open);
-    c.env("CHATQ_ENGINE_LAUNCH", "ps");
-    c
-}
-
-/// Windows PowerShell on Windows; elsewhere the steps' own
-/// ([super::act::step_ps]), pwsh 7 being all a Mac has.
-fn ps_command(paths: &OverlayPaths, open: bool) -> std::process::Command {
-    use std::process::{Command, Stdio};
-    let exe = if cfg!(windows) {
-        powershell_exe()
-    } else {
-        super::act::step_ps(&paths.core.config(), chatq_core::time::Flavour::Core)
-    };
-    let mut c = Command::new(exe);
-    c.args(["-NoProfile", "-NonInteractive", "-EncodedCommand"])
-        .arg(encode_command(&relaunch_command(paths, open)))
+    Command::new(std::env::current_exe()?)
+        .args(relaunch_words(&paths.core.data, std::process::id(), open))
+        .env("CHATQ_OVERLAY", "1")
         .current_dir(crate::paths::user_home())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        c.creation_flags(0x0800_0000);
-    }
-    c
+        .stderr(Stdio::null())
+        .spawn()
+        .map(drop)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    use chatq_core::launch::ps_quote;
     use serde_json::json;
 
     fn dir(name: &str) -> std::path::PathBuf {
@@ -611,33 +490,6 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_version_has_the_next_call_look_at_once() {
-        let t0 = Instant::now();
-        let s = |n: u64| t0 + Duration::from_secs(n);
-        let mut l = VersionLook::new(Duration::from_secs(60), Duration::from_secs(5), t0);
-        assert_eq!(l.due(s(10), || panic!("not looked at")), None);
-        l.soon();
-        // looked at once, then the minute's wait again with nothing new
-        assert_eq!(l.due(s(11), || None), None);
-        assert_eq!(l.due(s(12), || panic!("not looked at")), None);
-        // a version seen on the refusal's look is due 5 s on, as any
-        l.soon();
-        assert_eq!(l.due(s(13), || Some("2".into())), None);
-        assert_eq!(l.due(s(18), || Some("2".into())), Some("2".into()));
-    }
-
-    #[test]
-    fn a_refusal_is_a_version_step_failure_alone() {
-        assert!(refused(
-            "helper step failed: version 0.11.36 is not 0.11.35"
-        ));
-        assert!(refused("failed: version 0.1 is not 0.2"));
-        assert!(!refused("helper step failed: boom"));
-        assert!(!refused("helper step did not load (exit 3)"));
-        assert!(!refused("failed: version 2 of the file"));
-    }
-
-    #[test]
     fn a_code_restart_held_is_said_once_and_taken_after_the_bound() {
         let t0 = Instant::now();
         let m = |n: u64| t0 + Duration::from_secs(n * 60);
@@ -702,12 +554,7 @@ mod tests {
     }
 
     #[test]
-    fn the_relaunch_starts_this_exe_as_the_launcher_unless_ps_is_asked() {
-        assert!(launch_native(None));
-        assert!(launch_native(Some("")));
-        assert!(launch_native(Some("native")));
-        assert!(!launch_native(Some("ps")));
-        assert!(!launch_native(Some(" PS ")));
+    fn the_launchers_words() {
         assert_eq!(
             relaunch_words(r"C:\t\data", 7, false),
             ["--relaunch", r"C:\t\data", "--pid", "7"]
@@ -716,43 +563,6 @@ mod tests {
             relaunch_words(r"C:\t\data", 7, true)[4..],
             ["--open", "console"]
         );
-    }
-
-    #[test]
-    fn the_relaunch_loads_the_loader_and_runs_the_launcher() {
-        let paths = OverlayPaths::from_data(r"C:\it's\data");
-        let c = relaunch_command(&paths, false);
-        assert!(c.starts_with("$env:CHATQ_OVERLAY='1'; try { . 'C:"), "{c}");
-        assert!(c.contains("it''s"), "{c}");
-        assert!(
-            c.contains("; [void](Start-ChatOverlayProcess) } catch {"),
-            "{c}"
-        );
-        assert!(c.contains("'  overlay failed to start: '"), "{c}");
-        // no PowerShell host to hand over to, no WPF panel to ask for
-        assert!(!c.contains("CHATQ_RUST_HOST") && !c.contains("-Wpf"), "{c}");
-        // the console asked for and not yet opened, handed on
-        let o = relaunch_command(&paths, true);
-        assert!(
-            o.contains("[void](Start-ChatOverlayProcess -Open 'console') }"),
-            "{o}"
-        );
-        assert!(powershell_exe().ends_with(r"\System32\WindowsPowerShell\v1.0\powershell.exe"));
-    }
-
-    #[test]
-    fn the_forced_relaunch_alone_cannot_choose_this_exe() {
-        let paths = OverlayPaths::from_data(r"C:\t\data");
-        let engine = |c: &std::process::Command| {
-            c.get_envs()
-                .find(|(k, _)| *k == "CHATQ_ENGINE_LAUNCH")
-                .and_then(|(_, v)| v.map(|v| v.to_os_string()))
-        };
-        assert_eq!(engine(&ps_command(&paths, false)), None);
-        let c = forced_command(&paths, false);
-        assert_eq!(engine(&c), Some("ps".into()));
-        assert!(!launch_native(Some("ps")));
-        assert_eq!(c.get_args().count(), 4);
     }
 
     #[test]
@@ -768,12 +578,14 @@ mod tests {
     }
 
     /// The lock against PowerShell's own: a Windows PowerShell that holds it
-    /// as Lock-ChatOverlay does keeps the host out, and the host's keeps
+    /// as the alive check looks keeps the host out, and the host's keeps
     /// that PowerShell's open from taking it.
     #[cfg(windows)]
     #[test]
     fn the_lock_excludes_powershells_and_powershells_excludes_it() {
         use std::process::{Command, Stdio};
+        let root = std::env::var("SystemRoot").unwrap();
+        let powershell = format!(r"{root}\System32\WindowsPowerShell\v1.0\powershell.exe");
         let d = dir("collect-host-lock-ps");
         let p = d.join("overlay.lock");
         let q = ps_quote(&p.to_string_lossy());
@@ -783,7 +595,7 @@ mod tests {
             "$l = [System.IO.File]::Open({q}, 'OpenOrCreate', 'ReadWrite', 'None'); \
              [IO.File]::WriteAllText({rq}, 'x'); Start-Sleep -Seconds 4; $l.Dispose()"
         );
-        let mut ps = Command::new(powershell_exe())
+        let mut ps = Command::new(&powershell)
             .args(["-NoProfile", "-NonInteractive", "-Command", &hold])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -801,7 +613,7 @@ mod tests {
         let probe = format!(
             "try {{ $l = [System.IO.File]::Open({q}, 'OpenOrCreate', 'ReadWrite', 'None'); $l.Dispose(); exit 0 }} catch {{ exit 9 }}"
         );
-        let code = Command::new(powershell_exe())
+        let code = Command::new(&powershell)
             .args(["-NoProfile", "-NonInteractive", "-Command", &probe])
             .stdin(Stdio::null())
             .status()
@@ -809,5 +621,52 @@ mod tests {
             .code();
         assert_eq!(code, Some(9), "PowerShell took the lock the host holds");
         drop(held);
+    }
+}
+
+#[cfg(test)]
+mod stuck_cmd_tests {
+    use super::*;
+
+    /// A file that cannot be taken is left and said once; the first look
+    /// that can takes it.
+    #[test]
+    fn an_overlay_cmd_that_cannot_be_taken_is_said_once_and_taken_later() {
+        let data = crate::host::test_data()
+            .join("collect-host-cmd-stuck")
+            .join("data");
+        let _ = std::fs::remove_dir_all(&data);
+        std::fs::create_dir_all(&data).unwrap();
+        let paths = OverlayPaths::from_data(&data.to_string_lossy());
+        let now = chrono::Utc::now();
+        std::fs::write(paths.cmd(), format!("{} refresh\n", utc_stamp(now))).unwrap();
+        // a folder where the file is taken to, so that no rename lands
+        let mut take = paths.cmd().into_os_string();
+        take.push(format!(".{}", std::process::id()));
+        let take = std::path::PathBuf::from(take);
+        std::fs::create_dir_all(take.join("x")).unwrap();
+
+        let mut cmds = Commands::default();
+        let mut said = Vec::new();
+        let look = |c: &mut Commands, said: &mut Vec<String>| {
+            c.take(&paths, now.timestamp_millis(), Flavour::Core, &mut |l| {
+                said.push(l)
+            })
+        };
+        for _ in 0..2 {
+            assert!(look(&mut cmds, &mut said).is_empty());
+            assert!(!cmds.waiting(&paths), "no wake for it");
+        }
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(
+            said[0].starts_with("overlay-cmd cannot be taken"),
+            "{said:?}"
+        );
+        assert!(paths.cmd().is_file(), "left");
+
+        std::fs::remove_dir_all(&take).unwrap();
+        assert_eq!(look(&mut cmds, &mut said), ["refresh"]);
+        assert!(!paths.cmd().exists());
+        assert_eq!(said.len(), 1, "{said:?}");
     }
 }

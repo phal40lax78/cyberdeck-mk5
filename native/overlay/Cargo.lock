@@ -661,14 +661,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "chatq-cli"
+version = "1.6.49"
+dependencies = [
+ "base64 0.22.1",
+ "chatq-core",
+ "chatq-overlay-collect",
+ "chatq-send",
+ "chatqd",
+ "chrono",
+ "embed-resource",
+ "icu_normalizer",
+ "libc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "regex",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
 name = "chatq-core"
-version = "1.6.48"
+version = "1.6.49"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "core-foundation 0.10.1",
  "hmac",
  "libc",
  "regex",
+ "security-framework",
+ "security-framework-sys",
  "serde",
  "serde_json",
  "sha2",
@@ -679,7 +703,7 @@ dependencies = [
 
 [[package]]
 name = "chatq-overlay"
-version = "1.6.48"
+version = "1.6.49"
 dependencies = [
  "aes",
  "block2 0.6.2",
@@ -714,11 +738,14 @@ dependencies = [
 
 [[package]]
 name = "chatq-overlay-collect"
-version = "1.6.48"
+version = "1.6.49"
 dependencies = [
  "chatq-core",
  "chrono",
  "libc",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "png",
  "regex",
  "serde",
  "serde_json",
@@ -728,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "chatq-send"
-version = "1.6.48"
+version = "1.6.49"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -749,11 +776,12 @@ dependencies = [
 
 [[package]]
 name = "chatqd"
-version = "1.6.48"
+version = "1.6.49"
 dependencies = [
  "chatq-core",
  "chatq-send",
  "chrono",
+ "core-foundation 0.10.1",
  "embed-resource",
  "libc",
  "serde_json",

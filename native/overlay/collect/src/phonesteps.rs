@@ -1,22 +1,20 @@
 //! The phone steps done by the host itself, each alert handed to
-//! data/outbox and its sender ([crate::outbox]) as
-//! [Send-ChatqLiveAlert](src/phone.ps1) does:
-//! - `phone-extras` ([Update-ChatqPhoneExtras](src/phone-extras.ps1)): the
-//!   usage heads-ups, the VS Code tasks' alerts and the held summary's kick.
-//!   Vector: native/vectors/overlay-phone-extras.json
-//!   (tests/vectors/overlay-phone-extras.ps1); runner: tests/phone_extras.rs.
-//! - `ask-phone` ([Send-ChatqResetAskAlert](src/phone.ps1)): the reset ask's
-//!   alert. Vector: native/vectors/overlay-ask-phone.json
-//!   (tests/vectors/overlay-ask-phone.ps1); runner: tests/ask_phone.rs.
-//! - `live-alert` ([Send-ChatqLiveAlertFor](src/phone.ps1)): one alert about
-//!   a chat you run yourself, its title and words. Vector:
-//!   native/vectors/overlay-live-alert.json
-//!   (tests/vectors/overlay-live-alert.ps1); runner: tests/live_alert.rs.
+//! data/outbox and its sender ([crate::outbox]):
+//! - `phone-extras`: the usage heads-ups, the VS Code tasks' alerts and the
+//!   held summary's kick.
+//!   Vector: native/vectors/overlay-phone-extras.json;
+//!   runner: tests/phone_extras.rs.
+//! - `ask-phone`: the reset ask's alert.
+//!   Vector: native/vectors/overlay-ask-phone.json;
+//!   runner: tests/ask_phone.rs.
+//! - `live-alert`: one alert about a chat you run yourself, its title and
+//!   words. Vector: native/vectors/overlay-live-alert.json;
+//!   runner: tests/live_alert.rs.
 //!
 //! What differs from the step, on purpose:
-//! - a config.json that will not read, a task's file that read only repaired
-//!   or lossy, or a jobs folder that cannot be listed (a queued count, a held
-//!   title), is left to the step ([crate::host::act::needs_step]);
+//! - a config.json that will not read, or a jobs folder that cannot be listed
+//!   (a queued count, a held title), has the job refused
+//!   ([crate::host::act::refusal]);
 //! - the text of a failure is close, not .NET's own.
 
 use crate::actions::{ActEnv, Out, read_cfg};
@@ -55,7 +53,7 @@ use std::time::SystemTime;
 /// `$script:ChatqDot`
 const DOT: char = '\u{b7}';
 
-/// The three, each caught on its own as PowerShell's are. `args` is the
+/// The three, each caught on its own. `args` is the
 /// step's: the snapshot's `usage` and the `claudeHome` it was read for.
 pub fn extras(env: &ActEnv, args: &Value, out: &mut Out) -> Result<Acted, String> {
     let cfg = Value::Object(read_cfg(env)?);
@@ -73,7 +71,7 @@ pub fn extras(env: &ActEnv, args: &Value, out: &mut Out) -> Result<Acted, String
     })
 }
 
-/// [Send-ChatqResetAskAlert](src/phone.ps1) over the job's `keys` and `ask`:
+/// The reset ask's alert over the job's `keys` and `ask`:
 /// `off`, `wait` while you are at the PC, or `sent`. `idleSeconds`, where
 /// the job has it, is the idle time the pass measured, as the step takes it.
 pub fn ask_phone(env: &ActEnv, args: &Value, out: &mut Out) -> Result<Acted, String> {
@@ -214,7 +212,7 @@ impl<'a> Alert<'a> {
         }
     }
 
-    /// [Test-ChatqSideTranscript](src/phone.ps1): its first line says so.
+    /// A side transcript: its first line says so.
     fn side(&self, env: &ActEnv) -> bool {
         let Some(c) = self
             .path
@@ -262,7 +260,7 @@ impl<'a> Alert<'a> {
         Ok(title.map_or_else(|| "a chat".into(), |t| format_title(&t, 60)))
     }
 
-    /// [Get-ChatqLiveWaitWhat](src/phone.ps1): the registry's `waitingFor`
+    /// What the chat waits for: the registry's `waitingFor`
     /// and the tool the transcript's last tool call names.
     fn waits_for(&self, env: &ActEnv) -> Option<String> {
         let waiting = self
@@ -295,7 +293,7 @@ impl<'a> Alert<'a> {
         }
     }
 
-    /// [Get-ChatqLiveAlertText](src/phone.ps1)
+    /// The alert's words for `event` in the chat titled `title`.
     fn words(&self, env: &ActEnv, event: &str, title: &str) -> Result<String, String> {
         if ieq(event, "needs input") {
             let what = self
@@ -403,7 +401,7 @@ impl<'a> Alert<'a> {
     }
 }
 
-/// [Send-ChatqLiveAlert](src/phone.ps1): the file written and a sender
+/// Hands one alert over: the file written and a sender
 /// started for it.
 fn hand_over(env: &ActEnv, e: &Entry) -> Result<(), String> {
     outbox::write(&env.paths, e, &file_name(16), (env.now)()).map_err(|e| e.to_string())?;
@@ -422,7 +420,7 @@ fn account(env: &ActEnv, claude_home: &str) -> String {
     }
 }
 
-/// [Update-ChatqUsageAlerts](src/phone-extras.ps1)
+/// The usage heads-ups.
 fn usage_alerts(env: &ActEnv, cfg: &Value, args: &Value, out: &mut Out) -> Result<(), String> {
     let toast = !get(Some(cfg), "toast").is_some_and(eq_false);
     if (!phone::channel(cfg) && !toast) || (!toast && !phone::event_on(cfg, "usage")) {
@@ -549,7 +547,7 @@ fn squeezed(v: Option<&Value>) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// [Format-ChatqTaskTime](src/phone-extras.ps1): 41s, 2m 14s, 1h 5m
+/// A task's run time: 41s, 2m 14s, 1h 5m
 fn task_time(s: i64) -> String {
     if s < 60 {
         format!("{s}s")
@@ -603,7 +601,7 @@ fn task_of(bytes: &[u8], fl: Flavour) -> Result<Option<Task>, String> {
 }
 
 impl Task {
-    /// [Format-ChatqTaskAlertText](src/phone-extras.ps1)
+    /// The alert's words for one task.
     fn text(&self) -> String {
         let Task { name, exit, .. } = self;
         let when = task_time(i64::from(self.seconds));
@@ -619,7 +617,7 @@ impl Task {
     }
 }
 
-/// [Update-ChatqTaskAlerts](src/phone-extras.ps1): each file taken by
+/// The VS Code tasks' alerts: each file taken by
 /// deleting it, so of two hosts only the one whose delete went through
 /// goes on.
 fn task_alerts(env: &ActEnv, cfg: &Value, out: &mut Out) -> Result<(), String> {
@@ -664,7 +662,7 @@ fn task_alerts(env: &ActEnv, cfg: &Value, out: &mut Out) -> Result<(), String> {
     Ok(())
 }
 
-/// [Update-ChatqHeldKick](src/phone-extras.ps1), its gates asked again here:
+/// The held summary's kick, its gates asked again here:
 /// the pass that queued this asked them a moment ago.
 fn held_kick(env: &ActEnv, cfg: &Value, out: &mut Out) {
     let now = (env.now)();

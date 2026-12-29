@@ -18,23 +18,19 @@ use std::time::Duration;
 
 pub struct RunHandover<'a> {
     live: &'a RunLive<'a>,
-    /// [Get-ChatqJobPath](src/queue.ps1): the file the job was read from
+    /// The file the job was read from
     job_path: String,
-    /// the job was read from its file just now, not held since the start
-    /// (`Stamp::read`)
-    read: bool,
 }
 
 impl<'a> RunHandover<'a> {
-    pub fn new(live: &'a RunLive<'a>, job_path: &str, read: bool) -> RunHandover<'a> {
+    pub fn new(live: &'a RunLive<'a>, job_path: &str) -> RunHandover<'a> {
         RunHandover {
             live,
             job_path: job_path.to_string(),
-            read,
         }
     }
 
-    /// Test-ChatqHandoverOn over the config, and the `handoverOff` seam.
+    /// Whether handover is on: the config, and the `handoverOff` seam.
     #[allow(dead_code)] // pre.rs asks the seam itself; its test pins it
     pub fn on(&self, cfg: &Value) -> bool {
         handover::on(cfg, self.live.seams.handover_off)
@@ -45,7 +41,7 @@ impl<'a> RunHandover<'a> {
         self.live.seams.handover_waits.unwrap_or_default()
     }
 
-    /// Invoke-ChatqHandover ([handover::handover]).
+    /// The handover ([handover::handover]).
     pub fn run(&mut self, job: &Value, live: &[Entry], run: &mut Run) -> Result<Handed, String> {
         let (p, fl, w) = (self.live.p, self.live.fl, self.waits());
         handover::handover(self, p, fl, job, live, run, &w)
@@ -68,7 +64,6 @@ impl HandoverIo for RunHandover<'_> {
             now: Utc::now(),
             zone: self.live.zone,
             job_path: self.job_path.clone(),
-            read: self.read,
         };
         runstate::write(self.live.p, self.live.fl, job, Phase::Handover, run, &at)
     }

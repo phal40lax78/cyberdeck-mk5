@@ -21,8 +21,9 @@ constexpr float kHeadX = 112, kHeadW = 232, kBoxIn = 25.5f, kTextIn = 41, kBox =
 constexpr float kTitleLine = 25;
 constexpr float kLine = 21;          // one line of talk
 constexpr int kTalkW = 226;          // a bubble's words
-constexpr int kLinesMost = cqlink::kTurns * 18 + 2;  // of each its lines, bubble and time
-constexpr size_t kTextMost = 100000;
+// of each its lines, bubble and time; and the questions asked, waiting and answered
+constexpr int kLinesMost = cqlink::kTurns * 18 + 2 + kChoiceSets * cqlink::kQuestions * (kChoiceLines + 2);
+constexpr size_t kTextMost = 150000;
 constexpr int kTurnLines = 16;       // of one turn
 constexpr uint32_t kKeyBlink = 50, kKeyBlinks = 3;  // KEY_BLINK, KEY_BLINKS of the PC's pointer.rs
 constexpr uint32_t kLateMs = 5000;   // no answer from the PC by then
@@ -32,11 +33,15 @@ constexpr float kOldPull = 36;       // a pull at the top this long asks for the
 // PC's card.rs at 19 / 13
 constexpr float kJump = 32, kJumpX = kX + kW - 14 - kJump, kJumpY = kBottom - 4 - 12 - kJump;
 constexpr uint32_t kMine = 0x3FD99A, kTheirs = 0x6E9C98;
+constexpr uint32_t kBoxRgb = 0x0E0E17;  // the box's ground
+// the bubble of a question's choices: across the talk, and its lines
+constexpr float kAskX = 62, kAskW = 296, kAbout = 16, kWhyLine = 18;
+constexpr float kPinned = 23;  // the hint's strip at the view's top
 
-enum class What : uint8_t { Text, Bubble, Wait };
+enum class What : uint8_t { Text, Bubble, Wait, Ask };
 struct Item {
   What what;
-  uint8_t tone;  // Bubble: 0 the chat's, 1 mine, 2 tools
+  uint8_t tone;  // Bubble: 0 the chat's, 1 mine, 2 tools. Ask: its set, 0 the waiting one
   bool small;
   Al al;
   int16_t x;
@@ -61,6 +66,14 @@ int g_row = -1, g_moved = 0;
 uint32_t g_look = 0;
 bool g_moving = false;
 
+// a waiting question (hud_choice.cpp), as laid out; in the talk's y, -1 for none
+float g_qTop = -1;    // its first words
+float g_labelY = -1;  // the line of what goes on now, the hint's too
+float g_askY = -1;    // its bubble
+float g_askH = 0;
+uint32_t g_choice = 0;  // what choiceTick() said of the layout
+int g_gauge = 0;        // the pixels of the gauge drawn
+
 // what the talk's top line says of earlier messages: Older of the PC's card.rs
 enum class Old : uint8_t { More, Loading, Failed, Start, Full };
 Old g_old = Old::More;
@@ -82,6 +95,8 @@ uint32_t g_pressAt = 0;  // 0: no key blinks
 char g_title[300];
 uint16_t g_titleAt[2];
 int g_titleN = 0;
+uint32_t g_titleOf = 0, g_titleFrom = 0;  // the title that is typed, and since when
+int g_titleChars = 0, g_titleOut = 0;     // its characters, and those drawn
 #if CHATQ_DEV
 bool g_demo = false;
 void demoTalk(int pages);
@@ -123,15 +138,57 @@ void hourglass(lv_layer_t* l, float x, float y, float z) {
   }
 }
 
+// a message of the chat's or of mine at `y`; where the next begins
+float bubble(const char* who, const char* when, const char* text, float y) {
+  static char lines[3000];
+  uint16_t at[kChoiceLines];
+  const bool me = is(who, "me"), small = is(who, "tool") || is(who, "note"), question = is(who, "question");
+  const lv_font_t* f = small ? &font_s : &font_m;
+  // a question is never cut
+  const int n = pen::wrap(f, text, kTalkW, small ? 2 : question ? kChoiceLines : kTurnLines, lines, sizeof(lines), at);
+  if (!n) return y;
+  int wide = 0;
+  for (int k = 0; k < n; k++) wide = max(wide, pen::width(f, lines + at[k]));
+  const float w = wide + 20, h = n * kLine + (small ? 3 : 10), x = me ? 358 - w : 62;
+  Item* b = add(What::Bubble, x, y, me ? kMine : kTheirs);
+  if (b) b->w = w, b->h = h, b->tone = me ? 1 : small ? 2 : 0;
+  const uint32_t rgb = me ? 0x7DF2BE : small ? 0x8FB3B0 : 0xC4E6E2;
+  for (int k = 0; k < n; k++) {
+    add(What::Text, x + 10, y + (small ? 17 : 20) + k * kLine, rgb, keep(lines + at[k], strlen(lines + at[k])), small);
+  }
+  if (!small && *when) add(What::Text, me ? x - 6 : x + w + 6, y + h - 2, pen::kFaint, when, true, me ? Al::Right : Al::Left);
+  return y + h + (small ? 6 : 10);
+}
+
+// A set's questions as Claude's words; where the next begins.
+float questions(int set, float y) {
+  char at[24] = "";
+  if (const int64_t ms = choiceAsked(set)) kit::whenText(at, sizeof(at), ms, g.m.utcMs, g.m.tz);
+  const char* when = *at && choiceCount(set) ? keep(at, strlen(at)) : "";
+  for (int i = 0; i < choiceCount(set); i++) y = bubble("question", when, choiceQuestion(set, i), y);
+  return y;
+}
+
+// `when` stands beside an answered one, which gives up the width it needs
+const ChoiceBubble* choices(int set, const char* when, float y) {
+  const float in = *when ? pen::width(&font_s, when) + 6.0f : 0;
+  const ChoiceStyle style = {&font_m, &font_s, kAskX + in, kAskW - in, kLine, kAbout, 17};
+  const ChoiceBubble* b = choiceLay(set, style, y);
+  if (!b) return nullptr;
+  if (Item* it = add(What::Ask, style.x, y, kMine)) it->w = style.w, it->h = b->h, it->tone = set;
+  if (*when) add(What::Text, style.x - 6, y + b->h - 2, pen::kFaint, when, true, Al::Right);
+  return b;
+}
+
 // The talk's lines, from its top. Drawing then only moves and clips them.
 void layOut() {
   g_n = 0;
   g_used = 0;
   float y = 0;
-  static char lines[2200];
-  uint16_t at[kTurnLines];
   const cqlink::Card& c = *g_card;
   g_feetN = 0;
+  g_qTop = g_labelY = g_askY = -1;
+  choiceLayBegin();
   if (g_old == Old::Loading) {
     add(What::Wait, kX + kW / 2, y + 14, pen::kCyan);
     y += 28;
@@ -149,26 +206,38 @@ void layOut() {
   }
   for (int i = 0; i < c.turnCount; i++) {
     const cqlink::Turn& t = c.turns[i];
-    const bool me = is(t.who, "me"), small = is(t.who, "tool") || is(t.who, "note");
-    const lv_font_t* f = small ? &font_s : &font_m;
-    const int n = pen::wrap(f, t.text, kTalkW, small ? 2 : kTurnLines, lines, sizeof(lines), at);
-    if (!n) continue;
-    int wide = 0;
-    for (int k = 0; k < n; k++) wide = max(wide, pen::width(f, lines + at[k]));
-    const float w = wide + 20, h = n * kLine + (small ? 3 : 10), x = me ? 358 - w : 62;
-    Item* b = add(What::Bubble, x, y, me ? kMine : kTheirs);
-    if (b) b->w = w, b->h = h, b->tone = me ? 1 : small ? 2 : 0;
-    const uint32_t rgb = me ? 0x7DF2BE : small ? 0x8FB3B0 : 0xC4E6E2;
-    for (int k = 0; k < n; k++) {
-      add(What::Text, x + 10, y + (small ? 17 : 20) + k * kLine, rgb, keep(lines + at[k], strlen(lines + at[k])), small);
+    const float from = y;
+    if (const int set = choiceAnswered(i); set > 0) {  // the turn that answered: the ticked bubble
+      y = questions(set, y);
+      if (const ChoiceBubble* b = choices(set, t.at, y)) y += b->h + 10;
+      else y = bubble(t.who, t.at, t.text, y);
+    } else {
+      y = bubble(t.who, t.at, t.text, y);
     }
-    if (!small && *t.at) {
-      add(What::Text, me ? x - 6 : x + w + 6, y + h - 2, pen::kFaint, t.at, true, me ? Al::Right : Al::Left);
-    }
-    y += h + (small ? 6 : 10);
+    if (y == from) continue;
     g_feet[g_feetN++] = {kit::idOf(t.text) ^ kit::idOf(t.at) * 3, y};
   }
-  if (*c.label) y += 34;  // the line of what goes on now: drawBody()
+  if (choiceShown()) {
+    g_qTop = y;
+    y = questions(0, y);
+    g_labelY = y;
+    y += 34;
+    if (const ChoiceBubble* b = choices(0, "", y)) {
+      g_askY = y;
+      g_askH = b->h;
+      y += b->h + 8;
+    }
+    // why it cannot be sent, or went wrong, under it at the right
+    static char lines[600];
+    uint16_t at[kTurnLines];
+    const int n = pen::wrap(&font_s, choiceWhy(), static_cast<int>(kAskW), 4, lines, sizeof(lines), at);
+    for (int k = 0; k < n; k++, y += kWhyLine) {
+      add(What::Text, kAskX + kAskW, y + 14, 0x8FB3B0, keep(lines + at[k], strlen(lines + at[k])), true, Al::Right);
+    }
+  } else if (*c.label) {
+    g_labelY = y;
+    y += 34;  // the line of what goes on now: drawBody()
+  }
   g_high = y;
 }
 
@@ -197,7 +266,8 @@ void nowLine(lv_layer_t* l, float y) {
   const int room = 296 - right - 34 - 14;
   uint16_t at;
   float w = 0;
-  if (*c.tool || *c.what) {
+  // the hint has the row's right end
+  if (!choiceSaysCall(c.tool) && !choiceHint() && (*c.tool || *c.what)) {
     char all[cqlink::textSize(cqlink::kToolChars + cqlink::kWhatChars) + 2];
     snprintf(all, sizeof(all), "%s%s%s", c.tool, *c.tool && *c.what ? " " : "", c.what);
     static char line[260];
@@ -217,6 +287,31 @@ void nowLine(lv_layer_t* l, float y) {
   pen::text(l, when, &font_s, 62 + w + pen::width(&font_s, c.label) + 6, y + 19, 0x4CB4BD);
 }
 
+// The choices' bubble, sent shaped; the waiting one's gauge fills it left to right.
+void drawChoices(lv_layer_t* l, const Item& it, float y) {
+  pen::Pt p[8];
+  const int n = pen::cut(p, it.x, y, it.w, it.h, 0, 2, 0, 6);
+  pen::poly(l, p, n, kMine, 46);
+  if (const float held = it.tone ? 0 : choiceGauge(); held > 0) {
+    const float gx = it.x + max(6.0f, it.w * held), gy = y + it.h;
+    const pen::Pt g[5] = {{static_cast<float>(it.x), y}, {gx, y}, {gx, gy}, {it.x + 6.0f, gy}, {static_cast<float>(it.x), gy - 6}};
+    pen::poly(l, g, 5, kMine, 88);
+  }
+  pen::loop(l, p, n, 1, kMine);
+  const float e = y + it.h;
+  const pen::Pt tail[3] = {{358, e - 7}, {364, e + 4}, {350, e}};
+  pen::poly(l, tail, 3, kMine);
+  const ChoiceBubble& b = *choiceBubble(it.tone);
+  for (int i = 0; i < b.count; i++) {
+    const ChoiceBit& c = b.bits[i];
+    const float at = y + c.y;
+    if (at > l->_clip_area.y2 + 30 || at < l->_clip_area.y1 - 30) continue;
+    const uint32_t rgb = c.ink == ChoiceInk::Bright ? 0x7DF2BE : c.ink == ChoiceInk::Dim ? 0x8FB3B0 : 0x6F918D;
+    if (c.mark) pen::pick(l, c.x, at, c.multi, c.on, c.on ? kMine : rgb, kBoxRgb);
+    else pen::text(l, c.text, c.about ? &font_s : &font_m, c.x, at, rgb);
+  }
+}
+
 void drawBody(lv_layer_t* l, float top) {
   for (int i = 0; i < g_n; i++) {
     const Item& it = g_items[i];
@@ -225,6 +320,7 @@ void drawBody(lv_layer_t* l, float top) {
     switch (it.what) {
       case What::Text: pen::text(l, it.text, it.small ? &font_s : &font_m, it.x, y, it.rgb, it.al); break;
       case What::Wait: hourglass(l, it.x, y, 3); break;
+      case What::Ask: drawChoices(l, it, y); break;
       case What::Bubble: {
         const bool me = it.tone == 1;
         pen::Pt p[8];
@@ -240,13 +336,33 @@ void drawBody(lv_layer_t* l, float top) {
       }
     }
   }
-  if (*g_card->label) nowLine(l, top + g_high - 34);
+  if (*g_card->label && g_labelY >= 0) nowLine(l, top + g_labelY);
 }
 
 float boxTop() { return g_titleN > 1 ? 126 : 101; }
 float viewTop() { return boxTop() + 6; }
 float viewHigh() { return kBottom - 4 - viewTop(); }
 float backMost() { return g_have ? max(0.0f, g_high - viewHigh()) : 0; }
+// where the talk's first line stands on the glass; shorter than its place, it begins at the top
+float talkTop() { return g_high < viewHigh() ? viewTop() + 4 : viewTop() + viewHigh() - g_high + g_back; }
+
+// the hint's line has gone over the view's top: it stays there, covering what is under it
+bool pinned() { return choiceHint() && g_labelY >= 0 && talkTop() + g_labelY + 19 < viewTop() + 17; }
+
+// the choices stand somewhere else on the glass
+void placed(bool pulled) { choicePlaced(g_askY >= 0 ? talkTop() + g_askY : NAN, pulled); }
+
+// the button back to the newest: not while any of a waiting question is in view, over its rows
+bool jumps() {
+  if (!g_have || g_back <= 0.5f) return false;
+  return g_qTop < 0 || talkTop() + g_qTop >= viewTop() + viewHigh();
+}
+
+void dirtyChoices() {
+  if (g_askY < 0) return;
+  const float top = max(viewTop(), talkTop() + g_askY), end = min(viewTop() + viewHigh(), talkTop() + g_askY + g_askH + 6);
+  if (end > top) glass::dirty(glass::Over, pen::area(kAskX, top, kAskW + 8, end - top));
+}
 
 void pull(float to) {
   to = roundf(constrain(to, 0.0f, backMost()));
@@ -254,8 +370,10 @@ void pull(float to) {
   const int down = static_cast<int>(lroundf(to - g_back));
   const bool whole = g_back != roundf(g_back);  // laid out anew, it may lie between two rows
   g_back = to;
+  placed(true);
   const lv_area_t view = pen::area(kX, viewTop(), kW, viewHigh());
-  if (whole) return glass::dirty(glass::Over, view);
+  // a gauge that was cut short would slide with the talk
+  if (whole || g_gauge) return glass::dirty(glass::Over, view);
   // the talk moves, its bar and the arrow over it do not
   const lv_area_t talk = {static_cast<int32_t>(kX) + 2, static_cast<int32_t>(viewTop()), static_cast<int32_t>(kX + kW) - 10,
                           static_cast<int32_t>(viewTop() + viewHigh()) - 1};
@@ -264,6 +382,8 @@ void pull(float to) {
   lv_area_t arrow = pen::area(kJumpX - 2, kJumpY - 2, kJump + 4, kJump + 4);
   arrow.y1 = max(talk.y1, arrow.y1 - abs(down)), arrow.y2 = min(talk.y2, arrow.y2 + abs(down));
   glass::dirty(glass::Over, arrow);
+  // and so would the hint pinned at the top
+  if (g_askY >= 0) glass::dirty(glass::Over, {talk.x1, talk.y1, talk.x2, talk.y1 + static_cast<int32_t>(kPinned) + abs(down)});
 }
 
 // A new card came, or the top line changed: laid out anew with what is read
@@ -285,6 +405,7 @@ void layAgain() {
     g_back = constrain(g_back + under, 0.0f, backMost());
     g_backHeld += under;  // a finger may be reading it
   }
+  placed(false);
   glass::dirty(glass::Over);
 }
 
@@ -332,11 +453,16 @@ void pick(int row) {
   g_back = 0;
   g_asked = 0;
   g_look = 0;
+  g_titleOf = 0;
   g_pressAt = 0;
   g_old = Old::More;
   g_pages = 0;
   g_atTop = false;
   g_feetN = 0;
+  g_qTop = g_labelY = g_askY = -1;
+  g_choice = 0;
+  g_gauge = 0;
+  choiceOpen();
 }
 
 void ask() {
@@ -409,6 +535,7 @@ void cardClose() {
   g_row = -1;
   g_key[0] = 0;
   g_have = false;
+  choiceOpen();
 }
 
 // by its key: a snapshot may have moved the rows since g_row was found
@@ -447,6 +574,21 @@ bool cardTick() {
     layAgain();
   }
 
+  if (const uint32_t c = choiceTick(g_have ? g_card : nullptr, g_key); g_have && c != g_choice) {
+    g_choice = c;
+    layAgain();
+  }
+  // once a question, the card shows its top
+  if (g_have && choiceOpens()) {
+    g_back = g_backHeld = roundf(constrain(g_high - g_qTop - viewHigh(), 0.0f, backMost()));
+    placed(true);
+    glass::dirty(glass::Over);
+  }
+  if (const int px = static_cast<int>(lroundf(choiceGauge() * kAskW)); px != g_gauge) {
+    g_gauge = px;
+    dirtyChoices();
+  }
+
   uint32_t h = kit::idOf(r.title) ^ kit::idOf(r.sign) * 3 ^ r.acts * 77u ^ chats() * 1031u ^ r.quiet * 8191u;
   h ^= static_cast<uint32_t>(!g_have && g_asked && g.ms - g_asked >= kLateMs) << 30;
   // the neighbours on the rim, whose signs may change under the same own row
@@ -458,16 +600,26 @@ bool cardTick() {
   if (h != g_look) {
     g_look = h;
     g_titleN = pen::wrap(&font_m, r.title, 224, 2, g_title, sizeof(g_title), g_titleAt);
+    g_titleChars = 0;
+    for (int i = 0; i < g_titleN; i++) {
+      for (const char* p = g_title + g_titleAt[i]; *p; p++) g_titleChars += (*p & 0xC0) != 0x80;
+    }
+    if (const uint32_t of = kit::idOf(r.title) | 1; of != g_titleOf) {
+      g_titleOf = of;
+      g_titleFrom = g.ms;
+    }
     glass::dirty(glass::Over);
+  }
+  if (const int out = typedAt(g_titleFrom, g_titleChars); out != g_titleOut) {
+    g_titleOut = out;
+    glass::dirty(glass::Over, pen::area(kHeadX + kTextIn - 2, 66, 230, 2 * kTitleLine + 6));
   }
   // the seconds of the line of now
   static uint32_t second = 0;
   if (g_have && g_card->from && g.m.utcMs / 1000 != second) {
     second = g.m.utcMs / 1000;
-    // where drawCard() puts the end of the body
-    const float end = g_high < viewHigh() ? viewTop() + 4 + g_high : viewTop() + viewHigh() + g_back;
-    const float y = end - 34;
-    if (y < kBottom) glass::dirty(glass::Over, pen::area(62, y, 296, min(28.0f, kBottom - y)));
+    const float y = talkTop() + g_labelY;  // where drawCard() puts it
+    if (g_labelY >= 0 && y < kBottom) glass::dirty(glass::Over, pen::area(62, y, 296, min(28.0f, kBottom - y)));
   }
   for (const Button& b : kButtons) {
     const pen::Pt p = pen::at(191, b.deg);
@@ -490,8 +642,13 @@ void cardScroll(float dy) {
   pull(g_backHeld + dy);
 }
 
+bool cardChoiceDown(float x, float y, uint32_t downAt) {
+  if (!g_have || y < viewTop() || y > viewTop() + viewHigh()) return false;
+  return choiceDown(x, y - talkTop(), downAt, viewTop() + (pinned() ? kPinned : 0) - talkTop());
+}
+
 bool cardNewest(float x, float y) {
-  if (!g_have || g_back <= 0.5f) return false;
+  if (!jumps()) return false;
   if (fabsf(x - kJumpX - kJump / 2) > 30 || fabsf(y - kJumpY - kJump / 2) > 30) return false;
   pull(0);
   return true;
@@ -555,8 +712,9 @@ void drawCard(lv_layer_t* l) {
   }
   pen::crosshair(l, kHeadX + kHeadW, 54, 16);
   pen::sign(l, kHeadX + kBoxIn, 82, kBox, s, {}, r->quiet);
-  for (int i = 0; i < g_titleN; i++) {
-    pen::text(l, g_title + g_titleAt[i], &font_m, kHeadX + kTextIn, 88 + i * kTitleLine, pen::ink(s));
+  int left = g_titleOut;
+  for (int i = 0; i < g_titleN && left > 0; i++) {
+    pen::text(l, typedPart(g_title + g_titleAt[i], left), &font_m, kHeadX + kTextIn, 88 + i * kTitleLine, pen::ink(s));
   }
 
   // the others, at the rim
@@ -588,15 +746,20 @@ void drawCard(lv_layer_t* l) {
                             static_cast<int32_t>(kX + kW) - 3, static_cast<int32_t>(vy + vh) - 1};
     const lv_area_t whole = l->_clip_area;
     if (pen::narrow(l, view)) {
-      // shorter than its place, it begins at the top
-      drawBody(l, g_high < vh ? vy + 4 : vy + vh - g_high + g_back);
+      drawBody(l, talkTop());
+      // on the state's line, and at the view's top once that is scrolled past
+      if (const char* hint = choiceHint(); hint && g_labelY >= 0) {
+        const float line = talkTop() + g_labelY + 19, first = vy + 17;
+        if (pinned()) pen::fill(l, kX + 2, vy, kW - 13, kPinned, kBoxRgb);
+        pen::text(l, hint, &font_s, 356, max(line, first), is(hint, "sending...") ? 0x8FB3B0 : pen::kCyan, Al::Right);
+      }
       const float most = backMost();
       if (most > 0) {
         const float th = max(20.0f, vh * vh / g_high), ty = vy + (vh - th) * (1 - g_back / most);
         pen::fill(l, kX + kW - 7, vy, 1, vh, 0x862B25, 150);
         pen::fill(l, kX + kW - 8, ty, 3, th, pen::kRed);
       }
-      if (g_back > 0.5f) {
+      if (jumps()) {
         const int c = pen::cut(p, kJumpX, kJumpY, kJump, kJump, 6, 0, 6, 0);
         pen::poly(l, p, c, 0x0E0E17, 235);
         pen::loop(l, p, c, 1.4f, pen::kRed);
@@ -654,6 +817,15 @@ void demoTalk(int pages) {
 void cardDemo() {
   g_demo = true;
   demoTalk(0);
+}
+
+void cardAskDemo(int step, cqlink::Cards& cards) {
+  choiceDemo(step, *g_card, cards, g_key);
+  g_old = Old::More;
+  came();
+  cardTick();
+  // 46: the hint's line well over the view
+  if (step == 46) pull(g_high - viewHigh() - g_labelY - 120);
 }
 #endif
 

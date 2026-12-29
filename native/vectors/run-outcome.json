@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What a Claude, Codex or Antigravity run's outcome is once it has ended (src/queue.ps1: Get-ChatqRunOutcome, Find-ChatqHookDenials, Get-ChatqRunCutOff; src/permit.ps1: Test-ChatqPermitStartFailed), in Korea Standard Time with the clock at input.now. kind run: the real Get-ChatqRunOutcome over a stream state (a fixture of tests/fixtures/stream, or lines), a process, the phone's answers (Close-ChatqPermitRun stood in for) and the run's files: the outcome with its thirteen fields and note, youDenied, hookDenied and permitFailed where it has them, or threw. kind hook: the real Find-ChatqHookDenials, the ids found, sorted. kind cutoff: the real Get-ChatqRunCutOff, in order. The files are input.files, each {rel, text, at} (a UTC write time) or {rel, dir}, under a folder the runner makes; input.mode is the launch's, default when absent. input.log and input.path name the run's log and the chat's transcript in it, and runAt the launch.",
   "cases": [
     {

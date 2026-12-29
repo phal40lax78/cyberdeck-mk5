@@ -1,5 +1,4 @@
-//! card::excerpt against native/vectors/permit-excerpt.json, which
-//! tests/vectors/permit-excerpt.ps1 makes from Get-ChatqPermitExcerpt.
+//! card::excerpt against native/vectors/permit-excerpt.json.
 
 mod common;
 

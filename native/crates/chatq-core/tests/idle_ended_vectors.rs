@@ -1,4 +1,4 @@
-//! native/vectors/idle-ended.json (tests/vectors/idle-ended.ps1):
+//! native/vectors/idle-ended.json:
 //! [add_idle_ended] against Add-ChatIdleEnded, the text of
 //! data/idle-ended.json after a call, compared exactly.
 //!

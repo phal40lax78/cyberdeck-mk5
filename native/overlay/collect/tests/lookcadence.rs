@@ -1,4 +1,4 @@
-//! native/vectors/overlay-lookcadence.json (tests/vectors/overlay-lookcadence.ps1):
+//! native/vectors/overlay-lookcadence.json:
 //! the cut-off look's cadence as the Rust host keeps it ([look::Cadence]),
 //! against Test-ChatOverlayLookDue's answers under both flavours.
 

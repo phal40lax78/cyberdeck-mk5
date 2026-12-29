@@ -104,7 +104,7 @@ function New-CardTodo { param([string]$Text, [string]$State) [ordered]@{ Text = 
 
 function New-CardTurn { param([string]$Who, [string]$At, [string]$Text) [ordered]@{ Who = $Who; At = $At; Text = $Text } }
 
-# a chat's card model as Get-ChatOverlayCardModel words it (src/overlay-data.ps1)
+# a chat's card model as the host words it
 function New-CardModel {
     param([string]$Project = 'alpha', [string]$Title = 'quest one', [string]$Label = 'NOW', [string]$Tone = 'busy',
         [string]$Tool, [string]$What = '', $Todos, $Turns, $Steps, [string]$Tasks, [int64]$From = 0, [string]$At = '')
@@ -1959,10 +1959,11 @@ function New-RealScenePack {
     $t = [IO.File]::ReadAllText($lines, $enc)
     $want = '{waiting} chats are waiting.'
     if ($t.IndexOf($want) -lt 0) { throw 'the default skin no longer has its poke line' }
-    [IO.File]::WriteAllText($lines, $t.Replace($want, 'Alpha part one.\nBeta part two.'), $enc)
+    $t = [regex]::Replace($t, '"' + [regex]::Escape($want) + '"[^\]]*', '"Alpha part one.\nBeta part two."')
+    [IO.File]::WriteAllText($lines, $t, $enc)
     $skin = Join-Path $dst 'skin.json'
     $s = [IO.File]::ReadAllText($skin, $enc)
-    $s = $s.Replace('"id": "default"', '"id": "twoturn"').Replace('"name": "Default"', '"name": "Two turns"')
+    $s = $s.Replace('"id": "default"', '"id": "twoturn"').Replace('"name": "Sparky"', '"name": "Two turns"')
     [IO.File]::WriteAllText($skin, $s, $enc)
 }
 
@@ -1992,7 +1993,9 @@ $sc['say.real'] = @{ What = 'speech-box.1 (a real click on the box twice puts th
                 Wait-RealMs 300 $ov
                 $hits = @(for ($y = $box.Y + 2; $y -lt $box.Y + $box.H; $y += 6) { for ($x = $box.X + 2; $x -lt $box.X + $box.W; $x += 8) { $u = [RealIn]::Under($x, $y); if ($u[0] -eq $box.Hwnd) { , @($x, $y) } } })
                 Write-Host "INFO speech-box.1 : the line's box takes clicks at $($hits.Count) of its points$(if ($hits.Count) { ", x $(($hits | ForEach-Object { $_[0] } | Measure-Object -Minimum -Maximum) | ForEach-Object { "$($_.Minimum)..$($_.Maximum)" }) y $(($hits | ForEach-Object { $_[1] } | Measure-Object -Minimum -Maximum) | ForEach-Object { "$($_.Minimum)..$($_.Maximum)" })" })"
-                $mid = if ($hits.Count) { $hits[[int]($hits.Count / 2)] } else { @(($box.X + [int]($box.W / 2)), ($box.Y + [int]($box.H / 2))) }
+                # the point nearest their middle: the plate's soft margin takes the pointer too, but no click there counts
+                $hx = ($hits | ForEach-Object { $_[0] } | Measure-Object -Average).Average; $hy = ($hits | ForEach-Object { $_[1] } | Measure-Object -Average).Average
+                $mid = if ($hits.Count) { $hits | Sort-Object { [math]::Abs($_[0] - $hx) + [math]::Abs($_[1] - $hy) } | Select-Object -First 1 } else { @(($box.X + [int]($box.W / 2)), ($box.Y + [int]($box.H / 2))) }
                 # the scan took the line's time: a fresh line, the pointer already on its box's place
                 $null = Wait-RealCard $ov 15000 -Until { param($w) @($w | Where-Object { $_.Hwnd -eq $box.Hwnd }).Count -eq 0 }
                 Move-RealPointer $mid[0] $mid[1] -Overlay $ov; Wait-RealMs 300 $ov

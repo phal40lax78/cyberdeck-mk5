@@ -1,4 +1,4 @@
-//! Show-ChatqToast: the cut, the XML, the worker and the fallback (spec 3.6).
+//! The toast: the cut, the XML, the worker and the fallback (spec 3.6).
 //!
 //! The pure part: the text the toast shows, its XML and the script pwsh 7 runs
 //! in powershell.exe, which is also the in-process toast's fallback. Then the
@@ -16,7 +16,7 @@ mod mac;
 #[cfg(windows)]
 mod win;
 
-/// `$script:ChatqEllipsis`.
+/// The ellipsis.
 const ELLIPSIS: char = '\u{2026}';
 
 /// Windows PowerShell's registered app id: a toast from an unregistered id is
@@ -25,8 +25,8 @@ const ELLIPSIS: char = '\u{2026}';
 pub const APP_ID: &str =
     r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe";
 
-/// The six lines of Show-ChatqToast's `$code` here-string; `$xml` is set
-/// before them. Exactly as the function has them.
+/// The toast script's six lines; `$xml` is set
+/// before them.
 const CODE: &str = "\
 [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
 [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
@@ -35,7 +35,7 @@ $d.LoadXml($xml)
 $n = New-Object Windows.UI.Notifications.ToastNotification $d
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($n)";
 
-/// What Show-ChatqToast does to the text: over 300 UTF-16 units it becomes
+/// What is done to the text: over 300 UTF-16 units it becomes
 /// the first 299 and `…`, with no surrogate guard and no trim, so not
 /// `checkpoint::limit_text`. A cut through an emoji leaves half of it, which
 /// a Rust string cannot hold: it reads as U+FFFD, as the XML parser reads a
@@ -108,7 +108,7 @@ pub fn fallback_args(xml: &str) -> Vec<String> {
 
 /// Windows PowerShell's exe by its full path, `<SystemRoot>\System32\
 /// WindowsPowerShell\v1.0\powershell.exe` (`C:\Windows` when `%SystemRoot%`
-/// is unset), not the bare name Show-ChatqToast starts: a bare name lets
+/// is unset), not a bare `powershell.exe`: a bare name lets
 /// CreateProcess find a `powershell.exe` beside chatqd first (spec 3.6.1,
 /// Q9).
 // Deferred: DEFERRED.md "The Windows PowerShell path built in eight places"
@@ -154,14 +154,14 @@ fn show_with(
     }
 }
 
-/// [Show-ChatqToast](src/alerts.ps1) after its seam: the in-process WinRT
+/// The toast past its seam: the in-process WinRT
 /// toast, falling back to the script.
 #[cfg(windows)]
 pub fn show(title: &str, text: &str) -> Result<(), String> {
     show_with(&xml(title, text), win::worker, WAIT, win::fallback)
 }
 
-/// [Show-ChatqToast](src/alerts.ps1) after its seam: `osascript`.
+/// The toast past its seam: `osascript`.
 #[cfg(target_os = "macos")]
 pub fn show(title: &str, text: &str) -> Result<(), String> {
     mac::show(title, text)

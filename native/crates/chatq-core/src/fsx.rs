@@ -1,4 +1,4 @@
-//! The file primitives of [src/queue.ps1](src/queue.ps1) (SPEC 2.1), and the
+//! The queue's file primitives (SPEC 2.1), and the
 //! watcher lock (SPEC 4.3). Every handle here is std's default, never
 //! inheritable, so no child chatqd starts can hold watcher.lock.
 
@@ -69,10 +69,68 @@ pub fn drop_dots(path: &Path) -> PathBuf {
     out
 }
 
-/// [Save-ChatqText](src/queue.ps1): UTF-8 without a BOM, written aside and
+/// UTF-8 without a BOM, written aside and
 /// swapped in, so a reader never sees half a file. Up to 5 tries, 100·n ms
 /// apart, as a reader holding the file open is waited out there.
 pub fn save_text(path: &Path, text: &str) -> io::Result<()> {
+    save_bytes(path, text.as_bytes())
+}
+
+/// [save_text] of bytes, for a file whose encoding is another writer's.
+pub fn save_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    swap_in(path, |tmp| fs::write(tmp, bytes))
+}
+
+/// [save_text] for a file that holds a key or a topic (config.json,
+/// replies.json): off Windows, where nothing seals them, the copy aside is
+/// made 0600 before a byte goes in, so no other account reads it at any time.
+pub fn save_private(path: &Path, text: &str) -> io::Result<()> {
+    save_private_bytes(path, text.as_bytes())
+}
+
+/// [save_private] of bytes.
+pub fn save_private_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    swap_in(path, |tmp| write_private(tmp, bytes))
+}
+
+/// A file that already holds a key, made the owner's alone off Windows: the
+/// unreadable replies.json, once put aside.
+pub fn make_private(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+}
+
+#[cfg(unix)]
+fn write_private(tmp: &Path, bytes: &[u8]) -> io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    // a copy aside left over keeps its own mode: never written into
+    match fs::remove_file(tmp) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(tmp)?;
+    // a umask may have taken the owner's own bits
+    file.set_permissions(fs::Permissions::from_mode(0o600))?;
+    file.write_all(bytes)
+}
+
+/// Windows: the folder's ACL stands, and the secrets are sealed (DPAPI).
+#[cfg(not(unix))]
+fn write_private(tmp: &Path, bytes: &[u8]) -> io::Result<()> {
+    fs::write(tmp, bytes)
+}
+
+fn swap_in(path: &Path, write: impl Fn(&Path) -> io::Result<()>) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
@@ -81,7 +139,7 @@ pub fn save_text(path: &Path, text: &str) -> io::Result<()> {
     let tmp = Path::new(&tmp);
     let mut tries = 1;
     loop {
-        let r = fs::write(tmp, text.as_bytes()).and_then(|()| {
+        let r = write(tmp).and_then(|()| {
             if path.exists() {
                 replace(tmp, path)
             } else {
@@ -99,7 +157,7 @@ pub fn save_text(path: &Path, text: &str) -> io::Result<()> {
     }
 }
 
-/// [Update-ChatqText](src/queue.ps1): [save_text] over a file that must
+/// [save_text] over a file that must
 /// still be there, by the replace alone, so a file deleted meanwhile stays
 /// deleted: false then, and the copy aside dropped. A failure with the file
 /// still there is tried again as in [save_text].
@@ -233,12 +291,42 @@ mod win {
     }
 }
 
+/// How long [folder_there] is given by whoever cannot wait longer.
+pub const FOLDER_WAIT: Duration = Duration::from_secs(3);
+
+/// What [folder_there] found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Folder {
+    There,
+    /// answered: no folder there
+    Gone,
+    /// no answer in time, which says nothing of the folder
+    NoAnswer,
+}
+
+/// Whether `dir` is a folder, asked on a thread of its own and waited for no
+/// longer than `wait`: a share or a mapped drive whose server is gone holds
+/// the call for the network's timeout. A thread that never comes back is left
+/// to itself.
+pub fn folder_there(dir: &Path, wait: Duration) -> Folder {
+    let dir = dir.to_path_buf();
+    asked(wait, move || dir.is_dir())
+}
+
+fn asked(wait: Duration, ask: impl FnOnce() -> bool + Send + 'static) -> Folder {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(ask()));
+    match rx.recv_timeout(wait) {
+        Ok(true) => Folder::There,
+        Ok(false) => Folder::Gone,
+        Err(_) => Folder::NoAnswer,
+    }
+}
+
 /// A drive Windows answers a folder test on at once: `GetDriveTypeW` says
 /// fixed. A mapped drive whose server is gone (or a card reader, a disc) can
-/// hold a `Path::is_dir` for the network's timeout, and neither the console's
-/// write thread nor chatqd's loop, which plans a new chat from the phone
-/// ([phonejob](crate::phonejob)), has a bound of its own: both leave such a
-/// folder to a step.
+/// hold a `Path::is_dir` for the network's timeout: [folder_there] is the
+/// test with a limit.
 #[cfg(windows)]
 pub fn is_fixed_drive(letter: char) -> bool {
     letter.is_ascii_alphabetic() && win::fixed_drive(letter.to_ascii_uppercase())
@@ -277,7 +365,7 @@ pub(crate) fn long_form(p: &str) -> String {
     p.to_string()
 }
 
-/// [Read-ChatqJson](src/queue.ps1) as the PowerShell `fl` runs it
+/// A JSON file read as the PowerShell `fl` reads it
 /// ([json::parse_tolerant_in](crate::json::parse_tolerant_in)): None for a
 /// missing file at once; a file that does not read or parse is tried 3
 /// times, 100 ms apart, then None. The top level is not unrolled.
@@ -325,9 +413,9 @@ pub fn try_lock(path: &Path) -> io::Result<File> {
     Ok(f)
 }
 
-/// [Open-ChatqLock](src/queue.ps1): the lock file opened with no sharing, or
+/// The lock file opened with no sharing, or
 /// None when `wait` runs out (PowerShell's is 3 s). The lock's folder is made
-/// first (`New-ChatqDir $script:ChatqData`). Each wait between tries is 15 to
+/// first. Each wait between tries is 15 to
 /// 60 ms of its own, so two writers retrying in step do not take turns
 /// forever. Held for as long as the returned file lives, as [try_lock]'s is.
 pub fn lock_for(path: &Path, wait: Duration) -> Option<File> {
@@ -407,7 +495,7 @@ fn open_none(path: &Path, create: bool) -> io::Result<File> {
         .open(path)
 }
 
-/// [Test-ChatCodexWriteHeld](src/codex-appserver.ps1): another process holds
+/// Another process holds
 /// the file open for writing - opening it for reading while asking that no
 /// writer stays fails with a sharing violation. A missing file or any other
 /// error is not held; so is every file off Windows.
@@ -492,6 +580,48 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_private_save_replaces_the_file_and_leaves_no_copy_aside() {
+        let dir = std::env::temp_dir().join(format!("fsx-private-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("data").join("config.json");
+        super::save_private(&path, "one").unwrap();
+        std::fs::write(dir.join("data").join("config.json.tmp"), "left over").unwrap();
+        super::save_private(&path, "two").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
+        assert!(!dir.join("data").join("config.json.tmp").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Off Windows nothing seals a key: a new file, one that replaces a
+    /// readable one and one over a left-over copy aside are all the owner's.
+    #[cfg(unix)]
+    #[test]
+    fn a_private_save_is_the_owners_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("fsx-mode-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        let tmp = dir.join("config.json.tmp");
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let open = |p: &std::path::Path, m: u32| {
+            std::fs::write(p, "x").unwrap();
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(m)).unwrap();
+        };
+        super::save_private(&path, "new").unwrap();
+        assert_eq!(mode(&path), 0o600);
+        open(&path, 0o644);
+        super::save_private(&path, "replaced").unwrap();
+        assert_eq!(mode(&path), 0o600);
+        open(&tmp, 0o666);
+        super::save_private(&path, "over a leftover").unwrap();
+        assert_eq!(mode(&path), 0o600);
+        assert!(!tmp.exists());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "over a leftover");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn a_listing_sorts_as_ntfs_names_do() {
         // by upper case, so '_' is after every letter and case is nothing;
@@ -657,6 +787,29 @@ mod tests {
         assert!(!d.join("a.json.tmp").exists());
     }
 
+    /// The chat index, while a reader has it: the save waits the reader out.
+    #[cfg(windows)]
+    #[test]
+    fn save_waits_out_a_reader_that_has_the_file_a_moment() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = dir("save-held");
+        let p = d.join("index.csv");
+        fs::write(&p, "one").unwrap();
+        // FILE_SHARE_READ alone: no replacing it while it is open
+        let reader = OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&p)
+            .unwrap();
+        let t = std::thread::spawn(move || {
+            sleep(Duration::from_millis(250));
+            drop(reader);
+        });
+        save_text(&p, "two").unwrap();
+        t.join().unwrap();
+        assert_eq!(fs::read(&p).unwrap(), b"two");
+    }
+
     #[test]
     fn update_never_brings_a_file_back() {
         let d = dir("update");
@@ -701,5 +854,25 @@ mod tests {
         fs::write(&p, b"\xEF\xBB\xBF{\"id\":\"a\"}").unwrap();
         assert_eq!(read_json(&p, Flavour::Core).unwrap()["id"], "a");
         assert!(read_json(&d.join("missing.json"), Flavour::Core).is_none());
+    }
+}
+
+#[cfg(test)]
+mod folder_tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_that_does_not_answer_is_neither_there_nor_gone() {
+        let quick = Duration::from_millis(20);
+        assert_eq!(asked(quick, || true), Folder::There);
+        assert_eq!(asked(quick, || false), Folder::Gone);
+        let slow = asked(quick, || {
+            std::thread::sleep(Duration::from_secs(1));
+            true
+        });
+        assert_eq!(slow, Folder::NoAnswer);
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        assert_eq!(folder_there(here, FOLDER_WAIT), Folder::There);
+        assert_eq!(folder_there(&here.join("nope"), FOLDER_WAIT), Folder::Gone);
     }
 }

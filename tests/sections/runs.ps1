@@ -1,19 +1,19 @@
 # tests/sections/runs.ps1: dot-sourced by tests/run-tests.ps1 in its turn,
 # never on its own - it uses what the runner and the sections before it set.
 
-# --- runs, round 1: the two forwarders (chatrun, chatruns) --------------------
+# --- runs, round 1: chatrun and chatruns --------------------------------------
 Section 'runs: chatrun and chatruns'
-# A smoke test of the forwarders and nothing more: the rules, the states and
-# every printed line are chatqd run's, proved by cargo test
-# (native/crates/chatqd/tests/runs.rs). Here: what chatrun and chatruns hand
-# to chatqd, how they find it, that they wait for it and keep its exit code,
+# A smoke test of what stands between the shell and chatqd, and nothing more:
+# chatrun and chatruns are chatq-cli's (src/thin.ps1), and the rules, the
+# states and every printed line are chatqd run's, proved by cargo test
+# (native/crates/chatqd/tests/runs.rs). Here: what reaches chatqd, how they find it, that they wait for it and keep its exit code,
 # and the text that only Windows PowerShell 5.1 mangles. Two halves. The
 # first runs a stand-in chatqd (a tiny exe built here with the .NET csc.exe
 # that every Windows has) that writes down what it was given. The second
 # needs a release build of native/Cargo.toml's version at
 # native\target\release\chatqd.exe (or native\target\x86_64-pc-windows-msvc\release,
 # Get-RealChatqd), as native.ps1's real-chatqd checks do,
-# and is skipped, said in yellow, without it. Every run is started in a root
+# and is skipped, said in yellow, without it. Both need -Cli. Every run is started in a root
 # under the sandbox, and every process it leaves is ended at the end.
 
 $rnT = 'x86_64-pc-windows-msvc'
@@ -100,9 +100,10 @@ Check 'the CHANGELOG has the runs entry, TESTING''s "Runs and job options" table
 Check 'chatrun and chatruns have help, a stand-in in a lazy shell, and a line in the cheat sheet' (
     (Get-Help chatrun).Synopsis -like 'Run a long command in the background*not chatqrun*' -and (Get-Help chatruns).Synopsis -like 'The runs chatrun started*' -and
     'chatrun' -in $script:ChatShellCommands -and 'chatruns' -in $script:ChatShellCommands -and
-    (chat *>&1 | Out-String -Width 400).Contains('chatrun "cmd" [-Name n]')) ''
+    (-not $suiteCli -or (chat *>&1 | Out-String -Width 400).Contains('chatrun "cmd" [-Name n]'))) ''
 
 if (-not $script:ChatqIsWindows) { Write-Host '  skip  runs: Windows only for now' -ForegroundColor Yellow; return }
+if (-not $suiteCli) { Write-Host '  skip  runs: chatrun and chatruns run in chatq-cli - no -Cli <exe> given' -ForegroundColor Yellow; return }
 
 # --- the stand-in chatqd ------------------------------------------------------
 # A winexe, as chatqd is GUI-subsystem. It writes the CHATQ_RUN_* it was given
@@ -161,7 +162,7 @@ else {
         Check 'chatrun hands its command, name and cwd to chatqd in CHATQ_RUN_START, _NAME and _CWD, unchanged, with no subcommand word' (
             $rnA['START'] -ceq $rnHard -and $rnA['NAME'] -ceq 'nm one' -and $rnA['CWD'] -ceq 'C:\work dir\' -and $rnA['args'] -ceq "run|--root|$rnFb" -and
             ($rnA.Keys | Where-Object { $_ -in $rnVars } | Sort-Object) -join ',' -eq 'CWD,NAME,START') (($rnA.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join '; ')
-        Check 'and takes its variables off again: none is left in the shell' ($rnALeft.Count -eq 0) ($rnALeft -join ',')
+        Check 'and none of them is set in the shell' ($rnALeft.Count -eq 0) ($rnALeft -join ',')
         Reset-RnRec
         chatrun 'echo hi'
         $rnA = Read-RnRec
@@ -194,26 +195,17 @@ else {
         chatrun -Wait x
         Check 'chatrun leaves $LASTEXITCODE as chatqd exited, and does not end the shell' ($rnC3 -eq 3 -and $LASTEXITCODE -eq 0) "$rnC3 / $LASTEXITCODE"
 
-        # --- a throwing call: variables off, the console's encoding put back ---
+        # --- a chatqd that does not start ---
         $rnBroken = Join-Path $rnBase 'broken\chatqd.exe'
         $null = New-Item -ItemType Directory -Path (Split-Path $rnBroken -Parent) -Force
         [IO.File]::WriteAllText($rnBroken, 'not an exe', $utf8)
         $env:CHATQ_CHATQD = $rnBroken
-        $rnCp = $null
-        try { [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(437); $rnCp = 437 } catch { $rnCp = [Console]::OutputEncoding.CodePage }
-        $rnThrew = try { chatrun -Go 5; $false } catch { $true }
-        $rnLeft = @(Get-RnLeft)
-        $rnCpAfter = [Console]::OutputEncoding.CodePage
-        [Console]::OutputEncoding = $rnWas.Enc
-        Check 'a chatrun that throws leaves no variable behind and the console''s output encoding as it was' (
-            $rnThrew -and $rnLeft.Count -eq 0 -and $rnCpAfter -eq $rnCp) "threw $rnThrew; left $($rnLeft -join ','); $rnCp -> $rnCpAfter"
-        # and a normal one
+        $rnCp = [Console]::OutputEncoding.CodePage
+        $rnS = @(chatrun -Go 5)
+        $rnX = $LASTEXITCODE
+        Check 'a chatqd that does not start is said, with exit 1, and the console''s output encoding is as it was' (
+            $rnX -eq 1 -and ($rnS -join '') -like '*chatqd did not start*' -and [Console]::OutputEncoding.CodePage -eq $rnCp) "$rnX $($rnS -join '|')"
         $env:CHATQ_CHATQD = $rnFake
-        try { [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(437); $rnCp = 437 } catch { $rnCp = [Console]::OutputEncoding.CodePage }
-        chatrun -Go 5
-        $rnCpAfter = [Console]::OutputEncoding.CodePage
-        [Console]::OutputEncoding = $rnWas.Enc
-        Check 'and a normal one puts it back too' ($rnCpAfter -eq $rnCp) "$rnCp -> $rnCpAfter"
 
         # --- where chatqd is looked for: the stable copy, bin/<version>, CHATQ_CHATQD ---
         $rnFb2 = Join-Path $rnBase 'fb2'
@@ -238,11 +230,10 @@ else {
         $rnX1 = $LASTEXITCODE
         $rnS2 = @(chatruns 6>&1 | ForEach-Object { "$_" })
         $rnX2 = $LASTEXITCODE
-        $global:LASTEXITCODE = 0
-        $rnS3 = @(Invoke-ChatRunNative -Capture -ArgList 'complete', 'x' 6>&1)
+        $rnS3 = @(Get-ChatCliCompletion runs 'x' *>&1)
         Check 'with no chatqd anywhere: one literal line and exit 1, and nothing at all for a tab completion' (
             $rnS1.Count -eq 1 -and $rnS1[0] -ceq '  runs need chatqd: native\stage.ps1' -and $rnX1 -eq 1 -and $rnS2.Count -eq 1 -and $rnS2[0] -ceq $rnS1[0] -and $rnX2 -eq 1 -and
-            $rnS3.Count -eq 0 -and $LASTEXITCODE -eq 1) "$($rnS1 -join '|') $rnX1 / $($rnS2 -join '|') $rnX2 / $($rnS3 -join '|')"
+            $rnS3.Count -eq 0) "$($rnS1 -join '|') $rnX1 / $($rnS2 -join '|') $rnX2 / $($rnS3 -join '|')"
 
         # --- the completer ---
         $env:CHATQ_CHATQD = $rnFake
@@ -262,7 +253,7 @@ else {
         foreach ($rnShell in @($rnPs51, $rnPwsh) | Where-Object { $_ }) {
             $rnOut = Join-Path $rnFb 'captured.txt'
             Remove-Item -LiteralPath $rnOut -Force -EA SilentlyContinue
-            $rnR = Invoke-RnChild $rnShell $rnFb "chatruns -Json`r`n`$t = Invoke-ChatRunNative -Capture -ArgList 'list'`r`n[IO.File]::WriteAllText('$rnOut', `$t, [Text.UTF8Encoding]::new(`$false))"
+            $rnR = Invoke-RnChild $rnShell $rnFb "chatruns -Json`r`n`$t = (chatruns -Json | Out-String).TrimEnd()`r`n[IO.File]::WriteAllText('$rnOut', `$t, [Text.UTF8Encoding]::new(`$false))"
             $rnGot = if (Test-Path -LiteralPath $rnOut) { [IO.File]::ReadAllText($rnOut, $utf8).TrimEnd() } else { '<none>' }
             if ($rnGot -cne $env:FAKE_RUN_SAY) { $rnBad += "$(Split-Path $rnShell -Leaf) captured '$rnGot'" }
             if (@($rnR.Out | Where-Object { $_ -like '[[]{"id":"x","name":"*"}]' }).Count -ne 1) { $rnBad += "$(Split-Path $rnShell -Leaf) printed '$($rnR.Out -join '|')'" }
@@ -413,6 +404,8 @@ exit 77
         $null = New-Item -ItemType Directory -Path (Split-Path $rnStVer -Parent) -Force
         Copy-Item -LiteralPath $rnExe -Destination $rnStVer
         $rnStLen = (Get-Item -LiteralPath $rnExe).Length
+        # the chatq-cli a build leaves beside it (section native's stand-in)
+        New-NvCliStandIn (Join-Path (Split-Path $rnStB -Parent) 'chatq-cli.exe') $rnVer
         $rnStBuild = {
             param([int]$Extra)
             Copy-Item -LiteralPath $rnExe -Destination $rnStB -Force

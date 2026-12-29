@@ -1,4 +1,4 @@
-//! native/vectors/overlay-resetask.json (tests/vectors/overlay-resetask.ps1):
+//! native/vectors/overlay-resetask.json:
 //! the reset ask against Get-ChatqResetAsk and the header.ask the overlay
 //! cycle makes of it, and the deadline the shadow shows against its rule,
 //! under both flavours.

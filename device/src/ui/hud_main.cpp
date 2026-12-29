@@ -2,7 +2,8 @@
 
 #include "../sys/nvs.h"
 #include "../sys/wifi.h"
-#include "hud_in.h"
+#include "alert.h"
+#include "pace.h"
 
 namespace hud {
 
@@ -15,11 +16,15 @@ constexpr float kD = static_cast<float>(M_PI) / 180;
 constexpr float kUs = 258, kUe = 326;            // the small gauge's angles
 constexpr float kLargeUs = 254, kLargeUe = 328;  // and the large one's
 constexpr uint32_t kHp = 0xF04E5E, kRam = 0x78D0BE, kTrack = 0x3A1A20, kExp = 0x96EBDF, kExpOff = 0x2C2A2C;
+// the PC's hudRush, hudRushLost and hudPrimary (native/overlay/src/look.rs)
+constexpr uint32_t kRush = 0xFFD645, kRushLost = 0xFD6F13, kWarn = 0xF0B537;
 constexpr uint32_t kDrop = 0xA8F2EC, kDropEdge = 0xF4FFFF, kTile = 0x0B1216;
 constexpr int kPips = 36;
 constexpr float kPipWide = 0.74f;  // of the way from one to the next
 constexpr uint32_t kDropMs = 1100, kWeekSlow = 4, kLevelMs = 7600;
-constexpr int64_t kLevelNear = 120000;  // a reset seen later than this was not watched
+// the yellow of the health bar (bars.rs): a gain fills, a loss is held and then closes
+constexpr uint32_t kRushIn = 500, kLostHold = 200, kLostEnd = 1500;
+
 constexpr uint32_t kSayMs = 5000;
 
 // ---- a chat's sign that has just changed
@@ -47,31 +52,50 @@ pen::Blink blinkNow(uint32_t id) {
 // levels() in the PC's native/overlay/src/bars.rs keep them.
 struct Meter {
   char provider[cqlink::kWordSize];
-  int32_t pct[2];
-  uint32_t dropAt[2];  // 0: none
+  int32_t pct[cqlink::kWindows];
+  uint32_t dropAt[cqlink::kWindows];  // 0: none
+  float rush, rushFrom;  // how much of the health bar is yellow, and was: shares of the bar
+  uint32_t rushAt;       // 0: it stands
   int64_t to;          // epoch ms, 0: no reset ahead
   uint32_t levelAt;
 };
 Meter g_meter[cqlink::kProviders] = {};
-int g_level = -1;
 
 int pctOf(const cqlink::UsageWindow* w) { return w ? constrain(static_cast<int>(w->pct), 0, 100) : 0; }
 
-// The window of a gauge's bar, by its label as window_part() in the PC's
-// native/overlay/src/card.rs: 0 the 5 hours, 1 the week; null when it has none. With
-// neither (Copilot) its first window stands in for the 5 hours.
-const cqlink::UsageWindow* partOf(const cqlink::Usage& u, int part) {
-  bool week = false;
+// neither a 5h nor a week (Copilot's premium, chat and code): each has a health bar
+// of its own, as other_windows() in native/overlay/src/card.rs; a model's week is none
+bool modelWeek(const cqlink::UsageWindow& w) {
+  const size_t n = strlen(w.label);
+  return n > 5 && !strcasecmp(w.label + n - 5, " week");
+}
+bool quotas(const cqlink::Usage& u) {
+  bool any = false;
   for (int i = 0; i < u.windowCount; i++) {
-    if (!strcasecmp(u.windows[i].label, part ? "week" : "5h")) return &u.windows[i];
-    week = week || !strcasecmp(u.windows[i].label, "week");
+    if (!strcasecmp(u.windows[i].label, "5h") || !strcasecmp(u.windows[i].label, "week")) return false;
+    any = any || !modelWeek(u.windows[i]);
   }
-  return part || week || !u.windowCount ? nullptr : &u.windows[0];
+  return any;
+}
+
+// The window of a gauge's bar, by its label as window_part() there: 0 the 5 hours,
+// 1 the week; null when it has none. Of quotas, the bars in turn.
+const cqlink::UsageWindow* partOf(const cqlink::Usage& u, int part) {
+  if (quotas(u)) {
+    for (int i = 0; i < u.windowCount; i++) {
+      if (!modelWeek(u.windows[i]) && !part--) return &u.windows[i];
+    }
+    return nullptr;
+  }
+  for (int i = 0; part < 2 && i < u.windowCount; i++) {
+    if (!strcasecmp(u.windows[i].label, part ? "week" : "5h")) return &u.windows[i];
+  }
+  return nullptr;
 }
 
 int pctOf(const cqlink::Usage& u, int part) { return pctOf(partOf(u, part)); }
 
-int most(const cqlink::Usage& u) { return max(pctOf(u, 0), pctOf(u, 1)); }
+int most(const cqlink::Usage& u) { return max(max(pctOf(u, 0), pctOf(u, 1)), pctOf(u, 2)); }
 
 bool usedUp(const cqlink::UsageWindow& w) { return w.limited || pctOf(&w) >= 100; }
 
@@ -90,18 +114,51 @@ float dropTop(float left, uint32_t t) {
 
 float weekTop(const Meter& w, float left) { return w.dropAt[1] ? dropTop(left, (g.ms - w.dropAt[1]) / kWeekSlow) : -1; }
 
-bool falling(const Meter& w) {
-  return (w.dropAt[0] && g.ms - w.dropAt[0] < kDropMs) || (w.dropAt[1] && g.ms - w.dropAt[1] < kDropMs * kWeekSlow);
+float rushOf(const cqlink::Usage& u) {
+  const cqlink::UsageWindow* five = quotas(u) ? nullptr : partOf(u, 0);
+  return five ? pace::rush(u, *five, g.m.utcMs) : 0;
+}
+
+// one that ends is gone at once
+bool rushing(const Meter& w) { return w.rushAt && w.rush > 0 && g.ms - w.rushAt < (w.rush > w.rushFrom ? kRushIn : kLostEnd); }
+
+// Where the solid yellow ends, and what stands past it: the half lit gain or the
+// orange loss (Rush::ends).
+void rushEnds(const Meter& w, float& solid, float& past) {
+  solid = past = w.rush;
+  if (!rushing(w)) return;
+  const float t = g.ms - w.rushAt;
+  if (w.rush > w.rushFrom) solid = pen::mix(w.rushFrom, w.rush, t / kRushIn);
+  else past = pen::mix(w.rushFrom, w.rush, constrain((t - kLostHold) / (kLostEnd - kLostHold), 0.0f, 1.0f));
+}
+
+// a bar's number: by its window's severity or its pace, the health's yellow with its
+// bar but never from red (tone() in the PC's ram())
+uint32_t inkOf(const cqlink::Usage& u, const Meter& w, int part) {
+  if (u.old) return pen::kFaint;
+  const cqlink::UsageWindow& win = *partOf(u, part);
+  const bool worst = usedUp(win) || !strcasecmp(win.sev, "critical");
+  if (!part && w.rush > 0 && !worst) return kRush;
+  const pace::Level tone = pace::tone(u, win, g.m.utcMs);
+  return tone == pace::Level::Critical ? pen::kFrame : tone == pace::Level::Warning ? kWarn : pen::kCyan;
+}
+
+bool falling(const cqlink::Usage& u, const Meter& w) {
+  const uint32_t slow = quotas(u) ? 1 : kWeekSlow;  // the pips fall slower
+  for (int i = 0; i < cqlink::kWindows; i++) {
+    if (w.dropAt[i] && g.ms - w.dropAt[i] < kDropMs * (i == 1 ? slow : 1)) return true;
+  }
+  return rushing(w);
 }
 
 // The gauge card's own heights and gaps, from the rim in: EXP 4, 3.6, 5 hours
 // 12.3, 3, the week 15. The large one's are that 1.37 times over once they are bent,
 // so before the bend they are the larger the nearer the rim (glass::flatOf).
-float heightAt(int i, bool large) {
+float heightAt(int i, float k) {
   static const float kLarge[6] = {6.8f, 16.7f, 24.8f, 48.8f, 54, 77.9f};
   // the experience line is a hair here, under three pixels before the bend
   static const float kSmall[6] = {6.6f, 9.2f, 14.2f, 31, 34.6f, 54};
-  return 227.4f - (large ? kLarge : kSmall)[i];
+  return 227.4f - pen::mix(kSmall[i], kLarge[i], k);
 }
 
 void band(lv_layer_t* l, float r1, float r0, float d0, float d1, uint32_t rgb, uint8_t o, pen::Pt at) {
@@ -109,13 +166,16 @@ void band(lv_layer_t* l, float r1, float r0, float d0, float d1, uint32_t rgb, u
   pen::sector(l, a, max(2, a - b), d0, d1, rgb, o, 1, at);
 }
 
-// The health bar's end: its corner toward the pips is cut. `d1` is where it ends.
-void bar(lv_layer_t* l, float r1, float r0, float d0, float d1, uint32_t rgb, uint8_t o, pen::Pt at) {
-  const float a = lroundf(r1), b = lroundf(r0), cut = min(d1 - d0, (a - b) * 0.3f / a / kD);
-  if (cut <= 0) return;
+// The health bar's end: its corner toward the pips is cut. `d1` is where it ends;
+// one laid over another that ends `on` degrees further has what it reaches of that cut.
+void bar(lv_layer_t* l, float r1, float r0, float d0, float d1, uint32_t rgb, uint8_t o, pen::Pt at, float on = 0) {
+  if (d1 <= d0) return;
+  const float a = lroundf(r1), b = lroundf(r0), whole = (a - b) * 0.3f / a / kD, cut = min(d1 - d0, whole - on);
+  if (cut <= 0) return band(l, a, b, d0, d1, rgb, o, at);
   band(l, a, b, d0, d1 - cut, rgb, o, at);
   const float in = d1 - cut - 0.2f;  // a little under the band, or the seam shows
-  const pen::Pt p[5] = {pen::at(a, in, at), pen::at(a, d1, at), pen::at(b + (a - b) * 0.42f, d1, at), pen::at(b, d1 - cut, at), pen::at(b, in, at)};
+  const float up = on > 0 ? 0.42f * cut / whole : 0.42f;
+  const pen::Pt p[5] = {pen::at(a, in, at), pen::at(a, d1, at), pen::at(b + (a - b) * up, d1, at), pen::at(b, d1 - cut, at), pen::at(b, in, at)};
   pen::poly(l, p, 5, rgb, o);
 }
 
@@ -242,36 +302,52 @@ void aim(lv_layer_t* l, float r, float deg, uint8_t o, pen::Pt at) {
   }
 }
 
-// where the circle of a gauge `in` pixels further in has its centre: each is the
-// same flat shape, slid from the rim, and only the bend makes them differ
-pen::Pt slid(float in) { return pen::at(-in, (kLargeUs + kLargeUe) / 2); }
-
-void gauge(lv_layer_t* l, int p, float in, bool large, uint8_t o) {
+// The gauge of provider `p`, `turn` degrees along the rim from its place and grown by
+// `k`, 0 to 1. `next`: one that only looks in beside the grown one, with no marks.
+void gauge(lv_layer_t* l, int p, float turn, float k, uint8_t o, bool next = false) {
   const cqlink::Usage& u = snap().usage[p];
   const Meter& w = g_meter[p];
   // The bend only moves a point toward or from the middle, so an arc around the
   // middle stays one.
   float r[6];
-  for (int i = 0; i < 6; i++) r[i] = heightAt(i, large);
-  const pen::Pt at = slid(in);
-  const float us = large ? kLargeUs : kUs, ue = large ? kLargeUe : kUe, all = ue - us;
+  for (int i = 0; i < 6; i++) r[i] = heightAt(i, k);
+  const pen::Pt at = {kC, kC};
+  const bool large = k >= 0.999f;
+  const float us = pen::mix(kUs, kLargeUs, k) + turn, ue = pen::mix(kUe, kLargeUe, k) + turn, all = ue - us;
 
-  const bool moving = fabsf(in) > 0.5f;
+  const bool moving = next || (k > 0 && !large) || g.usage != g.usageAt;
   // a bar's dark part is drawn from just before its lit part's end: a large one is dear
   const float now = us + all * expShare(u);
   band(l, r[0], r[1], max(us, now - 0.5f), ue, kExpOff, o, at);
   band(l, r[0], r[1], us, now, kExp, o, at);
 
-  const cqlink::UsageWindow* const part[2] = {partOf(u, 0), partOf(u, 1)};
-  const float left = part[0] ? 1 - pctOf(part[0]) / 100.0f : 0;
-  const float end = us + all * left;
-  bar(l, r[2], r[3], max(us, end - 4), ue, kTrack, o, at);
-  bar(l, r[2], r[3], us, end, kHp, o, at);
-  if (w.dropAt[0]) {
-    const float top = dropTop(left, g.ms - w.dropAt[0]);
-    if (top > left) band(l, r[2], r[3], end, us + all * top, kDrop, o, at);
+  const cqlink::UsageWindow* const part[3] = {partOf(u, 0), partOf(u, 1), partOf(u, 2)};
+  const bool each = quotas(u);  // a health bar each, as far apart as the bar and the pips
+  const float pitch = r[2] - r[4];
+  for (int i = 0; i < 3; i++) {
+    if (i && !(each && part[i])) break;
+    const float top = r[2] - i * pitch, foot = r[3] - i * pitch;
+    const float left = part[i] ? 1 - pctOf(part[i]) / 100.0f : 0, end = us + all * left;
+    float solid = 0, past = 0;
+    if (!i) rushEnds(w, solid, past);
+    // all of it yellow is drawn so, with no red at its edges
+    const bool whole = solid > 0 && solid >= left;
+    bar(l, top, foot, max(us, end - 4), ue, kTrack, o, at);
+    bar(l, top, foot, us, end, whole ? kRush : kHp, o, at);
+    auto over = [&](float to, uint32_t rgb, uint8_t a) {
+      const float e = us + all * min(to, left);
+      if ((e - us) * kD * top >= 1) bar(l, top, foot, us, e, rgb, a, at, end - e);
+    };
+    if (!whole) {
+      if (past > solid) over(past, w.rush > w.rushFrom ? kRush : kRushLost, w.rush > w.rushFrom ? o / 2 : o);
+      over(solid, kRush, o);
+    }
+    if (w.dropAt[i]) {
+      const float to = dropTop(left, g.ms - w.dropAt[i]);
+      if (to > left) band(l, top, foot, end, us + all * to, kDrop, o, at);
+    }
   }
-  if (part[1]) {
+  if (part[1] && !each) {
     const float week = 1 - pctOf(part[1]) / 100.0f, step = all * 0.97f / (kPips - 1 + kPipWide);
     const int lit = static_cast<int>(ceilf(week * kPips));
     const float fill = max(0.0f, weekTop(w, week)) * kPips;
@@ -282,13 +358,13 @@ void gauge(lv_layer_t* l, int p, float in, bool large, uint8_t o) {
       if (i >= lit && held > 0 && held < 1) band(l, r[5] + (r[4] - r[5]) * held, r[5], d, d + step * kPipWide, kDrop, o, at);
     }
   }
+  auto midOf = [&](int i) { return i && !each ? (r[4] + r[5]) / 2 : (r[2] + r[3]) / 2 - i * pitch; };
   char text[24];
-  if (!large) {  // what is left, in per cent, past the end of each and level with it
-    for (int i = 0; i < 2; i++) {
+  if (k < 0.5f) {  // what is left, in per cent, past the end of each and level with it
+    for (int i = 0; i < 3; i++) {
       if (!part[i]) continue;
       snprintf(text, sizeof(text), "%d", 100 - pctOf(part[i]));
-      const uint32_t rgb = u.old ? pen::kFaint : usedUp(*part[i]) ? pen::kFrame : pen::kCyan;
-      pen::around(l, text, &font_s, (i ? r[4] + r[5] : r[2] + r[3]) / 2 - 6, ue + 1.5f, rgb, Al::Left, o, at);
+      pen::around(l, text, &font_s, midOf(i) - 6, ue + 1.5f, inkOf(u, w, i), Al::Left, o, at);
     }
     return;
   }
@@ -299,16 +375,21 @@ void gauge(lv_layer_t* l, int p, float in, bool large, uint8_t o) {
   const bool agy = !strcmp(u.provider, "antigravity");
   const char two[3] = {name[0], codex ? 'X' : copilot ? 'P' : agy ? 'G' : name[1], 0};
   const float mid = (r[2] + r[5]) / 2;
-  badge(l, mid, us - 25 / mid / kD, two, w.levelAt, o, at);
-  aim(l, mid - 5, us - 66 / mid / kD, o, at);
+  if (next && turn < 0) {  // the one after has its end here, not its badge
+    const pen::Pt c = pen::at(mid, ue + 7);
+    pen::text(l, two, &font_l, c.x, c.y + 7.5f, kRam, Al::Mid, o);
+    return;
+  }
+  if (large) badge(l, mid, us - 25 / mid / kD, two, w.levelAt, o, at);
+  if (large && !next) aim(l, mid - 5, us - 66 / mid / kD, o, at);
 
-  const uint32_t ink = u.old ? pen::kFaint : pen::kCyan;
-  for (int i = 0; i < 2; i++) {
+  if (next) return;
+  for (int i = 0; i < 3; i++) {
     if (!part[i]) continue;
     snprintf(text, sizeof(text), "%d%%", 100 - pctOf(part[i]));
-    pen::around(l, text, &font_big, (i ? r[4] + r[5] : r[2] + r[3]) / 2 - 10, ue + 1.5f, !u.old && usedUp(*part[i]) ? pen::kFrame : ink,
-                Al::Left, o, at);
+    pen::around(l, text, &font_big, midOf(i) - 10, ue + 1.5f, inkOf(u, w, i), Al::Left, o, at);
   }
+  if (!large) return;
   const int64_t to = u.expReset ? u.expReset : part[0] ? part[0]->reset : 0;  // the EXP line's
   text[0] = 0;
   if (u.old) {
@@ -317,181 +398,33 @@ void gauge(lv_layer_t* l, int p, float in, bool large, uint8_t o) {
   } else if (to > g.m.utcMs && g.m.utcMs) {
     spanText(to - g.m.utcMs, true, text, sizeof(text));
   }
+  // under the last bar
+  const float base = (each && part[2] ? r[3] - 2 * pitch : r[5]) - 20;
   // it stands on the character, so it has a dark edge, once it is at rest
-  for (const float d : {-1.2f, 1.2f}) {
-    if (moving) break;
-    pen::around(l, text, &font_m, r[5] - 20 + d, ue, 0x06040A, Al::Right, o, at);
-    pen::around(l, text, &font_m, r[5] - 20, ue + d / r[5] / kD, 0x06040A, Al::Right, o, at);
-  }
-  pen::around(l, text, &font_m, r[5] - 20, ue, u.old ? pen::kFaint : pen::kCyan, Al::Right, o, at);
+  auto say = [&](const char* s, float deg, uint32_t rgb) {
+    for (const float d : {-1.2f, 1.2f}) {
+      if (moving) break;
+      pen::around(l, s, &font_m, base + d, deg, 0x06040A, Al::Right, o, at);
+      pen::around(l, s, &font_m, base, deg + d / base / kD, 0x06040A, Al::Right, o, at);
+    }
+    pen::around(l, s, &font_m, base, deg, rgb, Al::Right, o, at);
+  };
+  // a 5h running out says when, the reset after it where both fit (card.rs's ram())
+  const int64_t gone = !each && part[0] ? pace::of(u, *part[0], g.m.utcMs).out : 0;
+  if (!gone) return say(text, ue, u.old ? pen::kFaint : pen::kCyan);
+  char when[24], out[32], tail[32];
+  kit::whenText(when, sizeof(when), gone, g.m.utcMs, g.m.tz);
+  snprintf(out, sizeof(out), "out ~%s", when);
+  snprintf(tail, sizeof(tail), " \xC2\xB7 %s", text);
+  const float wide = pen::width(&font_m, tail) / base / kD;
+  const bool both = *text && wide + pen::width(&font_m, out) / base / kD <= all;
+  if (both) say(tail, ue, pen::kCyan);
+  say(out, both ? ue - wide : ue, pen::kFrame);
 }
 
 // ---- alerts
 
-constexpr uint32_t kBoxTrack = 0x3A2C10, kBoxGround = 0x081418;
-
-struct Shown {
-  char head[32];
-  char text[cqlink::textSize(cqlink::kReloadChars)];
-  char icon;  // '!', 'r' round again, 'p' a lock, '?', 'm' a chip, 's' a pulse
-  uint32_t rgb;   // the box's and its figure's
-  uint32_t mark;  // the icon's
-  float lit;      // how much of the box is lit, the last part up to its top: 0 to 1
-  char fig[8];    // over the box
-};
-
-void describe(const kit::Alert& a, Shown& s) {
-  const cqlink::Snapshot& n = snap();
-  s.icon = '!';
-  s.rgb = a.rgb;
-  s.mark = 0;
-  s.lit = 1;
-  s.head[0] = s.text[0] = s.fig[0] = 0;
-  switch (a.kind) {
-    case kit::AlertKind::Permit: {
-      const cqlink::PermitCard& c = cards().permit[a.index];
-      s.icon = 'p';
-      s.rgb = pen::kYellow;
-      // no number: the call is one of a chat the user runs
-      if (c.n > 0) snprintf(s.head, sizeof(s.head), "PERMIT  #%ld", static_cast<long>(c.n));
-      else snprintf(s.head, sizeof(s.head), "PERMIT");
-      snprintf(s.text, sizeof(s.text), "%s: %s", c.tool, c.chat);
-      break;
-    }
-    case kit::AlertKind::Question: {
-      const cqlink::AskCard& c = cards().ask[a.index];
-      s.icon = '?';
-      s.rgb = pen::kYellow;
-      strlcpy(s.head, "QUESTION", sizeof(s.head));
-      strlcpy(s.text, *c.chat ? c.chat : c.q[0].text, sizeof(s.text));
-      break;
-    }
-    case kit::AlertKind::Ask: {
-      s.icon = 'r';
-      s.rgb = pen::kRed;
-      strlcpy(s.head, "CONTINUE?", sizeof(s.head));
-      snprintf(s.text, sizeof(s.text), "%ld can continue", static_cast<long>(n.ask.count));
-      break;
-    }
-    case kit::AlertKind::Reload: {
-      const cqlink::Reload& r = n.reloads[a.index];
-      s.icon = 'r';
-      s.rgb = pen::kCyan;
-      strlcpy(s.head, "RELOAD", sizeof(s.head));
-      strlcpy(s.text, *r.window ? r.window : "a VS Code window", sizeof(s.text));
-      if (r.seen && g.m.utcMs) {
-        const int left = constrain(static_cast<int>(cqlink::kReloadMs - (g.m.utcMs - r.seen)), 0, static_cast<int>(cqlink::kReloadMs));
-        s.lit = static_cast<float>(left) / cqlink::kReloadMs;
-        snprintf(s.fig, sizeof(s.fig), "%d", (left + 999) / 1000);
-      }
-      break;
-    }
-    case kit::AlertKind::Note: {
-      const cqlink::Note& t = n.notes[a.index];
-      s.rgb = t.red ? pen::kRed : pen::kCyan;
-      s.mark = strcmp(t.tone, "error") ? 0 : pen::kRed;
-      s.lit = t.lit / 100.0f;
-      strlcpy(s.fig, t.fig, sizeof(s.fig));
-      strlcpy(s.head, t.word, sizeof(s.head));
-      if (!strcmp(s.head, "MEMORY") || !strcmp(s.head, "LEAK")) s.icon = 'm';
-      if (!strcmp(s.head, "STATUS")) s.icon = 's';
-      strlcpy(s.text, t.text, sizeof(s.text));
-      break;
-    }
-  }
-  if (!s.mark) s.mark = s.lit > 0 ? s.rgb : kBoxTrack;
-}
-
-constexpr int kAlertRows = 7;
-constexpr float kAlertX[kAlertRows] = {126, 104, 92, 88, 92, 104, 126};
-constexpr float kAlertTop = 62, kAlertHigh = 56;  // the first one's middle, and from one to the next
-constexpr int kAlertsFrom = 34, kAlertsTo = 430;  // they are seen between these
-float g_alertsAt = 0;  // the scroll they are drawn at
-
-// they follow the rim as they are dragged
-float alertX(float y) {
-  const float i = constrain((y - kAlertTop) / kAlertHigh, 0.0f, kAlertRows - 1.0f);
-  const int k = min(static_cast<int>(i), kAlertRows - 2);
-  return pen::mix(kAlertX[k], kAlertX[k + 1], i - k);
-}
-
-// An alert's icon, `on` putting a point of it, in pixels from its box's middle, on
-// the layer; `w` its lines' width.
-template <typename On>
-void icon(lv_layer_t* l, char which, On on, float w, uint32_t rgb) {
-  auto go = [&](float x0, float y0, float x1, float y1) { pen::line(l, on(x0, y0), on(x1, y1), w, rgb); };
-  auto block = [&](float x, float y, float wide, float high) {
-    const pen::Pt p[4] = {on(x, y), on(x + wide, y), on(x + wide, y + high), on(x, y + high)};
-    pen::poly(l, p, 4, rgb);
-  };
-  if (which == 'p') {  // a lock
-    block(-8, -2, 16, 12);
-    go(-5, -2, -5, -8);
-    go(-5, -8, 0, -11);
-    go(0, -11, 5, -8);
-    go(5, -8, 5, -2);
-  } else if (which == '?') {
-    static const pen::Pt kMark[] = {{-6, -6}, {-3, -10}, {3, -10}, {6, -6}, {5, -3}, {0, 1}, {0, 4}};
-    for (int q = 1; q < 7; q++) go(kMark[q - 1].x, kMark[q - 1].y, kMark[q].x, kMark[q].y);
-    block(-1.5f, 8, 3, 3);
-  } else if (which == 'm' || which == 's') {
-    // Character view's box_icon: 12 units, two points a line
-    static const pen::Pt kChip[] = {{3, 3}, {9, 3},  {9, 3}, {9, 9},  {9, 9}, {3, 9},  {3, 9}, {3, 3},
-                                    {5, 1}, {5, 3},  {7, 1}, {7, 3},  {5, 9}, {5, 11}, {7, 9}, {7, 11},
-                                    {1, 5}, {3, 5},  {1, 7}, {3, 7},  {9, 5}, {11, 5}, {9, 7}, {11, 7}};
-    static const pen::Pt kPulse[] = {{1, 6}, {4, 6},     {4, 6}, {5.5f, 2.5f},   {5.5f, 2.5f}, {7, 9.5f},
-                                     {7, 9.5f}, {8.5f, 6}, {8.5f, 6}, {11, 6}};
-    const pen::Pt* at = which == 'm' ? kChip : kPulse;
-    const int count = which == 'm' ? 24 : 10;
-    auto of = [](float u) { return (u - 6) * 2.1f; };
-    for (int q = 0; q < count; q += 2) go(of(at[q].x), of(at[q].y), of(at[q + 1].x), of(at[q + 1].y));
-  } else if (which == '!') {
-    // the PC's attention() in native/overlay/src/card.rs: a triangle, thicker at its
-    // corners; by the gauge it is 11 pixels wide, so one line and a bar
-    static const pen::Pt kTri[3] = {{0, -13}, {15, 12.3f}, {-15, 12.3f}};
-    const bool fine = w > 1.5f;
-    for (int q = 0; q < 3; q++) {
-      const pen::Pt &a = kTri[q], &b = kTri[(q + 1) % 3];
-      pen::line(l, on(a.x, a.y), on(b.x, b.y), w * (fine ? 0.75f : 1.2f), rgb);
-      if (!fine) continue;
-      const float dx = (b.x - a.x) * 0.26f, dy = (b.y - a.y) * 0.26f;
-      pen::line(l, on(a.x, a.y), on(a.x + dx, a.y + dy), w * 1.4f, rgb);
-      pen::line(l, on(b.x, b.y), on(b.x - dx, b.y - dy), w * 1.4f, rgb);
-    }
-    if (fine) {
-      block(-1.4f, -4, 2.8f, 8);
-      block(-1.4f, 6, 2.8f, 2.8f);
-    } else {
-      block(-2, -3, 4, 10);
-    }
-  } else {  // Character view's: a circle's part and its arrow
-    auto of = [](float u) { return (u - 6) * 2.1f; };
-    const float to = atan2f(-2.7f, 2.6f) + 2 * static_cast<float>(M_PI);
-    float wasX = of(10), wasY = 0;
-    for (int q = 1; q <= 14; q++) {
-      const float a = to * q / 14, x = 4 * 2.1f * cosf(a), y = 4 * 2.1f * sinf(a);
-      go(wasX, wasY, x, y);
-      wasX = x;
-      wasY = y;
-    }
-    go(of(9.2f), of(1), of(9.2f), of(3.4f));
-    go(of(9.2f), of(3.4f), of(6.8f), of(3.4f));
-  }
-}
-
-// Where a ray from the middle at turn `u`, 0 the top and clockwise, leaves the box `p`.
-pen::Pt rayHit(const pen::Pt p[6], float u) {
-  const float a = 2 * static_cast<float>(M_PI) * u, dx = sinf(a), dy = -cosf(a);
-  float best = 99;
-  for (int i = 0; i < 6; i++) {
-    const pen::Pt &a0 = p[i], &b0 = p[(i + 1) % 6];
-    const float ex = b0.x - a0.x, ey = b0.y - a0.y, den = dx * ey - dy * ex;
-    if (fabsf(den) < 1e-6f) continue;
-    const float t = (a0.x * ey - a0.y * ex) / den, s = (a0.x * dy - a0.y * dx) / den;
-    if (t > 0 && s >= -1e-4f && s <= 1.0001f) best = min(best, t);
-  }
-  return {dx * best, dy * best};
-}
+constexpr uint32_t kBoxGround = 0x081418;
 
 // status_box in the PC's native/overlay/src/hud.rs without its figure: a square of
 // half side `z`, two corners cut, its dark ground and dim track; the lit share, up to
@@ -508,23 +441,12 @@ void tile(lv_layer_t* l, const Shown& s, On on, float z, float edge) {
     pen::poly(l, p, 6, s.rgb, 71);
     pen::loop(l, p, 6, edge, s.rgb);
   } else if (s.lit > 0) {
-    const pen::Pt mid = on(0, 0);
-    float at[8];
-    int n = 0;
-    at[n++] = 1 - s.lit;
-    for (int i = 1; i <= 6; i++) {  // the corners from the top right on, the top left last
-      const pen::Pt& c = box[i % 6];
-      const float u = fmodf(atan2f(c.x, -c.y) / (2 * static_cast<float>(M_PI)) + 1, 1);
-      if (u > at[0] && u < 1) at[n++] = u;
-    }
-    at[n++] = 1;
-    pen::Pt was = rayHit(box, at[0]);
+    pen::Pt e[8];
+    const int n = edgeOf(box, 1 - s.lit, 1, e);
     for (int i = 1; i < n; i++) {
-      const pen::Pt now = rayHit(box, at[i]);
-      const pen::Pt part[3] = {mid, on(was.x, was.y), on(now.x, now.y)};
+      const pen::Pt part[3] = {on(0, 0), on(e[i - 1].x, e[i - 1].y), on(e[i].x, e[i].y)};
       pen::poly(l, part, 3, s.rgb, 71);
       pen::line(l, part[1], part[2], edge, s.rgb);
-      was = now;
     }
   }
   const float f = z / 25.2f;  // icon()'s 12 units are 25.2 wide, the box's half is 18 of its 36
@@ -565,27 +487,31 @@ void boxes(lv_layer_t* l, float past = kPast) {
 // ---- the chats
 
 lv_area_t chatArea(float y) {
-  const float r = chatX((y - kC) / kPitch);
+  const float r = chatX((y - kC) / pitch());
+  if (g.page == Page::Chats) return pen::area(r - 132, y - 22, 152, 44);
   return pen::area(r - 92, y - 16, 112, 32);
 }
 
 void chat(lv_layer_t* l, int n) {
   const float e = n - g.roll, v = chatSeen(e);
   if (v <= 0) return;
-  const float y = kC + e * kPitch;
+  const bool big = g.page == Page::Chats && g.open >= 0.5f;
+  const float y = kC + e * pitch(), z = big ? 1.33f : 1;
+  const lv_font_t* const f = big ? &font_big : &font_clock;
   if (!pen::touches(l, chatArea(y))) return;
   const cqlink::Row& c = snap().rows[n];
   char t[12];
   clockOf(c, t, sizeof(t));
   // a long clock ("12h02") pushes its badge in
-  const float r = chatX(e), bx = min(r - 61, r - pen::width(&font_clock, t) - 14);
+  const float r = chatX(e), bx = min(r - 61 * z, r - pen::width(f, t) - 14 * z);
   const pen::Blink b = blinkNow(kit::idOf(c.key));
   const uint8_t o = 255 * v * b.o;
   // behind the badge and, with no title here, the clock
-  if (b.bar > 0) pen::fill(l, bx - 14, y - 14, r + 21 - bx, 28, pen::kTeal, 51 * v * b.bar);
-  if (v > 0.5f) pen::sign(l, bx, y, 8.5f, signOf(c), b, c.quiet);
-  pen::text(l, t, &font_clock, r + 1, y + 7.5f, 0x06040A, Al::Right, o * 3 / 4);
-  pen::text(l, t, &font_clock, r, y + 6.5f, pen::kClock, Al::Right, o);
+  if (b.bar > 0) pen::fill(l, bx - 14 * z, y - 14 * z, r + 7 + 14 * z - bx, 28 * z, pen::kTeal, 51 * v * b.bar);
+  if (v > 0.5f) pen::sign(l, bx, y, 8.5f * z, signOf(c), b, c.quiet);
+  const float foot = y + 6.5f * z;
+  pen::text(l, t, f, r + 1, foot + 1, 0x06040A, Al::Right, o * 3 / 4);
+  pen::text(l, t, f, r, foot, pen::kClock, Al::Right, o);
 }
 
 void tracker(lv_layer_t* l) {
@@ -615,7 +541,7 @@ struct Place {
 };
 Place g_place[cqlink::kRows];
 float g_long = 0;     // from the first project's name to the last line
-float g_listed = -1;  // the scroll it is drawn at, -1: it is to be drawn
+float g_listed = NAN;  // the scroll it is drawn at, NAN: it is to be drawn
 
 int titleOf(const cqlink::Row& c, char* lines, size_t cap, uint16_t* at) {
   return pen::wrap(&font_l, c.title, kTitleW, 2, lines, cap, at);
@@ -631,17 +557,19 @@ void layList() {
     if (head) y += kRowHigh + (i ? kGroupGap : 0);
     const int n = max(1, titleOf(c, lines, sizeof(lines), at));
     Place& p = g_place[i];
-    if (p.y != y || p.lines != n || p.head != head) g_listed = -1;
+    if (p.y != y || p.lines != n || p.head != head) g_listed = NAN;
     p = {y, n, head};
     y += (n - 1) * kLineHigh + kRowHigh;
   }
   y = max(0.0f, y - kRowHigh);
-  if (y != g_long) g_listed = -1;
+  if (y != g_long) g_listed = NAN;
   g_long = y;
 }
 
 float listMost() { return max(0.0f, g_long - (kListEnd - kListTop)); }
-float listY(int n) { return (listMost() > 0 ? kListTop - g.list : kC - g_long / 2) + g_place[n].y; }
+// where the first project's name stands, not scrolled: a list that fits is in the middle
+float listTop() { return listMost() > 0 ? kListTop : kC - g_long / 2; }
+float listY(int n) { return listTop() - g.list + g_place[n].y; }
 
 // a line fades out past the first and the last place
 float seenAt(float y) { return constrain(min(y - kListTop + 24, kListEnd + 24 - y) / 24, 0.0f, 1.0f); }
@@ -703,6 +631,14 @@ void saidDraw(lv_layer_t* l) {
   if (g_sayFrom) boxDraw(l, *g_sayBox);
 }
 
+// ---- the log
+
+constexpr float kLogFoot = 368;
+const lv_area_t kLogArea = {62, 312, 330, 378};
+
+// it gives way to what else stands along the foot
+bool logSeen() { return logOn() && !g_sayFrom && !lineOn() && !bannerOn() && !transferOn() && !*linkLost(); }
+
 // ---- with no PC
 
 // The flatline's box in the screen's corner (telemetry in the PC's
@@ -734,43 +670,52 @@ bool g_open = false;
 
 uint32_t mixIn(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
 
+// what of a gauge's bars and numbers their percents do not tell
+uint32_t barsLook(const cqlink::Usage& u, const Meter& w) {
+  uint32_t h = mixIn(pctOf(u, 2), lroundf(w.rush * 100));
+  for (int i = 0; i < cqlink::kWindows; i++) h = mixIn(h, partOf(u, i) ? inkOf(u, w, i) : 0);
+  return h;
+}
+
 uint32_t gaugeLook() {
   uint32_t h = snap().usageCount;
   if (!h) return 0;
   const int p = usageOrder(0);
   const cqlink::Usage& u = snap().usage[p];
   h = mixIn(mixIn(mixIn(h, p), pctOf(u, 0)), pctOf(u, 1) + u.windowCount * 256);
+  h = mixIn(h, barsLook(u, g_meter[p]));
   h = mixIn(h, static_cast<uint32_t>(expShare(u) * 200));
-  return mixIn(h, falling(g_meter[p]) ? g.ms / 33 : 0);
+  return mixIn(h, falling(u, g_meter[p]) ? g.ms / 33 : 0);
 }
 
 }  // namespace
 
 // ---- shared
 
-bool rolls() { return chats() > kSeen; }
-float restRoll() { return chats() > kSeen ? kSeen / 2 : (chats() - 1) / 2.0f; }
-bool listRolls() { return listMost() > 0; }
-float listIn(float list) { return constrain(list, 0.0f, listMost()); }
+float pitch() { return g.page == Page::Chats ? pen::mix(kPitch, kGrownPitch, g.open) : kPitch; }
+int seenNow() { return g.page == Page::Chats ? kGrownSeen : kSeen; }
+bool rolls() { return chats() > seenNow(); }
+float restRoll() { return rolls() ? seenNow() / 2 : (chats() - 1) / 2.0f; }
+bool listRolls() { return chats() > 0; }
+// from the first project's name in the middle, where the glass is widest, to the last line there
+float listIn(float list) { return constrain(list, min(0.0f, listTop() - kC), max(0.0f, listTop() + g_long - kC)); }
 
-void listOpen() {
-  const int n = constrain(static_cast<int>(lroundf(g.roll)), 0, max(0, chats() - 1));
-  g.list = listIn(kListTop + g_place[n].y - kC);
-  g_listed = -1;
+void listOpen(int n, float y) {
+  g.list = constrain(listTop() + g_place[constrain(n, 0, max(0, chats() - 1))].y - y, 0.0f, listMost());
+  g_listed = NAN;
 }
 
 // One arc, flatter than the rim: seven stand whole inside the glass, and its ends
 // run off over the edge, which cuts the next ones.
 float chatX(float e) {
-  const float dy = e * kPitch;
+  const float dy = e * pitch();
   return 429 - dy * dy / 580;
 }
 
-// Those under the words along the foot give way to them, and on the page of
-// alerts those at both ends.
+// Those under the words along the foot give way to them.
 float chatSeen(float e) {
   if (fabsf(e) > kSeen) return 0;  // off the glass
-  const float past = g.page == Page::Alerts ? fabsf(e) : saying() || lineOn() ? e : 0;
+  const float past = saying() || lineOn() ? e : 0;
   return constrain(3 - past, 0.0f, 1.0f);
 }
 
@@ -782,7 +727,7 @@ int listNear(float y) {
   return -1;
 }
 
-float rollIn(float roll) { return rolls() ? constrain(roll, kSeen / 2 + 0.0f, chats() - 1.0f - kSeen / 2) : restRoll(); }
+float rollIn(float roll) { return rolls() ? constrain(roll, seenNow() / 2 + 0.0f, chats() - 1.0f - seenNow() / 2) : restRoll(); }
 
 pen::Sign signOf(const cqlink::Row& r) {
   static const struct {
@@ -859,12 +804,6 @@ const cqlink::UsageWindow* resetOf(const cqlink::Usage& u) {
   return next;
 }
 
-int levelUp() {
-  const int p = g_level;
-  g_level = -1;
-  return p;
-}
-
 // bars::levels: the reset an EXP line counted to has come, or the window has moved on
 // to a later one with it near.
 static void levels() {
@@ -874,24 +813,22 @@ static void levels() {
     const cqlink::Usage& u = snap().usage[p];
     Meter& w = g_meter[p];
     const int64_t to = u.expReset > now ? u.expReset : 0;
-    if (w.to && (w.to <= now || !to || to > w.to) && llabs(now - w.to) <= kLevelNear && g.anim) {
-      w.levelAt = max<uint32_t>(g.ms, 1);
-      g_level = p;
+    if (windowCame(w.to, to, now)) {
+      if (g.anim) w.levelAt = max<uint32_t>(g.ms, 1);
+      char name[24];
+      providerName(u, name, sizeof(name));
+      logLine(windowVerb(u), name);
     }
     w.to = to;
+    // its yellow goes on from what is on the screen, a change still playing too (bars::rushes)
+    const float rush = rushOf(u);
+    if (rush == w.rush) continue;
+    float solid, past;
+    rushEnds(w, solid, past);
+    w.rushFrom = rush > solid ? solid : past;
+    w.rush = rush;
+    w.rushAt = g.anim ? max<uint32_t>(g.ms, 1) : 0;
   }
-}
-
-float alertsIn(float to) {
-  kit::Alert all[kit::kAlertMost];
-  return constrain(to, 0.0f, max(0, kit::alerts(snap(), cards(), all) - kAlertRows) * kAlertHigh);
-}
-
-int alertNear(float y) {
-  if (y < kAlertsFrom || y >= kAlertsTo) return -1;
-  kit::Alert all[kit::kAlertMost];
-  const int i = static_cast<int>(floorf((y + g.alerts - kAlertTop) / kAlertHigh + 0.5f));
-  return i >= 0 && i < kit::alerts(snap(), cards(), all) ? i : -1;
 }
 
 void mainSnap() {
@@ -908,19 +845,20 @@ void mainSnap() {
   layList();
 
   // by its name, and also after a time with no PC: a fall in between still plays
-  Meter was[cqlink::kProviders];
+  static Meter was[cqlink::kProviders];  // off the stack
   memcpy(was, g_meter, sizeof(was));
   for (int p = 0; p < snap().usageCount; p++) {
     const cqlink::Usage& u = snap().usage[p];
-    const int32_t pct[2] = {pctOf(u, 0), pctOf(u, 1)};
+    const int32_t pct[cqlink::kWindows] = {pctOf(u, 0), pctOf(u, 1), pctOf(u, 2)};
     Meter w = {};
+    w.rush = w.rushFrom = rushOf(u);  // a gauge coming in plays none
     strlcpy(w.provider, u.provider, sizeof(w.provider));
     memcpy(w.pct, pct, sizeof(pct));
     w.to = u.expReset > g.m.utcMs ? u.expReset : 0;
     for (const Meter& o : was) {
       if (!*o.provider || strcmp(o.provider, u.provider)) continue;
       w = o;
-      for (int i = 0; i < 2; i++) {
+      for (int i = 0; i < cqlink::kWindows; i++) {
         if (pct[i] != w.pct[i]) w.dropAt[i] = pct[i] > w.pct[i] && g.anim ? at : 0;
         w.pct[i] = pct[i];
       }
@@ -957,14 +895,10 @@ void mainTick() {
     g_listed = g.list;
     glass::dirty(glass::Over);
   }
-  if (g.page == Page::Alerts && g.alerts != g_alertsAt) {
-    g_alertsAt = g.alerts;
-    glass::dirty(glass::Over);
-  }
-  // these two show the chats and the times as well
+  // these show the chats and the times as well
   static uint32_t seq = 0, minute = 0;
   const uint32_t now = static_cast<uint32_t>(g.m.utcMs / 60000);
-  if ((seq != g.m.seq || minute != now) && (g.page == Page::Usage || g.page == Page::Alerts)) {
+  if ((seq != g.m.seq || minute != now) && (g.page == Page::Usage || g.page == Page::Chats)) {
     glass::dirty(glass::Over);
   }
   seq = g.m.seq;
@@ -985,7 +919,7 @@ void mainTick() {
     g_drawn[n] = h;
     if (!open) glass::dirty(glass::Base, chatArea(kC + (n - g.roll) * kPitch));
     else if (isChat(n)) glass::dirty(glass::Over, questArea(n));
-    else g_listed = -1;  // one that is gone
+    else g_listed = NAN;  // one that is gone
   }
 
   levels();
@@ -1005,7 +939,6 @@ void mainTick() {
   if (h != g_alerts) {
     g_alerts = h;
     glass::dirty(glass::Base, kBoxesArea);
-    if (g.page == Page::Alerts) glass::dirty(glass::Over);
   }
   // a reload's seconds run: its box alone, as often as its edge moves by a pixel
   static uint32_t ran = 0;
@@ -1015,14 +948,12 @@ void mainTick() {
     for (int i = 0; i < n; i++) {
       if (all[i].kind != kit::AlertKind::Reload || !snap().reloads[all[i].index].seen) continue;
       if (i < kBoxes) {
-        const pen::Pt c = pen::at(kBoxRad, boxDeg(i, kPast));
+        // under a grown gauge they stand further on
+        const bool gauge = g.page == Page::Usage;
+        const pen::Pt c = pen::at(kBoxRad, boxDeg(i, gauge ? pen::mix(kPast, 27, g.open) : kPast));
         const lv_area_t a = pen::area(c.x - 36, c.y - 36, 72, 72);  // its figure too
-        glass::dirty(glass::Base, a);
-        if (open) glass::dirty(glass::Over, a);
-      }
-      if (g.page == Page::Alerts) {
-        const float y = kAlertTop + i * kAlertHigh - g.alerts;
-        glass::dirty(glass::Over, pen::area(alertX(y) - 24, y - 26, 48, 52));
+        if (!gauge) glass::dirty(glass::Base, a);
+        if (open || gauge || g.page == Page::Chats) glass::dirty(glass::Over, a);
       }
     }
   }
@@ -1031,6 +962,22 @@ void mainTick() {
     g_link = h;
     glass::dirty(glass::Base, kAwayArea);
   }
+  // grown or not, the chats at rest are drawn as they stand now
+  static bool grown = false;
+  if (const bool now = g.page == Page::Chats; now != grown) {
+    grown = now;
+    g_rolled = -99;
+    glass::dirty(glass::Base, kChatsArea);
+  }
+  if (g.page == Page::Chats) {
+    static float roll = -99, wide = -1;
+    if (roll != g.roll || wide != g.open) glass::dirty(glass::Over, kChatsArea);
+    roll = g.roll, wide = g.open;
+    for (int n = 0; n < chats(); n++) {
+      if (pen::look(blinkNow(kit::idOf(snap().rows[n].key)))) glass::dirty(glass::Over, chatArea(kC + (n - g.roll) * pitch()));
+    }
+  }
+  logTick(logSeen(), kLogArea);
   if (g_sayFrom && g.ms - g_sayFrom >= kSayMs) sayStop();
   if (g_sayFrom && boxMoves(*g_sayBox)) glass::dirty(glass::Base, boxArea(*g_sayBox));
 }
@@ -1040,6 +987,7 @@ void drawMain(lv_layer_t* l) {
   boxes(l);
   if (!bannerOn() && !transferOn()) tracker(l);
   away(l);
+  if (logSeen() && pen::touches(l, kLogArea)) logDraw(l, kLogFoot, pen::kCyan);
   saidDraw(l);
   drawLine(l);
   if (bannerOn()) drawBanner(l);
@@ -1051,66 +999,58 @@ void drawTitles(lv_layer_t* l) {
   for (int n = 0; n < chats(); n++) quest(l, n);
 }
 
-void drawAlerts(lv_layer_t* l) {
+void drawChats(lv_layer_t* l) {
+  if (snap().usageCount && pen::touches(l, kGaugeArea)) gauge(l, usageOrder(0), 0, 0, 255);
+  boxes(l);
   tracker(l);
-  kit::Alert all[kit::kAlertMost];
-  const int n = kit::alerts(snap(), cards(), all);
-  if (!n) {
-    pen::text(l, "NO ALERTS", &font_m, kC, 74, pen::kFaint, Al::Mid);
-    return;
-  }
-  const lv_area_t whole = l->_clip_area;
-  if (!pen::narrow(l, {0, kAlertsFrom, 465, kAlertsTo})) return;
-  Shown s;
-  for (int i = 0; i < n; i++) {
-    const float y = kAlertTop + i * kAlertHigh - g.alerts, x = alertX(y), z = 20;
-    if (!pen::touches(l, pen::area(x - 24, y - 26, 340, 54))) continue;
-    describe(all[i], s);
-    tile(l, s, [&](float dx, float dy) { return pen::Pt{x + dx, y + dy}; }, z, 2.6f);
-    char line[200];
-    uint16_t at;
-    pen::text(l, s.head, &font_m, x + 32, y - 2, s.rgb);
-    if (pen::wrap(&font_m, s.text, 262, 1, line, sizeof(line), &at)) {
-      pen::text(l, line, &font_m, x + 32, y + 18, 0xCFE9EC);
-    }
-  }
-  l->_clip_area = whole;
 }
 
+// The gauge grown in its place, and as much as there is room for of the one before and
+// the one after it along the rim.
 void drawUsage(lv_layer_t* l) {
   tracker(l);
-  boxes(l, 27);  // the large gauge's numbers reach further
+  const float k = g.open;
+  if (g.usage < 0.01f) boxes(l, pen::mix(kPast, 27, k));  // the grown gauge's numbers reach further
   if (!snap().usageCount) pen::text(l, "NO USAGE YET", &font_m, 60, 180, pen::kFaint);
+  const lv_area_t whole = l->_clip_area;
   for (int i = 0; i < snap().usageCount; i++) {
-    // one at a time: a drag slides it off over the rim, and then the next one into its
-    // place. Two at once are twice the drawing, too slow to follow a finger.
-    const float o = (i - g.usage) * kNext, near = fabsf(o) / kNext;
-    if (near < 0.5f) gauge(l, usageOrder(i), o, true, 255 * (1 - 2 * near));
+    const float d = i - g.usage, far = min(1.0f, fabsf(d));
+    if (fabsf(d) > 1.01f || (k < 0.999f && far > 0.5f)) continue;
+    if (far < 0.99f) {
+      gauge(l, usageOrder(i), -d * kNext, k, pen::mix(255, 150, far), far > 0.5f);
+      continue;
+    }
+    // it fades out away from the grown one
+    static const lv_area_t kAfter[3] = {{0, 300, 189, 465}, {190, 300, 219, 465}, {220, 300, 249, 465}};
+    static const lv_area_t kBefore[3] = {{200, 0, 279, 110}, {280, 0, 304, 110}, {305, 0, 329, 110}};
+    for (int j = 0; j < 3; j++) {
+      if (pen::narrow(l, (d > 0 ? kAfter : kBefore)[j])) gauge(l, usageOrder(i), -d * kNext, k, 150 - 50 * j, true);
+      l->_clip_area = whole;
+    }
   }
-  pen::key(l, kAskAt.x, kAskAt.y, pen::Key::Ask, "ASK", keyOut(pen::Key::Ask) ? 0.1f : g.m.linked ? 1 : 0.35f);
 }
 
 void usageTick() {
-  keyMoved(pen::Key::Ask, kAskAt.x, kAskAt.y);
   static uint32_t drawn = 0;
   uint32_t h = 7;
   for (int i = 0; i < snap().usageCount; i++) {
     const cqlink::Usage& u = snap().usage[i];
     const Meter& w = g_meter[i];
-    h = mixIn(mixIn(mixIn(h, pctOf(u, 0)), pctOf(u, 1)), u.old);
+    h = mixIn(mixIn(mixIn(mixIn(h, pctOf(u, 0)), pctOf(u, 1)), u.old), barsLook(u, w));
     h = mixIn(h, static_cast<uint32_t>(expShare(u) * 200));
-    h = mixIn(h, falling(w) ? g.ms / 33 : 0);
+    h = mixIn(h, falling(u, w) ? g.ms / 33 : 0);
     h = mixIn(h, w.levelAt && g.ms - w.levelAt < kLevelMs ? g.ms / 33 : 0);
   }
   h = mixIn(h, static_cast<uint32_t>(g.m.utcMs / 60000));
   h = mixIn(h, static_cast<uint32_t>(lroundf(g.usage * 1000)));
+  h = mixIn(h, static_cast<uint32_t>(lroundf(g.open * 1000)));
   if (h == drawn) return;
   drawn = h;
-  glass::dirty(glass::Over, {0, 16, 276, 380});  // as far as a gauge gets, sliding
+  glass::dirty(glass::Over, {0, 0, 392, 465});  // as far as a gauge gets, turning
 }
 
 void say(const char* text) {
-  if (!*text) return;
+  if (!*text || taking()) return;
   strlcpy(g_said, text, sizeof(g_said));
   if (!g_sayBox && !(g_sayBox = boxNew())) return;
   if (g_sayFrom) glass::dirty(glass::Base, boxArea(*g_sayBox));

@@ -1,15 +1,13 @@
 //! A row's auto-continue chip, answered by the host itself: the `auto-chip`
-//! op of [Invoke-ChatOverlayActStep](src/overlay-host.ps1), which acts the
-//! chip through [Invoke-ChatOverlayAutoChip](src/auto-continue.ps1). Vector:
-//! native/vectors/overlay-autochip.json.
+//! op of the host's act step. Vector: native/vectors/overlay-autochip.json.
 //!
 //! Don't continue takes the continue auto-continue queued away
-//! ([Find-ChatqJob](src/queue.ps1) `-Exact`, [Get-ChatqAutoJobs],
-//! [Remove-ChatqJob](src/commands.ps1) as [chatq_core::jobstore::remove_job]),
-//! its marker kept so the cut-off is not queued again; continue queues one as
-//! the console's does ([crate::jobrow::continue_chats]). Either is said in a
-//! balloon, the row's title cut by [Format-ChatqAutoTitle]. The host clears
-//! the queue's signature as the step ends ([crate::host::act::Follow::Chip]).
+//! (the job found by its exact id among the auto jobs, removed as
+//! [chatq_core::jobstore::remove_job]), its marker kept so the cut-off is not
+//! queued again; continue queues one as the console's does
+//! ([crate::jobrow::continue_chats]). Either is said in a balloon, the row's
+//! title cut as a chip's title is. The host clears the queue's signature as
+//! the step ends ([crate::host::act::Follow::Chip]).
 //!
 //! What differs from the step, on purpose:
 //! - the claude home is the caller's [Env];
@@ -31,23 +29,22 @@ use chatq_core::paths::join;
 use serde_json::Value;
 use std::path::PathBuf;
 
-/// `Get-ChatField $x $name`, as `[string]`.
+/// The named field as a string.
 fn field(v: Option<&Value>, name: &str) -> String {
     text(get(v, name))
 }
 
-/// [Get-ChatqAutoWhen](src/auto-continue.ps1): what a continue removed is
-/// not sent for, from its marker (`<sessionId>_<cutUuid>.json` in data/auto):
-/// `for this 529`, else `after this reset`. Public for the Slint console's
-/// Don't continue, which removes the job itself (D18) and says the same.
+/// What a continue removed is not sent for, from its marker
+/// (`<sessionId>_<cutUuid>.json` in data/auto): `for this 529`, else
+/// `after this reset`. Public for the Slint console's Don't continue, which
+/// removes the job itself (D18) and says the same.
 pub fn auto_when(act: &ActEnv, job: &Value) -> &'static str {
     let dir = PathBuf::from(join(&act.paths.data, "auto"));
     chatq_core::autoscan::scan::auto_when(&dir, job, act.fl)
 }
 
-/// [Get-ChatqAutoJobs](src/auto-continue.ps1) `-SessionId`: the continues
-/// auto-continue queued that have not run yet, the chat's own (any chat's
-/// where `sid` is empty), in the queue's order.
+/// The continues auto-continue queued that have not run yet, the chat's own
+/// (any chat's where `sid` is empty), in the queue's order.
 pub fn auto_jobs<'a>(jobs: &'a [Value], sid: &str) -> impl Iterator<Item = &'a Value> + use<'a> {
     let sid = sid.to_string();
     jobs.iter().filter(move |j| {

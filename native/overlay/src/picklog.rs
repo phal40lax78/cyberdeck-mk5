@@ -3,7 +3,8 @@
 // Character view (app.rs LOG), from the snapshot's "pickups". The newest
 // stands at the bottom and types itself out; each goes 12 s after the panel
 // first saw it. Words alone on the screen, no plate, so that it stays out of
-// the way; a rest on one brings its chat's card (App::entries_where).
+// the way; a rest on one brings its chat's card (App::entries_where). A usage
+// window that begins anew has a line too, and that one alone shows in Panel view.
 
 use std::collections::VecDeque;
 
@@ -205,6 +206,10 @@ impl Log {
             }
         }
         self.primed = true;
+        self.add(came);
+    }
+
+    fn add(&mut self, mut came: Vec<Entry>) {
         if let Some(last) = came.last_mut() {
             last.types = true;
             // only the newest types: what was typing stands complete
@@ -215,6 +220,34 @@ impl Log {
             let extra = self.entries.len().saturating_sub(ENTRIES);
             self.entries.drain(..extra);
         }
+    }
+
+    /// A usage window of `provider` has begun anew (bars::levels), its 5h
+    /// when `five`: a line of no chat's.
+    pub fn window(&mut self, provider: &str, five: bool, now: i64) {
+        self.add(vec![Entry {
+            id: format!("window:{provider}:{now}"),
+            key: String::new(),
+            verb: if five { "NEW 5H WINDOW" } else { "NEW WINDOW" },
+            what: provider.into(),
+            red: false,
+            born: now,
+            held: 0,
+            types: false,
+        }]);
+    }
+
+    #[cfg(test)]
+    pub fn verbs(&self) -> Vec<&'static str> {
+        self.entries.iter().map(|e| e.verb).collect()
+    }
+
+    /// Whether a line is up at `now`; those past their time are dropped.
+    pub fn live(&mut self, now: i64, still: bool) -> bool {
+        let mut kept = std::mem::take(&mut self.entries);
+        kept.retain(|e| !over(self.age(e, now), still));
+        self.entries = kept;
+        !self.entries.is_empty()
     }
 }
 
@@ -315,6 +348,9 @@ pub struct Out {
 }
 
 fn row_of<'a>(snap: &'a Value, key: &str) -> Option<&'a Value> {
+    if key.is_empty() {
+        return None;
+    }
     ["rows", "recent", "recentMore"]
         .into_iter()
         .flat_map(|k| model::list(snap, k))
@@ -478,6 +514,33 @@ mod tests {
         l.take(&snap(&[pick("a", "committed", "x")]), T + 1, false, &all);
         assert_eq!(l.entries.len(), 1);
         assert_eq!(l.entries[0].key, "s:1");
+    }
+
+    /// A new window's line: typed out like the rest, no chat's, so no card
+    /// comes from it, and gone after its time.
+    #[test]
+    fn a_new_window_has_a_line_of_its_own() {
+        let mut l = with(&[pick("a", "committed", "x")]);
+        l.window("claude", true, T);
+        l.window("copilot", false, T);
+        let words: Vec<String> = l
+            .entries
+            .iter()
+            .flat_map(|e| lines_of(&Fixed, "", e, false))
+            .collect();
+        assert_eq!(
+            words,
+            [
+                "COMMITTED: X",
+                "NEW 5H WINDOW: CLAUDE",
+                "NEW WINDOW: COPILOT"
+            ]
+        );
+        assert!(l.entries[2].types && !l.entries[1].types);
+        let out = drawn(&l, T + 2000, false, 6);
+        assert_eq!((out.region.len(), out.items.len()), (3, 1));
+        assert!(l.live(T + LIFE - 1, true));
+        assert!(!l.live(T + LIFE, true) && l.entries.is_empty());
     }
 
     /// The inks on top of the shade, one a line drawn, top to bottom.

@@ -1,14 +1,10 @@
-//! What the look leaves to PowerShell: the two places it writes the job
-//! store, the crash continue
-//! ([Invoke-ChatqCrashContinue](src/overlay-data.ps1)) and auto-continue's
-//! scan ([Invoke-ChatqAutoContinueScan](src/auto-continue.ps1)). Rust finds
-//! the candidates the pass a scan lands - the same filters, ported - and the
-//! host sends them to a `look-queue` step only where there are any
-//! ([crate::host::act::look_queue_job]); the step decides again, with
-//! PowerShell's own checks, so a candidate Rust is wrong about is a step
-//! that queues nothing. Never the same set twice in 5 minutes
-//! ([Guard]): Rust saying ready where PowerShell says otherwise is not a
-//! loop.
+//! What the look writes to the job store: the two places, the crash continue
+//! and auto-continue's scan. This finds the candidates the pass a scan lands,
+//! and the host sends them to a `look-queue` op only where there are any
+//! ([crate::host::act::look_queue_job]); that op ([crate::lookstep]) decides
+//! again from what is on disk, so a candidate picked wrong here is an op that
+//! queues nothing. Never the same set twice in 5 minutes ([Guard]): this
+//! saying ready where the op says otherwise is not a loop.
 //!
 //! The `not queued` lines the scan logs for a cut-off it would not queue
 //! (`auto-continue: <sid8> not queued - never auto`) are Rust's too, quiet,
@@ -28,7 +24,7 @@ use std::sync::{Arc, Mutex};
 
 /// The same candidates are not sent again within this long.
 const AGAIN_MS: i64 = 5 * 60_000;
-/// `Update-ChatOverlayAuto -Rows`: the scan rows' reach.
+/// `-Rows` of the overlay's auto pass: the scan rows' reach.
 const SCAN_ROWS_HOURS: i64 = 13;
 
 /// `$script:ChatqAutoSaid`: the `sid|cut id|state` keys whose `not queued`

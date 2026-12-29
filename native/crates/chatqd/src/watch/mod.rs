@@ -6,6 +6,8 @@ mod boardlist;
 mod lane;
 #[path = "loop.rs"]
 mod looping;
+// the overlay's exe, run for the board's list and open
+mod panelexe;
 pub(crate) mod probe;
 // what a run's permission tick does through the live host
 mod permittick;
@@ -20,7 +22,6 @@ pub(crate) mod run;
 // the native run's live seam and Ios
 mod runio;
 mod spawn;
-mod step;
 mod wait;
 
 use crate::pager::{self, Pager};
@@ -28,17 +29,20 @@ use crate::seams::Seams;
 use crate::send::ChatqdTransport;
 use crate::{VERSION, sys};
 use awake::KeepAwake;
+use chatq_core::clifind::{cmp_version, parse_version};
 use chatq_core::config::read_config;
 use chatq_core::culture::Culture;
-use chatq_core::fsx::{save_text, try_lock};
-use chatq_core::json::to_pretty;
-use chatq_core::launch::{ack_pending, ack_pending_id, record_strike, write_last};
+use chatq_core::fsx::{read_json, save_text, try_lock};
+use chatq_core::launch::{
+    ack_pending, ack_pending_id, claim_fuse_alert, record_strike, write_last,
+};
 use chatq_core::log::add_log_line;
 use chatq_core::paths::Paths;
 use chatq_core::state::WatchState;
 use chatq_core::time::Flavour;
 use chrono::Utc;
 use looping::{Exit, Host};
+use serde_json::Value;
 use std::fs::{self, File};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::process::ExitCode;
@@ -108,14 +112,14 @@ pub struct Ctx {
     pub args: Args,
     pub p: Paths,
     pub pid: u32,
-    /// how the starter's PowerShell reads a zoneless stamp
+    /// how the `--ps` PowerShell's edition reads a zoneless stamp
     pub fl: Flavour,
     pub culture: Culture,
     pub seams: Seams,
 }
 
 impl Ctx {
-    /// [Write-ChatqWatchLog](src/watcher.ps1): never throws.
+    /// A line of the watcher's log; never throws.
     pub fn wlog(&self, text: &str) {
         let _ = add_log_line(&self.p.log_dir(), "watcher.log", text, Utc::now());
     }
@@ -126,13 +130,13 @@ impl Ctx {
     }
 }
 
-/// A watcher for a one-shot that rang the phone (`permit-hook`), as
-/// [Send-ChatqAlert](src/alerts.ps1) starts one, so that the answer is read:
-/// the decision and the command are a respawn's ([spawn::respawn]).
-#[cfg(windows)]
+/// A watcher for a one-shot that rang the phone (`permit-hook`), so that the
+/// answer is read: the decision and the command are a respawn's
+/// ([spawn::respawn]).
+#[cfg(any(windows, target_os = "macos"))]
 pub(crate) fn start_watcher(root: &str, seams: Seams) {
     let p = Paths::new(root);
-    let ps = chatq_core::askplugin::windows_ps(&std::env::var("SystemRoot").unwrap_or_default());
+    let ps = host_ps();
     let ctx = Ctx {
         args: Args {
             root: root.to_string(),
@@ -147,6 +151,47 @@ pub(crate) fn start_watcher(root: &str, seams: Seams) {
         p,
     };
     spawn::respawn(&ctx);
+}
+
+/// A blown fuse said to the phone by a one-shot (chatq-cli's `shell-start`),
+/// once per blown fuse ([claim_fuse_alert]): the watcher's own dying page,
+/// its channel read now.
+pub(crate) fn fuse_alert(root: &str, version: &str) {
+    let p = Paths::new(root);
+    if !claim_fuse_alert(&p, version, Utc::now()) {
+        return;
+    }
+    let fl = Flavour::from_exe(&host_ps());
+    let logs = p.log_dir();
+    let log = move |t: &str| {
+        let _ = add_log_line(&logs, "chatqd.log", t, Utc::now());
+    };
+    log(&format!(
+        "the watcher failed 3 times for {version} and is not started again"
+    ));
+    let pager = Pager::load(
+        &read_config(&p.config(), fl),
+        fl,
+        Culture::invariant(),
+        Arc::new(ChatqdTransport::new(Seams::load().alert_capture)),
+        Arc::new(log),
+    );
+    pager::fuse_page(Some(&pager), version);
+}
+
+/// The PowerShell a one-shot names as its host: Windows PowerShell on
+/// Windows, elsewhere pwsh at its usual places (a Mac app's PATH names
+/// neither), as the overlay looks for it.
+pub(crate) fn host_ps() -> String {
+    if cfg!(windows) {
+        let root = std::env::var("SystemRoot").unwrap_or_default();
+        return chatq_core::askplugin::windows_ps(&root);
+    }
+    ["/usr/local/bin/pwsh", "/opt/homebrew/bin/pwsh"]
+        .into_iter()
+        .find(|p| std::path::Path::new(p).is_file())
+        .unwrap_or("pwsh")
+        .to_string()
 }
 
 /// Lock tries, and the pause between them: a watcher handing over lets go
@@ -166,9 +211,55 @@ fn take_lock(p: &Paths) -> Option<File> {
     None
 }
 
-/// Step exchanges, the PS cache a step left behind, a handoff no PS watcher
-/// took (SPEC 4.5) and what a run left of its own (stdin, stderr spool, the
-/// `stDump` file): no step or run can be going before this chatqd has the
+/// The old settings that asked for a PowerShell engine: config.json's
+/// `watcher` and `hooks`, and any `CHATQ_ENGINE*` or `CHATQ_OPEN` of `env`.
+fn ignored_ps_words(cfg: &Value, env: impl Iterator<Item = (String, String)>) -> Vec<String> {
+    let is_ps = |v: &str| v.trim().eq_ignore_ascii_case("ps");
+    let mut words: Vec<String> = ["watcher", "hooks"]
+        .into_iter()
+        .filter(|k| cfg[*k].as_str().is_some_and(is_ps))
+        .map(|k| format!("config {k}"))
+        .collect();
+    let mut vars: Vec<String> = env
+        .filter(|(k, v)| {
+            let k = k.to_ascii_uppercase();
+            (k.starts_with("CHATQ_ENGINE") || k == "CHATQ_OPEN") && is_ps(v)
+        })
+        .map(|(k, _)| k)
+        .collect();
+    vars.sort();
+    words.append(&mut vars);
+    words
+}
+
+/// The version rule of a restart: whoever finds a watcher older than itself
+/// asks it to hand over after its current job; a newer one, or one whose
+/// version does not read, is left alone.
+fn ask_older_to_restart(p: &Paths, mine: &str) -> bool {
+    let (Some(theirs), Some(mine)) = (holder_version(p), parse_version(mine)) else {
+        return false;
+    };
+    cmp_version(&theirs, &mine).is_lt() && fs::write(p.restart(), "").is_ok()
+}
+
+/// The version of the watcher holding the lock: of the record whose pid
+/// watcher.pid names: last.json while it says `holding`, else state.json. A
+/// record a crashed watcher left has another pid.
+fn holder_version(p: &Paths) -> Option<Vec<i64>> {
+    let pid = fs::read_to_string(p.pid()).ok()?;
+    let pid: u64 = pid.trim().parse().ok()?;
+    let of = |file: std::path::PathBuf| {
+        let v = read_json(&file, Flavour::Core)?;
+        (v["pid"].as_u64() == Some(pid)).then_some(v)
+    };
+    let last = of(p.last()).filter(|v| v["state"] == "holding");
+    let v = last.or_else(|| of(p.state()))?;
+    parse_version(v["version"].as_str()?)
+}
+
+/// The step files and the carry.clixml an older chatqd left, a handoff.json
+/// (SPEC 4.5) and what a run left of its own (stdin, stderr spool, the
+/// `stDump` file): no run can be going before this chatqd has the
 /// lock, and nothing reads them across a chatqd's start.
 fn sweep_leftovers(p: &Paths) {
     let _ = fs::remove_file(p.native_file("carry.clixml"));
@@ -190,6 +281,20 @@ fn sweep_leftovers(p: &Paths) {
 }
 
 pub fn run(args: Args) -> ExitCode {
+    start(args, None);
+    ExitCode::SUCCESS
+}
+
+/// The watcher in the caller's own console: no launch to ack, no handover to
+/// a newer copy, and no last.json, so a console closed on it is counted as
+/// no crash. False where another watcher holds the lock. `held` runs once
+/// this one holds it and has started.
+pub fn foreground(args: Args, held: &mut dyn FnMut()) -> bool {
+    start(args, Some(held))
+}
+
+fn start(args: Args, mut front: Option<&mut dyn FnMut()>) -> bool {
+    let fg = front.is_some();
     // first, so everything this process starts inherits it (SPEC 2.5)
     sys::set_env("CHATQ_WATCHER", Some("1"));
     sys::set_env("PSExecutionPolicyPreference", None);
@@ -211,9 +316,18 @@ pub fn run(args: Args) -> ExitCode {
     for line in ctx.seams.honoured() {
         ctx.dlog(&line);
     }
+    let env = std::env::vars_os().filter_map(|(k, v)| Some((k.into_string().ok()?, v)));
+    let env = env.map(|(k, v)| (k, v.to_string_lossy().into_owned()));
+    let words = ignored_ps_words(&read_config(&p.config(), ctx.fl), env);
+    if !words.is_empty() {
+        let words = words.join(", ");
+        ctx.dlog(&format!(
+            "read as if absent, as this chatqd has no PowerShell engine: {words}"
+        ));
+    }
     let logs = p.log_dir();
     // the channel is opened now and kept in memory: a dying page then needs
-    // no file, no PowerShell and no DPAPI (the full-disk incident)
+    // no file, no child process and no DPAPI (the full-disk incident)
     let pager_logs = logs.clone();
     pager::install(Pager::load(
         &read_config(&p.config(), ctx.fl),
@@ -248,34 +362,49 @@ pub fn run(args: Args) -> ExitCode {
     }));
 
     let Some(lock) = take_lock(p) else {
+        if fg {
+            return false;
+        }
         // another watcher has it: ack this launch, and leave last.json to
         // the one holding the lock (SPEC 4.2)
         ack(p, ctx.pid);
-        ctx.dlog("another watcher holds the lock - leaving");
-        return ExitCode::SUCCESS;
+        if ask_older_to_restart(p, VERSION) {
+            ctx.dlog("an older watcher holds the lock - asked to hand over - leaving");
+        } else {
+            ctx.dlog("another watcher holds the lock - leaving");
+        }
+        return true;
     };
     sweep_leftovers(p);
-    let _ = write_last(p, ctx.pid, VERSION, "holding", Utc::now());
-    ack(p, ctx.pid);
+    // a watcher runs again: why none could be started is history
+    let _ = fs::remove_file(p.down());
+    if !fg {
+        let _ = write_last(p, ctx.pid, VERSION, "holding", Utc::now());
+        ack(p, ctx.pid);
+    }
 
     let mut w = WatchState {
         started_at: chatq_core::time::stamp_utc(Utc::now()),
         ..Default::default()
     };
     let mut host = looping::Live::new(&ctx);
+    host.foreground = fg;
     let exit = match catch_unwind(AssertUnwindSafe(|| {
         looping::start(&ctx, &mut w);
+        if let Some(held) = front.as_mut() {
+            held();
+        }
         looping::run(&mut host, &mut w)
     })) {
         Ok(e) => e,
         Err(_) => {
             // every run's CLI dies with its cell, before anything hands over
             host.drop_runs();
-            // the hook has logged it; a panic is a strike, and the PS
-            // watcher carries on from the state saved below (SPEC 4.4)
+            // the hook has logged it; a panic is a strike, and the next
+            // chatqd carries on from the state saved below
             let _ = record_strike(p, VERSION, "panic", Some(ctx.pid), Utc::now());
             w.handoff = true;
-            Exit::Handoff("chatqd panicked".into())
+            Exit::Restart
         }
     };
 
@@ -285,30 +414,25 @@ pub fn run(args: Args) -> ExitCode {
     w.current = None;
     w.next = None;
     w.listening = false;
-    if matches!(exit, Exit::Handoff(_)) {
-        write_handoff(&ctx, &w);
-    }
     // the exit has no run going, whatever a panic left in the host's set
     save_state(&ctx, &w, &[], host.slots());
     let state = match exit {
         Exit::Empty => "empty",
         Exit::Stopped => "stopped",
-        Exit::Restart | Exit::Handoff(_) => "handed-over",
+        Exit::Restart => "handed-over",
     };
-    let _ = write_last(p, ctx.pid, VERSION, state, Utc::now());
-    // Once more: a launcher that learns the pid only after the start (PS
-    // Start-Process, macOS) can write pending.json after the first ack.
-    ack(p, ctx.pid);
+    if !fg {
+        let _ = write_last(p, ctx.pid, VERSION, state, Utc::now());
+        // Once more: a launcher that learns the pid only after the start
+        // (macOS) can write pending.json after the first ack.
+        ack(p, ctx.pid);
+    }
     drop(lock);
     ctx.wlog(&format!("watcher {} stopped", ctx.pid));
 
     // Last of all, once the lock, the pid file and the state are settled:
     // a successor started sooner would find this one still holding the lock.
     match exit {
-        Exit::Handoff(why) => {
-            spawn::launch_ps(&ctx);
-            ctx.dlog(&format!("handing over to the PowerShell watcher: {why}"));
-        }
         Exit::Restart => spawn::respawn(&ctx),
         Exit::Empty => {
             if looping::listen_after_empty(&mut host) {
@@ -317,22 +441,15 @@ pub fn run(args: Args) -> ExitCode {
         }
         Exit::Stopped => {}
     }
-    ExitCode::SUCCESS
+    true
 }
 
-/// [Save-ChatqWatchState](src/watcher.ps1): never throws. `runs` is the
+/// Writes the watcher's state file; never throws. `runs` is the
 /// running jobs' ids in start order and `slots` the N in force.
 pub fn save_state(ctx: &Ctx, w: &WatchState, runs: &[String], slots: u32) {
     // the text native/vectors/state.json pins
     let text = w.to_text(ctx.pid, VERSION, Utc::now(), runs, slots);
     let _ = save_text(&ctx.p.state(), &text);
-}
-
-/// D/native/handoff.json (SPEC 4.4): W and its caches, for the PS watcher a
-/// handoff starts to carry on with. carry.clixml stays beside it. Written
-/// before the state save, so a state.json saying `handoff` finds it there.
-fn write_handoff(ctx: &Ctx, w: &WatchState) {
-    let _ = save_text(&ctx.p.handoff(), &to_pretty(&w.to_handoff(ctx.pid)));
 }
 
 #[cfg(test)]
@@ -362,61 +479,85 @@ mod tests {
         assert_eq!(launch_id(), Some("a1b2"));
     }
 
+    /// Only a holder that is older is asked to hand over.
     #[test]
-    fn a_handoff_leaves_w_for_the_ps_watcher() {
-        let r = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/chatqd-handoff");
+    fn only_an_older_watcher_is_asked_to_restart() {
+        let r = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/chatqd-older");
         let _ = fs::remove_dir_all(&r);
-        let root = r.to_string_lossy().into_owned();
-        let ctx = Ctx {
-            p: Paths::new(&root),
-            pid: 4242,
-            fl: Flavour::Desktop,
-            culture: Culture::invariant(),
-            seams: Seams::default(),
-            args: Args {
-                root,
-                script: "x.ps1".into(),
-                ps: "ps.exe".into(),
-                culture: None,
-            },
+        let p = Paths::new(&r.to_string_lossy());
+        fs::create_dir_all(p.native_dir()).unwrap();
+        let asked = |want: bool, what: &str| {
+            assert_eq!(ask_older_to_restart(&p, "1.6.10"), want, "{what}");
+            assert_eq!(p.restart().exists(), want, "{what}");
+            let _ = fs::remove_file(p.restart());
         };
-        let mut w = WatchState {
-            started_at: "2026-10-18T01:02:03.0000000Z".into(),
-            ..Default::default()
-        };
-        w.add_usage_sent("claude|session|x");
-        fs::create_dir_all(ctx.p.native_dir()).unwrap();
-        fs::write(ctx.p.native_file("carry.clixml"), "<Objs/>").unwrap();
-        write_handoff(&ctx, &w);
-        let v: serde_json::Value =
-            serde_json::from_str(&fs::read_to_string(ctx.p.handoff()).unwrap()).unwrap();
-        assert_eq!(v["v"], 1);
-        assert_eq!(v["watcherPid"], 4242);
-        assert_eq!(v["w"]["handoff"], true);
-        let back = WatchState::from_w(&v["w"]).unwrap();
-        assert_eq!(back.usage_sent(), ["claude|session|x"]);
-        assert!(
-            ctx.p.native_file("carry.clixml").exists(),
-            "the carry stays"
+        fs::write(p.pid(), "7\r\n").unwrap();
+        for (theirs, state, want) in [
+            ("1.6.9", "holding", true),
+            ("1.6.10", "holding", false),
+            ("1.7.0", "holding", false),
+            ("not a version", "holding", false),
+            ("1.6.9", "stopped", false),
+        ] {
+            write_last(&p, 7, theirs, state, Utc::now()).unwrap();
+            asked(want, &format!("chatqd {theirs} {state}"));
+        }
+        // a chatqd that crashed left its record; a PowerShell watcher holds
+        // the lock now
+        write_last(&p, 3, "1.6.0", "holding", Utc::now()).unwrap();
+        asked(false, "a stale record alone");
+        for (theirs, want) in [("1.6.10", false), ("1.6.9", true)] {
+            let state = format!("{{\"pid\":7,\"version\":\"{theirs}\"}}");
+            fs::write(p.state(), state).unwrap();
+            asked(want, &format!("PowerShell {theirs}"));
+        }
+    }
+
+    #[test]
+    fn the_old_ps_settings_are_named_once_and_nothing_else_is() {
+        let cfg = serde_json::json!({"watcher": "PS", "hooks": "native"});
+        let env = [
+            ("CHATQ_ENGINE_HOOKS", " ps "),
+            ("CHATQ_OPEN", "ps"),
+            ("CHATQ_ENGINE", "native"),
+            ("OTHER", "ps"),
+        ];
+        let env = env.iter().map(|(k, v)| (k.to_string(), v.to_string()));
+        assert_eq!(
+            ignored_ps_words(&cfg, env),
+            ["config watcher", "CHATQ_ENGINE_HOOKS", "CHATQ_OPEN"]
         );
-        // and a run's own leftovers, which only its journal outlives
+    }
+
+    #[test]
+    fn a_start_sweeps_what_runs_and_steps_left() {
+        let r = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/chatqd-sweep");
+        let _ = fs::remove_dir_all(&r);
+        let p = Paths::new(&r.to_string_lossy());
+        fs::create_dir_all(p.native_dir()).unwrap();
+        // an older version's handoff and cache go; a run's journal stays
         for n in [
+            "carry.clixml",
+            "handoff.json",
             "run-j1.stdin",
             "run-j1.err",
             "st-j1.json",
             "run-j1.post.json",
         ] {
-            fs::write(ctx.p.native_file(n), "x").unwrap();
+            fs::write(p.native_file(n), "x").unwrap();
         }
-        // and the next chatqd's start takes both away
-        sweep_leftovers(&ctx.p);
-        assert!(!ctx.p.handoff().exists());
-        assert!(!ctx.p.native_file("carry.clixml").exists());
-        for n in ["run-j1.stdin", "run-j1.err", "st-j1.json"] {
-            assert!(!ctx.p.native_file(n).exists(), "{n} is a run's leftover");
+        sweep_leftovers(&p);
+        for n in [
+            "carry.clixml",
+            "handoff.json",
+            "run-j1.stdin",
+            "run-j1.err",
+            "st-j1.json",
+        ] {
+            assert!(!p.native_file(n).exists(), "{n} is a leftover");
         }
         assert!(
-            ctx.p.native_file("run-j1.post.json").exists(),
+            p.native_file("run-j1.post.json").exists(),
             "the journal stays for the restart path"
         );
     }

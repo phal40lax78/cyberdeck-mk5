@@ -1,26 +1,20 @@
-//! What the pre-run decides of the live chats:
-//! each a check of Start-ChatqJobRun that reads a signal file, the
-//! registry's entries or a transcript, and answers a plain value. They sit
-//! under `RunLive` in chatqd, which gives them the files, the registry, the
-//! process table and the config; `runpre::plan` calls those
-//! methods.
+//! What the pre-run decides of the live chats: each a check of a run's start
+//! that reads a signal file, the registry's entries or a transcript, and
+//! answers a plain value. They sit under `RunLive` in chatqd, which gives them
+//! the files, the registry, the process table and the config; `runpre::plan`
+//! calls those methods.
 //!
-//! - [show_hold]: [Get-ChatShowHold](src/chatrm.ps1), until when a window may
-//!   still be showing the chat fresh.
-//! - [auto_hold] and [auto_terminal]: [Get-ChatqAutoHold](src/auto-continue.ps1)
-//!   and [Test-ChatqAutoTerminal](src/auto-continue.ps1), auto-continue's wait
-//!   for a panel and its leaving a terminal's chat alone.
-//! - [live_action] over [live_background]:
-//!   [Resolve-ChatqLiveAction](src/live-chats.ps1) and
-//!   [Get-ChatqLiveBackground](src/live-chats.ps1), run, defer, stop or warn.
-//! - [shell_child_count] is [Get-ChatShellChildCount](src/overlay-data.ps1)
-//!   over a process table.
+//! - [show_hold]: until when a window may still be showing the chat fresh.
+//! - [auto_hold] and [auto_terminal]: auto-continue's wait for a panel and its
+//!   leaving a terminal's chat alone.
+//! - [live_action] over [live_background]: run, defer, stop or warn.
+//! - [shell_child_count] over a process table.
 //!
-//! The idle chat's judgement (Stop-ChatIdleProcess `-JudgeOnly`) and its stop
-//! are `live::stop` through `RunLive::stop_idle`, with no port here; the
-//! background reads are `live::background`'s. Get-ChatqMovedOn and
-//! Set-ChatqBehindAsk are no pre-run call: the phone's, in
-//! [movedon](crate::movedon) and [phonejob](crate::phonejob).
+//! The idle chat's judgement (judge only) and its stop are `live::stop`
+//! through `RunLive::stop_idle`; the background reads are
+//! `live::background`'s. Whether a chat moved on and the behind-an-ask mark
+//! are no pre-run call: the phone's, in [movedon](crate::movedon) and
+//! [phonejob](crate::phonejob).
 //! Vector: native/vectors/run-live.json.
 
 use crate::json::{get, ieq, to_ps_string, truthy};
@@ -36,23 +30,23 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// `$script:ChatShowHoldSeconds`: how long a window may still be showing a
+/// How long a window may still be showing a
 /// chat fresh after the request that said so.
 pub const SHOW_HOLD_SECONDS: i64 = 30;
-/// `$script:ChatqAutoHoldMinutes`: past the reset, for the panel's own
+/// Past the reset, for the panel's own
 /// auto-continue to go first.
 pub const AUTO_HOLD_MINUTES: i64 = 5;
-/// `$script:ChatqShellWaitMinutes`: how long a queued run waits on a
+/// How long a queued run waits on a
 /// background shell alone before it goes in beside it.
 pub const SHELL_WAIT_MINUTES: i64 = 20;
 
 // ---------------------------------------------------------------- show hold
 
-/// Get-ChatShowHold: until when a window may still be showing `sid` fresh,
+/// Until when a window may still be showing `sid` fresh,
 /// or None. `requests` are the requests of data/reload-request and then of
-/// data/open-request (Read-ChatRequests, oldest first), `run_states` are the
-/// run-states of every job (`runstate::read_all`: Read-ChatRunState with no
-/// `-JobId`). Every `ran` or `open` request of the chat, and each `ended`
+/// data/open-request (oldest first), `run_states` are the
+/// run-states of every job (`runstate::read_all`, not
+/// one job's). Every `ran` or `open` request of the chat, and each `ended`
 /// run-state that carries a handover id for it, holds `hold_seconds` from its
 /// `at`; the latest end still ahead of `now` is the answer. `hold_seconds` of 0 or less, or no chat, is none.
 pub fn show_hold(
@@ -100,7 +94,7 @@ pub fn show_hold(
 static MARKER_KEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[0-9A-Za-z-]+_[0-9A-Za-z-]+\n?$").expect("marker key regex"));
 
-/// Get-ChatqAutoMarkerPath: the marker of the cut-off an auto job was queued
+/// The marker of the cut-off an auto job was queued
 /// for, in `auto_dir` (data/auto), or None where the key makes no file name.
 pub fn auto_marker_path(auto_dir: &Path, job: &Value) -> Option<PathBuf> {
     let key = format!(
@@ -113,7 +107,7 @@ pub fn auto_marker_path(auto_dir: &Path, job: &Value) -> Option<PathBuf> {
         .then(|| auto_dir.join(format!("{key}.json")))
 }
 
-/// Get-ChatqAutoHoldUntil: until when a continue waits for a chat open in a
+/// Until when a continue waits for a chat open in a
 /// VS Code panel: `base` (the reset, else now) and 5 minutes, once a
 /// `claude-vscode` interactive entry of the chat holds it; None when none
 /// does, or that time has passed.
@@ -130,9 +124,9 @@ pub fn auto_hold_until(sid: &str, base: Instant, live: &[Entry], now: Instant) -
     (until > now).then_some(until)
 }
 
-/// Get-ChatqAutoHold: the VS Code hold for an auto job as the watcher
+/// The VS Code hold for an auto job as the watcher
 /// reaches it: the chat live in a panel, and the reset - from its marker
-/// (`marker`: [auto_marker_path]'s file, as Read-ChatqJson read it) - plus 5
+/// (`marker`: [auto_marker_path]'s file, as read) - plus 5
 /// minutes still ahead; for a 529's, the cut-off plus 5 minutes. None
 /// otherwise, and for any other job.
 pub fn auto_hold(
@@ -155,8 +149,8 @@ pub fn auto_hold(
     auto_hold_until(&to_ps_string(get(Some(job), "sessionId")), reset, live, now)
 }
 
-/// Test-ChatqAutoTerminal: an auto job's chat held, as it is about to run,
-/// by a process that is not a VS Code panel's (Test-ChatqAutoHeldElsewhere):
+/// Is an auto job's chat held, as it is about to run,
+/// by a process that is not a VS Code panel's:
 /// a terminal's claude, a background session, claude -p.
 pub fn auto_terminal(job: &Value, live: &[Entry]) -> bool {
     if !truthy(get(Some(job), "auto")) {
@@ -175,8 +169,8 @@ pub fn auto_terminal(job: &Value, live: &[Entry]) -> bool {
 static SHELL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^(bash|sh|zsh|dash|fish)(\.exe)?$").expect("shell regex"));
 
-/// Get-ChatShellChildCount over a process table (Get-ChatProcessTable's
-/// rows): how many shells run straight under these chat processes. None where
+/// The shell count over a process table's rows: how many shells run straight
+/// under these chat processes. None where
 /// it cannot be told: no pid asked, or off Windows (`is_windows`), where a
 /// shell holds nothing. The overlay keeps the table for 3 seconds, one for
 /// every chat of a pass; here the caller reads it as often as it asks.
@@ -196,21 +190,21 @@ pub fn shell_child_count(table: &[Proc], pids: &[i32], is_windows: bool) -> Opti
 }
 
 /// What [live_background] and [live_action] reach of the machine: the
-/// process table, a seam for the shell count (`ChatShellChildSeam`), and the
+/// process table, a stand-in for the shell count, and the
 /// reading of the transcript's start lines.
 pub struct World<'a> {
     pub fl: Flavour,
     pub zone: Zone,
-    /// Get-ChatProcessTable, None where it cannot be read
+    /// The process table, None where it cannot be read
     pub table: &'a dyn Fn() -> Option<Vec<Proc>>,
-    /// `ChatShellChildSeam`: how many shells are under a pid, or None
+    /// A stand-in: how many shells are under a pid, or None
     pub shell_child: Option<&'a dyn Fn(i32) -> Option<i32>>,
-    /// `$script:ChatqIsWindows`
+    /// is this Windows
     pub is_windows: bool,
 }
 
 impl World<'_> {
-    /// Get-ChatShellChildCount of `pids`.
+    /// The shell count of `pids`.
     pub fn shells_under(&self, pids: &[i32]) -> Option<i32> {
         let want: Vec<i32> = pids.iter().copied().filter(|&p| p > 0).collect();
         if want.is_empty() {
@@ -239,11 +233,11 @@ pub struct Background {
     pub shells: Vec<Start>,
 }
 
-/// Get-ChatqLiveBackground: what the chat's live interactive processes
+/// What the chat's live interactive processes
 /// (`live`, its own entries, none busy) started since each process started and
 /// still have out, or None for none. None a print-mode run made: SDK entries
 /// are left out. Shells as many of the newest as run under that process
-/// (Get-ChatShellChildCount), and none where that cannot be told.
+/// ([shell_child_count]), and none where that cannot be told.
 pub fn live_background(
     transcript: &Path,
     live: &[Entry],
@@ -313,7 +307,7 @@ pub fn live_background(
     Some(Background { work, shells })
 }
 
-/// What Resolve-ChatqLiveAction says to do with a chat that may be live.
+/// What [live_action] says to do with a chat that may be live.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
     /// nothing holds the chat - the next click on it loads the run from disk
@@ -338,8 +332,8 @@ impl Act {
     }
 }
 
-/// Resolve-ChatqLiveAction's answer: `@{ Action; Live; Why; Since; Note;
-/// ShellOnly; Beside }`.
+/// [live_action]'s answer: `@{ Action; Live; Why; Since; Note; ShellOnly;
+/// Beside }`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LiveAction {
     pub action: Act,
@@ -352,7 +346,7 @@ pub struct LiveAction {
     pub beside: bool,
 }
 
-/// What a background wait is for, as Set-ChatqJobDeferred says it.
+/// What a background wait is for, as the job's deferral says it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Waits {
     /// when the oldest of it started, else now
@@ -377,9 +371,9 @@ pub fn from_phone(job: &Value) -> bool {
     ieq(&to_ps_string(get(Some(job), "rule")), "phone")
 }
 
-/// Resolve-ChatqLiveAction. `cfg` is config.json (`liveIdle`: `stop` or
-/// `warn`, `warn` for anything else), `wrote` the transcript's write time as
-/// local wall time where it is a file.
+/// What to do with a chat that may be live. `cfg` is config.json (`liveIdle`:
+/// `stop` or `warn`, `warn` for anything else), `wrote` the transcript's write
+/// time as local wall time where it is a file.
 ///
 /// An agent or a workflow holds the chat for as long as it runs, as a busy
 /// chat does. A background shell only while the process still has shells
@@ -550,5 +544,31 @@ mod tests {
             auto_hold_until("s", reset, &[], at("2026-10-15T03:00:00Z")),
             None
         );
+    }
+
+    #[test]
+    fn a_529s_panel_hold_runs_from_the_cut_off_not_a_reset() {
+        let at = |s: &str| {
+            chrono::DateTime::parse_from_rfc3339(s)
+                .unwrap()
+                .with_timezone(&chrono::Utc)
+        };
+        let panel = Entry {
+            session_id: "S".into(),
+            entrypoint: "claude-vscode".into(),
+            ..Entry::default()
+        };
+        let job = serde_json::json!({"auto": true, "sessionId": "s"});
+        let marker = serde_json::json!({"why": "overloaded", "cutAt": "2026-10-15T03:00:00Z",
+            "resetsAt": "2026-10-15T08:00:00Z"});
+        let got = auto_hold(
+            &job,
+            Some(&marker),
+            std::slice::from_ref(&panel),
+            at("2026-10-15T03:01:00Z"),
+            Flavour::Core,
+            Zone::Local,
+        );
+        assert_eq!(got, Some(at("2026-10-15T03:05:00Z")));
     }
 }

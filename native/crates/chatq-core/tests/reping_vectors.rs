@@ -1,4 +1,4 @@
-//! native/vectors/reping.json (tests/vectors/reping.ps1): the reminders of the
+//! native/vectors/reping.json: the reminders of the
 //! jobs parked on needs-input ([chatq_core::reping::run]) against
 //! Invoke-ChatqReping, under both flavours: over a data folder the case's
 //! input makes (the queue, the transcripts), one call a pass at that pass's

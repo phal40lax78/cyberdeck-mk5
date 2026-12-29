@@ -242,3 +242,56 @@ fn an_auto_scan_that_cannot_read_the_process_table_logs_and_skips() {
     );
     assert!(get_jobs(&c.p.queue_dir(), c.fl, Zone::Local).is_empty());
 }
+
+#[test]
+fn a_foreground_watcher_never_hands_over_on_the_restart_file() {
+    let c = ctx("restart-foreground");
+    fs::create_dir_all(c.p.restart().parent().unwrap()).unwrap();
+    fs::write(c.p.restart(), "now").unwrap();
+    let mut h = Live::new(&c);
+    h.foreground = true;
+    assert!(!h.take_restart());
+    assert!(!h.restart_waiting());
+    assert!(c.p.restart().exists(), "left for a watcher of its own");
+    h.foreground = false;
+    assert!(h.restart_waiting());
+}
+
+#[test]
+fn an_antigravity_job_waits_on_the_overlays_figure_until_its_reset_and_a_minute() {
+    let c = ctx("agy-block");
+    let now = Utc::now();
+    let reset = now + chrono::TimeDelta::days(3);
+    let write = |limited: bool, stale: bool| {
+        let v = serde_json::json!({"schema": 1, "header": {"usage": [{
+            "provider": "Antigravity", "source": "live", "stale": stale,
+            "at": now.timestamp_millis() - 120_000,
+            "windows": [{"label": "week", "percent": 100,
+                "resetsAt": reset.timestamp_millis(), "limited": limited}]
+        }]}});
+        fs::create_dir_all(c.p.overlay().parent().unwrap()).unwrap();
+        fs::write(c.p.overlay(), v.to_string()).unwrap();
+    };
+    let job = serde_json::json!({"id": "ag-block", "seq": 9001, "provider": "antigravity"});
+
+    write(true, false);
+    let mut w = WatchState::default();
+    block_scan_of(&c, &job, &mut w, now).unwrap();
+    let (_, b) = w
+        .blocked
+        .iter()
+        .find(|(k, _)| k == "antigravity")
+        .expect("the lane is blocked");
+    assert!((b.until - reset).num_seconds().abs() < 1);
+    assert_eq!(b.kind, "weekly");
+    assert!(w.scanned_at.date("antigravity").is_some());
+    let due = gates::due_time(Some(b.until), None, None, &job, now, c.fl, Zone::Local);
+    assert_eq!(due, Some(b.until + chrono::TimeDelta::seconds(60)));
+
+    for (limited, stale) in [(true, true), (false, false)] {
+        write(limited, stale);
+        let mut w = WatchState::default();
+        block_scan_of(&c, &job, &mut w, now).unwrap();
+        assert!(w.blocked.is_empty(), "limited {limited} stale {stale}");
+    }
+}

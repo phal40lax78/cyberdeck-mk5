@@ -1,6 +1,4 @@
-//! The handover:
-//! [Invoke-ChatqHandover](src/watcher.ps1) and
-//! [Test-ChatqHandoverOn](src/watcher.ps1). A queued run takes the place of
+//! The handover. A queued run takes the place of
 //! the tab a VS Code window shows the chat in: the windows that hold it are
 //! asked, by data/run-state's phase `handover`, to close that tab, each
 //! answers in `data/run-ack/<its pid>.json` with that write's id, and the
@@ -11,7 +9,7 @@
 //! stands for the functions it calls (the registry, the process table, the
 //! run-state write, the idle-ended note, the clock and the sleeps) and the
 //! watcher.log line. The ack files are read from disk, as
-//! [Read-ChatRunAck](src/chatrm.ps1) reads them, so the vector pins their
+//! the windows write them, so the vector pins their
 //! shapes too. The windows' side is extension/extension.js, which writes the
 //! answers.
 //!
@@ -62,7 +60,7 @@ impl Default for Waits {
     }
 }
 
-/// Test-ChatqHandoverOn: config `handover`, on unless `false`. `off` is
+/// Whether the handover is on: config `handover`, on unless `false`. `off` is
 /// `$script:ChatHandoverOff` (the `handoverOff` seam), which turns it off
 /// whatever the config says. The caller takes the function's output as a
 /// condition, so a list of two or more whose `-ne $false` leaves only
@@ -99,7 +97,7 @@ fn ne_false(v: Option<&Value>) -> bool {
     }
 }
 
-/// Read-ChatRunAck: a window's answer to a handover,
+/// A window's answer to a handover,
 /// `data/run-ack/<its ext host pid>.json`, `{id, answer, at}` - or None. A
 /// BOM is let past, and so is a second one (`ReadAllText` takes the first,
 /// `TrimStart([char]0xFEFF)` the rest).
@@ -119,23 +117,23 @@ pub trait HandoverIo {
     fn now(&mut self) -> Instant;
     /// `Start-Sleep -Milliseconds`
     fn sleep(&mut self, ms: u64);
-    /// [Write-ChatRunState](src/chatrm.ps1) `-Phase handover`: the id of
+    /// The run-state write of phase `handover`: the id of
     /// that write, which the windows answer with.
     fn write_run_state(&mut self, job: &Value, run: &Run) -> String;
-    /// [Get-ChatParentProcess](src/live-chats.ps1) (`RunLive::parent_of`).
+    /// The parent process (`RunLive::parent_of`).
     fn parent_of(&mut self, e: &Entry) -> Result<Option<Parent>, String>;
-    /// [Get-ChatqStillThere](src/live-chats.ps1) (`RunLive::still_there`):
+    /// What still holds the chat (`RunLive::still_there`):
     /// which of `pids` still hold the chat.
     fn still_there(&mut self, home: &str, sid: &str, pids: &[i32]) -> Result<Vec<i32>, String>;
-    /// [Add-ChatIdleEnded](src/host-work.ps1) (`RunLive::idle_ended`).
+    /// The idle-ended note (`RunLive::idle_ended`).
     fn idle_ended(&mut self, sid: &str, host_pid: i32, host_start: Option<Instant>);
-    /// [Get-ChatqLiveSessions](src/live-chats.ps1) `-RegistryOnly`
+    /// The live sessions, from the registry only
     /// (`RunLive::live_sessions`).
     fn live_sessions(&mut self, home: &str) -> Result<Vec<Entry>, String>;
-    /// [Resolve-ChatqLiveAction](src/live-chats.ps1) (`RunLive::live_action`)
+    /// The live action (`RunLive::live_action`)
     /// over `live`, as of now.
     fn live_action(&mut self, job: &Value, live: &[Entry]) -> LiveAction;
-    /// [Write-ChatqWatchLog](src/watcher.ps1)
+    /// The watcher.log line.
     fn wlog(&mut self, text: &str);
 }
 
@@ -195,7 +193,7 @@ fn secs(s: f64) -> TimeDelta {
     TimeDelta::nanoseconds((s * 1e9) as i64)
 }
 
-/// Invoke-ChatqHandover: the run takes the tab's place. `live` is the act's
+/// The handover: the run takes the tab's place. `live` is the act's
 /// `Live`, the registry's entries of the chat as the pre-run judged them;
 /// `run` carries the windows (`host_pids`) and takes the handover's id and
 /// `tab_closed` the moment each is known, so an `Err` from later on still
@@ -329,7 +327,7 @@ pub fn handover(
             io.sleep(w.poll_ms);
         };
         // Each window whose processes of the chat left with its tab, noted
-        // as Show it notes one it ended (Add-ChatIdleEnded): its side bar may
+        // as Show it notes one it ended: its side bar may
         // still show the chat with nothing of it under it. Not a window
         // whose process stayed: it holds the chat itself.
         for h in &closing {

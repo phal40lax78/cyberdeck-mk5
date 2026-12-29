@@ -1,7 +1,6 @@
-//! The snapshot: ports the `$snap` object of
-//! [Invoke-ChatOverlayCycle](src/overlay-data.ps1) (schema, version, pid,
-//! at, header, counts, config, commands, rows, recent, recentMore, then the
-//! headless host's ui and events), keys in PowerShell's order, not its save.
+//! The snapshot: the `$snap` object (schema, version, pid, at, header,
+//! counts, config, commands, rows, recent, recentMore, then the headless
+//! host's ui and events), keys in a fixed order, not its save.
 
 use crate::recent::row_value;
 use crate::types::{RecentRow, Row};
@@ -24,8 +23,8 @@ pub struct Parts<'a> {
     pub at: i64,
 }
 
-/// The snapshot object, keys in PowerShell's order. `commands` and `events`
-/// are always empty: the shadow takes no verb and has no news (both masked).
+/// The snapshot object, keys in their fixed order. `commands` and `events`
+/// are always empty here.
 pub fn snapshot(p: &Parts) -> Value {
     let mut m = Map::new();
     m.insert("schema".into(), json!(1));

@@ -1,25 +1,19 @@
-//! What [New-ChatqJob](src/commands.ps1) is given for a chat it is asked to
-//! continue, and what it computes for one: the index's row
-//! ([Get-ChatIndex](src/core.ps1), [Get-ChatqRowById](src/commands.ps1)),
-//! the claude `Describe` of [src/providers.ps1] for a chat the index does
-//! not hold yet, [Get-ChatqJobInfo](src/commands.ps1) (with
-//! [Get-ChatqClaudeMeta](src/queue.ps1) less its last turn) and
-//! [Get-ChatqRestartPrompt](src/queue.ps1). The rows are
+//! What a new job is given for a chat it is asked to continue, and what it
+//! computes for one: the index's row, the claude `Describe` for a chat the
+//! index does not hold yet, the job's facts (with the chat's model and mode
+//! less its last turn) and the restart prompt. The rows are
 //! [chatq_core::jobstore::NewRow]s, which [chatq_core::jobstore::create_job]
 //! writes. Vector: native/vectors/overlay-jobrow.json.
 //!
-//! [Invoke-ChatqContinueChats](src/commands.ps1) ([continue_chats]) and
-//! [Request-ChatqWatcher](src/commands.ps1) ([request_watcher]) put them
-//! together.
+//! [continue_chats] and [request_watcher] put them together.
 //!
 //! A Codex chat's info ([codex_info]) and the pick by provider
 //! ([chat_info]) are chatq-core's ([chatq_core::codexinfo]). Vector:
 //! native/vectors/overlay-jobrow.json, kind `codexinfo`.
 //!
 //! Not ported: the First and Last previews of a described row (no job
-//! reads them), and the request's `Respawned` and `At`,
-//! which only [Test-ChatqWatcherRequest](src/commands.ps1)'s later looks use
-//! ([crate::actions::ask_watch] has its own).
+//! reads them), and the request's `Respawned` and `At`, which only the later
+//! looks at a watcher request use ([crate::actions::ask_watch] has its own).
 
 use crate::actions::ActEnv;
 use crate::tail::{net_trim, squash};
@@ -39,10 +33,10 @@ pub use chatq_core::live::index::{IndexRow, index_rows};
 
 // ---------------------------------------------------------------- the row
 
-/// [Get-ChatqRowById](src/commands.ps1): the index's row for a chat known by
-/// its id (`provider` empty for any), else a Claude chat described from its
-/// transcript. chatq-core's ([chatq_core::autoscan::row::row_by_id]), which
-/// chatqd's auto scan reads the chat by too.
+/// The index's row for a chat known by its id (`provider` empty for any), else
+/// a Claude chat described from its transcript. chatq-core's
+/// ([chatq_core::autoscan::row::row_by_id]), which chatqd's auto scan reads
+/// the chat by too.
 pub fn row_by_id(
     p: &Paths,
     env: &Env,
@@ -54,18 +48,18 @@ pub fn row_by_id(
     chatq_core::autoscan::row::row_by_id(p, &env.auto(), id, provider, path, cwd)
 }
 
-/// The claude provider's `Describe` ([src/providers.ps1]) of the transcript
-/// at `path`: chatq-core's ([chatq_core::autoscan::row::describe_claude]).
+/// The claude provider's `Describe` of the transcript at `path`: chatq-core's
+/// ([chatq_core::autoscan::row::describe_claude]).
 pub fn describe_claude(path: &Path, env: &Env) -> Option<NewRow> {
     chatq_core::autoscan::row::describe_claude(path, &env.auto())
 }
 
 // ---------------------------------------------------------------- the info
 
-/// [Get-ChatqJobInfo](src/commands.ps1) of a Claude chat: where it ran and
-/// in which mode, and the model it last ran on. Err is the PowerShell's
-/// `Error`. chatq-core's ([chatq_core::autoscan::row::job_info]). A Codex
-/// chat's is [codex_info]'s; [chat_info] picks.
+/// The job's facts of a Claude chat: where it ran and in which mode, and the
+/// model it last ran on. Err is the PowerShell's `Error` word. chatq-core's
+/// ([chatq_core::autoscan::row::job_info]). A Codex chat's is [codex_info]'s;
+/// [chat_info] picks.
 pub fn job_info(row: &NewRow, env: &Env) -> Result<Info, String> {
     chatq_core::autoscan::row::job_info(row, &env.auto())
 }
@@ -115,10 +109,9 @@ fn task_name(t: &RestartTask) -> String {
     format!("{kind} \"{note}\"")
 }
 
-/// [Get-ChatqRestartPrompt](src/queue.ps1): the prompt that continues a chat
-/// a window's restart cut off: how the window went (its `cause`), whether
-/// that was mid-turn, the background work it took with it, and the words
-/// Claude Code's own continue uses.
+/// The prompt that continues a chat a window's restart cut off: how the window
+/// went (its `cause`), whether that was mid-turn, the background work it took
+/// with it, and the words Claude Code's own continue uses.
 pub fn restart_prompt(row: &CutOff) -> String {
     let end = format!(
         "which ended its process{}.",
@@ -147,7 +140,7 @@ pub fn restart_prompt(row: &CutOff) -> String {
 
 // ---------------------------------------------------------------- the jobs
 
-/// What [Invoke-ChatqContinueChats](src/commands.ps1) answers.
+/// What [continue_chats] answers.
 #[derive(Clone, Debug, Default)]
 pub struct Continued {
     /// the job records, in the items' order
@@ -163,14 +156,13 @@ pub struct Continued {
 static NO_UUID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^h\d+\n?$").expect("no-uuid regex"));
 
-/// [Invoke-ChatqContinueChats](src/commands.ps1): one job for each chat a
-/// limit, a 529 or a window's restart stopped - `items`' `id`, `title`,
-/// `path` and `cwd`, and for a restart (`why`) its `limit_uuid`, `cause`,
-/// `mid` and `tasks`. A chat that has a job queued or running is left alone
-/// and named in `had`, one that is not found, or whose job is refused, in
-/// `fails`. A restart's job is a prompt that says what the restart took
-/// ([restart_prompt]) with the cut-off's message uuid, a continue is the bare
-/// one. The watcher is not asked: a caller does that once, with
+/// One job for each chat a limit, a 529 or a window's restart stopped -
+/// `items`' `id`, `title`, `path` and `cwd`, and for a restart (`why`) its
+/// `limit_uuid`, `cause`, `mid` and `tasks`. A chat that has a job queued or
+/// running is left alone and named in `had`, one that is not found, or whose
+/// job is refused, in `fails`. A restart's job is a prompt that says what the
+/// restart took ([restart_prompt]) with the cut-off's message uuid, a continue
+/// is the bare one. The watcher is not asked: a caller does that once, with
 /// [request_watcher], when `queued` is not empty.
 pub fn continue_chats(act: &ActEnv, env: &Env, items: &[CutOff]) -> Continued {
     let mut out = Continued::default();
@@ -238,7 +230,7 @@ pub fn continue_chats(act: &ActEnv, env: &Env, items: &[CutOff]) -> Continued {
     out
 }
 
-/// What [Request-ChatqWatcher](src/commands.ps1) found and did.
+/// What [request_watcher] found and did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Requested {
     /// a watcher held the lock when asked
@@ -247,12 +239,11 @@ pub struct Requested {
     pub spawned: bool,
 }
 
-/// [Request-ChatqWatcher](src/commands.ps1): the wake (`poke`, or `now`) is
-/// written, one write, and a watcher is started
-/// ([crate::respawn::start_process]) only when none held the lock. It never
-/// waits. A test's [crate::respawn::Respawn] `spawn` records the launch where
-/// a watcher would have started. Err where the wake cannot be written, as
-/// PowerShell's throws, before anything is started.
+/// The watcher asked for: the wake (`poke`, or `now`) is written, one write,
+/// and a watcher is started ([crate::respawn::start_process]) only when none
+/// held the lock. It never waits. A test's [crate::respawn::Respawn] `spawn`
+/// records the launch where a watcher would have started. Err where the wake
+/// cannot be written, as PowerShell's threw, before anything is started.
 pub fn request_watcher(act: &ActEnv, wake: &str) -> Result<Requested, String> {
     let alive = crate::watch::alive(&act.paths.lock());
     std::fs::create_dir_all(&act.paths.data).map_err(|e| e.to_string())?;

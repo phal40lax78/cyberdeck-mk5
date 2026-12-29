@@ -1,4 +1,4 @@
-//! native/vectors/overlay-config.json (tests/vectors/overlay-config.ps1):
+//! native/vectors/overlay-config.json:
 //! every case's config.json read by [read_overlay_config] under both
 //! flavours, its [config_value] against the PowerShell's answer, key order
 //! and all.

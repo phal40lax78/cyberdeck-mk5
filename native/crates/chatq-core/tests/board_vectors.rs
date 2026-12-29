@@ -1,4 +1,4 @@
-//! native/vectors/board.json (tests/vectors/board.ps1): data/queue.md as
+//! native/vectors/board.json: data/queue.md as
 //! [chatq_core::board::text] makes it from a case's job files, prompt files
 //! and state.json, written into a data/ of the case's own and read back as
 //! chatqd reads them, in a zone of a fixed offset and the culture of the

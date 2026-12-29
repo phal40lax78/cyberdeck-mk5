@@ -1,17 +1,14 @@
-//! Usage, the file side: ports [Update-ChatOverlayUsage](src/overlay-data.ps1)'s
-//! reads of Claude Code's cache ([Read-ChatqClaudeUsageCache](src/overlay-data.ps1)
-//! over [ConvertFrom-ChatqUtilization](src/overlay-data.ps1)) and of Codex's
-//! rollouts ([Read-ChatqCodexUsage](src/overlay-data.ps1)) on its cadences,
-//! its pick of one figure per provider, [ConvertTo-ChatOverlayUsage](src/overlay-data.ps1),
-//! and the cycle's `usageText` and [Get-ChatOverlayUsageStatus](src/overlay-data.ps1)
-//! base. Pinned by native/vectors/overlay-usage-parse.json, -files.json and
-//! -select.json.
+//! Usage, the file side: the reads of Claude Code's cache and of Codex's
+//! rollouts on their cadences, the pick of one figure per provider, its
+//! header entry, and the cycle's `usageText` and status base. Pinned by
+//! native/vectors/overlay-usage-parse.json, -files.json and -select.json.
 //!
-//! What asks the network stays PowerShell's ([Adopted]): a live figure is
-//! its header entry, taken whole, where its flag is on here too; `usageWhy`
-//! is its; and a status that is not the base form - asking, the refresh
-//! button's note, the `, retry HH:mm` of any hold - is its entry's for the
-//! same provider. The shadow never opens `.credentials.json`.
+//! What asks the network is not here ([crate::host::usage], which hands its
+//! figures in as [Adopted]): a live figure is its header entry, taken whole,
+//! where its flag is on here too; `usageWhy` is its; and a status that is not
+//! the base form - asking, the refresh button's note, the `, retry HH:mm` of
+//! any hold - is its entry's for the same provider. Nothing here opens
+//! `.credentials.json`.
 
 use crate::queue::{prop, ticks_of};
 use crate::types::{CiMap, Env, Pass, wall_of_ms};
@@ -60,8 +57,8 @@ pub struct UsageCache {
 }
 
 impl UsageCache {
-    /// [Restore-ChatOverlayUsage](src/overlay-data.ps1)'s part for
-    /// `spentAt`: the last snapshot's entries, each provider's first, are
+    /// At the start, `spentAt` is taken back: the last snapshot's entries,
+    /// each provider's first, are
     /// the figures held before the start - so a figure asked after it is
     /// compared with the one shown before, and a restart does not forget
     /// where the usage was spent (nor start a quiet provider's over). An
@@ -107,7 +104,7 @@ fn num(v: &Value, k: &str) -> Option<i64> {
     prop(v, k).and_then(Value::as_f64).map(|f| f as i64)
 }
 
-/// [Get-ChatOverlayUsageSpentAt](src/overlay-data.ps1): when usage was last
+/// When usage was last
 /// spent on `new`'s account, in epoch ms, as the entries show it. Against
 /// the figure held before (`prev`, an entry): spent now if any window's
 /// percent rose, a window of a label held before has a later reset and
@@ -174,8 +171,8 @@ pub fn stamp_spent(held: &mut CiMap<Value>, usage: &mut [Value]) {
     }
 }
 
-/// What a pass takes from PowerShell's header: its live entries, picked as
-/// [Restore-ChatOverlayUsage](src/overlay-data.ps1) picks them (an entry
+/// What a pass takes from the asks: their live entries, picked as at the
+/// start (an entry
 /// with a provider, source `live` and an `at`), each provider's status
 /// (its first entry's), and `usageWhy`.
 #[derive(Clone, Debug, Default)]
@@ -186,7 +183,7 @@ pub struct Adopted {
 }
 
 impl Adopted {
-    /// From header.usage and header.usageWhy as PowerShell's snapshot
+    /// From header.usage and header.usageWhy as a snapshot
     /// carries them (any shape: what is not a list of entries is none).
     pub fn from_header(usage: Option<&Value>, why: Option<&Value>) -> Adopted {
         let mut a = Adopted {
@@ -242,7 +239,7 @@ pub fn from_utilization(u: Option<&Value>, env: &Env) -> Result<Vec<UsageWindow>
     chatq_core::usage::from_utilization(u, env.fl, env.zone)
 }
 
-/// [ConvertFrom-ChatqCodexLimits](src/queue.ps1) with its `Label`: the
+/// Codex's limits with their labels: the
 /// window and the label its type gives it.
 pub fn codex_limits(r: &Value) -> Result<Vec<(UsageWindow, &'static str)>, String> {
     Ok(codexrpc::windows(r)?
@@ -263,9 +260,9 @@ pub(crate) fn codex_window(w: Window) -> (UsageWindow, &'static str) {
     )
 }
 
-/// [Get-ChatqClaudeJsonPath](src/overlay-data.ps1) of the Claude home:
-/// inside it where it is not `$HOME\.claude` (by its text, as PowerShell
-/// compares it: a `/` where `\` would be reads as another home), else
+/// Claude's `.claude.json` of the Claude home:
+/// inside it where it is not `$HOME\.claude` (by its text: a `/` where `\`
+/// would be reads as another home), else
 /// `$HOME\.claude.json`. Windows' Join-Path writes every `/` of what it
 /// joins as `\`.
 // Deferred: DEFERRED.md "The overlay's cached usage and `CLAUDE_CONFIG_DIR` set to `~/.claude`"
@@ -285,8 +282,7 @@ pub fn claude_json_path(env: &Env) -> String {
     }
 }
 
-/// [Read-ChatqClaudeUsageCache](src/overlay-data.ps1) over
-/// [Read-ChatqCachedUtilization](src/queue.ps1): only the
+/// Claude Code's cached usage: only the
 /// `cachedUsageUtilization` block is lifted out and parsed. None for no
 /// file, no block, one that will not parse, no `fetchedAtMs` or no window;
 /// Err where a cast throws.
@@ -310,7 +306,7 @@ pub fn read_cache(path: &Path, env: &Env) -> Result<Option<Figure>, String> {
     Ok(Some(Figure { windows, at }))
 }
 
-/// [Read-ChatqCodexUsage](src/overlay-data.ps1): the newest snapshot with a
+/// Codex's usage: the newest snapshot with a
 /// window, rollout by rollout in the order given, as old as its record or,
 /// with no timestamp, its file. Err where a cast throws.
 pub fn read_codex(files: &[(PathBuf, Instant)], env: &Env) -> Result<Option<Figure>, String> {
@@ -353,7 +349,7 @@ fn stamp(p: &Path) -> String {
 
 // ---------------------------------------------------------------- the entry
 
-/// [ConvertTo-ChatOverlayUsage](src/overlay-data.ps1): epoch ms, whole
+/// A figure's header entry: epoch ms, whole
 /// percents (banker's rounding; Err past an Int32, as `[int]` throws), a
 /// window whose reset passed read as empty (and `normal`, whatever severity
 /// it came with), and a figure not live limited where the blocks wait out
@@ -433,8 +429,8 @@ pub fn to_entry(
     }))
 }
 
-/// [Get-ChatOverlayUsageStatus](src/overlay-data.ps1)'s base, with nothing
-/// asked: when the figure is from ([Format-ChatOverlayWhen](src/overlay-data.ps1)),
+/// The base status, with nothing
+/// asked: when the figure is from,
 /// after `cached` or `last run` by its source.
 pub fn base_status(entry: &Value, now: NaiveDateTime, zone: Zone) -> String {
     let at = ps_int64(prop(entry, "at"))
@@ -451,9 +447,9 @@ pub fn base_status(entry: &Value, now: NaiveDateTime, zone: Zone) -> String {
     }
 }
 
-/// The status of an entry made here: PowerShell's where it says what an
+/// The status of an entry made here: the asks' (`ps`) where it says what an
 /// ask is doing (asking, the refresh button's note), else the base, with
-/// a why PowerShell's wait (`, retry HH:mm`) or `, ask failed`.
+/// a why from their wait (`, retry HH:mm`) or `, ask failed`.
 pub fn status(entry: &Value, ps: Option<&str>, now: NaiveDateTime, zone: Zone) -> String {
     let ps = ps.unwrap_or("");
     let asked = ps == "asking..."
@@ -504,7 +500,7 @@ pub fn usage_text(usage: &[Value]) -> String {
 
 /// The cycle's `$limited` for the reset ask: a Claude 5h or week window of
 /// `header.usage` at its limit with its reset ahead of `now_ms`, compared
-/// without case as `-ne` and `-in` compare ([Invoke-ChatOverlayCycle](src/overlay-data.ps1)).
+/// without case.
 pub fn claude_limited(usage: Option<&Value>, now_ms: i64) -> bool {
     let Some(Value::Array(us)) = usage else {
         return false;
@@ -529,10 +525,10 @@ fn since(at: Option<NaiveDateTime>, now: NaiveDateTime) -> Duration {
     at.map_or(Duration::MAX, |a| now - a)
 }
 
-/// Update-ChatOverlayUsage with nothing asked: the cache checked every
+/// The usage update with nothing asked: the cache checked every
 /// 30 s and read again once it moved, the rollouts listed every 5 minutes
 /// and the newest checked every 30 s; then the figure per provider, the
-/// newer of PowerShell's live one and the file's. A read that throws
+/// newer of the asks' live one and the file's. A read that throws
 /// leaves the stamp it set, so it is not tried again till the file moves.
 pub fn update(
     c: &mut UsageCache,
@@ -629,7 +625,7 @@ pub fn update(
 }
 
 /// One pass's usage at the cycle's place: [update], then usageText, then
-/// each status - the live entries' are PowerShell's already.
+/// each status - the live entries' are the asks' already.
 pub fn pass(
     c: &mut UsageCache,
     config: &Value,
@@ -753,7 +749,7 @@ mod tests {
         let u = update(&mut c, &config(ON), &ps, &[], &pass_at(NOW, &e), &e).unwrap();
         assert_eq!(u[0]["source"], "cache");
         assert_eq!(u[0]["windows"][0]["percent"], 12);
-        // live usage off here: the cache alone, PowerShell's live one or not
+        // live usage off here: the cache alone, a live one given or not
         let ps = Adopted::from_header(
             Some(&json!([
                 live("Claude", NOW - 60_000, "x"),
@@ -779,13 +775,13 @@ mod tests {
             "checked 11:59:58"
         );
         assert_eq!(status(&e, Some("asking..."), now, z), "asking...");
-        // a base of PowerShell's own is never taken: the figure's time is ours
+        // a base of the asks' own is never taken: the figure's time is ours
         assert_eq!(status(&e, Some("cached 11:54"), now, z), "cached 11:55");
         assert_eq!(
             status(&e, Some("cached 11:54, ask failed"), now, z),
             "cached 11:55"
         );
-        // a why: PowerShell's wait, else the ask failed
+        // a why: their wait, else the ask failed
         assert_eq!(
             status(&w, Some("cached 11:54, retry 12:30"), now, z),
             "cached 11:55, retry 12:30"

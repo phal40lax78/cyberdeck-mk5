@@ -1,14 +1,12 @@
-//! Background work an idle chat still has out: ports
-//! [Update-ChatOverlayBackground](src/overlay-data.ps1), [Update-ChatBackgroundScan](src/chatrm.ps1)
-//! and [Get-ChatShellChildCount](src/overlay-data.ps1). The rest of
-//! what this file held ([Step-ChatBackgroundLine](src/chatrm.ps1),
-//! [Select-ChatBackgroundOpen](src/chatrm.ps1), [Test-ChatAgentDone](src/chatrm.ps1),
-//! [Read-ChatLastWord](src/chatrm.ps1), [Test-ChatPrintLive](src/chatrm.ps1),
-//! [Get-ChatSessionDir](src/chatrm.ps1), [Get-ChatqEntryStart](src/live-chats.ps1))
-//! moved to [chatq_core::live::background], so chatqd can use it; each is
-//! re-exported here at its old path, and [step_line] and [entry_start] keep
-//! their old signatures as wrappers.
-//! The row's words for it are [crate::words::background_words].
+//! Background work an idle chat still has out: ports the overlay pass's
+//! background state, its bounded transcript scan and the count of a chat's
+//! shell children. The rest of what this file held (the line's step, the open
+//! tasks, whether an agent is done, the last word, print-mode liveness, the
+//! session folder and an entry's start) moved to
+//! [chatq_core::live::background], so chatqd can use it; each is re-exported
+//! here at its old path, and [step_line] and [entry_start] keep their old
+//! signatures as wrappers. The row's words for it are
+//! [crate::words::background_words].
 //! Vector: native/vectors/overlay-background.json.
 //!
 //! Every time compared here is a local wall-clock time, as PowerShell's
@@ -57,7 +55,7 @@ const AGENT_WORDS: [&[u8]; 4] = [
 const KEEP: usize = 17;
 /// a piece: 40 KB, off the large object heap in .NET
 const PIECE: u64 = 40 * 1024;
-/// Update-ChatBackgroundScan's default -MaxBytes
+/// The scan's default most bytes a call
 const SCAN_MAX: u64 = 8 * 1024 * 1024;
 /// `$script:ChatShellChildTtlSeconds`
 const SHELL_TTL_SECONDS: i64 = 3;
@@ -72,7 +70,7 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
 
-/// Step-ChatBackgroundLine: one line applied to `open`.
+/// One line applied to `open`.
 pub fn step_line(open: &mut CiMap<Start>, line: &str, env: &Env) {
     chatq_core::live::background::step_line(open, line, env.fl, env.zone);
 }
@@ -223,9 +221,9 @@ fn scan_agents(
     left < max_bytes
 }
 
-/// Update-ChatBackgroundScan: from `st.offset`, at most `max_bytes` (up to
-/// a piece more, and a line longer than a piece to its end). A read error
-/// leaves the state where it stopped; PowerShell throws there.
+/// The scan: from `st.offset`, at most `max_bytes` (up to a piece more, and a
+/// line longer than a piece to its end). A read error leaves the state where
+/// it stopped; PowerShell throws there.
 pub fn scan(st: &mut ScanState, path: &Path, max_bytes: u64, env: &Env) {
     if !ieq(&st.path.to_string_lossy(), &path.to_string_lossy()) {
         st.path = path.to_path_buf();
@@ -362,7 +360,7 @@ pub(crate) fn read_new(
     Ok(())
 }
 
-/// Get-ChatShellChildCount: bash/sh/zsh/dash/fish children of `pids`, None
+/// The shell children: bash/sh/zsh/dash/fish children of `pids`, None
 /// for unknown. The list is `seams.procs` as `"<parent>|<name>"` rows, kept
 /// 3 s. A row whose parent is not a number makes PowerShell's `[int]`
 /// throw; here it is passed over (Toolhelp32 writes none).
@@ -414,7 +412,7 @@ pub fn shell_child_count(
     Some(n)
 }
 
-/// Get-ChatqEntryStart: StartedAt as local time, else the process's own
+/// An entry's start: StartedAt as local time, else the process's own
 /// start from the table (`Get-Process -Id`), else MinValue. `procs` is
 /// the table, taken once a pass when first wanted.
 pub(crate) fn entry_start(
@@ -426,8 +424,8 @@ pub(crate) fn entry_start(
     chatq_core::live::background::entry_start(e, procs, &mut || (seams.procs)(), zone)
 }
 
-/// Update-ChatOverlayBackground: by sid, the chats with work out. `whole`
-/// is `-Whole` (no slice).
+/// The overlay pass's background state: by sid, the chats with work out.
+/// `whole` is `-Whole` (no slice).
 #[allow(clippy::too_many_arguments)]
 pub fn update_background(
     cache: &mut BackgroundCache,
@@ -444,7 +442,9 @@ pub fn update_background(
 
 /// [update_background], and by sid what each chat has out one by one, a chat
 /// in its turn too ([crate::daemons]), which PowerShell does not look at. Its
-/// foreground agents are among them.
+/// foreground agents are among them. `whole` as [update_background]'s: the
+/// board's one-pass scan ([crate::boardscan]), which has no next pass to
+/// read the rest in.
 #[allow(clippy::too_many_arguments)]
 pub fn update_work(
     cache: &mut BackgroundCache,
@@ -453,11 +453,12 @@ pub fn update_work(
     alive: &[Entry],
     texts: &TextState,
     pass: &Pass,
+    whole: bool,
     seams: &Seams,
     env: &Env,
 ) -> (CiMap<BgInfo>, CiMap<Vec<Daemon>>) {
     let fg = Some(foreground);
-    look(cache, fg, live, alive, texts, pass, false, seams, env)
+    look(cache, fg, live, alive, texts, pass, whole, seams, env)
 }
 
 /// Both: with no `foreground` a chat in its turn is passed over.

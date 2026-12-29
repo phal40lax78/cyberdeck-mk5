@@ -1,12 +1,10 @@
-//! config.json's reply block as [Get-ChatqReplyConfig](src/phone.ps1) opens
-//! it for the poll, and the pairing's private key as
-//! [Get-ChatqPairKey](src/phone.ps1) opens it (SPEC 3.7). What the poll and
-//! its triage read, and what the alert sender does:
-//! the page, whether alerts carry links, whether the board's acts are taken,
-//! the mode a new chat of the phone's starts in and the down settings of
-//! [Get-ChatqDownSettings](src/phone-down.ps1). The phone's name, `PairedAt`
-//! and the rest of the compose settings stay PowerShell's; the mode cap is
-//! read by [max_mode](crate::askhook::config::max_mode). Vector:
+//! config.json's reply block as it is opened for the poll, and the pairing's
+//! private key (SPEC 3.7). What the poll and its triage read, and what the
+//! alert sender does: the page, whether alerts carry links, whether the
+//! board's acts are taken, the mode a new chat of the phone's starts in and
+//! the down settings. The phone's name, `PairedAt` and the rest of the compose
+//! settings are not read here; the mode cap is read by
+//! [max_mode](crate::askhook::config::max_mode). Vector:
 //! native/vectors/reply-config.json.
 //!
 //! The topic, the phone's key and the pairing's key are secrets: held in
@@ -23,10 +21,10 @@ use serde_json::Value;
 use std::fmt;
 use zeroize::Zeroizing;
 
-/// `$script:ChatqReplyServer`: the ntfy server when reply.server is unset.
+/// The ntfy server when reply.server is unset.
 pub const DEFAULT_SERVER: &str = "https://ntfy.sh";
 
-/// [Get-ChatqReplyConfig](src/phone.ps1)'s answer, as far as the poll goes.
+/// The reply block's answer, as far as the poll goes.
 pub struct ReplyConfig {
     /// `On`, worth polling: [ReplyConfig::wanted], a topic that opens to
     /// text, and [ReplyConfig::paired] or a pairing waiting for the phone
@@ -39,7 +37,7 @@ pub struct ReplyConfig {
     /// open is not paired
     pub paired: bool,
     /// `Topic`, opened by [secret::unprotect]; None where
-    /// [Unprotect-ChatqSecret](src/alerts.ps1) gives $null
+    /// that gives none
     pub topic: Option<Zeroizing<String>>,
     /// `Key`, the phone's key D in base64url, opened as the topic is
     pub key: Option<Zeroizing<String>>,
@@ -50,7 +48,7 @@ pub struct ReplyConfig {
     /// [DEFAULT_SERVER]
     pub server: String,
     /// `server` is [DEFAULT_SERVER] because config names none: the one a
-    /// test's `$script:ChatqReplyServer` stands in for
+    /// test's own server stands in for
     pub server_default: bool,
     /// `Relay`: reply.relay, the Worker that keeps what goes to the phone, as
     /// [relay_url] takes it; None without one
@@ -71,7 +69,7 @@ pub struct ReplyConfig {
     pub listen: bool,
     /// `Tunnel`: reply.tunnel where it is a tunnel's name, else empty
     pub tunnel: String,
-    /// [Get-ChatqPairKey](src/phone.ps1) gives a text that is not empty
+    /// the pairing's private key opens to a text that is not empty
     pub pair_key: bool,
     /// `Page`: reply.page, else [DEFAULT_PAGE]; where an alert's link goes
     pub page: String,
@@ -96,11 +94,11 @@ pub struct ReplyConfig {
     pub down_topic: Option<Zeroizing<String>>,
 }
 
-/// `$script:ChatqReplyPage`: the page an alert's reply link opens when
+/// The page an alert's reply link opens when
 /// reply.page is unset.
 pub const DEFAULT_PAGE: &str = "https://phal40lax78.github.io/cyberdeck-mk5/reply.html";
 
-/// [Get-ChatqDownSettings](src/phone-down.ps1)'s cap on `downPerDay`.
+/// The cap on `downPerDay`.
 pub const DOWN_PER_DAY_MAX: i32 = 200;
 
 impl fmt::Debug for ReplyConfig {
@@ -136,12 +134,12 @@ impl fmt::Debug for ReplyConfig {
     }
 }
 
-/// [ConvertTo-ChatqRelayUrl](src/phone.ps1): an https address with no user,
-/// query or fragment, as `scheme://host[:port]` in lower case and the path
-/// with no final `/`, or None. PowerShell asks .NET's `Uri`; this does what
-/// it does to an address a person would write: dot segments are taken out,
-/// port 443 is left unsaid, a character a path cannot hold is percent-encoded
-/// and an IPv6 host is written out in full by 5.1, short by pwsh 7.
+/// A relay address: an https address with no user, query or fragment, as
+/// `scheme://host[:port]` in lower case and the path with no final `/`, or
+/// None. PowerShell asks .NET's `Uri`; this does what it does to an address a
+/// person would write: dot segments are taken out, port 443 is left unsaid, a
+/// character a path cannot hold is percent-encoded and an IPv6 host is written
+/// out in full by 5.1, short by pwsh 7.
 pub(crate) fn relay_url(value: &str, fl: Flavour) -> Option<String> {
     let s = value.trim();
     if s.contains(['?', '#']) {
@@ -224,7 +222,7 @@ pub(crate) fn redacted(set: bool) -> &'static str {
 
 /// `$Cfg.PSObject.Properties['reply'] -and $Cfg.reply`, then that value as
 /// an `if` hands it on: a list of one is its item.
-pub(crate) fn reply_block(cfg: &Value) -> Option<&Value> {
+pub fn reply_block(cfg: &Value) -> Option<&Value> {
     unroll(json::get(Some(cfg), "reply").filter(|v| json::truthy(Some(v))))
 }
 
@@ -233,11 +231,11 @@ pub fn read(cfg: &Value, now: Instant, fl: Flavour) -> ReplyConfig {
     read_in(cfg, now, fl, Zone::Local)
 }
 
-/// [Get-ChatqReplyConfig](src/phone.ps1) of `cfg`, config.json as
-/// [config::read_config](crate::config::read_config) reads it, at `now`,
-/// with a zoneless pairing expiry read in `zone` as pwsh 7 reads it. A field
-/// counts only when it is there and not null (`$has`). Never fails: a
-/// secret that will not open is None, as PowerShell's $null.
+/// The reply config of `cfg`, config.json as
+/// [config::read_config](crate::config::read_config) reads it, at `now`, with
+/// a zoneless pairing expiry read in `zone` as pwsh 7 reads it. A field counts
+/// only when it is there and not null (`$has`). Never fails: a secret that
+/// will not open is None.
 pub fn read_in(cfg: &Value, now: Instant, fl: Flavour, zone: Zone) -> ReplyConfig {
     let rp = reply_block(cfg);
     let has = |n: &str| json::get(rp, n).filter(|v| !v.is_null());
@@ -282,7 +280,7 @@ pub fn read_in(cfg: &Value, now: Instant, fl: Flavour, zone: Zone) -> ReplyConfi
         Some(v) if json::truthy(Some(v)) => json::to_ps_string(Some(v)),
         _ => DEFAULT_PAGE.to_string(),
     };
-    // Get-ChatqDownSettings' own `$has`: there, not null and not ''
+    // the down settings' own `$has`: there, not null and not ''
     let set = |n: &str| has(n).filter(|v| v.as_str() != Some(""));
     let full_max = set("fullMax")
         .and_then(ps_int)
@@ -400,7 +398,7 @@ fn ps_int(v: &Value) -> Option<i32> {
     i32::try_from(n).ok()
 }
 
-/// [Get-ChatqDownTopic](src/phone-down.ps1): `chatq-` and 24 letters of
+/// The down topic: `chatq-` and 24 letters of
 /// `HMAC(D, "chatq-down-topic")` mod 32, or None unless D is 32 bytes.
 pub fn down_topic(master: &[u8]) -> Option<Zeroizing<String>> {
     if master.len() != 32 {
@@ -415,11 +413,10 @@ pub fn down_topic(master: &[u8]) -> Option<Zeroizing<String>> {
     Some(Zeroizing::new(format!("chatq-{letters}")))
 }
 
-/// [Get-ChatqPairKey](src/phone.ps1): the open pairing's private key (the
-/// JSON its RSA answer is opened with), or None: no pairing open
-/// (`pair_id`, [ReplyConfig::pair_id]), the pairing in `cfg` no longer the
-/// one with that id - compared case-sensitively - or a key DPAPI cannot
-/// open here.
+/// The open pairing's private key (the JSON its RSA answer is opened with), or
+/// None: no pairing open (`pair_id`, [ReplyConfig::pair_id]), the pairing in
+/// `cfg` no longer the one with that id - compared case-sensitively - or a key
+/// DPAPI cannot open here.
 pub fn pair_key(cfg: &Value, pair_id: Option<&str>) -> Option<Zeroizing<String>> {
     let pair_id = pair_id.filter(|s| !s.is_empty())?;
     let rp = unroll(json::get(Some(cfg), "reply"));
@@ -462,6 +459,18 @@ mod tests {
             "key": {"value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8", "protected": false},
             "pairing": {"id": "abcdefghij", "expires": "2026-10-15T09:05:00.0000000Z", "key": pair_key},
         }})
+    }
+
+    #[test]
+    fn a_tunnel_name_that_is_not_one_reads_as_none() {
+        let tunnel = |t: &str| {
+            let cfg = json!({"reply": {"tunnel": t}});
+            read(&cfg, now(), Flavour::Desktop).tunnel
+        };
+        assert_eq!(tunnel("my-pc_2"), "my-pc_2");
+        for bad in ["evil/../x", "pc\n", "-x"] {
+            assert_eq!(tunnel(bad), "", "{bad:?}");
+        }
     }
 
     #[test]

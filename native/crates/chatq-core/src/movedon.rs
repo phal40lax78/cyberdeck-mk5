@@ -1,7 +1,6 @@
 //! Whether a chat, or the job an act from the phone is about, went on at the
-//! PC after the phone was shown it: [Get-ChatqMovedOn](src/phone.ps1) with
-//! [Get-ChatqTypedAfter], [Get-ChatqLineRecord], [Get-ChatqJobRuns] and
-//! [Get-ChatqJobMark]. Vector: native/vectors/phone-moved-on.json.
+//! PC after the phone was shown it: the prompts typed since, the line records,
+//! the job's runs and its mark. Vector: native/vectors/phone-moved-on.json.
 //!
 //! The callers are a reply's prompt, retry and allow, and a board's send and
 //! continue ([crate::phonejob]), which hand over where this answers None: the
@@ -25,7 +24,7 @@ use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::LazyLock;
 
-/// `$script:ChatOverlayScanBudget`: the most one look reads.
+/// The most one look reads.
 pub const BUDGET: u64 = 16 * 1024 * 1024;
 /// A line past this is not read whole.
 const KEEP_LINE: usize = 262_144;
@@ -46,7 +45,7 @@ static UUID_AT: LazyLock<Regex> = LazyLock::new(|| {
 static ANY_AT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#""timestamp":"([^"]+)""#).expect("the pattern is valid"));
 
-/// What one transcript line says ([Get-ChatqLineRecord](src/phone.ps1)).
+/// What one transcript line says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Line {
     /// the record's own time
@@ -59,8 +58,8 @@ pub struct Line {
     pub human: bool,
 }
 
-/// [Get-ChatqLineRecord](src/phone.ps1). `long`: only the line's two ends are
-/// here, so its fields are read, not its text. `codex`: a rollout's line.
+/// One transcript line read. `long`: only the line's two ends are here, so
+/// its fields are read, not its text. `codex`: a rollout's line.
 pub fn line_record(line: &str, long: bool, codex: bool, fl: Flavour, zone: Zone) -> Line {
     let mut r = Line::default();
     let ms = |s: &str| parse_text(s, fl).map(|t| t.timestamp_millis());
@@ -133,7 +132,7 @@ pub fn line_record(line: &str, long: bool, codex: bool, fl: Flavour, zone: Zone)
     r
 }
 
-/// What [Get-ChatqTypedAfter](src/phone.ps1) answers.
+/// What [typed_after] answers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct After {
     /// the newest prompt past `after`
@@ -174,11 +173,11 @@ fn read_at(f: &mut File, at: u64, n: usize) -> io::Result<Vec<u8>> {
     Ok(buf)
 }
 
-/// [Get-ChatqTypedAfter](src/phone.ps1): the newest prompt typed into the
-/// transcript at `path` past `after`. `from`, its length when the phone was
-/// shown the chat: only what was written since is read; without it, back from
-/// the end. `skip`: the windows jobs ran in. Err where the file would not
-/// read, which PowerShell takes for nothing typed.
+/// The newest prompt typed into the transcript at `path` past `after`.
+/// `from`, its length when the phone was shown the chat: only what was
+/// written since is read; without it, back from the end. `skip`: the windows
+/// jobs ran in. Err where the file would not read, which callers take for
+/// nothing typed.
 #[allow(clippy::too_many_arguments)]
 pub fn typed_after(
     path: &Path,
@@ -318,9 +317,9 @@ pub fn typed_after(
     Ok(out)
 }
 
-/// [Get-ChatqJobMark](src/phone.ps1): "attempts|state|ended as epoch ms" of a
-/// job as an alert showed it, None for no job or a chat's stand-in for one
-/// (no id). Err where `[int]` of its attempts throws.
+/// "attempts|state|ended as epoch ms" of a job as an alert showed it, None
+/// for no job or a chat's stand-in for one (no id). Err where `[int]` of its
+/// attempts throws.
 pub fn job_mark(job: Option<&Value>, fl: Flavour, zone: Zone) -> Result<Option<String>, String> {
     let job = job.filter(|j| !j.is_null());
     if !truthy(get(job, "id")) {
@@ -334,13 +333,12 @@ pub fn job_mark(job: Option<&Value>, fl: Flavour, zone: Zone) -> Result<Option<S
     Ok(Some(format!("{attempts}|{state}|{end}")))
 }
 
-/// ConvertTo-ChatOverlayMs of ConvertTo-ChatqDate: a time as epoch ms.
+/// A stored date or stamp as epoch ms.
 pub fn ms_of(v: Option<&Value>, fl: Flavour, zone: Zone) -> Option<i64> {
     date_of_in(v, fl, zone).map(|t| t.timestamp_millis())
 }
 
-/// [Get-ChatqJobRuns](src/phone.ps1): when a job's runs went on, from its
-/// history, a run still going to `now`.
+/// When a job's runs went on, from its history, a run still going to `now`.
 pub fn job_runs(job: &Value, now: i64, fl: Flavour, zone: Zone) -> Vec<(i64, i64)> {
     let history: Vec<&Value> = match get(Some(job), "history") {
         Some(Value::Array(a)) => a.iter().filter(|v| truthy(Some(v))).collect(),
@@ -379,7 +377,7 @@ impl Why {
     }
 }
 
-/// What [Get-ChatqMovedOn](src/phone.ps1) answers.
+/// What [moved_on] answers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Moved {
     pub why: Option<Why>,
@@ -388,7 +386,7 @@ pub struct Moved {
     pub typed_at: Option<i64>,
 }
 
-/// What [Get-ChatqMovedOn](src/phone.ps1) is given.
+/// What [moved_on] is given.
 #[derive(Clone, Copy, Default)]
 pub struct Shown<'a> {
     pub job: Option<&'a Value>,
@@ -406,7 +404,7 @@ pub struct Shown<'a> {
     pub job_only: bool,
 }
 
-/// [Get-ChatqMovedOn](src/phone.ps1). None where this cannot be sure.
+/// Did the chat or its job go on. None where this cannot be sure.
 pub fn moved_on(p: &Paths, s: &Shown, fl: Flavour, zone: Zone, now: Instant) -> Option<Moved> {
     let mut r = Moved::default();
     let job = s.job.filter(|j| !j.is_null());

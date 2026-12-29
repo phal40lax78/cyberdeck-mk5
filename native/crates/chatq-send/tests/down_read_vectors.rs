@@ -1,4 +1,4 @@
-//! native/vectors/down-read.json (tests/vectors/down-read.ps1): what the
+//! native/vectors/down-read.json: what the
 //! phone's board reads of a chat: the last turn with its switches, a page of
 //! the talk before it, and the board's `read` and `earlier` up to their send,
 //! against both PowerShells.

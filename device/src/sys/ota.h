@@ -38,8 +38,8 @@ int percent();  // 0 to 100 while it arrives, -1 otherwise
 
 // ---- the loop task's
 
-// The version the question is about; false when there is none.
-bool asking(char (&fw)[16]);
+// What the question is about, as "Panel firmware 0.5.0"; false when there is none.
+bool asking(char (&what)[40]);
 void answer(bool install);
 bool restartDue();
 

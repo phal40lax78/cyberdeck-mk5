@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Show-ChatFresh (src/live-chats.ps1) -Via button and -Via run over a made chat: its registry, transcripts, index, queue and processes, with Stop-ChatIdleProcess, Test-ChatIdle, Write-ChatReloadRequest and Add-ChatIdleEnded under it - the result, the verdict line, the grace's sleeps, watcher.log, the reload request parsed and data/idle-ended.json; real processes only through procs and alivePids (see the generator's head), Windows PowerShell 5.1 and pwsh 7 each in their own shapes where they differ. Rust: fresh::show_it and fresh::after_run",
   "cases": [
     {

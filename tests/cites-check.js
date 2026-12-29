@@ -18,6 +18,12 @@
 // The exit code is 1 when any check fails, else 0. The time printed at the end
 // assumes a quiet machine; most of it is git listing the files.
 //
+// tests/cites-deleted.txt lists what was deleted from src/: "file<TAB>name" for a
+// function, "file<TAB>-" for a whole file. A symbol link to a listed name, or a
+// link to a listed file, resolves, so the docs that name the old PowerShell need
+// no edit at the deletion itself. A listed name still defined in its file, or a
+// listed file still there, fails.
+//
 // What it cannot see, so a reorganisation does not lean on it for these:
 //  - A section cite resolves when its number is a heading of the doc; the text after
 //    the number is not compared. Renumbering that only shifts numbers up (insert a
@@ -46,6 +52,7 @@ const cp = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const KNOWN_FILE = 'tests/cites-known.txt';
+const GONE_FILE = 'tests/cites-deleted.txt';
 
 // ---------------------------------------------------------------- scope
 
@@ -62,6 +69,7 @@ const NOT_SOURCE = [
     'data/',                      // runtime data
     'extension/payload/',         // build output
     KNOWN_FILE,                   // it quotes the cites it lists
+    GONE_FILE,
     'tests/cites-check.js'        // its fixtures are cites on purpose
 ];
 const TEXT_EXT = ['md', 'rs', 'ps1', 'psm1', 'js', 'py', 'slint', 'toml', 'yml', 'yaml', 'sh', 'html'];
@@ -346,6 +354,7 @@ function stepIds(text) {
 }
 
 function makeCtx(repo) {
+    const gone = parseGone(repo.files.has(GONE_FILE) || repo.isFile(GONE_FILE) ? repo.read(GONE_FILE) : '');
     const docs = new Map();
     const steps = new Map();
     const texts = new Map();
@@ -366,6 +375,7 @@ function makeCtx(repo) {
     const blocksOf = new Map();
     return {
         repo, byBase, text,
+        gone,
         blocks: rel => { if (!blocksOf.has(rel)) blocksOf.set(rel, blockStarts(text(rel) || '')); return blocksOf.get(rel); },
         impls: rel => { if (!implsOf.has(rel)) implsOf.set(rel, extOf(rel) === 'rs' ? implTypes(text(rel) || '') : new Set()); return implsOf.get(rel); },
         defs: rel => { if (!defsOf.has(rel)) defsOf.set(rel, definedNames(extOf(rel), text(rel) || '')); return defsOf.get(rel); },
@@ -633,6 +643,42 @@ function resolveLink(ctx, fromRel, target) {
         if (ctx.repo.exists(r)) return { rel: r, how: c[0] };
     }
     return null;
+}
+
+// GONE_FILE's lines: file -> the names deleted from it, '-' for the file itself.
+// PowerShell's names have no case.
+function parseGone(text) {
+    const gone = new Map();
+    for (const l of stripBom(text || '').split(/\r?\n/)) {
+        if (!l || l.startsWith('#')) continue;
+        const [file, name] = l.split('\t');
+        if (!gone.has(file)) gone.set(file, new Set());
+        gone.get(file).add(String(name).toLowerCase());
+    }
+    return gone;
+}
+
+// the listed file a link target means, as resolveLink would read it
+function goneTarget(ctx, fromRel, target) {
+    const t = target.split('#')[0].split('?')[0];
+    const cands = [path.posix.normalize(path.posix.join(dirOf(fromRel) || '.', t)), path.posix.normalize(t.replace(/^\/+/, ''))];
+    return cands.find(c => ctx.gone.has(c)) || null;
+}
+
+const goneName = (ctx, rel, label) => {
+    const names = ctx.gone.get(rel);
+    return !!names && names.has(label.replace(/\(\)$/, '').split(/::|\./).pop().toLowerCase());
+};
+
+// listed entries that are back: a file that is there again, a name defined again
+function backAgain(ctx) {
+    const back = [];
+    for (const [file, names] of ctx.gone) {
+        if (!ctx.repo.isFile(file)) continue;
+        const defs = ctx.defs(file);
+        for (const n of names) if (n === '-' || defs.has(n)) back.push(file + ' ' + n);
+    }
+    return back.sort();
 }
 
 // ---------------------------------------------------------------- parser
@@ -933,7 +979,12 @@ function parseFile(ctx, rel, rawText) {
             if (ext !== 'md' && (!codeOk || /[$(,'"%]/.test(target))) continue;
             const hit = resolveLink(ctx, rel, target);
             const at = { cls: 'link', line: i + 1, text: target };
-            if (!hit) { out.push(Object.assign(at, { res: 'bad', why: 'no such path', target: '' })); continue; }
+            if (!hit) {
+                const was = goneTarget(ctx, rel, target);
+                const listed = was && ctx.gone.get(was).has('-') && (!isSymbolText(label) || label.indexOf('/') >= 0 || /\.ps1$/i.test(label) || goneName(ctx, was, label));
+                out.push(Object.assign(at, listed ? { res: 'ok', why: '', target: was + ' (deleted)' } : { res: 'bad', why: 'no such path', target: '' }));
+                continue;
+            }
             if (frag && extOf(hit.rel) === 'md') {
                 let want = frag;
                 try { want = decodeURIComponent(frag); } catch (e) { /* as written */ }
@@ -945,7 +996,7 @@ function parseFile(ctx, rel, rawText) {
             }
             out.push(Object.assign(at, { res: 'ok', why: '', target: hit.rel + ' (' + hit.how + ')' }));
             if (hit.how !== 'same' && CODE_EXT.indexOf(extOf(hit.rel)) >= 0 && ctx.repo.isFile(hit.rel) && isSymbolText(label)) {
-                const ok = symbolIn(ctx, label, hit.rel);
+                const ok = symbolIn(ctx, label, hit.rel) || goneName(ctx, hit.rel, label);
                 out.push({ cls: 'symbol', line: i + 1, text: `${label} (${target})`, res: ok ? 'ok' : 'bad',
                     why: ok ? '' : `${label.replace(/\(\)$/, '').split(/::|\./).pop()} is not defined in ${hit.rel}`, target: hit.rel });
             }
@@ -1290,6 +1341,19 @@ function selfTest() {
     check('self: one word that opens a paragraph, a cut inside a word, a comment, a fence and a line inside a paragraph do not resolve; a one-word leading phrase up to a comma does',
         r.filter(x => x.startsWith('title:bad:')).length === 5 && r.filter(x => x.startsWith('title:ok:')).length === 2 && has(r, 'title:ok:README "The README"') && has(r, 'title:ok:README "Alpha"'), r.join('|'));
 
+    // ---- what was deleted
+    const was = makeCtx(fakeRepo({
+        'tests/cites-deleted.txt': '# c\nsrc/gone.ps1\t-\nsrc/gone.ps1\tGet-Old\nsrc/q.ps1\tGet-Cut\nsrc/q.ps1\tGet-Foo\n',
+        'src/q.ps1': 'function Get-Foo { }\n', 'docs/x.md': '# X\n'
+    }));
+    const del = text => parseFile(was, 'docs/x.md', text).map(c => c.cls + ':' + c.res + ':' + c.text);
+    const okd = del('[Get-Cut](src/q.ps1) [get-old](src/gone.ps1) [the old file](../src/gone.ps1) [src/gone.ps1](src/gone.ps1)\n');
+    check('self: a link to a listed name, or to a listed file, resolves', okd.length === 5 && okd.every(x => x.indexOf(':ok:') > 0), okd.join('|'));
+    const bad = del('[Get-Never](src/q.ps1) [Get-Never](src/gone.ps1) [Get-Old](src/other.ps1)\n');
+    check('self: a link to a name neither listed nor defined, or to a file neither listed nor there, still fails',
+        bad.filter(x => x.indexOf(':bad:') > 0).length === 3, bad.join('|'));
+    check('self: a listed name that is defined again is named', backAgain(was).join() === 'src/q.ps1 get-foo', backAgain(was).join());
+
     // ---- keys and the listing
     check('self: a key holds no character outside ASCII, whether in the cite or in the path, and the path is NFC first',
         entryKey('link', 'caf\u00e9.md', 'x') === 'link\tcaf\\u00e9.md\tx' && entryKey('link', 'cafe\u0301.md', 'x') === entryKey('link', 'caf\u00e9.md', 'x'));
@@ -1363,6 +1427,9 @@ function main() {
         check(cls + ': ' + parts.join(', ') + (n('new') ? ', ' + n('new') + ' NEW unresolved' : ''), n('new') === 0);
         for (const c of mine.filter(x => x.verdict === 'new')) say('        ' + c.rel + ':' + c.line + '  ' + c.cls + '  ' + c.text + '  ' + c.why);
     }
+    const back = backAgain(makeCtx(repo));
+    check('deleted list: nothing on it is in the tree', back.length === 0);
+    for (const b of back) say('        back  ' + b);
     const stale = staleEntries(known, badKeys);
     check('known list: every entry still dangles (' + known.size + ' entries)', stale.length === 0);
     for (const k of stale) say('        stale  ' + k.replace(/\t/g, '  '));

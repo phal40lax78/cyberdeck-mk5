@@ -1,11 +1,10 @@
-//! native/vectors/timers.json (tests/vectors/timers.ps1) through chatqd's own
-//! loop: [run] on a [Fake] host with the case's scripted clock, its jobs and
-//! its answers. The fake records what PowerShell's stubs recorded, at the
-//! same points: `repair` as the loop starts, `held summary`,
-//! `auto` and `stray` where their gates are asked, `soon` at the soon gate,
-//! `poll <MinSeconds>` at the reply poll, `block <lane>` and `run #<seq>` at
-//! their steps, the keep-awake, state, board and wait calls, and each
-//! watcher.log line. So the answer is the one
+//! native/vectors/timers.json through chatqd's own loop: [run] on a [Fake]
+//! host with the case's scripted clock, its jobs and its answers. The fake
+//! records what PowerShell's stubs recorded, at the same points: `repair` as
+//! the loop starts, `held summary`, `auto` and `stray` where their gates are
+//! asked, `soon` at the soon gate, `poll <MinSeconds>` at the reply poll,
+//! `block <lane>` and `run #<seq>` at their steps, the keep-awake, state,
+//! board and wait calls, and each watcher.log line. So the answer is the one
 //! chatq-core/tests/timers_vectors.rs gives.
 //!
 //! A case with `openPasses` is replayed whole, the poll a stub as the PS
@@ -312,7 +311,7 @@ impl Host for Fake {
     fn flavour(&self) -> Flavour {
         self.fl
     }
-    /// The pass marker, as the Test-ChatqHeldWaiting stub is PowerShell's:
+    /// The pass marker, as the vector's held-waiting stub is:
     /// it moves the clock, and the last scripted pass leaves a stop.
     fn take_stop(&mut self) -> bool {
         if self.pass == self.script.len() || self.stop_at.is_some_and(|t| self.now >= t) {
@@ -388,7 +387,7 @@ impl Host for Fake {
             })
             .collect()
     }
-    /// The timers vector stubs Confirm-ChatqAllowed to `$true`: allowed, no
+    /// The timers vector stubs the confirmation to `$true`: allowed, no
     /// reset to tell of, no alert, and nothing logged.
     fn confirm(&mut self, _w: &mut WatchState, job: &Value) -> Verdict {
         let seq = job["seq"].to_string();
@@ -606,7 +605,7 @@ impl Host for Fake {
         self.rec(format!("poll {min_seconds}"));
         u32::from(self.polled.contains(&(self.pass as i64)))
     }
-    /// What Get-ChatqReplyListenText gives the PS case: no window time
+    /// What the vector's case was given for the listen text: no window time
     fn listen_text(&mut self) -> String {
         "until".into()
     }
@@ -630,7 +629,7 @@ impl Host for Fake {
             .flatten()
             .map(|s| self.start + TimeDelta::seconds(s))
     }
-    /// The line [Test-ChatqAskLanded](src/ask.ps1) writes for each.
+    /// The line written for each answer that landed.
     fn ask_landed(&mut self, w: &mut WatchState, _quick: bool, _tag: Option<&str>) {
         for (rid, at) in w.ask_sent() {
             if at.is_some_and(|a| timers::ask_landed_due(a, self.now)) {
@@ -842,7 +841,7 @@ fn timers() {
                 );
             }
             let respawn = finish(&mut h, &w, &exit);
-            if matches!(exit, Exit::Handoff(_) | Exit::Restart) || respawn || w.handoff {
+            if matches!(exit, Exit::Restart) || respawn || w.handoff {
                 r.fail(&case, fl, "the loop did not end as it does in PS");
                 continue;
             }
@@ -855,9 +854,9 @@ fn timers() {
     r.finish();
 }
 
-/// tests/sections/watcher.ps1's check "the respawn after queue empty, the
-/// window asked per call": shut at the pass's look and at the empty
-/// recheck, open by the look after the lock is let go.
+/// The respawn after the queue empties, the window asked per call: shut at the
+/// pass's look and at the empty recheck, open by the look after the lock is
+/// let go.
 #[test]
 fn the_respawn_after_queue_empty_asks_the_window_per_call() {
     let start = Utc.with_ymd_and_hms(2026, 10, 15, 9, 0, 0).unwrap();
@@ -1055,11 +1054,11 @@ fn a_failed_soon_send_waits_to_be_tried_again() {
     assert_eq!(w.soon_tried_at(), Some(h.start + TimeDelta::seconds(301)));
 }
 
-/// tests/sections/watcher.ps1's check "a queued job its own id does not
-/// find": two files holding one id, and a blank id. Each is passed over with
-/// no step, said once in watcher.log with its files, while the job after it
-/// runs and the passes after wait. Before, the pick found nothing and the
-/// next pass picked the same job at once: a step a pass, every pass.
+/// A queued job its own id does not find: two files holding one id, and a
+/// blank id. Each is passed over with no step, said once in watcher.log with
+/// its files, while the job after it runs and the passes after wait. Before,
+/// the pick found nothing and the next pass picked the same job at once: a
+/// step a pass, every pass.
 #[test]
 fn a_job_its_own_id_does_not_find_is_passed_over() {
     let job = |id: &str, seq: u32, file: &str| {
@@ -1364,3 +1363,62 @@ fn a_run_is_given_the_lanes_block_and_alerts() {
 // the loop with runs side by side
 #[path = "timers_replay/cells.rs"]
 mod cells;
+
+#[test]
+fn a_stop_written_as_the_watcher_left_starts_no_other_one() {
+    let start = Utc.with_ymd_and_hms(2026, 10, 15, 9, 0, 0).unwrap();
+    let mut h = Fake::new(Flavour::Desktop, start, vec![start]);
+    h.open_from_call = Some(3);
+    let mut w = WatchState::default();
+    let exit = run(&mut h, &mut w);
+    assert!(matches!(exit, Exit::Empty));
+    h.stop_at = Some(h.now);
+    assert!(!finish(&mut h, &w, &exit));
+    assert!(h.stop_waiting(), "the stop stays");
+}
+
+#[test]
+fn listening_only_marks_the_state_and_writes_the_board_coming_in() {
+    let start = Utc.with_ymd_and_hms(2026, 10, 15, 9, 0, 0).unwrap();
+    let script = (0..4).map(|i| start + TimeDelta::seconds(20 * i)).collect();
+    let mut h = Fake::new(Flavour::Desktop, start, script);
+    h.open = vec![1, 2, 3];
+    let mut w = WatchState::default();
+    run(&mut h, &mut w);
+    let count = |line: &str| h.trail.iter().filter(|s| *s == line).count();
+    assert_eq!(count("awake on"), 0, "{:?}", h.trail);
+    assert_eq!(count("log: listening for phone replies until"), 1);
+    assert_eq!(count("poll 20"), 3);
+    // once coming in, once going out
+    assert_eq!(count("board"), 2, "{:?}", h.trail);
+    let first = h.states.first().expect("a state");
+    assert_eq!(first["listening"], json!(true));
+    assert!(!w.listening);
+}
+
+#[test]
+fn a_reply_window_already_past_is_not_listened_on() {
+    let start = Utc.with_ymd_and_hms(2026, 10, 15, 9, 0, 0).unwrap();
+    let mut h = Fake::new(Flavour::Desktop, start, vec![start]);
+    let mut w = WatchState::default();
+    assert!(matches!(run(&mut h, &mut w), Exit::Empty));
+    let waited = h.trail.iter().any(|s| s.starts_with("wait "));
+    let listened = h.trail.iter().any(|s| s.contains("listening"));
+    assert!(!waited && !listened, "{:?}", h.trail);
+    assert!(h.trail.iter().any(|s| s == "log: queue empty"));
+}
+
+#[test]
+fn another_jobs_spare_wait_or_one_already_over_holds_nothing() {
+    let job = json!({"id": "j1", "seq": 1, "state": "queued", "title": "chat 1",
+        "provider": "claude", "whenSpare": 30});
+    for (id, secs) in [("j2", 300), ("j1", -60)] {
+        let input = input_with(job.clone(), json!({"passes": [0]}));
+        let mut h = Fake::of_case(&input, Flavour::Desktop);
+        let until = h.start + TimeDelta::seconds(secs);
+        let kind = spare::Kind::Starts;
+        h.spare = vec![(id.into(), Spare { until, kind })];
+        run(&mut h, &mut WatchState::default());
+        assert!(h.trail.iter().any(|s| s == "run #1"), "{id}: {:?}", h.trail);
+    }
+}

@@ -9,11 +9,15 @@
 #include <Arduino.h>
 #include <string.h>
 
+#include <string>
+
 #include "../src/link/mem.h"
 #include "../src/link/packets.h"
 #include "../src/link/session.h"
 #include "../src/skin/pack.h"
+#include "../src/sys/portal.h"
 #include "../src/sys/rounds.h"
+#include "../src/ui/pace.h"
 #include "vectors_answer.h"
 #include "vectors_link.h"
 #include "vectors_pack.h"
@@ -649,13 +653,13 @@ const char* oldUsage() {
 
 const char* statCase() {
   const Pack packs[] = {{"default", "9f2c0a7e41b3d5c8"}};
-  const Stat s{"abcdefghij", "0.1.0", 1,  "192.168.0.31", 17301504, packs, 1,
-               "",           1,       -1, 200000,         61,       "joined"};
+  const Stat s{"abcdefghij", "0.1.0", "panel", 1,  "192.168.0.31", 17301504, packs, 1,
+               "",           1,       -1,      200000, 61, "joined"};
   char out[512];
   const size_t n = writeStat(s, out, sizeof(out));
   NEED(n && n == strlen(out));
   NEED(!strcmp(out,
-               "{\"t\":\"stat\",\"id\":\"abcdefghij\",\"fw\":\"0.1.0\",\"proto\":1,\"ip\":\"192.168.0.31\","
+               "{\"t\":\"stat\",\"id\":\"abcdefghij\",\"fw\":\"0.1.0\",\"ui\":\"panel\",\"proto\":1,\"ip\":\"192.168.0.31\","
                "\"free\":17301504,\"packs\":[{\"id\":\"default\",\"src\":\"9f2c0a7e41b3d5c8\"}],\"font\":\"\","
                "\"rssi\":null,\"battery\":null,\"heap\":200000,\"up\":61,\"wifi\":\"joined\"}"));
   NEED(!writeStat(s, out, 40));
@@ -795,6 +799,7 @@ const char* cardCaps() {
                      "\"until\":1,\"btn\":true,\"q\":[{\"text\":\"a\",\"o\":[]},{\"text\":\"b\",\"o\":[]},"
                      "{\"text\":\"c\",\"o\":[]},{\"text\":\"d\",\"o\":[]},{\"text\":\"e\",\"o\":[]}]}]}"));
   NEED(g_cards->askCount == 1 && g_cards->ask[0].count == kQuestions && !g_cards->ask[0].btn);
+  NEED(!g_cards->ask[0].key[0]);  // a PC that sends no `k`
 
   // what the link sends whole is whole here; a tool name cut anywhere is said
   char text[121];
@@ -832,6 +837,11 @@ const char* cardCaps() {
   q["o"].to<JsonArray>().add<JsonObject>()["l"] = text;  // 120
   NEED(readCards(doc.as<JsonObjectConst>(), *g_cards));
   NEED(strlen(g_cards->ask[0].q[0].head) == 60 && strlen(g_cards->ask[0].q[0].o[0].label) == 120);
+  a["k"] = "s:1";
+  NEED(readCards(doc.as<JsonObjectConst>(), *g_cards) && !strcmp(g_cards->ask[0].key, "s:1"));
+  NEED(!g_cards->ask[0].at);  // nor when it was asked
+  a["at"] = 1797413400000LL;
+  NEED(readCards(doc.as<JsonObjectConst>(), *g_cards) && g_cards->ask[0].at == 1797413400000LL);
   return nullptr;
 }
 
@@ -847,8 +857,18 @@ const char* cardOld() {
   doc["old"]["n"] = 2;
   doc["old"]["s"] = "start";
   ok = ok && readCard(doc.as<JsonObjectConst>(), *c) && c->pages == 2 && !strcmp(c->old, "start");
+  ok = ok && !c->ask.count && !c->ask.why[0];  // a PC that sends no `ask`
+  JsonObject ask = doc["ask"].to<JsonObject>();
+  ask["why"] = "Answer it in the terminal.";
+  JsonObject q = ask["q"].to<JsonArray>().add<JsonObject>();
+  q["text"] = "Go on?";
+  q["o"].to<JsonArray>().add<JsonObject>()["l"] = "Yes";
+  ok = ok && readCard(doc.as<JsonObjectConst>(), *c) && c->ask.count == 1 && c->ask.q[0].optionCount == 1 &&
+       !strcmp(c->ask.why, "Answer it in the terminal.") && !c->ask.at;
+  ask["at"] = 1797413400000LL;
+  ok = ok && readCard(doc.as<JsonObjectConst>(), *c) && c->ask.at == 1797413400000LL;
   free(c);
-  return ok ? nullptr : "the card's old";
+  return ok ? nullptr : "the card's old or ask";
 }
 
 // ---- the rounds over the kept networks (sys/rounds.h)
@@ -905,6 +925,105 @@ const char* roundFirstDrop() {
   NEED(rounds::dropWait(rounds::kPassMs, true) == rounds::kCoreTryMs);
   NEED(rounds::dropWait(rounds::kPassMs, false) == rounds::kPassMs);
   NEED(rounds::dropWait(6000, true) == 6000);
+  return nullptr;
+}
+
+// ---- what a phone on the board's hotspot sends (sys/portal.h)
+
+portal::Got rd(const std::string& s, portal::Request& r) { return portal::read(s.c_str(), s.size(), r); }
+
+const char* portalRequest() {
+  using namespace portal;
+  Request r;
+  NEED(rd("GET / HTTP/1.1\r\nHost: 203.0.113.1\r\n\r\n", r) == Got::Whole && !r.post && !strcmp(r.path, "/") &&
+       !strcmp(r.host, "203.0.113.1") && r.size == 0);
+  NEED(rd("GET / HTTP/1.1\r\nHost: 203.0.113.1\r\n", r) == Got::More);
+  NEED(rd("GET /generate_204?x=1 HTTP/1.1\r\nhost: connectivitycheck.gstatic.com\r\n\r\n", r) == Got::Whole &&
+       !strcmp(r.path, "/generate_204") && strcmp(r.host, "203.0.113.1"));
+  NEED(rd("GET /nets HTTP/1.1\r\nUser-Agent: Host: no\r\nHOST:203.0.113.1:80\r\n\r\n", r) == Got::Whole &&
+       !strcmp(r.host, "203.0.113.1"));
+  NEED(rd("GET / HTTP/1.1\r\n\r\n", r) == Got::Whole && !*r.host);
+  const std::string head = "POST /join HTTP/1.1\r\nHost: 203.0.113.1\r\nContent-Length: 7\r\n\r\n";
+  NEED(rd(head + "{\"a\":1", r) == Got::More);
+  NEED(rd(head + "{\"a\":1}", r) == Got::Whole && r.post && r.size == 7 && !strncmp(r.body, "{\"a\":1}", 7));
+  NEED(rd("POST /join HTTP/1.1\r\nContent-Length: 99999999999\r\n\r\n", r) == Got::Bad);
+  NEED(rd("POST /join HTTP/1.1\r\nContent-Length: 2048\r\n\r\n", r) == Got::Bad);
+  NEED(rd("PUT / HTTP/1.1\r\n\r\n", r) == Got::Bad);
+  NEED(rd("GET http://x/ HTTP/1.1\r\n\r\n", r) == Got::Bad);
+  NEED(rd("\r\n\r\n", r) == Got::Bad);
+  const std::string far = "GET /" + std::string(100, 'a') + " HTTP/1.1\r\nHost: " + std::string(100, 'b') + "\r\n\r\n";
+  NEED(rd(far, r) == Got::Whole && !*r.path && !*r.host);
+  NEED(rd(std::string(kRequestMost, 'a'), r) == Got::Bad);
+  return nullptr;
+}
+
+const char* portalName() {
+  using portal::dns;
+  const uint8_t ip[4] = {203, 0, 113, 1};
+  uint8_t q[] = {0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 'a', 2, 'b', 'c', 0, 0, 1, 0, 1};
+  uint8_t out[272];
+  size_t n = dns(q, sizeof(q), ip, out, sizeof(out));
+  NEED(n == sizeof(q) + 16 && out[0] == 0x12 && out[1] == 0x34 && out[2] == 0x85 && out[3] == 0 && out[5] == 1 &&
+       out[7] == 1 && !memcmp(out + n - 4, ip, 4) && out[sizeof(q)] == 0xC0);
+  q[19] = 28;  // AAAA
+  n = dns(q, sizeof(q), ip, out, sizeof(out));
+  NEED(n == sizeof(q) && out[7] == 0 && out[3] == 0);
+  q[19] = 1;
+  for (size_t cut = 0; cut < sizeof(q); cut++) NEED(dns(q, cut, ip, out, sizeof(out)) == 0);
+  q[2] = 0x81;  // an answer
+  NEED(dns(q, sizeof(q), ip, out, sizeof(out)) == 0);
+  q[2] = 1, q[12] = 0xC0;  // a pointer
+  NEED(dns(q, sizeof(q), ip, out, sizeof(out)) == 0);
+  q[12] = 63;  // past the end
+  NEED(dns(q, sizeof(q), ip, out, sizeof(out)) == 0);
+  q[12] = 1;
+  NEED(dns(q, sizeof(q), ip, out, 30) == 0);
+  return nullptr;
+}
+
+// ---- the pace of a usage window (ui/pace.h), the cases of the PC's pace.rs
+
+const char* paceCases() {
+  constexpr int64_t T = 1760000000000LL, H = 3600000, M = 60000, D = 24 * H;
+  using pace::Level;
+  auto five = [](int pct, int64_t reset, int64_t at) { return pace::of("5h", pct, false, reset, at, T); };
+  NEED(five(60, T + 3 * H, T).out == T + 80 * M);
+  NEED(!five(20, T + 3 * H, T).out && !five(5, T + 3 * H, T).out && !five(60, T + 290 * M, T).out);
+  NEED(!pace::of("5h", 60, true, T + 3 * H, T, T).out && !five(100, T + 3 * H, T).out);
+  NEED(five(60, T - M, T - H).level == Level::None);
+  // one already past is not said, the level stays
+  NEED(five(60, T + 3 * H, T - H).level == Level::Critical && !five(60, T + 3 * H, T - H).out);
+  NEED(pace::of("WEEK", 75, false, T + 3 * D, T, T).out == T + 32 * H);
+  NEED(!pace::of("Opus week", 25, false, T + 3 * D, T, T).out);
+  // half the window gone: it lands at twice the percent
+  auto half = [&](int pct) { return five(pct, T + pace::kFiveMs / 2, T); };
+  NEED(half(44).level == Level::None && half(45).level == Level::Warning && half(50).level == Level::Warning);
+  NEED(half(51).level == Level::Critical && half(50).over == 0 && fabsf(half(60).over - 0.2f) < 1e-5f);
+  // no known length, the reset further off than the window, no time
+  NEED(pace::of("month", 60, false, T + D, T, T).level == Level::None);
+  NEED(five(60, T + pace::kFiveMs + 1, T).level == Level::None && five(60, 0, T).level == Level::None);
+  NEED(pace::of("5h", 60, false, T + 3 * H, T, 0).level == Level::None);
+  return nullptr;
+}
+
+const char* paceRush() {
+  constexpr int64_t T = 1760000000000LL, H = 3600000;
+  static Usage u;
+  u = {};
+  u.asof = T;
+  u.windowCount = 1;
+  UsageWindow& w = u.windows[0];
+  strlcpy(w.label, "5h", sizeof(w.label));
+  strlcpy(w.sev, "normal", sizeof(w.sev));
+  w.reset = T + 3 * H;
+  auto at = [&](int pct) { w.pct = pct; return pace::rush(u, w, T); };
+  NEED(at(38) == 0 && fabsf(at(50) - 0.25f) < 1e-5f && fabsf(at(44) - 0.10f) < 1e-5f);
+  NEED(fabsf(at(41) - pace::kRushMin) < 1e-5f);  // barely over
+  NEED(fabsf(at(80) - 0.2f) < 1e-5f);            // no more than is left
+  w.pct = 50;
+  NEED(pace::tone(u, w, T) == pace::Level::Critical);
+  u.old = true;
+  NEED(pace::rush(u, w, T) == 0 && pace::tone(u, w, T) == pace::Level::None);
   return nullptr;
 }
 
@@ -975,6 +1094,10 @@ void runAll() {
   result("rounds: one network", roundOne());
   result("rounds: three networks", roundThree());
   result("rounds: the first drop's wait", roundFirstDrop());
+  result("portal: a request", portalRequest());
+  result("portal: a name", portalName());
+  result("pace: as the PC's", paceCases());
+  result("pace: the yellow", paceRush());
 }
 
 }  // namespace

@@ -1,11 +1,10 @@
-//! Background work an idle chat still has out, the part chatqd shares:
-//! [Step-ChatBackgroundLine](src/chatrm.ps1), [Select-ChatBackgroundOpen](src/chatrm.ps1),
-//! [Test-ChatAgentDone](src/chatrm.ps1), [Read-ChatLastWord](src/chatrm.ps1),
-//! [Test-ChatPrintLive](src/chatrm.ps1), [Get-ChatSessionDir](src/chatrm.ps1),
-//! [Get-ChatBackgroundTasks](src/chatrm.ps1) and [Get-ChatqEntryStart](src/live-chats.ps1).
-//! Moved from the overlay collector's `background`, which re-exports each
-//! at its old path and keeps the scan, the shell count and the overlay's
-//! pass (`update_background`).
+//! Background work an idle chat still has out, the part chatqd shares: a
+//! transcript line's start or end of a task ([step_line]), the items still
+//! out ([select_open]), whether an agent is done, the chat's last word, and
+//! the folder beside a transcript. The overlay collector's `background`
+//! re-exports each at its old path and keeps the scan, the shell count and
+//! the overlay's pass (`update_background`).
+//! Vector: native/vectors/overlay-background.json.
 //! Vector: native/vectors/overlay-background.json.
 //!
 //! Every time compared here is a local wall-clock time, as PowerShell's
@@ -49,7 +48,7 @@ impl TaskKind {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Start {
     pub id: String,
-    /// local per ConvertTo-ChatqDate, held as the instant
+    /// local time, held as the instant
     pub at: Option<Instant>,
     pub print: bool,
     pub kind: TaskKind,
@@ -79,8 +78,8 @@ pub struct ScanState {
     pub ran: CiMap<Start>,
 }
 
-/// `$Ctx.Background` by transcript path, plus the process-wide
-/// `$script:ChatAgentDoneCache` and `$script:ChatShellChildList`.
+/// The background scan by transcript path, plus the process-wide caches of the
+/// agents done and the shell children.
 #[derive(Clone, Debug, Default)]
 pub struct BackgroundCache {
     pub scans: CiMap<ScanState>,
@@ -91,7 +90,7 @@ pub struct BackgroundCache {
     pub shell_rows: Option<Vec<String>>,
 }
 
-/// `$script:ChatSdkEntrypoints`
+/// The entrypoints of a print-mode (SDK) run.
 pub const SDK_ENTRYPOINTS: [&str; 3] = ["sdk-cli", "sdk-ts", "sdk-py"];
 
 static ROLE: LazyLock<Regex> =
@@ -132,14 +131,14 @@ fn parse_line(text: &str, fl: Flavour) -> Option<Value> {
     }
 }
 
-/// Step-ChatBackgroundLine: one line applied to `open`.
+/// One line applied to `open`.
 pub fn step_line(open: &mut CiMap<Start>, line: &str, fl: Flavour, zone: Zone) {
     step_line_cut(open, line, false, fl, zone);
 }
 
-/// Step-ChatBackgroundLine, with `cut` its `-Cut`: the notice that a task
-/// "didn't finish before the previous session ended" is no end of it. A start
-/// or a TaskStop that quotes those words is still read.
+/// [step_line] with `cut`: the notice that a task "didn't finish before the
+/// previous session ended" is no end of it. A start or a TaskStop that quotes
+/// those words is still read.
 pub fn step_line_cut(open: &mut CiMap<Start>, line: &str, cut: bool, fl: Flavour, zone: Zone) {
     // a cheap look first: most lines are none of these
     let start = line.contains("\"async_launched\"")
@@ -179,8 +178,8 @@ pub fn step_line_cut(open: &mut CiMap<Start>, line: &str, cut: bool, fl: Flavour
                 kind = TaskKind::Shell;
             } else if has(r, "taskId") && truthy(f("taskId")) && has(r, "timeoutMs") {
                 // A Monitor's start (`{taskId, timeoutMs, persistent}`, no
-                // status): a shell the chat has out. Rust only: the
-                // PowerShell twin does not see it (FUTURE_WORK.md "A
+                // status): a shell the chat has out. The frozen
+                // vector does not have it (FUTURE_WORK.md "A
                 // Monitor's row: Tier 1 not run").
                 id = f("taskId");
                 kind = TaskKind::Shell;
@@ -235,8 +234,7 @@ pub fn step_line_cut(open: &mut CiMap<Start>, line: &str, cut: bool, fl: Flavour
     }
 }
 
-/// Read-ChatTextAt: `count` bytes from `at` as UTF-8, fewer where the file
-/// ends first.
+/// `count` bytes from `at` as UTF-8, fewer where the file ends first.
 pub fn read_text_at(f: &mut File, at: u64, count: u64) -> std::io::Result<String> {
     f.seek(SeekFrom::Start(at))?;
     let mut buf = Vec::with_capacity(count as usize);
@@ -244,8 +242,8 @@ pub fn read_text_at(f: &mut File, at: u64, count: u64) -> std::io::Result<String
     Ok(String::from_utf8_lossy(&buf).into_owned())
 }
 
-/// Read-ChatLastWord: whether the last message record ended its turn;
-/// None after 16 MB with none, or on an error.
+/// Whether the last message record ended its turn; None after 16 MB with
+/// none, or on an error.
 pub fn last_word(path: &Path) -> Option<bool> {
     let mut f = File::open(path).ok()?;
     let len = f.metadata().ok()?.len();
@@ -298,7 +296,7 @@ fn ticks_of(t: SystemTime) -> i64 {
     }
 }
 
-/// Test-ChatAgentDone over `<sessionDir>/subagents/agent-<id>.jsonl`.
+/// An agent's done test over `<sessionDir>/subagents/agent-<id>.jsonl`.
 pub fn agent_done(
     cache: &mut BackgroundCache,
     path: &Path,
@@ -322,14 +320,14 @@ pub fn agent_done(
     Some(done)
 }
 
-/// Get-ChatSessionDir: the folder beside a transcript, named by its id.
+/// The session's folder: the one beside a transcript, named by its id.
 pub fn session_dir(path: &Path) -> PathBuf {
     let stem = path.file_stem().map(PathBuf::from).unwrap_or_default();
     path.parent().unwrap_or(Path::new("")).join(stem)
 }
 
-/// Select-ChatBackgroundOpen: the items still out, in order. `since` is
-/// the chat's process start as local wall-clock time.
+/// The items still out, in order. `since` is the chat's process start as
+/// local wall-clock time.
 pub fn select_open(
     open: &CiMap<Start>,
     since: NaiveDateTime,
@@ -378,7 +376,7 @@ pub fn select_open(
     out
 }
 
-/// Test-ChatPrintLive over `$alive`.
+/// Is a print-mode run of the chat among `$alive`.
 pub fn print_live(alive: &[Entry], sid: &str) -> bool {
     alive.iter().filter(|e| ieq(&e.session_id, sid)).any(|e| {
         (!e.kind.is_empty() && !ieq(&e.kind, "interactive"))
@@ -415,9 +413,9 @@ pub fn instant_of_filetime(ft: u64) -> Option<Instant> {
     )
 }
 
-/// Get-ChatqEntryStart: StartedAt as local time, else the process's own
-/// start from the table (`Get-Process -Id`), else MinValue. `procs` is
-/// the table, taken once a pass when first wanted.
+/// The entry's start: StartedAt as local time, else the process's own start
+/// from the table, else MinValue. `procs` is the table, taken once a pass
+/// when first wanted.
 pub fn entry_start(
     e: &Entry,
     procs: &mut Option<Option<Vec<Proc>>>,
@@ -446,7 +444,7 @@ pub fn entry_start(
         .map_or_else(min_wall, |t| zone.wall(t))
 }
 
-/// Read-ChatBackgroundOpen: a transcript read whole as
+/// A transcript read whole as
 /// `StreamReader.ReadLine` does (a BOM dropped, CRLF, LF or CR ending a
 /// line, the last line kept unterminated), each line through [step_line]:
 /// every start nothing in it ended. None where it cannot be read.
@@ -483,12 +481,11 @@ pub fn read_lines(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// Get-ChatBackgroundTasks: the starts a transcript has out ([read_open]),
-/// then [select_open] with no shells. Empty where it cannot be read.
-/// `skip_print` is `-SkipPrint`: the starts a print-mode run wrote are left
-/// out, which only a caller that knows no print-mode process of the chat
-/// still lives (see [print_live]) may ask for. `since` is the chat's
-/// process start as local wall-clock time.
+/// The starts a transcript has out ([read_open]), then [select_open] with no
+/// shells. Empty where it cannot be read. `skip_print`: the starts a
+/// print-mode run wrote are left out, which only a caller that knows no
+/// print-mode process of the chat still lives (see [print_live]) may ask for.
+/// `since` is the chat's process start as local wall-clock time.
 // Deferred: DEFERRED.md "A cheaper look at a window's chats"
 // Deferred: DEFERRED.md "A `claude -p` that is not chatq's"
 pub fn background_tasks(

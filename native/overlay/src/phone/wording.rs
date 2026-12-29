@@ -4,7 +4,7 @@
 // turns a code into words with none. A code with no row shows the backend's
 // text as it came.
 //
-// Which codes the backend has is read from its PowerShell by a test below
+// Which codes the backend has is read from its Rust sources by a test below
 // (`every_backend_code_has_wording`), so a code added there without a row here
 // fails a build instead of reaching the window as `chatnotify -...` text.
 
@@ -14,16 +14,17 @@ pub fn say(code: &str, text: &str) -> String {
     let after = |prefix: &str| text.strip_prefix(prefix).unwrap_or(text).to_string();
     match code {
         // the codes the window makes itself (4.5)
-        "spawn" => format!("PowerShell did not start: {text}"),
+        "spawn" => format!("chatq's program did not start: {text}"),
         "load" => "chatq's scripts did not load - data/logs/phone-setup.log says why".into(),
         "ended" => "it ended without saying how it went".into(),
-        "no-script" => "the helper script src/phone-setup-ops.ps1 is not there - install or update Mk.5 again; data/logs/phone-setup.log has the path".into(),
+        // chatqd wrote and sent nothing: ops.rs says which file or why
+        "declined" => text.to_string(),
         "fault" => format!("something went wrong: {text}"),
         // `chatqd pair` or `phone` ended with no word on what it did: ops.rs words it
-        // for the op, with no switch name
+        // for the op
         "doubt" => text.to_string(),
         "read-timeout" => {
-            "the settings could not be read - PowerShell gave no answer in 30 s".into()
+            "the settings could not be read - no answer in 30 s".into()
         }
         // the change set's refusals: the texts the WPF window had
         "need-device" => "Tick at least one device.".into(),
@@ -42,6 +43,8 @@ pub fn say(code: &str, text: &str) -> String {
         "no-link-channel" => "nothing can carry a reply link to the phone yet - paste a Join key, set ntfy on an https server, or tick \"Give it the reply link too\" on the Connections tab".into(),
         "keypair" | "replies-reset" | "replies-write" | "replies-read" | "qr" | "not-sent"
         | "bad-code" | "replaced" => text.to_string(),
+        // names no switch as it is
+        "ask-no-chatqd" => text.to_string(),
         "config-save" => match text.strip_prefix("could not save config.json: ") {
             Some(x) => format!("config.json could not be saved - {x}"),
             None => text.to_string(),
@@ -127,7 +130,7 @@ pub const CODES: &[&str] = &[
     "spawn",
     "load",
     "ended",
-    "no-script",
+    "declined",
     "fault",
     "doubt",
     "read-timeout",
@@ -166,6 +169,7 @@ pub const CODES: &[&str] = &[
     "reply-no-channel",
     "links-no-command",
     "ask-no-pair",
+    "ask-no-chatqd",
     "ask-hook-kept",
     "ask-plugin-kept",
     "permit-no-pair",
@@ -194,7 +198,7 @@ pub fn known(code: &str) -> bool {
 pub fn is_unanswered(code: &str) -> bool {
     matches!(
         code,
-        "spawn" | "load" | "ended" | "no-script" | "fault" | "read-timeout" | "doubt"
+        "spawn" | "load" | "ended" | "fault" | "read-timeout" | "doubt"
     )
 }
 
@@ -203,49 +207,39 @@ mod tests {
     use super::*;
     use regex::Regex;
 
-    /// The PowerShell the codes come from (4.5's tables): src/ beside native/.
+    /// The Rust that answers the window's ops (4.5's tables), under
+    /// native/crates/. A new file that hands a code goes here.
     const SOURCES: &[&str] = &[
-        "phone.ps1",
-        "ask.ps1",
-        "permit.ps1",
-        "phone-extras.ps1",
-        "phone-board.ps1",
-        "phone-setup.ps1",
-        "phone-setup-ops.ps1",
+        "chatq-core/src/askchange.rs",
+        "chatq-core/src/joindevices.rs",
+        "chatq-core/src/pairing.rs",
+        "chatq-core/src/permitclifile.rs",
+        "chatq-core/src/phonechange.rs",
+        "chatq-core/src/phonesave.rs",
+        "chatq-send/src/pairing.rs",
+        "chatqd/src/paircli.rs",
+        "chatqd/src/phonecli.rs",
     ];
 
-    /// Every code the backend can hand an op's `code` or a message's: each
-    /// `Code = '<x>'`, each first argument of `& $refuse`, the last quoted
-    /// word of an `& $fail`, `& $say`, `& $add`, `& $bad` or `& $res` call
-    /// (where the third argument of `$say` is), and every quoted word on a
-    /// line with `& $fail`, `& $refuse` or `Code = $(` (the codes chosen
-    /// by an `if`: `& $fail $(if (...) { 'config-busy' } else { 'refused' })`).
-    /// A superset on purpose: a word this finds that is no code is a row to
-    /// add or a word to [NOT_CODES].
-    fn codes_in_line(line: &str) -> Vec<String> {
-        // Built once: this runs for every line of the backend's scripts.
-        static RES: std::sync::OnceLock<[Regex; 5]> = std::sync::OnceLock::new();
-        let [by_name, refuse, call, word, by_if] = RES.get_or_init(|| {
-            let kebab = r"'([a-z]+(?:-[a-z]+)*)'";
-            [
-                Regex::new(&format!(r"Code\s*=\s*{kebab}")).unwrap(),
-                Regex::new(&format!(r"& \$refuse\s+{kebab}")).unwrap(),
-                Regex::new(&format!(
-                    r"& \$(?:fail|say|add|bad|res)\b.*{kebab}\s*(?:\$false|\$true)?[)}}\s]*(?:$|;|\|)"
-                ))
-                .unwrap(),
-                Regex::new(kebab).unwrap(),
-                Regex::new(r"Code\s*=\s*\$\(").unwrap(),
-            ]
-        });
+    /// Every code a source can hand an op's `code` or a message's: the first
+    /// argument of `refused(` or `.refuse(`, a `Some("x")`, and every quoted
+    /// word of a `let code = ...;` (the codes chosen by an `if`). A superset
+    /// on purpose: a word this finds that is no code is a row to add or a
+    /// word to [NOT_CODES].
+    fn codes_in(text: &str) -> Vec<String> {
+        let kebab = r#""([a-z]+(?:-[a-z]+)*)""#;
+        let word = Regex::new(kebab).unwrap();
         let mut out = Vec::new();
-        for re in [by_name, refuse, call] {
-            for c in re.captures_iter(line) {
+        for re in [
+            format!(r"\brefused?\(\s*{kebab}"),
+            format!(r"\bSome\(\s*{kebab},?\s*\)"),
+        ] {
+            for c in Regex::new(&re).unwrap().captures_iter(text) {
                 out.push(c[1].to_string());
             }
         }
-        if line.contains("& $fail") || line.contains("& $refuse") || by_if.is_match(line) {
-            for c in word.captures_iter(line) {
+        for stmt in Regex::new(r"\blet code\b[^;]*;").unwrap().find_iter(text) {
+            for c in word.captures_iter(stmt.as_str()) {
                 out.push(c[1].to_string());
             }
         }
@@ -253,18 +247,18 @@ mod tests {
         out
     }
 
+    /// Words the scan above finds that are no code: a switch's value and the
+    /// name of a settings key.
+    const NOT_CODES: &[&str] = &["off", "hooks"];
+
     fn backend_codes() -> Vec<String> {
         let mut out = Vec::new();
         for f in SOURCES {
-            let path = format!("{}/../../src/{f}", env!("CARGO_MANIFEST_DIR"));
-            let Ok(text) = std::fs::read_to_string(&path) else {
-                // phone-setup-ops.ps1 is the entry script: no codes of its own
-                assert!(*f == "phone-setup-ops.ps1", "{path} is missing");
-                continue;
-            };
-            for line in text.lines() {
-                out.extend(codes_in_line(line));
-            }
+            let path = format!("{}/../crates/{f}", env!("CARGO_MANIFEST_DIR"));
+            let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+            // without the file's own tests
+            let text = text.split("#[cfg(test)]").next().unwrap_or_default();
+            out.extend(codes_in(text));
         }
         out.sort();
         out.dedup();
@@ -273,35 +267,18 @@ mod tests {
 
     #[test]
     fn the_scan_finds_a_code_chosen_by_an_if() {
-        let l = "return (& $fail $(if ($x) { 'config-busy' } else { 'refused-x' }) $res.Error)";
-        assert_eq!(codes_in_line(l), vec!["config-busy", "refused-x"]);
-        let l = "$r = @{ Ok = $false; Code = $(if ($qrErr) { 'qr' } else { 'not-sent' }) }";
-        assert_eq!(codes_in_line(l), vec!["qr", "not-sent"]);
-        assert!(codes_in_line("$x = 'some-word'").is_empty());
+        let l = "let code = if x {\n    \"qr\"\n} else {\n    \"not-sent\"\n};";
+        assert_eq!(codes_in(l), vec!["qr", "not-sent"]);
+        let l = "return Err(refused(\n    \"bad-code\",\n    why));\nSome(\"say-no-join\")";
+        assert_eq!(codes_in(l), vec!["bad-code", "say-no-join"]);
+        assert!(codes_in("let x = \"some-word\";").is_empty());
     }
-
-    /// Words the scan above finds on such a line that are values, not codes: a
-    /// switch's `on`/`off`, and the actions, states and providers that the
-    /// board's and the permit's `& $fail` lines test before they fail.
-    const NOT_CODES: &[&str] = &[
-        "on",
-        "off",
-        "claude",
-        "failed",
-        "job",
-        "needs-input",
-        "permit",
-        "queued",
-        "refuse",
-        "running",
-        "typed",
-    ];
 
     #[test]
     fn every_backend_code_has_wording() {
         let codes = backend_codes();
         assert!(
-            codes.len() >= 25,
+            codes.len() >= 45,
             "the scan found only {}: {codes:?}",
             codes.len()
         );
@@ -336,6 +313,8 @@ mod tests {
                 | "replaced"
                 | "config-save"
                 | "doubt"
+                | "declined"
+                | "ask-no-chatqd"
                 | "permit-in-no-chatqd"
                 | "permit-in-kept"
                 | "permit-in-copilot"
@@ -375,14 +354,19 @@ mod tests {
 
     #[test]
     fn wording_of_the_codes_the_window_makes() {
-        assert_eq!(say("spawn", "denied"), "PowerShell did not start: denied");
+        assert_eq!(
+            say("spawn", "denied"),
+            "chatq's program did not start: denied"
+        );
         assert_eq!(say("fault", "x"), "something went wrong: x");
         assert_eq!(say("ended", ""), "it ended without saying how it went");
         assert!(is_unanswered("ended") && !is_unanswered("not-sent"));
-        // a missing helper script has its own words, and none of the path
-        let w = say("no-script", r"C:\Tools\Mk5\src\phone-setup-ops.ps1");
-        assert!(w.starts_with("the helper script src/phone-setup-ops.ps1 is not there"));
-        assert!(!w.contains("Tools") && is_unanswered("no-script"));
+        // chatqd's own refusal is said as it is, and is an answer
+        assert_eq!(
+            say("declined", "config.json cannot be read - left as it is"),
+            "config.json cannot be read - left as it is"
+        );
+        assert!(!is_unanswered("declined"));
     }
 
     #[test]

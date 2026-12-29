@@ -1,6 +1,7 @@
-//! native/vectors/index-describe.json (tests/vectors/index-describe.ps1):
-//! [super::gemini] and [super::copilotcli] against their providers'
-//! Discover, Describe and Test-ChatIndexRowCurrent, and
+//! native/vectors/index-describe.json:
+//! [super::gemini], [super::copilotcli], [super::antigravity] and
+//! [super::copilot] against their
+//! providers' Discover, Describe and Test-ChatIndexRowCurrent, and
 //! [chatq_core::copilot::workspace] against Read-CopilotCliWorkspace, under
 //! both flavours. A unit test and no tests/*_vectors.rs: the two modules are
 //! private, and what [super::sync_in] makes of them is index-sync's to pin.
@@ -14,7 +15,11 @@
 #[path = "../../tests/common/mod.rs"]
 mod common;
 
-use super::{copilotcli, csv, gemini};
+#[path = "../../../../crates/chatq-core/tests/common/agydb.rs"]
+#[allow(unsafe_code)]
+mod agydb;
+
+use super::{antigravity, copilot, copilotcli, csv, gemini};
 use crate::types::Env;
 use chatq_core::copilot::workspace;
 use chatq_core::live::index::read_index;
@@ -103,13 +108,46 @@ fn fresh_dir(n: usize, fl: Flavour) -> PathBuf {
     d
 }
 
+/// Write-NvIddDb: the `n`th database of a case.
+fn write_db(data: &Path, home: &Path, d: &Value, n: usize) {
+    let store = home.join(s(&d["store"]));
+    fs::create_dir_all(&store).expect("a store");
+    let db = store.join("conversation_summaries.db");
+    if let Some(text) = d.get("text").and_then(Value::as_str) {
+        fs::write(&db, text).expect("a file");
+    } else {
+        agydb::make_db(&data.join(format!("db-{n}")), &store, d);
+    }
+    set_mtime(&db, s(&d["mtime"]));
+    let wal = store.join("conversation_summaries.db-wal");
+    if wal.exists() {
+        let at = d.get("walMtime").unwrap_or(&d["mtime"]);
+        set_mtime(&wal, s(at));
+    }
+}
+
+/// No scratch copy of a database is left behind.
+fn no_copy_left(data: &Path) {
+    let left = fs::read_dir(data)
+        .expect("the case's folder")
+        .flatten()
+        .any(|e| e.file_name().to_string_lossy().starts_with("agy-"));
+    assert!(!left, "a data/agy-* folder is left in {}", data.display());
+}
+
 fn chats(input: &Value, data: &Path, fl: Flavour) -> Value {
     let provider = s(&input["provider"]);
-    let is_gemini = provider == "gemini";
-    let home = data.join(if is_gemini { ".gemini" } else { ".copilot" });
+    let home = data.join(match provider {
+        "copilotcli" => ".copilot",
+        "copilot" => "code-user",
+        _ => ".gemini",
+    });
     fs::create_dir_all(&home).expect("a home");
     for f in list(&input["files"]) {
         write_file(&home, f);
+    }
+    for (n, d) in list(&input["dbs"]).enumerate() {
+        write_db(data, &home, d, n);
     }
     let minutes = input["zone"]["utcOffsetMinutes"].as_i64().expect("minutes") as i32;
     let zone = Zone::Fixed(FixedOffset::east_opt(minutes * 60).expect("an offset"));
@@ -117,10 +155,11 @@ fn chats(input: &Value, data: &Path, fl: Flavour) -> Value {
         zone,
         ..Env::real(fl)
     };
-    let found = if is_gemini {
-        gemini::discover(&home)
-    } else {
-        copilotcli::discover(&home)
+    let found = match provider {
+        "gemini" => gemini::discover(&home),
+        "copilotcli" => copilotcli::discover(&home),
+        "copilot" => copilot::discover(&home),
+        _ => antigravity::discover(&home),
     };
     let listed: Vec<String> = found
         .iter()
@@ -130,13 +169,15 @@ fn chats(input: &Value, data: &Path, fl: Flavour) -> Value {
         })
         .collect();
     let roots = gemini::project_roots(&home, fl);
+    let mut sums = antigravity::Sums::new(data, &home);
     let rows: Vec<_> = found
         .iter()
         .filter_map(|f| {
-            let rec = if is_gemini {
-                gemini::describe(f, &env, &roots)
-            } else {
-                copilotcli::describe(f, &env)
+            let rec = match provider {
+                "gemini" => gemini::describe(f, &env, &roots),
+                "copilotcli" => copilotcli::describe(f, &env),
+                "copilot" => copilot::describe(f, &env),
+                _ => antigravity::describe(f, &env, &mut sums),
             };
             rec.map(|r| super::row_of(provider, f, r, zone))
         })
@@ -152,16 +193,22 @@ fn chats(input: &Value, data: &Path, fl: Flavour) -> Value {
     for r in list(&input["remove"]) {
         fs::remove_file(under(&home, s(r))).expect("remove");
     }
+    for (n, d) in list(&input["afterDbs"]).enumerate() {
+        write_db(data, &home, d, 100 + n);
+    }
+    // the next sync's own read of each store
+    let mut sums = antigravity::Sums::new(data, &home);
     let current: Vec<bool> = kept
         .iter()
-        .map(|row| {
-            if is_gemini {
-                gemini::row_current(row, &home)
-            } else {
-                copilotcli::row_current(row, fl)
-            }
+        .map(|row| match provider {
+            "gemini" => gemini::row_current(row, &home),
+            "copilotcli" => copilotcli::row_current(row, fl),
+            // an unchanged file is all there is to it
+            "copilot" => true,
+            _ => antigravity::row_current(row, &mut sums, fl),
         })
         .collect();
+    no_copy_left(data);
     let csv = text.map(|t| {
         let t = match fl {
             Flavour::Core => t.trim_start_matches('\u{FEFF}'),

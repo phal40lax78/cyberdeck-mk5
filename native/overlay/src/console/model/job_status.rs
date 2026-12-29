@@ -1,8 +1,6 @@
-// A job's words at the right of the console's queue, and their tone:
-// `Get-ChatConsoleJobStatus` of the WPF console ported, with what it calls
-// that no other file here ports yet: [Format-ChatOverlayWhen](src/overlay-data.ps1),
-// [Format-ChatOverlayDeferral](src/overlay-data.ps1) (and
-// [Format-ChatqDeferWhy](src/alerts.ps1)) and [Format-ChatqRunCarry](src/queue.ps1).
+// A job's words at the right of the console's queue, and their tone, with
+// what they call that no other file here has yet: the age stamp
+// (`overlay_when`), the deferral's words and what a run carries of its chat.
 // They are here, not in a file each, because this is the only reader that
 // needs them in the console; the `deferral` and `runCarry` kinds of the spec
 // (5.1) are answered through this one.
@@ -57,7 +55,7 @@ pub fn state_mark(state: &str) -> &'static str {
     }
 }
 
-/// [Format-ChatOverlayWhen](src/overlay-data.ps1): `14:05` on `now`'s day,
+/// `14:05` on `now`'s day,
 /// `Fri 14:05` under six days back (any time ahead too), `Oct 5` before.
 pub fn overlay_when(at: NaiveDateTime, now: NaiveDateTime) -> String {
     let fmt = if at.date() == now.date() {
@@ -108,7 +106,7 @@ fn is(v: Option<&Value>, word: &str) -> bool {
     string(v).eq_ignore_ascii_case(word)
 }
 
-/// [ConvertTo-ChatqDate](src/queue.ps1): a stamp as local time, or none when
+/// A stamp as local time, or none when
 /// it is empty or not a date.
 pub(in crate::console) fn date<Tz: TimeZone>(
     v: Option<&Value>,
@@ -119,8 +117,7 @@ pub(in crate::console) fn date<Tz: TimeZone>(
     Some(d.with_timezone(zone).naive_local())
 }
 
-/// [Format-ChatqDeferWhy](src/alerts.ps1) behind the
-/// [Format-ChatOverlayDeferral](src/overlay-data.ps1) check: what a queued
+/// A deferral's words, checked: what a queued
 /// job the watcher put off waits for, while the hold lasts.
 pub(in crate::console) fn deferral<Tz: TimeZone>(
     job: &Value,
@@ -135,7 +132,7 @@ pub(in crate::console) fn deferral<Tz: TimeZone>(
     WhyHeld::of_word(&string(field(job, "deferWhy")), since).shown()
 }
 
-/// [Format-ChatqRunCarry](src/queue.ps1): what a run carries of its chat's
+/// What a run carries of its chat's
 /// session, as words. A Codex run says the model and effort its chat last ran
 /// on, none when the job named a model of its own; an Antigravity or Copilot
 /// CLI run says its chat's model, and none on a model of the job's.
@@ -157,7 +154,7 @@ fn run_carry(job: &Value) -> String {
     }
     // an Antigravity run says only the model its chat had, as Codex does: a
     // -Model of the job's is not what the chat had, so none. No effort:
-    // Get-ChatqRunCarry returns none for agy
+    // none is returned for agy
     if is(field(job, "provider"), "antigravity") || is(field(job, "provider"), "copilotcli") {
         if field(job, "runModel").is_some_and(truthy) {
             return String::new();
@@ -177,7 +174,7 @@ fn run_carry(job: &Value) -> String {
 
 /// `-match '^(\d|[A-Z][a-z]{2} \d)'`: an ETA that is a time, which "sends"
 /// goes before. PowerShell matches without case, so "abc 5" is one; `\d` is
-/// any Unicode digit in both engines.
+/// any Unicode digit, as in .NET.
 fn eta_is_a_time(eta: &str) -> bool {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"^(\d|[A-Za-z]{3} \d)").unwrap())

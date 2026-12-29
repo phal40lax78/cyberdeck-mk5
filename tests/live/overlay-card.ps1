@@ -4,7 +4,7 @@ card, the quest tracker, the card's keys, the ask's picker and timer, the
 dialog hub and the cut-off look, on a real chatq-overlay (cloaked, on a
 sandbox data folder, tests/live/overlay-kit.ps1). The host is stood in by this
 file: it writes overlay.json (the kit), answers the panel's `card <key>` with
-data/card.json as Get-ChatOverlayCardModel words it, and reads the verbs the
+data/card.json as the host words it, and reads the verbs the
 panel sends from data/overlay-cmd.
 
 Stands in for the steps of docs/testing-by-hand.md "Overlay card" (S53, the
@@ -104,7 +104,7 @@ function Get-CardNow { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
 
 function New-CardTodo { param([string]$Text, [string]$State) [ordered]@{ Text = $Text; State = $State } }
 
-# a chat's card model as Get-ChatOverlayCardModel words it (src/overlay-data.ps1)
+# a chat's card model as the host words it
 function New-CardModel {
     param([string]$Project = 'alpha', [string]$Title = 'quest one', [string]$Label = 'NOW', [string]$Tone = 'busy',
         [string]$Tool, [string]$What = '', $Todos, $Turns, $Steps, [string]$Tasks, [int64]$From = 0, [string]$At = '')
@@ -511,7 +511,7 @@ $sc['ask-timer.1'] = @{ What = 'the ask''s timer - a cut-off ask with a deadline
         $cmds = @(Get-HostCmds $ov | Where-Object { $_ -like 'ask-*' })
         $u = Get-LiveUi $ov
         Check $id ($cmds.Count -eq 1 -and $cmds[0] -eq 'ask-leave k2' -and -not "$($u.drawn.say.key)".StartsWith('ask:')) "Leave them: sent once ($($cmds -join ' | ')) and the box with its timer is cut"
-        Hand $id 'covered by Tier 0, not here: the host''s own half - Update-ChatOverlayAskTimer counting overlay.askAutoSeconds, the one auto-continue at 0 and its overlay.log line ''ask: no answer in 20 s'' (tests/vectors overlay-snapshot, the reset-ask section); how much of the bar is left at a given time (hud::ask_timer, golden hud-say-choice-timer); the timer''s look by eye'
+        Hand $id 'covered by Tier 0, not here: the host''s own half - the ask timer (collect/tests/asktimer.rs) counting overlay.askAutoSeconds, the one auto-continue at 0 and its overlay.log line ''ask: no answer in 20 s'' (tests/vectors overlay-snapshot, the reset-ask section); how much of the bar is left at a given time (hud::ask_timer, golden hud-say-choice-timer); the timer''s look by eye'
         $null = Stop-LiveOverlay $ov
     } }
 
@@ -584,7 +584,7 @@ $sc['card-hover.2'] = @{ What = 'rest on a chat''s row in Panel and in Character
             Test-CardUnseen $ov $id $fg0
             $null = Stop-LiveOverlay $ov
         }
-        Hand $id 'by hand: the pointer going onto the card (it expands, the head does not move) - the drive''s pointer is a point on a row, so the expanded card and its refresh are Tier 0 (chip.rs the_pointer_on_the_card_keeps_the_chip_and_leaving_both_hides_it, the_card_waits_half_a_second_and_a_return_keeps_it; app/pointer.rs the_card_is_asked_once_shut_and_again_only_while_open, a_panel_views_card_opens_at_once, the_titles_stay_put_when_the_card_opens; tests/sections/hover-card.ps1); Windows'' animations flag'
+        Hand $id 'by hand: the pointer going onto the card (it expands, the head does not move) - the drive''s pointer is a point on a row, so the expanded card and its refresh are Tier 0 (chip.rs the_pointer_on_the_card_keeps_the_chip_and_leaving_both_hides_it, the_card_waits_half_a_second_and_a_return_keeps_it; app/pointer.rs the_card_is_asked_once_shut_and_again_only_while_open, a_panel_views_card_opens_at_once, the_titles_stay_put_when_the_card_opens); Windows'' animations flag'
     } }
 
 # =====================================================================================
@@ -1217,7 +1217,7 @@ $sc['hover-card.1'] = @{ What = 'rest on a working chat''s row in Panel view - t
         Check $id ([bool]$u -and $f0 -and $f1 -and (Get-LiveDiff $f0 $f1).Count -gt 0) "the open card's clock counts: its picture moved in 2.3 s ($(if ($f0 -and $f1) { (Get-LiveDiff $f0 $f1).Count } else { 'none' }) pixels)"
         Remove-Frames @($f0, $f1)
         $null = Stop-LiveOverlay $ov
-        Hand $id 'by hand: in Panel view the short card is the row''s titles only - NOW and the call open it by the real pointer going onto the card (the drive''s pointer is a point on a row), so the clock above is Character view''s open card; a click through the card landing on the window under it, and typing in another window keeping its keys while the card is up (OS behaviour; the drive has no real pointer and the card is no-activate - checked above); the look against goldens card-chat-right and card-chat-left-light (cargo test goldens); covered: collect/tests/card.rs, tests/sections/hover-card.ps1'
+        Hand $id 'by hand: in Panel view the short card is the row''s titles only - NOW and the call open it by the real pointer going onto the card (the drive''s pointer is a point on a row), so the clock above is Character view''s open card; a click through the card landing on the window under it, and typing in another window keeping its keys while the card is up (OS behaviour; the drive has no real pointer and the card is no-activate - checked above); the look against goldens card-chat-right and card-chat-left-light (cargo test goldens); covered: collect/tests/card.rs'
     } }
 
 $sc['hover-card.2'] = @{ What = 'a chat waiting to run Bash and one asking a question - proves only that the overlay draws each host model (label, tool, command) as its own picture (three cards drawn and told apart); what the words read (WAITS, the command, Asks, the question) is HAND / Tier 0'; Run = {
@@ -1241,7 +1241,7 @@ $sc['hover-card.2'] = @{ What = 'a chat waiting to run Bash and one asking a que
         Check $id ($pics.waits -and $pics.now -and (Get-LiveDiff $pics.waits $pics.now).Count -gt 0) 'WAITS and NOW are told apart'
         Remove-Frames @($pics.Values)
         $null = Stop-LiveOverlay $ov
-        Hand $id 'by eye: WAITS and the command spelt out, "Asks" and the question; the words are the host''s (Get-ChatOverlayCardModel), covered by collect/tests/card.rs and tests/sections/hover-card.ps1; golden card-hud-ask'
+        Hand $id 'by eye: WAITS and the command spelt out, "Asks" and the question; the words are the host''s, covered by collect/tests/card.rs; golden card-hud-ask'
     } }
 
 $sc['hover-card.3'] = @{ What = 'a finished chat and an Esc-stopped one - proves only that the two host models (FINISHED, STOPPED) are drawn as cards that differ; what the words and times read (YOU, CLAUDE, STOPPED) is HAND / Tier 0'; Run = {
@@ -1264,7 +1264,7 @@ $sc['hover-card.3'] = @{ What = 'a finished chat and an Esc-stopped one - proves
         Check $id ($pf -and $ps -and (Get-LiveDiff $pf $ps).Count -gt 0) 'FINISHED and STOPPED are told apart'
         Remove-Frames @($pf, $ps)
         $null = Stop-LiveOverlay $ov
-        Hand $id 'by eye: FINISHED with YOU and CLAUDE and their times, STOPPED for an Esc; the words and times are the host''s (collect/tests/card.rs, says.rs, tests/sections/hover-card.ps1)'
+        Hand $id 'by eye: FINISHED with YOU and CLAUDE and their times, STOPPED for an Esc; the words and times are the host''s (collect/tests/card.rs, says.rs)'
     } }
 
 $sc['hover-card.4'] = @{ What = 'rest on a working row for a minute (-HoverSeconds) - the card stays up, a reply that follows comes in, the clock goes on, overlay-panel.log has no card: line'; Run = {

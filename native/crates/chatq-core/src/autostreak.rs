@@ -1,9 +1,8 @@
 //! The auto-continue streak a run's end steps:
-//! [step] is [Step-ChatqAutoStreak](src/auto-continue.ps1) and [stop_text]
-//! [Get-ChatqAutoStopText](src/auto-continue.ps1), over `data/auto-continue.json`
-//! as [Update-ChatqAutoState](src/auto-continue.ps1) holds it: the file read
-//! again under `data/auto-continue.lock`, the streak changed and the whole file
-//! written back, its chats, `since` and flags as they read.
+//! [step] steps it and [stop_text] words the stop, over
+//! `data/auto-continue.json`: the file read again under
+//! `data/auto-continue.lock`, the streak changed and the whole file written
+//! back, its chats, `since` and flags as they read.
 //!
 //! An auto job that ended `done` clears its chat's streak. One that ended
 //! `failed` adds one when it was for the cut-off the last failure left, else
@@ -13,8 +12,8 @@
 //! throws on ends the step with nothing stepped (`Stepped::default`).
 //!
 //! The last turn of the chat's transcript is the caller's: [step] asks for it
-//! through `last`, only for a failed job with a `path`, as PowerShell asks
-//! `Get-ChatqLastTurn`. That reader is [crate::transcript::last_turn], the
+//! through `last`, only for a failed job with a `path`, as PowerShell does.
+//! That reader is [crate::transcript::last_turn], the
 //! one copy (overlay-cutoff.json pins it) which the overlay's collector calls
 //! too; the post-run reads the same turn for its `limited` row.
 //!
@@ -57,7 +56,7 @@ const EPOCH_TICKS: i64 = 621_355_968_000_000_000;
 static KEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[0-9A-Za-z-]+_[0-9A-Za-z-]+$").expect("key regex"));
 
-/// What [Get-ChatqLastTurn](src/queue.ps1) answers that the streak needs.
+/// What the last turn's reader answers that the streak needs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Last {
     /// `Limit`: the usage limit's own message
@@ -95,7 +94,7 @@ struct Pref {
     title: String,
 }
 
-/// [Get-ChatqAutoConfig](src/auto-continue.ps1)'s state file, less the mode.
+/// The auto settings' state file, less the mode.
 #[derive(Clone, Debug, Default)]
 struct State {
     since: Option<Instant>,
@@ -138,7 +137,7 @@ fn int_of(v: Option<&Value>, fl: Flavour) -> Result<i64, String> {
     }
 }
 
-/// [Get-ChatqAutoConfig](src/auto-continue.ps1) -Fresh: Err where it throws,
+/// The auto settings read afresh: Err where it throws,
 /// a switch in config.json that is an empty list (`([string]$null).Trim()`'s
 /// null) or a streak whose `n` will not cast.
 ///
@@ -200,7 +199,7 @@ fn read(p: &Paths, fl: Flavour, zone: Zone) -> Result<State, String> {
     })
 }
 
-/// [Save-ChatqAutoState](src/auto-continue.ps1): the whole file, the chats
+/// The save: the whole file, the chats
 /// and the streak by name without regard to case.
 fn write(p: &Paths, st: &State) -> Result<(), String> {
     fn sorted<V>(m: &CiMap<V>) -> Vec<&str> {
@@ -234,7 +233,7 @@ fn write(p: &Paths, st: &State) -> Result<(), String> {
     fsx::save_text(&p.auto_state(), &to_pretty(&o)).map_err(|e| e.to_string())
 }
 
-/// [Update-ChatqAutoState](src/auto-continue.ps1): the file read again under
+/// The update: the file read again under
 /// its lock (3 s of tries), `change`d and written. Err where the lock is not
 /// had or the read or the write throws.
 fn update(
@@ -250,7 +249,7 @@ fn update(
     write(p, &st)
 }
 
-/// [Get-ChatqCutKey](src/queue.ps1): the chat and the limit record that
+/// The cut-off's key: the chat and the limit record that
 /// stopped it, else the record's time standing in for its uuid; None where it
 /// would not make a file name.
 pub fn cut_key(id: &str, limit_uuid: &str, at: Option<Instant>) -> Option<String> {
@@ -270,12 +269,12 @@ pub fn cut_key(id: &str, limit_uuid: &str, at: Option<Instant>) -> Option<String
     KEY.is_match(body).then_some(k)
 }
 
-/// [Get-ChatqCutId](src/auto-continue.ps1): a key's part after its first `_`.
+/// A key's part after its first `_`.
 pub fn cut_id(key: &str) -> &str {
     key.split_once('_').map_or(key, |(_, rest)| rest)
 }
 
-/// [Step-ChatqAutoStreak](src/auto-continue.ps1): an auto job ended. `last`
+/// An auto job ended. `last`
 /// reads the chat's last turn from the job's `path` (None where there is no
 /// turn or it will not read), and is asked only for a failed job that has one.
 pub fn step(
@@ -338,7 +337,7 @@ pub fn step(
     }
 }
 
-/// [Get-ChatqAutoStopText](src/auto-continue.ps1): the failed alert for the
+/// The failed alert for the
 /// auto-continue that made it stop.
 pub fn stop_text(job: &Value) -> String {
     format!(

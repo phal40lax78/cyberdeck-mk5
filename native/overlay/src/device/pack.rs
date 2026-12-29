@@ -24,9 +24,17 @@ use crate::{anim, hud, look};
 const W: usize = 320;
 const H: usize = 256;
 const QUALITY: f32 = 0.8;
+/// The qualities tried after it for a pack over [SMALL], the first that fits
+/// taken: where none does, the pack is [QUALITY]'s, for a device with the room.
+const LESS: [f32; 2] = [0.72, 0.64];
+/// What every device takes, a full one too (transfer.rs, SMALL_MAX).
+const SMALL: usize = 3 * 1024 * 1024;
+/// A cropped picture fades out over this many pixels at its edges, so a dot
+/// the crop cuts through has no straight side on the black screen.
+const FADE: usize = 14;
 /// This converter's own version, part of `src`: raised whenever its output
 /// would change.
-const CONV: u32 = 2;
+const CONV: u32 = 3;
 /// What a frame is laid over, 0xRRGGBB: the device's screens are black, so the
 /// frame has no edge there, and black pixels of an AMOLED are off. The pack's
 /// box colour is the speech box's, not this.
@@ -80,16 +88,32 @@ pub fn build(data: &Path, id: &str) -> Result<Pack, String> {
     if let Some(p) = ready_made(&skin) {
         return Ok(p);
     }
+    let source = read(&skin)?;
+    let whole = made(&skin, &source, QUALITY)?;
+    if whole.bytes.len() > SMALL {
+        for q in LESS {
+            let p = made(&skin, &source, q)?;
+            if p.bytes.len() <= SMALL {
+                return Ok(p);
+            }
+        }
+    }
+    Ok(whole)
+}
+
+/// The pack at one JPEG quality.
+fn made(skin: &Skin, source: &Source, q: f32) -> Result<Pack, String> {
     let Source {
         plate,
         sheets,
         swap,
         src,
-    } = read(&skin)?;
+    } = source;
+    let crop = skin.manifest.device;
     let encoder = wic::Wic::new()?;
     let mut frames = Vec::new();
     let mut moods = Map::new();
-    for (mood, png) in &sheets {
+    for (mood, png) in sheets {
         let name = mood.as_str();
         let meta = &skin.atlas(*mood).expect("a mood that loaded").meta;
         let sheet = anim::decode_straight(png, meta)
@@ -102,27 +126,30 @@ pub fn build(data: &Path, id: &str) -> Result<Pack, String> {
             name.into(),
             json!({"first": frames.len(), "frames": meta.frames, "fps": meta.fps, "play": play}),
         );
-        encode(&encoder, &sheet, meta, name, &mut frames)?;
+        encode(&encoder, &sheet, meta, crop, q, name, &mut frames)?;
     }
     // one that does not decode is no swap, as on the stage
     let mut swap_clip = None;
-    if let (Some(png), Some(atlas)) = (&swap, skin.swap()) {
+    if let (Some(png), Some(atlas)) = (swap, skin.swap()) {
         let meta = &atlas.meta;
         if let Ok(sheet) = anim::decode_straight(png, meta) {
             swap_clip =
                 Some(json!({"first": frames.len(), "frames": meta.frames, "fps": meta.fps}));
-            encode(&encoder, &sheet, meta, skin::SWAP, &mut frames)?;
+            encode(&encoder, &sheet, meta, crop, q, skin::SWAP, &mut frames)?;
         }
     }
 
     let m = &skin.manifest;
     let colours = hud::Colours::of(look::look("dark"), &m.colours);
     // every mood's frame is the mascot at its scale, as the loader holds it
-    let (dw, dh, dx, dy) = fit(
-        m.mascot.w as usize * m.mascot.scale as usize,
-        m.mascot.h as usize * m.mascot.scale as usize,
+    let (w, h) = (m.mascot.w * m.mascot.scale, m.mascot.h * m.mascot.scale);
+    let [cx, cy, cw, ch] = crop.unwrap_or([0, 0, w, h]);
+    let (dw, dh, dx, dy) = fit(cw as usize, ch as usize);
+    let at = mouth(skin);
+    let at = (
+        ((at.0 * f64::from(w) - f64::from(cx)) / f64::from(cw)).clamp(0.0, 1.0),
+        ((at.1 * f64::from(h) - f64::from(cy)) / f64::from(ch)).clamp(0.0, 1.0),
     );
-    let at = mouth(&skin);
     let fallback: Map<String, Value> = m
         .fallback
         .iter()
@@ -137,11 +164,11 @@ pub fn build(data: &Path, id: &str) -> Result<Pack, String> {
         "conv": CONV,
         "w": W,
         "h": H,
-        "q": quality(),
+        "q": percent(q),
         "colours": {
             "text": rgb(colours.text),
             "name": rgb(colours.name),
-            "box": rgb(plate),
+            "box": rgb(*plate),
             "primary": rgb(colours.primary),
         },
         "maxChars": m.max_chars,
@@ -157,7 +184,7 @@ pub fn build(data: &Path, id: &str) -> Result<Pack, String> {
     }
     Ok(Pack {
         id: m.id.clone(),
-        src,
+        src: src.clone(),
         frames: frames.len() as u32,
         bytes: container(manifest.to_string().as_bytes(), &frames)?,
     })
@@ -168,17 +195,19 @@ fn encode(
     encoder: &wic::Wic,
     sheet: &slint::SharedPixelBuffer<slint::Rgba8Pixel>,
     meta: &AtlasMeta,
+    crop: Option<[u32; 4]>,
+    q: f32,
     name: &str,
     frames: &mut Vec<Vec<u8>>,
 ) -> Result<(), String> {
     for i in 0..meta.frames {
-        let bgr = picture(
-            sheet.as_bytes(),
-            sheet.width() as usize,
-            meta.clip(i),
-            GROUND,
-        );
-        let jpeg = encoder.jpeg(&bgr, W as u32, H as u32, QUALITY)?;
+        let [x, y, w, h] = meta.clip(i);
+        let clip = crop.map_or([x, y, w, h], |[cx, cy, cw, ch]| [x + cx, y + cy, cw, ch]);
+        let mut bgr = picture(sheet.as_bytes(), sheet.width() as usize, clip, GROUND);
+        if crop.is_some() {
+            fade(&mut bgr);
+        }
+        let jpeg = encoder.jpeg(&bgr, W as u32, H as u32, q)?;
         if jpeg.len() > MAX_FRAME {
             return Err(format!(
                 "Frame {i} of {name} is {} bytes as a JPEG, over the device's limit of 48 KB a frame.",
@@ -303,7 +332,7 @@ fn read(skin: &Skin) -> Result<Source, String> {
     };
     let mut over = format!(
         "conv {CONV}\nw {W}\nh {H}\nq {}\nbox {}\n",
-        quality(),
+        percent(QUALITY),
         rgb(plate)
     )
     .into_bytes();
@@ -320,9 +349,9 @@ fn read(skin: &Skin) -> Result<Source, String> {
     })
 }
 
-/// The quality as the manifest says it, of 100.
-fn quality() -> u32 {
-    (QUALITY * 100.0).round() as u32
+/// A quality as the manifest says it, of 100.
+fn percent(q: f32) -> u32 {
+    (q * 100.0).round() as u32
 }
 
 fn rgb(argb: u32) -> String {
@@ -402,6 +431,17 @@ fn picture(sheet: &[u8], sheet_w: usize, clip: [u32; 4], ground: u32) -> Vec<u8>
             .copy_from_slice(&scaled[row * dw * 3..][..dw * 3]);
     }
     out
+}
+
+/// The device's frame darkened to black over its outer [FADE] pixels.
+fn fade(bgr: &mut [u8]) {
+    let near = |at: usize, of: usize| (at.min(of - 1 - at) + 1).min(FADE);
+    for (i, p) in bgr.as_chunks_mut::<3>().0.iter_mut().enumerate() {
+        let k = near(i % W, W) * near(i / W, H);
+        for c in p {
+            *c = (usize::from(*c) * k / (FADE * FADE)) as u8;
+        }
+    }
 }
 
 /// The file (spec 9.3): the head, the manifest, the frame table, the frames,
@@ -770,7 +810,7 @@ mod tests {
             p.frames,
             p.bytes.len()
         );
-        assert_eq!((p.id.as_str(), p.frames), ("default", 168));
+        assert_eq!((p.id.as_str(), p.frames), ("default", 371));
         assert_eq!(p.moods(), Mood::ALL.map(Mood::as_str));
         assert_eq!(src_of(&data, DEFAULT).unwrap(), p.src);
         assert_eq!(p.src.len(), 16);
@@ -778,17 +818,19 @@ mod tests {
         assert_eq!((&v["src"], &v["box"]), (&json!(p.src), &json!("#0B0B12")));
         assert_eq!(
             v["moods"]["ready"],
-            json!({"first": 24, "frames": 24, "fps": 15, "play": "loop"})
+            json!({"first": 64, "frames": 56, "fps": 13, "play": "loop"})
         );
+        assert_eq!(v["swap"], json!({"first": 353, "frames": 18, "fps": 30}));
+        assert!(p.bytes.len() <= SMALL, "{}", p.bytes.len());
         let (manifest, frames) = parts(&p.bytes);
         assert_eq!(container(manifest, &frames).unwrap(), p.bytes);
         let m: Value = serde_json::from_slice(manifest).unwrap();
         assert_eq!(m["colours"]["text"], "#5EF6FF");
         assert_eq!(m["colours"]["name"], "#FF7067");
         assert_eq!(m["colours"]["primary"], "#F0B537");
-        // anchor [80, 79] of a 160x128 mascot
-        assert_eq!(m["mouth"], json!([160, 158]));
-        assert_eq!((&m["maxChars"], &m["q"]), (&json!(95), &json!(80)));
+        // anchor [80, 79] of a 160x128 mascot at 3, in its crop from 60, 48, at 8:9
+        assert_eq!(m["mouth"], json!([160, 168]));
+        assert_eq!((&m["maxChars"], &m["q"]), (&json!(95), &json!(72)));
         assert_baseline_420(&frames[0]);
     }
 
@@ -909,6 +951,49 @@ mod tests {
         v["version"] = json!("2.0.0");
         std::fs::write(&json, v.to_string()).unwrap();
         assert_ne!(build(&data, "small").unwrap().src, other.src);
+    }
+
+    #[test]
+    fn a_crop_fades_at_its_edges_alone() {
+        let mut p = vec![196u8; W * H * 3];
+        fade(&mut p);
+        let at = |x: usize, y: usize| p[(y * W + x) * 3];
+        assert_eq!((at(0, 0), at(0, 128), at(W - 1, 128)), (1, 14, 14));
+        assert_eq!((at(160, 0), at(160, H - 1)), (14, 14));
+        assert_eq!(
+            (at(13, 13), at(W - 14, H - 14), at(160, 128)),
+            (196, 196, 196)
+        );
+    }
+
+    // a pack is encoded on Windows alone (wic)
+    #[cfg(windows)]
+    #[test]
+    fn a_device_crop_is_what_the_device_shows() {
+        let data = testkit::data_dir("pack-crop");
+        small_pack(&data, "small", json!({}), 200);
+        let whole = build(&data, "small").unwrap();
+        let path = data.join("skins/small/skin.json");
+        let mut v: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let mut with = |crop: Value| {
+            v["device"] = json!({ "crop": crop });
+            std::fs::write(&path, v.to_string()).unwrap();
+            build(&data, "small")
+        };
+        // the default mouth, 32 % and 66 % of 6x4, in the 4x3 from 1, 1 that
+        // is drawn 320x240, 8 rows down
+        let p = with(json!([1, 1, 4, 3])).unwrap();
+        assert_ne!(p.src, whole.src);
+        let m: Value = serde_json::from_slice(parts(&p.bytes).0).unwrap();
+        assert_eq!(m["mouth"], json!([74, 139]));
+        for (crop, why) in [
+            (json!([3, 0, 4, 3]), "inside the 6x4 frame"),
+            (json!([0, 0, 0, 3]), "w and h above 0"),
+            (json!([0, 0, 4]), "w and h above 0"),
+        ] {
+            let said = with(crop).unwrap_err();
+            assert!(said.contains("device.crop") && said.contains(why), "{said}");
+        }
     }
 
     #[test]

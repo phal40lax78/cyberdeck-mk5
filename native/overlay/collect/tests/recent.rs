@@ -1,4 +1,4 @@
-//! native/vectors/overlay-recent.json (tests/vectors/overlay-recent.ps1):
+//! native/vectors/overlay-recent.json:
 //! the Recent list against Read-ChatOverlayRecentItem,
 //! Update-ChatOverlayRecent pass by pass, Get-ChatAge, the project leaf and
 //! Test-ChatOverlayNetworkPath / Test-ChatOverlayFolder, under both

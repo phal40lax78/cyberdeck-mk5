@@ -18,7 +18,7 @@
 //!   has this write's state and `why`): then it is marked done, else the job
 //!   must still be `running` with the journal's `startedAt` and pid, or the
 //!   journal is stale and dropped;
-//! - `once`: found `doing`, skipped, and its answer taken as the PowerShell
+//! - `once`: found `doing`, skipped, and its answer taken as the
 //!   default for "not known".
 //!
 //! W is not edited in place: the judge works on the snapshot the journal
@@ -63,7 +63,7 @@ pub const V: i64 = 1;
 /// A journal is walked this many times at most: one that keeps ending a
 /// chatqd (a call that crashes it) must not do so at every start.
 pub const MAX_ATTEMPTS: i64 = 3;
-/// What a call answers where the journal has stopped: PowerShell's throw.
+/// What a call answers where the journal has stopped: a throw.
 const STOPPED: &str = "the post-run journal has stopped";
 
 /// `data/native/run-<id>.post.json`
@@ -363,6 +363,7 @@ fn kept_json(k: &Kept) -> Value {
         "act": {"action": k.act.action.as_str(), "beside": k.act.beside},
         "wasLive": k.was_live,
         "stale": k.stale,
+        "into": k.into,
         "run": run_json(&k.run),
         "runStart": t_enc(k.run_start),
         "runLen": k.run_len,
@@ -427,6 +428,8 @@ fn kept_of(v: &Value, job: &Value) -> Option<Kept> {
         },
         was_live: gb(v, "wasLive")?,
         stale: gb(v, "stale")?,
+        // a journal of an older build has none
+        into: gb(v, "into").unwrap_or(false),
         run: run_of(v.get("run")?)?,
         run_start: t_dec(v.get("runStart")?)?,
         run_len: match v.get("runLen")? {
@@ -849,7 +852,7 @@ pub struct JournalIo<'a> {
     j: Journal,
     cursor: usize,
     /// why the walk cannot go on: every later call is answered as a throw or
-    /// the PowerShell default, and does nothing
+    /// the default, and does nothing
     stop: Option<String>,
     last_now: Instant,
     notes: Vec<String>,
@@ -1361,7 +1364,7 @@ impl PostIo for JournalIo<'_> {
             enc_res(io.show_fresh(job, args).map(|o| json!(o)))
         });
         match a {
-            // skipped: PowerShell's default for "not known", so the alert
+            // skipped: the default for "not known", so the alert
             // says to reload the window
             None => Ok(None),
             some => dec_res(some).map(|v| v.as_str().map(str::to_string)),
@@ -1423,7 +1426,7 @@ impl PostIo for JournalIo<'_> {
         let a = self.step("send_alerts", args, &mut |io, _| {
             json!(io.send_alerts(alerts, tag))
         });
-        // skipped: PowerShell's default for "not known"
+        // skipped: the default for "not known"
         a.and_then(|v| v.as_bool()).unwrap_or(false)
     }
 }
@@ -1437,7 +1440,7 @@ pub enum Ended {
     Done(Post),
     /// [runpost::finish] threw: the journal and the spool are deleted, and
     /// the catch path (4.5) is the caller's, with `Post::alerts` (what
-    /// PowerShell had sent before its throw) not yet sent
+    /// had been sent before the throw) not yet sent
     Caught(Post),
     /// the journal could not go on, and was dropped with the reason: the job
     /// is `repair`'s where it is still `running`
@@ -1538,7 +1541,7 @@ fn drive(
     }
     lines.append(&mut jio.notes);
     drop(jio);
-    // Where PowerShell threw, its W had been edited in place all the same,
+    // Where the walk threw, its W had been edited in place all the same,
     // and the catch path goes on with it: the walk's edits go to chatqd's W
     // here, there being no save for them to wait for.
     if caught {
@@ -1560,8 +1563,7 @@ fn drive(
 
 /// What the restart path needs of chatqd.
 pub trait Restart {
-    /// [Find-ChatqJob](src/queue.ps1) `-Exact`: the job as its file holds it
-    /// now
+    /// The job by its exact id, as its file holds it now
     fn job(&mut self, id: &str) -> Option<Value>;
     /// The post-run's [PostIo] over what the run's end left, which the
     /// journal's `ran` holds

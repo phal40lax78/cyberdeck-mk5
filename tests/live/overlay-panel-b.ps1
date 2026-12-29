@@ -632,11 +632,13 @@ function New-PbTurnPack {
     $lines = Join-Path $dst 'lines.json'
     $t = [IO.File]::ReadAllText($lines, $enc)
     foreach ($want in '"{chat} finished."', '{waiting} chats are waiting.') { if ($t.IndexOf($want) -lt 0) { throw "the default skin no longer has the line $want" } }
-    $t = $t.Replace('"{chat} finished."', '"Turn one.\nTurn two.\nTurn three."').Replace('{waiting} chats are waiting.', 'Only turn.')
+    # the pools' other lines go: which one is drawn is chance
+    $t = [regex]::Replace($t, '"\{chat\} finished\."[^\]]*', '"Turn one.\nTurn two.\nTurn three."')
+    $t = [regex]::Replace($t, '"\{waiting\} chats are waiting\."[^\]]*', '"Only turn."')
     [IO.File]::WriteAllText($lines, $t, $enc)
     $skin = Join-Path $dst 'skin.json'
     $s = [IO.File]::ReadAllText($skin, $enc)
-    $s = $s.Replace('"id": "default"', '"id": "plateturns"').Replace('"name": "Default"', '"name": "Plate turns"')
+    $s = $s.Replace('"id": "default"', '"id": "plateturns"').Replace('"name": "Sparky"', '"name": "Plate turns"')
     [IO.File]::WriteAllText($skin, $s, $enc)
 }
 
@@ -996,7 +998,7 @@ $sc['panel-tiles.3'] = @{ What = 'S23.22: each state draws its own colour (green
         $used = $p.TotalProcessorTime.TotalSeconds - $c0
         $share = 100.0 * $used / 15.0
         Check $id ($share -lt 25) ("the panel used {0:N2} s of CPU in 15 s: {1:N1}% of one core" -f $used, $share)
-        Hand $id 'S23.22 by hand: the clock texts as read (m:ss, 1h00, -1h30, --:--) are model::format_row_clock''s, in the overlay-text vector (tests/vectors/overlay-text.ps1) and its cargo twin; the compact style and the Maximize list are the console''s, not the panel''s; a second skipped or shown twice over real minutes by eye; the one-minute CPU share on a loaded PC'
+        Hand $id 'S23.22 by hand: the clock texts as read (m:ss, 1h00, -1h30, --:--) are model::format_row_clock''s, in the overlay-text vector (native/vectors/overlay-text.json); the compact style and the Maximize list are the console''s, not the panel''s; a second skipped or shown twice over real minutes by eye; the one-minute CPU share on a loaded PC'
         $null = Stop-LiveOverlay $ov } }
 
 # S23.23: the dark look
@@ -1144,7 +1146,7 @@ $sc['panel-tiles.8'] = @{ What = 'S30.19: a rest at the bar''s place shows the b
         $null = Send-PbDrive $ov 'hover bar' -SettleMs 0
         $null = Send-PbDrive $ov 'hover -' -SettleMs 2500
         Check $id (-not (Test-PbEdges $ov)) 'a sweep across the bar''s place and off: nothing shown'
-        Hand $id 'S30.19 by hand: a tab or file dragged across by a real OLE drag with the button held shows nothing (the drive never reads the real button, so the held-button rule is the controlsShown cases of the overlay-panel vector, tests/vectors/overlay-panel.ps1 and its cargo twin)'
+        Hand $id 'S30.19 by hand: a tab or file dragged across by a real OLE drag with the button held shows nothing (the drive never reads the real button, so the held-button rule is the controlsShown cases of the overlay-panel vector, native/vectors/overlay-panel.json)'
         $null = Stop-LiveOverlay $ov } }
 
 # S33.20: where a chat runs, at the tile's left
@@ -1180,7 +1182,7 @@ $sc['panel-tiles.9'] = @{ What = 'S33.20: the icon at a tile''s left differs by 
         $r = Invoke-PbPs $rig 'printrun' 'cyberdeck -Print' -TimeoutSec 120
         $out = $r.Out
         Check $id ($out -match '>_ \S*\s+in the terminal' -and $out -match 'in vs code' -and $out -notmatch '>_ \S*\s+in vs code') "cyberdeck -Print marks the terminal chat with >_ and the VS Code one not: $(($out -split "`n" | Where-Object { $_ -match 'terminal|vs code' } | ForEach-Object { $_.Trim() }) -join ' | ') $($r.Err.Trim())"
-        Hand $id 'S33.20: the "|>" of a chat a queued prompt runs in is -Print''s too (tests/sections/overlay.ps1 checks it with a run fixture); the icons as an eye reads them (title bar, >_, play triangle, ring, filled triangle) are the goldens panel-*.png'
+        Hand $id 'S33.20: the "|>" of a chat a queued prompt runs in is -Print''s too (the Rust tests check it with a run fixture); the icons as an eye reads them (title bar, >_, play triangle, ring, filled triangle) are the goldens panel-*.png'
         $null = Stop-LiveOverlay $ov
         Remove-PbRig $rig } }
 
@@ -1281,11 +1283,21 @@ $sc['parked-job-row.1'] = @{ What = 'item 6: a job parked on needs-input is an a
         $id = 'parked-job-row.1'
         $rig = New-PbRig 'parkedjob' @{ recent = 3 }
         $chat = New-PbChat $rig 'parked chat' 'pjProj' 6
-        $mk = "`$row = Get-ChatqRowById '$($chat.Id)' -Path '$($chat.Path.Replace("'", "''"))'`r`n" +
-            "`$j = (New-ChatqJob -Row `$row -Prompt 'from the phone' -Rule 'picked').Job`r`n" +
-            "Complete-ChatqJob `$j 'needs-input' ([pscustomobject]@{ kind = 'needs-input'; reason = 'denied Bash(x)' }) 'test'`r`n" +
-            "`$k = Find-ChatqJob `$j.id`r`n" +
-            "Write-Output ('JOB ' + `$k.id + ' ' + `$k.seq + ' ' + `$k.state)"
+        $mk = @'
+$d = Join-Path $script:ChatRoot 'data'
+$null = New-Item -ItemType Directory -Path $d -Force
+$lk = [System.IO.File]::Open((Join-Path $d 'watcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+try { chatq '__ID__' -Prompt 'from the phone' *> $null } finally { $lk.Dispose() }
+# parked by hand, as a run that was denied a tool leaves it
+$f = @(Get-ChildItem -LiteralPath (Join-Path $d 'queue') -Filter '*.json' -File | Sort-Object LastWriteTimeUtc)[-1].FullName
+$j = [System.IO.File]::ReadAllText($f, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+$set = @{ state = 'needs-input'; endedAt = (Get-Date).ToUniversalTime().ToString('o'); endLen = (Get-Item -LiteralPath '__PATH__').Length
+    result = [pscustomobject]@{ kind = 'needs-input'; reason = 'denied Bash(x)' } }
+foreach ($k in $set.Keys) { $j | Add-Member -NotePropertyName $k -NotePropertyValue $set[$k] -Force }
+[System.IO.File]::WriteAllText($f, ($j | ConvertTo-Json -Depth 10), (New-Object System.Text.UTF8Encoding $false))
+Write-Output ('JOB ' + $j.id + ' ' + $j.seq + ' ' + $j.state)
+'@
+        $mk = $mk.Replace('__ID__', $chat.Id).Replace('__PATH__', $chat.Path.Replace("'", "''"))
         $r = Invoke-PbPs $rig 'mkjob' $mk -TimeoutSec 120
         $m = [regex]::Match($r.Out, 'JOB (\S+) (\d+) (\S+)')
         Check $id ($m.Success -and $m.Groups[3].Value -eq 'needs-input') "the tool parked a job on needs-input: $($r.Out.Trim()) $($r.Err.Trim())"
@@ -1340,7 +1352,7 @@ $sc['parked-job-row.1'] = @{ What = 'item 6: a job parked on needs-input is an a
         $j2 = if ($m2.Success -and (Test-Path -LiteralPath $qf2)) { (Read-LiveFile $qf2) | ConvertFrom-Json } else { $null }
         Check $id ($j2 -and $j2.state -eq 'skipped' -and $j2.result.reason -eq 'answered in the chat' -and $ls2.Out -notmatch 'parked chat two[^#]*needs you') "with no overlay running, chatqlist itself skips a job answered in its chat: $($j2.state) / $(($ls2.Out -split "`
 " | Where-Object { $_ -match 'parked chat two' } | ForEach-Object { $_.Trim() }) -join ' | ')"
-        Hand $id 'item 6 by hand: answering from the phone with something the chat''s mode denies, and typing into the chat in a real VS Code window; the logic is tests/sections/overlay.ps1 (Close-ChatqAnsweredJobs, Sync-ChatqAnsweredJobs) and collect/tests/jobrow.rs, the fixtures above stand in for both'
+        Hand $id 'item 6 by hand: answering from the phone with something the chat''s mode denies, and typing into the chat in a real VS Code window; the logic is collect/tests/jobrow.rs and the Rust tests, the fixtures above stand in for both'
         Remove-PbRig $rig } }
 
 # item 7: the panel at the screen's top and foot, the menu open

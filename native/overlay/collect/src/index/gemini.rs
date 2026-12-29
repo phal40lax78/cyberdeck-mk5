@@ -1,7 +1,6 @@
-//! The gemini provider of [src/providers.ps1](src/providers.ps1): its
-//! `Discover` and `Describe`, [Read-GeminiPrompt], [Get-GeminiSummary],
-//! [Get-GeminiProjectRoots] and its rule of [Test-ChatIndexRowCurrent]
-//! ([src/core.ps1](src/core.ps1)), over a `.gemini` folder given to them
+//! The gemini provider of the index: its `Discover` and `Describe`, the
+//! prompt and summary reads, the project roots and its rule of when a row is
+//! still current, over a `.gemini` folder given to them
 //! (native/vectors/index-describe.json; a whole sync's in index-sync.json).
 
 use super::Rec;
@@ -47,7 +46,7 @@ pub(super) fn discover(home: &Path) -> Vec<Found> {
     out
 }
 
-/// Get-GeminiProjectRoots: `{"projects": {"<folder>": "<slug>"}}`. A file
+/// The project roots: `{"projects": {"<folder>": "<slug>"}}`. A file
 /// ConvertFrom-Json refuses, two folders differing only in case among them,
 /// names none. Read on each call: a sync reads it once and hands it to
 /// [describe].
@@ -67,8 +66,8 @@ pub(super) fn project_roots(home: &Path, fl: Flavour) -> Roots {
     map
 }
 
-/// Read-GeminiPrompt: what the user typed, from `displayContent` (what the
-/// chat showed) else `content` (what the model got), a string or parts.
+/// What the user typed, from `displayContent` (what the chat showed) else
+/// `content` (what the model got), a string or parts.
 fn read_prompt(line: &str, fl: Flavour, zone: Zone) -> Option<String> {
     let mut rec = Line::parse(line.as_bytes(), fl, zone)?;
     let v = rec.v.clone();
@@ -107,7 +106,7 @@ fn read_prompt(line: &str, fl: Flavour, zone: Zone) -> Option<String> {
     (!text.is_empty() && !is_noise_in(text, fl)).then(|| squash(text))
 }
 
-/// Get-GeminiSummary: the last `{"$set":{"summary":...}}` line of the tail,
+/// The summary: the last `{"$set":{"summary":...}}` line of the tail,
 /// else of the head. No skip word applies: a summary may hold one.
 fn summary(p: &Prompts, fl: Flavour, zone: Zone) -> Option<String> {
     for text in [&p.tail, &p.head] {
@@ -139,7 +138,7 @@ fn summary(p: &Prompts, fl: Flavour, zone: Zone) -> Option<String> {
     None
 }
 
-/// `[string](Get-ChatField $meta $name)`; "" for none.
+/// The named field of `meta` as a string; "" for none.
 fn field(meta: Option<&mut Line>, name: &str) -> String {
     let Some(rec) = meta else {
         return String::new();
@@ -212,7 +211,7 @@ pub(super) fn describe(f: &Found, env: &Env, roots: &Roots) -> Option<Rec> {
     })
 }
 
-/// Test-ChatIndexRowCurrent's gemini rule: a row with no folder is read again
+/// The gemini rule of a row still current: a row with no folder is read again
 /// once projects.json is newer than the chat, which may now name it.
 pub(super) fn row_current(row: &IndexRow, home: &Path) -> bool {
     if row.cwd.as_deref().is_some_and(|c| !c.is_empty()) {

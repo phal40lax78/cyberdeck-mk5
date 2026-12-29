@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Usage's asks (native/overlay/collect/src/host/usage.rs), golden: Update-ChatOverlayUsage through its four fetch seams, pass after pass on one context (ClaudeHome <data>\\claude, CodexHome <data>\\codex, config the flags and usageSeconds),Request-ChatOverlayUsageRefresh where a pass has refresh, then the cycle's statuses, usageWhy, liveHold and refresh note. A pass is {now, busy, codexBusy, refresh, files, claude, copilot, codex, antigravity}: each provider's answer as the usage step sends it ({ok, status, windows, why, retryAfter, auth} for Claude, {ok, windows, why, quiet} for Copilot and Antigravity, {ok, windows, planType, why, quiet} for Codex). Each pass answers which were asked, each provider's state (times UTC 'o', a hold of MinValue null), the note, usageWhy, liveHold, the lines logged, and the usage entries with their statuses, home '@'-relative. Antigravity's asked flag and state are in the answer only where the config has an antigravityUsage key.",
   "cases": [
     {

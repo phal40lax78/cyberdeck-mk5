@@ -1,8 +1,6 @@
-//! Antigravity's weekly bucket, asked of agy as
-//! [Start-ChatqAgyUsageFetch](src/overlay-data.ps1) asks it - `agy usage
-//! --json`: about 5 s, no model turn and no chat; agy keeps its own
-//! login and hands none of it over - and read as
-//! [Complete-ChatqAgyUsageFetch](src/overlay-data.ps1) reads it. No agy
+//! Antigravity's weekly bucket, asked of agy - `agy usage --json`: about 5 s,
+//! no model turn and no chat; agy keeps its own login and hands none of it
+//! over. No agy
 //! (`CHATQ_ANTIGRAVITY` names another) is no Antigravity line. Every why is
 //! a fixed word: agy's own text and an error's message can hold a path, a
 //! name or an email, so neither stderr nor an error ever reaches one.
@@ -17,7 +15,7 @@ use chatq_core::clifind;
 use chatq_core::json::{to_ps_string, truthy};
 use serde_json::{Value, json};
 
-/// [ConvertFrom-ChatqAgyUsage](src/overlay-data.ps1): `command.data.groups[]
+/// The windows of agy's answer: `command.data.groups[]
 /// .buckets[]`, only the weekly ones, as `week`, the percent used what is
 /// not remaining. `name`, `description` and `conversation_id` are never
 /// read. An answer whose `status` is present and not exactly SUCCESS has no

@@ -1,8 +1,6 @@
-//! Copilot's quota, asked of the GitHub CLI as
-//! [Start-ChatqCopilotFetch](src/overlay-data.ps1) asks it - `gh api
+//! Copilot's quota, asked of the GitHub CLI - `gh api
 //! copilot_internal/user`; gh keeps its own login and hands none of it
-//! over, so this process never sees a token - and read as
-//! [Complete-ChatqCopilotFetch](src/overlay-data.ps1) reads it.
+//! over, so this process never sees a token.
 //! No gh (`CHATQ_GH` names another), or one not logged in, is no Copilot
 //! line. Deferred: DEFERRED.md "Copilot usage without the GitHub CLI"
 
@@ -21,7 +19,7 @@ use std::sync::LazyLock;
 static QUIET: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)gh auth login|HTTP 404|HTTP 401").expect("a valid pattern"));
 
-/// [ConvertFrom-ChatqCopilotQuota](src/overlay-data.ps1): premium first, a
+/// The windows of gh's answer: premium first, a
 /// kind unlimited or not in the plan (entitlement 0) left out, the percent
 /// used what is not remaining, the month's reset at midnight UTC.
 pub fn quota(u: &Value) -> Result<Vec<UsageWindow>, String> {

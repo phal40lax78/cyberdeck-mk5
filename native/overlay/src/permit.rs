@@ -274,15 +274,20 @@ fn sealed(ask: &Ask, allow: bool, master: &[u8], now: Instant) -> String {
     if allow {
         payload["h"] = json!(ask.h);
     }
+    seal_reply(&payload, &ask.aid, master)
+}
+
+/// `payload` sealed under the phone's key as its `chatq1` message `id`.
+pub(crate) fn seal_reply(payload: &Value, id: &str, master: &[u8]) -> String {
     let iv = nonce();
-    let keys = label_keys(master, Sealed::Reply.label(), &ask.aid);
+    let keys = label_keys(master, Sealed::Reply.label(), id);
     let ct = cbc::Encryptor::<Aes256>::new_from_slices(&keys.enc, &iv)
         .expect("a 32-byte key and a 16-byte iv")
         .encrypt_padded_vec::<Pkcs7>(payload.to_string().as_bytes());
     let head = format!(
         "{}.{}.{}.{}",
         Sealed::Reply.prefix(),
-        ask.aid,
+        id,
         b64url_encode(&iv),
         b64url_encode(&ct)
     );

@@ -1,9 +1,7 @@
-//! Open tabs: ports [Read-ChatHostFiles](src/chatrm.ps1),
-//! [Read-ChatOpenTabs](src/overlay-data.ps1), the TabsAt refresh of
-//! [Invoke-ChatOverlayCycle](src/overlay-data.ps1) and the snapshot's
-//! `ui.tabs`, with the folders the same files name ([windows_of],
-//! Read-ChatOpenWindows) as `ui.windows`. Read-only: a file PowerShell would remove (its host gone, or
-//! its pid reused) is skipped as PowerShell skips it and reported in
+//! Open tabs: the host files VS Code's windows write, their tabs, the TabsAt
+//! refresh of the cycle and the snapshot's `ui.tabs`, with the folders the
+//! same files name ([windows_of]) as `ui.windows`. Read-only: a file whose
+//! host is gone, or its pid reused, is skipped and reported in
 //! `would_remove`, never removed. Vector: native/vectors/overlay-unread.json
 //! (kinds `hostfiles` and `tabsDue`).
 
@@ -36,19 +34,19 @@ pub struct HostSeen {
     pub at: Option<NaiveDateTime>,
 }
 
-/// `$script:ChatHostFilesSeen` for one folder, by full path (case-blind).
+/// The host files seen in one folder, by full path (case-blind).
 #[derive(Clone, Debug, Default)]
 pub struct HostFilesCache {
     pub seen: CiMap<HostSeen>,
 }
 
-/// Read-ChatHostFiles' result.
+/// What [read_host_files] gives.
 #[derive(Clone, Debug, Default)]
 pub struct HostFilesRead {
     pub files: Vec<HostFile>,
     /// the dead or reused hosts' files PowerShell would remove
     pub would_remove: Vec<PathBuf>,
-    /// what Read-ChatHostFiles throws: a file name's digits past an Int32
+    /// what [read_host_files] throws: a file name's digits past an Int32
     /// (`[int]$Matches[1]`), which leaves the cache as it was
     pub error: Option<String>,
 }
@@ -130,12 +128,11 @@ fn host_digits(name: &str) -> Option<&str> {
         .then_some(d)
 }
 
-/// Read-ChatHostFiles over `dir` at `wall_now`, its JSON read as the host's
+/// The host files of `dir` at `wall_now`, their JSON read as the host's
 /// PowerShell `fl` reads it in the machine's `zone`. Hosts are looked up in
 /// `seams.procs`, the table taken once a read and only if one is due; a
 /// listing that failed counts every host alive and not reused, so nothing
-/// is skipped for it (PowerShell asks `Get-Process -Id`, which does not
-/// fail so).
+/// is skipped for it.
 pub fn read_host_files(
     dir: &Path,
     cache: &mut HostFilesCache,
@@ -234,7 +231,7 @@ pub fn read_host_files(
     out
 }
 
-/// `@(Get-ChatField $x 'name')`: a list's items, one value as itself, a
+/// `name`'s value as a list: a list's items, one value as itself, a
 /// null as one null item.
 pub(crate) fn items(v: Option<&Value>) -> Vec<&Value> {
     static NULL: Value = Value::Null;
@@ -252,7 +249,7 @@ fn is_sid(s: &str) -> bool {
 }
 
 /// A tab's `endedAt`: epoch ms, a whole number only. A string, a bool, a
-/// null or a fraction is no time (Read-ChatOpenTabs' `-is [int]`, `[long]`
+/// null or a fraction is no time (only an int, a long
 /// and an integral double or decimal under 9e15).
 fn ended_at(v: Option<&Value>) -> Option<i64> {
     let Some(Value::Number(n)) = v else {
@@ -265,7 +262,7 @@ fn ended_at(v: Option<&Value>) -> Option<i64> {
     (f == f.floor() && f.abs() < 9e15).then_some(f as i64)
 }
 
-/// Read-ChatOpenTabs' loop over the files read: one tab a session id
+/// The tabs of the files read: one tab a session id
 /// (case-blind), the first file's and the first in it, but one with no
 /// `job` over a job's watch tab (another window's ended job must not hide a
 /// plain Claude tab); in front where any of its tabs is.
@@ -313,7 +310,7 @@ pub fn tabs_of(files: &[HostFile]) -> Vec<OpenTab> {
     out
 }
 
-/// Get-ChatFolderKey: a folder's path with `\` as `/`, its trailing `/`
+/// A folder's key: its path with `\` as `/`, its trailing `/`
 /// cut and its ASCII letters lower-cased, which is what two spellings of
 /// one folder share. ASCII only, so that .NET's and Rust's case tables
 /// cannot part on a letter.
@@ -323,14 +320,14 @@ pub fn folder_key(path: &str) -> String {
         .to_ascii_lowercase()
 }
 
-/// Read-ChatOpenWindows' loop over the files read: one entry a folder of
+/// The open windows of the files read: one entry a folder of
 /// each file's `folders` (the files in the order read, a file's folders in
 /// its order), the first of a [folder_key] kept. A file whose `folders` is
 /// missing, null or not a list gives none; so does a folder that is no
 /// string or has no key.
 pub fn windows_of(files: &[HostFile]) -> Vec<OpenWindow> {
     let mut out: Vec<OpenWindow> = Vec::new();
-    // PowerShell's `@{}` too: a key's non-ASCII letters meet case-blind
+    // case-blind beyond ASCII too: a key's non-ASCII letters meet
     let mut seen = CiSet::new();
     for h in files {
         let Some(Value::Array(folders)) = get(Some(&h.data), "folders") else {
@@ -355,7 +352,7 @@ pub fn windows_of(files: &[HostFile]) -> Vec<OpenWindow> {
     out
 }
 
-/// Read-ChatOpenTabs: the tabs, or what it throws; and the files it would
+/// The open tabs: the tabs, or what it throws; and the files it would
 /// have removed.
 pub fn read_open_tabs(
     dir: &Path,
@@ -376,7 +373,7 @@ pub fn read_open_tabs(
 #[derive(Clone, Debug, Default)]
 pub struct TabsCache {
     pub tabs: Vec<OpenTab>,
-    /// the folders the same read found (Read-ChatOpenWindows)
+    /// the folders the same read found ([windows_of])
     pub windows: Vec<OpenWindow>,
     pub at: Option<NaiveDateTime>,
     pub files: HostFilesCache,
@@ -395,9 +392,8 @@ pub fn due(at: Option<NaiveDateTime>, now: NaiveDateTime) -> bool {
 
 /// The TabsAt refresh. Some(`open tabs: <message>`) on an error, which the
 /// cycle puts in `$err`. The read is at the pass's wall time, where the
-/// cycle calls Read-ChatOpenTabs with a fresh `Get-Date`. The folder is
-/// read once for tabs and windows both (PowerShell reads it for each, which
-/// comes to the same lists); an error empties both.
+/// cycle reads the tabs with a fresh wall time. The folder is read once for
+/// tabs and windows both; an error empties both.
 pub fn refresh_tabs(
     cache: &mut TabsCache,
     dir: &Path,

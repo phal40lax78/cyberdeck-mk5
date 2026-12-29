@@ -1,18 +1,16 @@
-//! A new job written to the store, as [New-ChatqJob](src/commands.ps1)
-//! writes one when the chat is already picked and its info known: the
-//! number and id taken under data/job-numbers.lock ([New-ChatqJobSlot]),
-//! the prompt file, the job's .json ([New-ChatqJobRecord]) and the line in
-//! jobs.log ([Register-ChatqJob]). Parity is the value read back (SPEC 2.2),
-//! not the bytes. Vector: native/vectors/jobs-create.json. And a job taken
-//! out of it again, as [Remove-ChatqJob](src/commands.ps1) does
+//! A new job written to the store when the chat is already picked and its
+//! info known: the number and id taken under data/job-numbers.lock, the
+//! prompt file, the job's .json and the line in jobs.log. Parity is the value
+//! read back (SPEC 2.2), not the bytes. Vector:
+//! native/vectors/jobs-create.json. And a job taken out of it again
 //! ([remove_job]); vector: native/vectors/jobs-remove.json. A new chat's
 //! job ([create_new_chat_job]) is the section after [remove_job], with the
-//! cases it leaves to PowerShell.
+//! cases it refuses.
 //!
 //! Files given with the prompt ([create_job_with]), and the sync of a prompt's
-//! markdown links into the job's folder ([Sync-ChatqAttachments]), are
-//! [crate::attachsync]'s; a caller whose prompt holds links it must not
-//! bring in passes `no_links`, as the restart prompt and the phone's do.
+//! markdown links into the job's folder, are [crate::attachsync]'s; a caller
+//! whose prompt holds links it must not bring in passes `no_links`, as the
+//! restart prompt and the phone's do.
 
 use crate::attach::{self, Attachment};
 use crate::attachsync::{self, Attach, Stop};
@@ -38,13 +36,13 @@ use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// `$script:ChatqContinueText`: what a continue job sends.
+/// What a continue job sends.
 pub const CONTINUE_TEXT: &str = "Continue from where you left off.";
 
 /// `$script:ChatqDot`
 const DOT: char = '\u{b7}';
 
-/// The chat row New-ChatqJob is given (the fields it reads).
+/// The chat row a new job is made for (the fields it reads).
 #[derive(Clone, Debug, Default)]
 pub struct NewRow {
     pub provider: String,
@@ -59,9 +57,9 @@ pub struct NewRow {
     pub when: Option<Instant>,
 }
 
-/// [Get-ChatqJobInfo](src/commands.ps1)'s answer: what the record keeps of
-/// it. A Claude chat has no sandbox, effort or unknown sandbox, and no
-/// network; a Codex chat's `mode` is its sandbox.
+/// What the record keeps of the chat's info. A Claude chat has no sandbox,
+/// effort or unknown sandbox, and no network; a Codex chat's `mode` is its
+/// sandbox.
 #[derive(Clone, Debug, Default)]
 pub struct Info {
     pub cwd: String,
@@ -93,7 +91,7 @@ impl Kind {
     }
 }
 
-/// What [New-ChatqJob](src/commands.ps1) is given.
+/// What a new job is made from.
 #[derive(Clone, Debug)]
 pub struct NewJob<'a> {
     pub row: &'a NewRow,
@@ -110,10 +108,9 @@ pub struct NewJob<'a> {
     pub set: Vec<(String, Value)>,
     /// `-LogNote`: more for the jobs.log line; empty adds nothing
     pub log_note: Option<&'a str>,
-    /// `-JobHome` as the job holds it: the chat's config dir, where the
-    /// caller has resolved the environment's when PowerShell would have
-    /// (CODEX_HOME for a Codex chat, CLAUDE_CONFIG_DIR for the rest); empty
-    /// or None is null
+    /// the job's home: the chat's config dir, where the caller has resolved
+    /// the environment's (CODEX_HOME for a Codex chat, CLAUDE_CONFIG_DIR for
+    /// the rest); empty or None is null
     pub home: Option<&'a str>,
     /// `-Mode`: the job's own permission mode (a sandbox word for Codex);
     /// saved as `mode`
@@ -128,13 +125,13 @@ pub struct Created {
     pub job: Value,
     pub seq: i64,
     pub id: String,
-    /// the job's folder as `Get-ChatqAttachments` lists it, in order
+    /// the job's folder as the attachment listing gives it, in order
     pub files: Vec<Attachment>,
     /// the files its prompt linked to that could not be taken in
     pub missed: Vec<String>,
 }
 
-/// The number, id and prompt file [New-ChatqJobSlot](src/commands.ps1) took.
+/// The number, id and prompt file [take_slot] took.
 /// Public for the editor's two calls (`chatqd job slot` and `register`),
 /// which take it and use it in two processes.
 pub struct Slot {
@@ -146,9 +143,8 @@ pub struct Slot {
     pub header: String,
 }
 
-/// [Get-ChatqSafeName](src/queue.ps1): the prompt file's name for a chat's
-/// title. In PowerShell's order: `\ / : * ? " < > | % ^ & !` and the C0
-/// controls become `_`, each run of white space (`\s`, which is
+/// The prompt file's name for a chat's title: `\ / : * ? " < > | % ^ & !` and
+/// the C0 controls become `_`, then each run of white space (`\s`, which is
 /// [char::is_whitespace] here: .NET's `\s` takes the same 25 characters)
 /// one space, trimmed, cut at 50 UTF-16 units, trailing `.` and space cut
 /// off. Where the cut would leave half of a surrogate pair, the half is
@@ -210,12 +206,11 @@ fn collapse_dashes(name: &str) -> String {
     out
 }
 
-/// [New-ChatqSeq](src/commands.ps1): one past the highest number taken.
-/// A number is taken by an open job (queued, running or needs-input, or
-/// failed with `endedAt` within 12 h of `now`) and by a `#<n> ` file in the
-/// queue folder no job's `promptFile` claims, a Hidden one not counting
-/// (no `-Force`). A seq PowerShell's `[int]` cannot read is not counted
-/// (there it throws).
+/// One past the highest number taken. A number is taken by an open job
+/// (queued, running or needs-input, or failed with `endedAt` within 12 h of
+/// `now`) and by a `#<n> ` file in the queue folder no job's `promptFile`
+/// claims, a Hidden one not counting. A seq a 32-bit int cannot read is not
+/// counted.
 pub fn new_seq(p: &Paths, fl: Flavour, zone: Zone, now: Instant) -> i64 {
     let queue = p.queue_dir();
     let since = now - Span::hours(12);
@@ -250,8 +245,8 @@ pub fn new_seq(p: &Paths, fl: Flavour, zone: Zone, now: Instant) -> i64 {
     max + 1
 }
 
-/// A file `Get-ChildItem` leaves out for want of `-Force`: one with the
-/// Hidden attribute (a System one is listed). Windows only.
+/// A file left out of the listing: one with the Hidden attribute (a System
+/// one is listed). Windows only.
 #[cfg(windows)]
 fn hidden(e: &fs::DirEntry) -> bool {
     use std::os::windows::fs::MetadataExt;
@@ -285,10 +280,10 @@ fn noise() -> u64 {
     RandomState::new().hash_one(t)
 }
 
-/// [Get-ChatqPromptFileName](src/commands.ps1): `#<n> <title>.md`. A done job
-/// keeps its file and not its number, so where that name is taken it is
-/// `#<n> <title> (2).md`, (3) and so on, and the number stays.
-fn prompt_file_name(queue: &Path, seq: i64, name: &str) -> String {
+/// `#<n> <title>.md`. A done job keeps its file and not its number, so where
+/// that name is taken it is `#<n> <title> (2).md`, (3) and so on, and the
+/// number stays.
+pub fn prompt_file_name(queue: &Path, seq: i64, name: &str) -> String {
     let base = format!("#{seq} {}", safe_name(name));
     let mut file = format!("{base}.md");
     let mut n = 2;
@@ -299,11 +294,10 @@ fn prompt_file_name(queue: &Path, seq: i64, name: &str) -> String {
     file
 }
 
-/// [New-ChatqJobSlot](src/commands.ps1): a new job's number, id and prompt
-/// file, the file written now with the header alone and the id's folder
-/// made, so both hold their names until the job's .json does. Taken holding
-/// data/job-numbers.lock; a lock not had within 3 s takes them without it,
-/// rather than make no job.
+/// A new job's number, id and prompt file, the file written now with the
+/// header alone and the id's folder made, so both hold their names until the
+/// job's .json does. Taken holding data/job-numbers.lock; a lock not had
+/// within 3 s takes them without it, rather than make no job.
 pub fn take_slot(
     p: &Paths,
     row: &NewRow,
@@ -345,9 +339,8 @@ pub fn take_slot(
     Ok(slot)
 }
 
-/// [Set-ChatqProp](src/alerts.ps1) on a job as a map: a property it has,
-/// found by name in any case, is replaced where it stands; any other is
-/// added at the end.
+/// A property set on a job as a map: one it has, found by name in any case,
+/// is replaced where it stands; any other is added at the end.
 fn set_prop(job: &mut Map<String, Value>, name: &str, value: Value) {
     let key = if job.contains_key(name) {
         Some(name.to_string())
@@ -357,10 +350,9 @@ fn set_prop(job: &mut Map<String, Value>, name: &str, value: Value) {
     job.insert(key.unwrap_or_else(|| name.to_string()), value);
 }
 
-/// [New-ChatqJobRecord](src/commands.ps1): the job as <id>.json holds it,
-/// in its 44 keys' order. Nothing is written. `title` is the job's own, the
-/// held one or the row's; one `now` serves `createdAt` and the history's
-/// first line.
+/// The job as <id>.json holds it, in its 44 keys' order. Nothing is written.
+/// `title` is the job's own, the held one or the row's; one `now` serves
+/// `createdAt` and the history's first line.
 fn job_record(
     j: &NewJob,
     seq: i64,
@@ -437,12 +429,11 @@ fn parts(v: Value) -> Map<String, Value> {
     }
 }
 
-/// [Get-ChatqHeldTitle](src/queue.ps1): the neutral title a phone-made
-/// chat still runs under, for a job into it. None unless the row is a
-/// Claude chat with an id whose title is not Claude's own (`auto`) or its
-/// user's (`renamed`); else the first job of it, in the queue order, that
-/// holds one (`Some("")` when that job's title is empty, as PowerShell
-/// returns it), else the chat's mark in data/held-titles.json.
+/// The neutral title a phone-made chat still runs under, for a job into it.
+/// None unless the row is a Claude chat with an id whose title is not
+/// Claude's own (`auto`) or its user's (`renamed`); else the first job of it,
+/// in the queue order, that holds one (`Some("")` when that job's title is
+/// empty), else the chat's mark in data/held-titles.json.
 pub fn held_title(p: &Paths, row: &NewRow, fl: Flavour, zone: Zone) -> Option<String> {
     if !json::ieq(&row.provider, "claude") || row.id.is_empty() {
         return None;
@@ -463,12 +454,11 @@ pub fn held_title(p: &Paths, row: &NewRow, fl: Flavour, zone: Zone) -> Option<St
     truthy(title).then(|| to_ps_string(title))
 }
 
-/// The refusals of [New-ChatqJob](src/commands.ps1), in its order: the
-/// model's name, the chat's provider, the mode, then an empty prompt. (Its
-/// refusal of files given with a continue comes before the empty prompt's,
-/// which a continue never meets: [create_job_with] makes it.) The console's
-/// Send asks it too, to say one of these before [Info]'s own error, or for a
-/// chat no job can go into.
+/// The refusals of a new job, in order: the model's name, the chat's
+/// provider, the mode, then an empty prompt. (The refusal of files given with
+/// a continue comes before the empty prompt's, which a continue never meets:
+/// [create_job_with] makes it.) The console's Send asks it too, to say one of
+/// these before [Info]'s own error, or for a chat no job can go into.
 pub fn refusal(j: &NewJob) -> Option<String> {
     if let Some(why) = model_refusal(j.model.unwrap_or_default()) {
         return Some(format!("{why} - nothing queued"));
@@ -493,9 +483,8 @@ pub fn refusal(j: &NewJob) -> Option<String> {
 
 /// [create_job_with] for a job with no file of its own and no step to fall
 /// back to ([Attach::step] off). A prompt that links to a file in the queue
-/// folder is synced all the same; one that only PowerShell can read
-/// ([attachsync::leave_to_step]) is queued with its links left as they are,
-/// as it was before the sync was ported.
+/// folder is synced all the same; one the sync cannot be sure of
+/// ([attachsync::leave_to_step]) is queued with its links left as they are.
 pub fn create_job(
     p: &Paths,
     j: &NewJob,
@@ -510,17 +499,15 @@ pub fn create_job(
     })
 }
 
-/// [New-ChatqJob](src/commands.ps1) for a chat already picked, its `info`
-/// given: the refusals, the held title, the slot, the files `att` brings
-/// (before the prompt file: one that cannot be copied stops the job, takes
-/// back what went in, and gives the number back), the prompt file, the
-/// record with `set` put on it, <id>.json, the links of the prompt synced
-/// into the id's folder ([Register-ChatqJob](src/commands.ps1)), that folder
+/// A new job for a chat already picked, its `info` given: the refusals, the
+/// held title, the slot, the files `att` brings (before the prompt file: one
+/// that cannot be copied stops the job, takes back what went in, and gives
+/// the number back), the prompt file, the record with `set` put on it,
+/// <id>.json, the links of the prompt synced into the id's folder, that folder
 /// taken away again if it holds nothing, and the line in jobs.log. An IO
-/// error comes back as Err with the files left as they stand at that point,
-/// as PowerShell leaves them: nothing is cleaned up but the files given,
-/// taken back out. Err(Stop::Step) writes
-/// nothing: a Send [attachsync::leave_to_step] says PowerShell is to do. The
+/// error comes back as Err with the files left as they stand at that point:
+/// nothing is cleaned up but the files given, taken back out. Err(Stop::Step)
+/// writes nothing: a Send [attachsync::leave_to_step] names is refused. The
 /// watcher is not started.
 pub fn create_job_with(
     p: &Paths,
@@ -586,11 +573,10 @@ pub fn create_job_with(
 }
 
 /// The second half of [create_job_with], on a slot whose prompt file is
-/// written ([New-ChatqJobRecord](src/commands.ps1),
-/// [Register-ChatqJob](src/commands.ps1)): the record with `set` put on it
-/// and `titleHeld` where `held`, <id>.json, the prompt's links synced where
-/// `sync`, the empty folder's removal and the log line. No title is looked
-/// up: `title` is the job's. Err only where <id>.json was not written.
+/// written: the record with `set` put on it and `titleHeld` where `held`,
+/// <id>.json, the prompt's links synced where `sync`, the empty folder's
+/// removal and the log line. No title is looked up: `title` is the job's.
+/// Err only where <id>.json was not written.
 #[allow(clippy::too_many_arguments)]
 pub fn register_job(
     p: &Paths,
@@ -654,8 +640,7 @@ pub fn register_job(
     })
 }
 
-/// What [remove_job] came to: PowerShell's `$true`, or one of its three
-/// `$false`s.
+/// What [remove_job] came to: removed, or one of its three refusals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Removed {
     /// the job file is gone, and what went with it
@@ -674,9 +659,9 @@ fn text_of(job: &Value, name: &str) -> String {
     to_ps_string(get(Some(job), name))
 }
 
-/// [Get-ChatqJobPath](src/queue.ps1) of the one job [read_jobs] found by
-/// `id`: the file holding it, else (a file that holds a list of jobs
-/// registers none of them) `<id>.json`.
+/// The path of the one job [read_jobs] found by `id`: the file holding it,
+/// else (a file that holds a list of jobs registers none of them)
+/// `<id>.json`.
 fn job_path(p: &Paths, id: &str, fl: Flavour) -> PathBuf {
     let own = || PathBuf::from(crate::paths::join(&p.queue, &format!("{id}.json")));
     let names = files_with_id(&p.queue_dir(), id, fl);
@@ -690,11 +675,11 @@ fn job_path(p: &Paths, id: &str, fl: Flavour) -> PathBuf {
     }
 }
 
-/// `Remove-Item -Recurse -Force -EA SilentlyContinue` of a folder: every
-/// file and folder that can go, one that cannot (it is held open) left with
-/// the folders above it, where `fs::remove_dir_all` stops at the first. A
-/// link (symlink or junction) is removed itself and not followed: on Windows
-/// a link to a folder goes by `remove_dir`, not `remove_file`.
+/// A folder removed with all that can go: one that cannot (it is held open)
+/// left with the folders above it, where `fs::remove_dir_all` stops at the
+/// first, and errors let be. A link (symlink or junction) is removed itself
+/// and not followed: on Windows a link to a folder goes by `remove_dir`, not
+/// `remove_file`.
 fn remove_tree(dir: &Path) {
     for e in fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = e.path();
@@ -710,13 +695,13 @@ fn remove_tree(dir: &Path) {
     let _ = fs::remove_dir(dir);
 }
 
-/// [New-ChatqRemovedMark](src/commands.ps1): a waiting continue about to be
-/// removed marks the cut-off it was for as answered, so auto-continue does
-/// not queue it again. An auto job's marker is there from before its job; one
-/// you queued, or a prompt a run left at the limit (`retryAs`), has none, and
-/// the next scan put it back within seconds. The marker made, for the caller
-/// to take away where the job stays; None where the chat's last turn is no
-/// cut-off, or there is a marker already.
+/// A waiting continue about to be removed marks the cut-off it was for as
+/// answered, so auto-continue does not queue it again. An auto job's marker
+/// is there from before its job; one you queued, or a prompt a run left at
+/// the limit (`retryAs`), has none, and the next scan put it back within
+/// seconds. The marker made, for the caller to take away where the job stays;
+/// None where the chat's last turn is no cut-off, or there is a marker
+/// already.
 fn mark_removed(
     p: &Paths,
     job: &Value,
@@ -759,21 +744,18 @@ fn mark_removed(
         .then(|| dir.join(format!("{key}.json")))
 }
 
-/// [Remove-ChatqJob](src/commands.ps1): a job and everything it has. The job
-/// is found again by its id, so its state is the file's now and the file
-/// removed is its own, whatever it is named; a job the queue no longer holds
-/// is taken as the caller has it, its file `<id>.json` (PowerShell's is the
-/// one the caller's copy was read from). An id two files hold is no one job:
-/// the line says so and neither is touched. A running job is refused. The
-/// job file goes first, in 3 tries 100 ms apart (a reader holding it open is
-/// waited out), and where it stays nothing else is touched and nothing
-/// logged. Before it, a waiting continue's cut-off is marked
-/// ([mark_removed]): a scan between the two would queue it again. Then the
-/// prompt, data/logs/<id>.jsonl and
+/// A job and everything it has, removed. The job is found again by its id, so
+/// its state is the file's now and the file removed is its own, whatever it
+/// is named; a job the queue no longer holds is taken as the caller has it,
+/// its file `<id>.json`. An id two files hold is no one job: the line says so
+/// and neither is touched. A running job is refused. The job file goes first,
+/// in 3 tries 100 ms apart (a reader holding it open is waited out), and
+/// where it stays nothing else is touched and nothing logged. Before it, a
+/// waiting continue's cut-off is marked ([mark_removed]): a scan between the
+/// two would queue it again. Then the prompt, data/logs/<id>.jsonl and
 /// data/run-settings/<id>.json, as files only (a job naming no promptFile
 /// names the queue folder), the job's folder with what is in it, and the
-/// line `removed by <by>`. What cannot be removed is let be, as
-/// `-EA SilentlyContinue` lets it.
+/// line `removed by <by>`. What cannot be removed is let be.
 pub fn remove_job(
     p: &Paths,
     job: &Value,
@@ -851,36 +833,33 @@ pub fn remove_job(
     Removed::Ok
 }
 
-// ---- + New chat's Send: New-ChatqJob -Kind new -----------------------------
+// ---- + New chat's Send -----------------------------------------------------
 //
-// [New-ChatqJob](src/commands.ps1) with `-Kind new -Cwd`: a brand-new Claude
-// chat in a folder, its session id chosen now. Ported here:
-// [Get-ChatqNewChatTarget] is [new_chat_target], [Format-ChatqNewChatTitle]
-// is [new_chat_title] over [Format-ChatTitle] (`title::format_title`),
-// [Get-ChatqPromptStats]'s First (chatq-core's `board::prompt_stats`) and
-// [Get-ChatSlug] (`live::transcript::slug_in`), and [Set-ChatqHeldTitleMark]
-// (src/queue.ps1) is [write_held_mark], which New-ChatqJob calls for a new
-// job `-Set` put `titleHeld` on. The job itself, with the files and links the
-// Send brings, is [create_job_with]'s, as it is: only its refusals' order (the
+// A job of kind `new` with a folder: a brand-new Claude chat in it, its
+// session id chosen now. Here: the folder's row and info [new_chat_target],
+// its title [new_chat_title] (over `title::format_title`), the prompt's first
+// line (`board::prompt_stats`), the folder's slug
+// (`live::transcript::slug_in`), and [write_held_mark] for a new job `set`
+// put `titleHeld` on. The job itself, with the files and links the Send
+// brings, is [create_job_with]'s, as it is: only its refusals' order (the
 // model, the folder, the prompt, then the mode) and the record's `kind` (put
 // on it by `set`, in the place it holds) are this section's. The phone's new
 // chat is made here too ([crate::phonejob::plan_new_chat], which asks
 // [check_new_chat_job] first).
 //
-// Left to the step ([NewChatErr::Step]), where Rust cannot be sure it reads
-// the folder as PowerShell's `[IO.Path]::GetFullPath` and `Test-Path` do:
-// - a path beginning with two separators (UNC, `\\?\`, `\\.\`), a drive-
-//   relative one (`C:dir`), any other colon, a leading white space, a last
-//   name ending in a dot or space (which Win32 and .NET Framework strip and
-//   .NET Core may not), one past 240 characters, and one that is not under
-//   a lettered drive once made absolute;
+// The folder is any one that is there once made absolute, as
+// `[IO.Path]::GetFullPath` does on Windows: a network or mapped drive too,
+// asked under [fsx::folder_there]'s limit.
+//
+// Refused ([NewChatErr::Step]), where this code cannot be sure it reads a file
+// or a text as PowerShell reads it:
 // - `titleHeld` set while data/held-titles.json is not a plain object of
-//   {title, at} marks as this code writes them (a stamp in Get-ChatqStamp's
-//   form): a file that does not read as it stands is one this crate never
-//   rewrites (SPEC 2.2), and PowerShell 7 writes other stamps back changed;
+//   {title, at} marks as this code writes them (a job stamp's form): a file
+//   that does not read as it stands is one this crate never rewrites (SPEC
+//   2.2), and PowerShell 7 writes other stamps back changed;
 // - under pwsh 7, a held-titles.json of 200 marks or more: it reads the
-//   stamps as [datetime], and sorts the newest 200 by their culture-formatted
-//   text;
+//   stamps as [datetime], and the newest 200 were sorted by their
+//   culture-formatted text;
 // - under 5.1, a first line with a format character (`\p{Cf}`) other than
 //   those the vector holds against both editions: .NET Framework's Unicode
 //   table is older than this crate's (it has the soft hyphen U+00AD, which
@@ -889,14 +868,13 @@ pub fn remove_job(
 // [datetime] writes them (fraction digits that are zero cut: `...00:00:00Z`).
 // The mark's 200-newest cap is held by a unit test (under 5.1), not
 // by the vector: its answer would be 200 marks. The sort is by `at` as a
-// string, as PowerShell's is for stamps of one form. The ORDER of the marks in
-// the file is not held under pwsh 7, whose sort is by `[string]` of the
-// [datetime] a mark already there was read as (culture text such as
-// `12/31/2025 ...`, which does not order as ISO does across a month or a year)
-// beside the new mark's ISO string: Rust writes them newest first by ISO, the
-// vector reads them back by name, and nothing reads the file by position (a
-// mark is looked up by its chat's id). Only which 200 are kept would differ,
-// and a file of 200 marks is left to the step above.
+// string. The vector does not hold the ORDER of the marks in the file under
+// pwsh 7 (it was made by a sort on the culture text of each [datetime], such
+// as `12/31/2025 ...`, which does not order as ISO does across a month or a
+// year): this code writes them newest first by ISO, the vector reads them
+// back by name, and nothing reads the file by position (a mark is looked up
+// by its chat's id). Only which 200 are kept would differ, and a file of 200
+// marks is refused above.
 
 /// What a new chat's Send is given besides the job: where, and under whose
 /// home. The job's own fields come in the `template` of [create_new_chat_job].
@@ -906,8 +884,8 @@ pub struct NewChat<'a> {
     pub cwd: &'a str,
     /// `-Title`; empty names the chat after the prompt's first line
     pub title: &'a str,
-    /// the folder a relative `cwd` is made absolute against: PowerShell's
-    /// is the process's own, which for the console's step is the user's home
+    /// the folder a relative `cwd` is made absolute against: the process's
+    /// own, which for the console's Send is the user's home
     pub base: &'a Path,
     /// `$script:ChatClaudeHome`: where the chat's transcript will be
     pub claude_home: &'a str,
@@ -916,9 +894,9 @@ pub struct NewChat<'a> {
 /// Why a new chat was not written here.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NewChatErr {
-    /// New-ChatqJob's own refusal, in its words (or an IO error's text)
+    /// a new job's own refusal, in its words (or an IO error's text)
     Refused(String),
-    /// left to PowerShell, and why (the module's list above)
+    /// refused as unsure, and why (the module's list above)
     Step(&'static str),
 }
 
@@ -942,15 +920,14 @@ pub fn new_guid() -> String {
     )
 }
 
-/// [Format-ChatqNewChatTitle](src/commands.ps1): the prompt's first line
-/// that is not blank, a control or format character (`\p{Cc}`, `\p{Cf}`)
-/// a space (an astral one is left: .NET sees two surrogates), cut to 60. Err
-/// for a format character 5.1's older Unicode table may class otherwise (the
-/// module's list); the soft hyphen is its one known difference, and stays
-/// there.
+/// The prompt's first line that is not blank, a control or format character
+/// (`\p{Cc}`, `\p{Cf}`) a space (an astral one is left: .NET sees two
+/// surrogates), cut to 60. Err for a format character 5.1's older Unicode
+/// table may class otherwise (the module's list); the soft hyphen is its one
+/// known difference, and stays there.
 ///
 /// Deferred: DEFERRED.md "What the console still leaves to steps"
-fn new_chat_title(prompt: &str, fl: Flavour) -> Result<String, &'static str> {
+pub fn new_chat_title(prompt: &str, fl: Flavour) -> Result<String, &'static str> {
     let first = crate::board::prompt_stats(prompt).first;
     let spaced = blank_controls(&first, fl)
         .ok_or("a first line with a format character 5.1 may class otherwise")?;
@@ -986,38 +963,6 @@ pub(crate) fn blank_controls(text: &str, fl: Flavour) -> Option<String> {
     (!unsure).then(|| spaced.into_owned())
 }
 
-/// Whether `cwd` is a path this port does not read (the section's list).
-///
-/// Deferred: DEFERRED.md "What the console still leaves to steps"
-fn cwd_to_step(cwd: &str) -> Option<&'static str> {
-    let sep = |c: char| c == '\\' || c == '/';
-    let mut cs = cwd.chars();
-    if let (Some(a), Some(b)) = (cs.next(), cs.next())
-        && sep(a)
-        && sep(b)
-    {
-        return Some("a network or device path");
-    }
-    if cwd.starts_with(char::is_whitespace) {
-        return Some("a path with a leading space");
-    }
-    if cwd.encode_utf16().count() > 240 {
-        return Some("a path past 240 characters");
-    }
-    let b = cwd.as_bytes();
-    let colons = cwd.matches(':').count();
-    let plain_drive =
-        b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && sep(b[2] as char);
-    if colons > usize::from(plain_drive) {
-        return Some("a drive-relative or other path with a colon");
-    }
-    let last = cwd.trim_end_matches(sep).rsplit(sep).next().unwrap_or("");
-    if last.ends_with(' ') || (last.ends_with('.') && last != "." && last != "..") {
-        return Some("a name ending in a dot or a space");
-    }
-    None
-}
-
 /// `[IO.Path]::GetFullPath($Cwd)` against `base`: None for none given, or a
 /// path Windows will not make (a NUL).
 fn full_path(cwd: &str, base: &Path) -> Option<String> {
@@ -1025,21 +970,51 @@ fn full_path(cwd: &str, base: &Path) -> Option<String> {
         return None;
     }
     let p = std::path::absolute(base.join(cwd)).ok()?;
+    #[cfg(not(windows))]
+    let p = dots_resolved(&p);
     p.to_str().map(str::to_string)
+}
+
+/// `p`, absolute, with each `..` taking the folder before it, as .NET's
+/// GetFullPath does everywhere and [std::path::absolute] on Windows only.
+#[cfg(not(windows))]
+fn dots_resolved(p: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::from("/");
+    for c in p.components() {
+        match c {
+            Component::Normal(n) => out.push(n),
+            Component::ParentDir => {
+                out.pop();
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 fn no_such_folder(cwd: &str) -> NewChatErr {
     NewChatErr::Refused(format!("no such folder: {cwd}"))
 }
 
-/// [Get-ChatqNewChatTarget](src/commands.ps1): the row and info of a new
-/// chat in `cwd`, its session id chosen now (a transcript's path is known
-/// from the start: <claude home>/projects/<slug>/<sid>.jsonl). `cwd` made
-/// absolute against `base`, a drive's root as it is (`C:\`) and any other
-/// folder with its trailing separators cut; it must be a folder that is
-/// there. `title`, else the prompt's first line. Writes nothing. Claude's
-/// row only: the PowerShell's Antigravity row (no id until the first run)
-/// has no twin here.
+/// Why a folder that was asked about takes no chat; None where it is there.
+fn folder_refused(there: fsx::Folder, cwd: &str) -> Option<NewChatErr> {
+    match there {
+        fsx::Folder::There => None,
+        fsx::Folder::Gone => Some(no_such_folder(cwd)),
+        fsx::Folder::NoAnswer => Some(NewChatErr::Refused(format!(
+            "the folder did not answer in time: {cwd}"
+        ))),
+    }
+}
+
+/// The row and info of a new chat in `cwd`, its session id chosen now (a
+/// transcript's path is known from the start:
+/// <claude home>/projects/<slug>/<sid>.jsonl). `cwd` made absolute against
+/// `base`, a drive's root as it is (`C:\`) and any other folder with its
+/// trailing separators cut; it must be a folder that is there. `title`, else
+/// the prompt's first line. Writes nothing. Claude's row only: an
+/// Antigravity one (no id until the first run) is not made.
 /// Deferred: DEFERRED.md "A new Antigravity chat from the console or the phone"
 pub fn new_chat_target(
     cwd: &str,
@@ -1049,22 +1024,15 @@ pub fn new_chat_target(
     claude_home: &str,
     fl: Flavour,
 ) -> Result<(NewRow, Info), NewChatErr> {
-    if let Some(why) = cwd_to_step(cwd) {
-        return Err(NewChatErr::Step(why));
-    }
     let Some(mut dir) = full_path(cwd, base) else {
         return Err(no_such_folder(cwd));
     };
-    let b = dir.as_bytes();
-    if !(b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\') {
-        return Err(NewChatErr::Step("a folder not under a lettered drive"));
-    }
     // C:\ stays C:\ - as a working folder C: is wherever that drive last was
-    if dir.len() > 3 {
+    if dir.len() > 3 || !cfg!(windows) && dir.len() > 1 {
         dir = dir.trim_end_matches(['\\', '/']).to_string();
     }
-    if !Path::new(&dir).is_dir() {
-        return Err(no_such_folder(cwd));
+    if let Some(e) = folder_refused(fsx::folder_there(Path::new(&dir), fsx::FOLDER_WAIT), cwd) {
+        return Err(e);
     }
     let sid = new_guid();
     let slug = slug_in(&dir, fl);
@@ -1095,9 +1063,9 @@ pub fn new_chat_target(
 }
 
 /// The marks of data/held-titles.json, in the file's order, when it is
-/// absent (none) or an object of `{title, at}` marks with a stamp of
-/// Get-ChatqStamp's form: what [write_held_mark] can write back as
-/// PowerShell does under either edition. None for any other file.
+/// absent (none) or an object of `{title, at}` marks with a job stamp's
+/// form: what [write_held_mark] can write back so that either PowerShell
+/// edition reads it the same. None for any other file.
 ///
 /// Deferred: DEFERRED.md "What the console still leaves to steps"
 fn held_marks(p: &Paths, fl: Flavour) -> Option<Vec<(String, Value)>> {
@@ -1145,10 +1113,9 @@ fn core_stamp(at: &str) -> String {
     }
 }
 
-/// [Set-ChatqHeldTitleMark](src/queue.ps1) on the `marks` [held_marks] read:
-/// the chat's mark is `title` as of `now`, or, for an empty `title`, gone.
-/// Only the newest 200 are kept. Best effort, as there: an IO error is let
-/// be.
+/// The chat's mark among the `marks` [held_marks] read becomes `title` as of
+/// `now`, or, for an empty `title`, goes. Only the newest 200 are kept. Best
+/// effort: an IO error is let be.
 fn write_held_mark(
     p: &Paths,
     sid: &str,
@@ -1183,9 +1150,8 @@ fn write_held_mark(
     let _ = fsx::save_text(&path, &json::to_pretty(&Value::Object(keep)));
 }
 
-/// `Set-ChatqHeldTitleMark $sid $null` ([Update-ChatqHeldTitle](src/queue.ps1)
-/// once Claude has titled the chat): its mark gone from data/held-titles.json.
-/// Best effort, as there; a file [held_marks] declines is left as it is.
+/// Once Claude has titled the chat, its mark goes from data/held-titles.json.
+/// Best effort; a file [held_marks] declines is left as it is.
 pub fn drop_held_mark(p: &Paths, sid: &str, fl: Flavour, now: Instant) {
     if sid.is_empty() {
         return;
@@ -1195,17 +1161,17 @@ pub fn drop_held_mark(p: &Paths, sid: &str, fl: Flavour, now: Instant) {
     }
 }
 
-/// [New-ChatqJob](src/commands.ps1) `-Kind new`: a brand-new chat in
-/// `nc.cwd`, queued as `template` says - its prompt, `rule` (empty is
-/// `new`), `set`, `log_note`, `home`, `mode` and `model`; its `row` and
-/// `info` are what this makes of the folder, so the caller gives empty ones.
-/// `att` is the files the Send brings ([create_job_with]). The refusals come
-/// in PowerShell's order: the model's name, the folder, the prompt, the mode,
-/// then a file that cannot be copied ([create_job_with] has the last two). A
-/// `titleHeld` in `set` also puts the chat's mark in data/held-titles.json,
-/// once the job is written. No job is left for a refusal or a
-/// [NewChatErr::Step], and every file is where it was, but for one that would
-/// not go back: the refusal says where that is ([attachsync::say_left]).
+/// A brand-new chat in `nc.cwd`, queued as `template` says - its prompt,
+/// `rule` (empty is `new`), `set`, `log_note`, `home`, `mode` and `model`;
+/// its `row` and `info` are what this makes of the folder, so the caller
+/// gives empty ones. `att` is the files the Send brings ([create_job_with]).
+/// The refusals come in this order: the model's name, the folder, the prompt,
+/// the mode, then a file that cannot be copied ([create_job_with] has the last
+/// two). A `titleHeld` in `set` also puts the chat's mark in
+/// data/held-titles.json, once the job is written. No job is left for a
+/// refusal or a [NewChatErr::Step], and every file is where it was, but for
+/// one that would not go back: the refusal says where that is
+/// ([attachsync::say_left]).
 pub fn create_new_chat_job(
     p: &Paths,
     nc: &NewChat,
@@ -1410,40 +1376,19 @@ mod new_chat_tests {
     }
 
     #[test]
-    fn a_path_rust_may_not_read_as_powershell_does_is_left_to_the_step() {
-        for odd in [
-            r"\\server\share\x",
-            r"\\?\C:\x",
-            "//./pipe",
-            "C:proj",
-            "C:",
-            r"C:\a:b",
-            "proj:x",
-            " C:\\x",
-            r"C:\x ",
-            r"C:\x.",
-            r"C:\x...\",
-        ] {
-            assert!(cwd_to_step(odd).is_some(), "{odd:?}");
-        }
-        let long = format!(r"C:\{}", "a".repeat(250));
-        assert!(cwd_to_step(&long).is_some());
-        for plain in [
-            r"C:\",
-            "C:/",
-            r"C:\a b\c",
-            r"C:\a\..\b",
-            r"C:\a\.\",
-            "proj",
-            r"..\proj",
-            r".\proj",
-            r"\proj",
-            ".",
-            "",
-            "한글/x",
-        ] {
-            assert!(cwd_to_step(plain).is_none(), "{plain:?}");
-        }
+    fn a_folder_with_no_answer_is_not_called_gone() {
+        let said = |there| folder_refused(there, "x");
+        assert_eq!(said(fsx::Folder::There), None);
+        assert_eq!(
+            said(fsx::Folder::Gone),
+            Some(NewChatErr::Refused("no such folder: x".into()))
+        );
+        assert_eq!(
+            said(fsx::Folder::NoAnswer),
+            Some(NewChatErr::Refused(
+                "the folder did not answer in time: x".into()
+            ))
+        );
     }
 
     #[cfg(windows)]
@@ -1502,7 +1447,32 @@ mod new_chat_tests {
             other.unwrap_err(),
             NewChatErr::Refused("no such folder: proj".into())
         );
-        assert!(matches!(mk(r"\\srv\x", "", "x"), Err(NewChatErr::Step(_))));
+        // a network path is read like any other: there or not
+        let share = format!(r"\\localhost\{}$\{}", &r[..1], &r[3..]);
+        if Path::new(&share).is_dir() {
+            let (row, info) = mk(&format!(r"{share}\work\proj"), "", "x").unwrap();
+            assert_eq!(info.cwd, format!(r"{share}\work\proj"));
+            assert_eq!(row.group, crate::live::transcript::slug(&info.cwd));
+        }
+        assert_eq!(
+            mk(r"\\no-such-host.invalid\x", "", "x").unwrap_err(),
+            NewChatErr::Refused(r"no such folder: \\no-such-host.invalid\x".into())
+        );
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_folder_off_windows_is_made_absolute_as_net_makes_it() {
+        let at = |cwd| full_path(cwd, Path::new("/w/base")).unwrap();
+        for (cwd, want) in [
+            ("/w/proj/../other", "/w/other"),
+            ("../other/./x", "/w/other/x"),
+            ("/../..", "/"),
+            ("//w//proj", "/w/proj"),
+            ("proj", "/w/base/proj"),
+        ] {
+            assert_eq!(at(cwd), want, "{cwd}");
+        }
     }
 
     #[cfg(windows)]
@@ -1588,6 +1558,7 @@ mod new_chat_tests {
         let att = Attach {
             files: &files,
             moved: true,
+            image: &[],
             step: true,
         };
         let (ghost, none) = (NewRow::default(), Info::default());
@@ -1651,11 +1622,8 @@ mod new_chat_tests {
         assert!(text(go(&good, "x", None, Some("a%b"))).starts_with("-Model 'a%b': "));
         assert!(!p.queue_dir().exists() || fs::read_dir(p.queue_dir()).unwrap().next().is_none());
         assert!(!p.log_dir().join("jobs.log").exists());
-        // an odd folder is the step's whatever the prompt
-        assert!(matches!(
-            go(r"\\srv\x", "", None, None),
-            NewChatErr::Step(_)
-        ));
+        // an odd folder is refused like one that is not there
+        assert_eq!(text(go("proj:x", "", None, None)), "no such folder: proj:x");
     }
 
     fn mark(title: &str, at: &str) -> Value {
@@ -2157,6 +2125,31 @@ mod tests {
     }
 
     #[test]
+    fn slots_taken_at_once_share_no_number_id_or_file() {
+        let p = root("slot-race");
+        let take = || {
+            (0..12)
+                .map(|_| take_slot(&p, &row(), "t", Flavour::Desktop, kst(), at(NOW)).unwrap())
+                .collect::<Vec<Slot>>()
+        };
+        let all: Vec<Slot> = std::thread::scope(|s| {
+            let other = s.spawn(take);
+            let mut all = take();
+            all.extend(other.join().unwrap());
+            all
+        });
+        let count = |of: fn(&Slot) -> String| {
+            all.iter()
+                .map(of)
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+        };
+        assert_eq!(count(|s| s.seq.to_string()), 24);
+        assert_eq!(count(|s| s.id.clone()), 24);
+        assert_eq!(count(|s| s.file.clone()), 24);
+    }
+
+    #[test]
     fn slot_keeps_its_number_past_a_prompt_file_a_done_job_keeps() {
         let p = root("slot-bump");
         let q = p.queue_dir();
@@ -2361,12 +2354,32 @@ mod tests {
         let att = Attach {
             files: &files,
             moved: true,
+            image: &[],
             step: true,
         };
         let taken = attachsync::save_sources(&dir, &att).unwrap();
         assert!(!a.exists() && dir.join("a.png").is_file() && dir.join("b.png").is_file());
         assert!(attachsync::put_back(&dir, &taken));
         assert!(a.is_file() && b.is_file() && !dir.exists());
+    }
+
+    #[test]
+    fn a_file_taken_in_is_a_copy_not_a_link() {
+        let p = root("copy");
+        let (src, dir) = (p.queue_dir().join("notes.txt"), p.queue_dir().join("job1"));
+        fs::create_dir_all(p.queue_dir()).unwrap();
+        fs::write(&src, "the notes").unwrap();
+        let files = vec![src.to_string_lossy().into_owned()];
+        let att = Attach {
+            files: &files,
+            ..Attach::default()
+        };
+        attachsync::save_sources(&dir, &att).unwrap();
+        fs::write(&src, "changed later").unwrap();
+        assert_eq!(
+            fs::read_to_string(dir.join("notes.txt")).unwrap(),
+            "the notes"
+        );
     }
 
     #[test]
@@ -2419,6 +2432,17 @@ mod tests {
             jobs_log(&p),
             "2026-03-04T14:06:07.0000000+09:00  #4 removed by chip (was done) \u{b7} T\n"
         );
+    }
+
+    #[test]
+    fn a_removed_repeating_job_queues_no_next_copy() {
+        let p = root("remove-repeating");
+        let mut job = stocked(&p, "j1", "queued");
+        job["every"] = json!("daily 09:00");
+        fs::write(p.queue_dir().join("j1.json"), job.to_string()).unwrap();
+        let r = remove_job(&p, &job, "x", Flavour::Desktop, kst(), at(NOW));
+        assert_eq!(r, Removed::Ok);
+        assert!(fs::read_dir(p.queue_dir()).unwrap().next().is_none());
     }
 
     #[test]

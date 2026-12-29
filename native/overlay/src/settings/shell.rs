@@ -50,8 +50,8 @@ use crate::{cmdline, open, vstheme, win32};
 
 mod drive;
 
-/// How long `window.up` is tried for and how often (3.3): PowerShell opens it
-/// ten times a second, and a look that lands on the instant the window takes
+/// How long `window.up` is tried for and how often (3.3): a looker may open
+/// it ten times a second, and a look that lands on the instant the window takes
 /// it must not read as another window.
 const UP_TRIES: u32 = 20;
 const UP_EVERY: Duration = Duration::from_millis(50);
@@ -112,7 +112,7 @@ struct Shell {
     /// Desk device's model (device.rs), and the skins it offers, read on a visit
     device: RefCell<Device>,
     device_packs: RefCell<Vec<(String, String)>>,
-    device_ships: RefCell<String>,
+    device_ships: RefCell<[String; 2]>,
     /// General, Skin or Desk device, while it is the page shown
     in_prefs: Cell<Option<PageId>>,
     /// what [Prefs] last read, as stamped then
@@ -684,8 +684,7 @@ impl Shell {
         if self.in_device() {
             *self.device_packs.borrow_mut() = device::packs(&self.data);
             let image = crate::device::update::folder();
-            *self.device_ships.borrow_mut() =
-                crate::device::update::shipped(&image).unwrap_or_default();
+            *self.device_ships.borrow_mut() = crate::device::update::all_shipped(&image);
             self.read_device();
         } else {
             self.rescan();
@@ -1227,7 +1226,7 @@ pub fn run(env: Env, root_by: &str, exe: PathBuf, args: Args) -> i32 {
                 writer: Box::new(SystemWriter),
                 elevator: Box::new(SystemElevator),
                 exe: run_exe,
-                plugin: Box::new(crate::maint::hook::saver::PowerShell),
+                plugin: Box::new(crate::maint::hook::saver::Claude),
             },
         )
     });
@@ -1963,6 +1962,10 @@ mod tests {
     /// Space presses nothing. A pack that comes from elsewhere has the faces
     /// made again.
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn a_pack_removed_leaves_the_keys_with_the_window() {
         use slint::platform::{Key, WindowEvent};
         let (ui, win) = crate::scene::golden::component(|| SettingsWindow::new().unwrap());

@@ -1,5 +1,4 @@
-//! The claude provider of [src/providers.ps1](src/providers.ps1): its
-//! `Discover`, `Describe` and `IsEmpty`.
+//! The claude provider of the index: its `Discover`, `Describe` and `IsEmpty`.
 
 use super::Rec;
 use super::scan::{self, Found};

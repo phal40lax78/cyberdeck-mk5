@@ -1,9 +1,5 @@
-//! The header's notes: ports [Get-ChatOverlayNotes](src/overlay-data.ps1)
-//! and the words it takes from [Format-ChatOverlayMemoryText](src/overlay-data.ps1),
-//! [Format-ChatOverlayLeakText](src/overlay-data.ps1),
-//! [Format-ChatqAskHead](src/queue.ps1), [Format-ChatqAskCount](src/queue.ps1)
-//! and [Format-ChatOverlayReloadText](src/overlay-data.ps1). Pinned by
-//! native/vectors/overlay-rows.json.
+//! The header's notes, and the words for memory, leaks, the reset ask and the
+//! reloads. Pinned by native/vectors/overlay-rows.json.
 
 use crate::types::{Env, Row, wall_of_ms};
 use crate::words::{clock_time, field, overlay_ms, ps_int, restart_cause, text};
@@ -22,7 +18,7 @@ fn items(v: Option<&Value>) -> Vec<&Value> {
     }
 }
 
-/// [Format-ChatOverlayMemoryText](src/overlay-data.ps1)
+/// The memory note's text.
 pub fn memory_text(m: &Value) -> String {
     let mut t = format!(
         "memory low: {}% used, {} GB left",
@@ -40,7 +36,7 @@ pub fn memory_text(m: &Value) -> String {
     t
 }
 
-/// [Format-ChatOverlayLeakText](src/overlay-data.ps1)
+/// The leak note's text.
 pub fn leak_text(l: &Value) -> String {
     let p = ps_int(get(Some(l), "pid"));
     format!(
@@ -57,9 +53,8 @@ pub fn leak_text(l: &Value) -> String {
     )
 }
 
-/// [Format-ChatqAskHead](src/queue.ps1) of the header's ask, at `now`
-/// (its own Get-Date). Its [Format-ChatOverlayAskAt](src/overlay-data.ps1)
-/// says a reset past or ahead.
+/// The reset ask's head line, at `now` (its own Get-Date); it says a reset
+/// past or ahead.
 pub fn ask_head(ask: &Value, now: Instant, zone: Zone) -> String {
     let n = ps_int(get(Some(ask), "Count"));
     let r = ps_int(get(Some(ask), "Restart"));
@@ -87,7 +82,7 @@ pub fn ask_head(ask: &Value, now: Instant, zone: Zone) -> String {
     format!("{limit}, and {went}")
 }
 
-/// [Format-ChatqAskCount](src/queue.ps1)
+/// The reset ask's count in words.
 pub fn ask_count(ask: &Value) -> String {
     let n = ps_int(get(Some(ask), "Count"));
     let r = ps_int(get(Some(ask), "Restart"));
@@ -95,7 +90,7 @@ pub fn ask_count(ask: &Value) -> String {
     format!("{n} chat{} {who} cut off", if n != 1 { "s" } else { "" })
 }
 
-/// [Format-ChatOverlayReloadText](src/overlay-data.ps1)
+/// The reload note's text.
 pub fn reload_text(r: &Value) -> String {
     let mut w = text(get(Some(r), "window"));
     if w.is_empty() {
@@ -109,9 +104,9 @@ pub fn reload_text(r: &Value) -> String {
     t
 }
 
-/// [Get-ChatqUnknownStatusText](src/live-chats.ps1) over header.unknownState
+/// The unknown status words said, over header.unknownState
 /// (`{word, version}` per live chat with a word not known), its two lines.
-fn state_text(found: &[&Value]) -> String {
+pub fn state_text(found: &[&Value]) -> String {
     static UNSEEN: LazyLock<Regex> = LazyLock::new(|| {
         // past the BMP too: .NET sees each half of such a character as \p{C}
         Regex::new(r"[\p{C}\p{Zl}\p{Zp}\x{10000}-\x{10FFFF}]").expect("regex")
@@ -143,9 +138,10 @@ fn state_text(found: &[&Value]) -> String {
     )
 }
 
-/// Get-ChatOverlayNotes over the header, in its order: memory, leaks, a
-/// status word not known, the usage note (no kind), the watcher stopped or
-/// the next prompt, the error, the reset ask, the reloads. `now` is the ask's own Get-Date.
+/// The notes over the header, in this order: memory, leaks, a
+/// status word not known, the usage note (no kind), why no watcher could
+/// be started, the watcher stopped or the next prompt, the error, the reset
+/// ask, the reloads. `now` is the ask's own Get-Date.
 pub fn notes(header: &Row, now: Instant, env: &Env) -> Vec<Value> {
     let mut out = Vec::new();
     let mem = field(header, "memory");
@@ -174,10 +170,19 @@ pub fn notes(header: &Row, now: Instant, env: &Env) -> Vec<Value> {
         out.push(json!({ "text": format!("usage: {}", text(why)), "tone": "dim" }));
     }
     let next = field(header, "next");
-    if eq_str(field(header, "watcher"), "stopped") {
+    // chatqd's own words for a watcher it could not start stand in place of
+    // the advice to start one
+    let down = field(header, "watcherDown");
+    if truthy(down) {
+        out.push(json!({ "text": text(down), "tone": "warn" }));
+    } else if eq_str(field(header, "watcher"), "stopped") {
         out.push(json!({ "text": "prompts queued, watcher stopped - chatqrun starts it", "tone": "warn" }));
     } else if truthy(next) {
         out.push(json!({ "text": format!("next queued prompt: {}", text(next)), "tone": "dim" }));
+    }
+    let blocked = field(header, "watcherBlocked");
+    if truthy(blocked) {
+        out.push(json!({ "text": text(blocked), "tone": "warn" }));
     }
     let err = field(header, "error");
     if truthy(err) {

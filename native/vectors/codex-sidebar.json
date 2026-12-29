@@ -1,5 +1,6 @@
 {
-  "about": "Test-ChatCodexSidebarProc (src/codex-appserver.ps1): whether an extension's Codex app-server runs, from the process list: {processes: [{pid, parent, name}]} -> {sidebar}",
+  "frozen": "1.6.48",
+  "about": "Test-ChatCodexSidebarProc (src/codex-appserver.ps1): whether an extension's Codex app-server runs, from the process list: {processes: [{pid, parent, name}]} -> {sidebar}. kind run and cancel: Invoke-ChatCodexSidebarRun and Remove-ChatCodexQueued over a rollout file and a scripted clock, hold, app-server and headless codex: {prompt, rollout, held, stale, ticks [{append, held}], rpc [{ok} | {error} | {result}], headless} -> {code, lines, rpc [{method, params}], slept} or {removed, rpc}; thread t1, queue item chatq-j1-1",
   "cases": [
     {
       "name": "codex under Code",
@@ -123,6 +124,1476 @@
       "input": {"processes": [{"pid": 11, "parent": 0, "name": "codex.exe"}]},
       "expect": {"sidebar": false}
     },
-    {"name": "no processes", "input": {"processes": []}, "expect": {"sidebar": false}}
+    {"name": "no processes", "input": {"processes": []}, "expect": {"sidebar": false}},
+    {
+      "name": "run: taken and finished",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: taken, then its records one look at a time",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}"
+            ]
+          },
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"a\"}]}}"
+            ]
+          },
+          {"append": []},
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"custom_tool_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"local_shell_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"web_search_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"a\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "a"}},
+          {"type": "item.completed", "item": {"type": "custom_tool_call"}},
+          {"type": "item.completed", "item": {"type": "local_shell_call"}},
+          {"type": "item.completed", "item": {"type": "web_search_call"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 4
+      }
+    },
+    {
+      "name": "run: the earlier turn with the same words is history",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u0\"}}",
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"old\"}]}}",
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u0\",\"last_agent_message\":\"old\"}}"
+        ],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: another turn's records are not ours",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u0\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"something else\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"theirs\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u0\",\"last_agent_message\":\"theirs\"}}"
+            ]
+          },
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 2
+      }
+    },
+    {
+      "name": "run: the prompt inside other words and spread over lines",
+      "input": {
+        "kind": "run",
+        "prompt": "  Fix the\n\tbuild.  ",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"note: Fix   the\\r\\n build. thanks\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"k\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "  Fix the\n\tbuild.  ", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: a long prompt is known by its first sixty",
+      "input": {
+        "kind": "run",
+        "prompt": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"k\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [
+                {
+                  "type": "text",
+                  "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+                  "text_elements": []
+                }
+              ]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: a done with no turn id closes ours",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"\",\"last_agent_message\":\"k\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: a done of another turn does not end ours",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u7\",\"last_agent_message\":\"x\"}}"
+            ]
+          },
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"k\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 2
+      }
+    },
+    {
+      "name": "run: lines that are not records",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"type\":\"task_started\" broken",
+              "{\"timestamp\":\"x\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "\ufeff{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"says \\\"type\\\":\\\"turn_aborted\\\" in words\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"k\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {
+            "type": "item.completed",
+            "item": {"type": "agent_message", "text": "says \"type\":\"turn_aborted\" in words"}
+          },
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: an error with no reply fails",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"error\",\"message\":\"usage limit\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "error", "message": "usage limit"},
+          {"type": "turn.failed", "error": {"message": "usage limit"}}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: an error with a reply still completes",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"error\",\"message\":\"a warning\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"k\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "error", "message": "a warning"},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: stopped by the user",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"turn_aborted\",\"turn_id\":\"u1\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "turn.failed", "error": {"message": "stopped in the Codex sidebar"}}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: closed mid-turn",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}"
+            ]
+          },
+          {"append": [], "held": false}
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {
+            "type": "turn.failed",
+            "error": {"message": "the Codex sidebar closed mid-turn - the turn did not finish"}
+          }
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 12
+      }
+    },
+    {
+      "name": "run: let go for a moment only",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}"
+            ]
+          },
+          {"append": [], "held": false},
+          {"append": [], "held": true},
+          {"append": [], "held": false},
+          {"append": []},
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"k\"}}"
+            ],
+            "held": true
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 6
+      }
+    },
+    {
+      "name": "run: the add refused: headless",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [{"error": "no such method"}],
+        "headless": 7
+      },
+      "expect": {
+        "code": 7,
+        "lines": [{"type": "chatq.sidebar", "route": "headless", "why": "nothing queued"}],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 0
+      }
+    },
+    {
+      "name": "run: not taken, taken back: headless",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [
+          {"result": {}},
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"result": {"deleted": true}}
+        ],
+        "headless": 3
+      },
+      "expect": {
+        "code": 3,
+        "lines": [{"type": "chatq.sidebar", "route": "headless", "why": "not taken"}],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ],
+        "slept": 20
+      }
+    },
+    {
+      "name": "run: the chat let go before the take: headless",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [{"append": [], "held": false}],
+        "rpc": [
+          {"result": {}},
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"result": {"deleted": true}}
+        ],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [{"type": "chatq.sidebar", "route": "headless", "why": "the sidebar let the chat go"}],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: unsure add, nothing queued, no turn: headless",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [{"ok": false}, {"result": {"data": []}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [{"type": "chatq.sidebar", "route": "headless", "why": "nothing queued"}],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}}
+        ],
+        "slept": 80
+      }
+    },
+    {
+      "name": "run: unsure add, the item there and taken back: headless",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [
+          {"ok": false},
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"result": {"deleted": true}}
+        ],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [{"type": "chatq.sidebar", "route": "headless", "why": "not taken"}],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ],
+        "slept": 20
+      }
+    },
+    {
+      "name": "run: unsure add, the turn shows: not sent again",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"ok": false}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: gone from the queue, no turn: failed, never headless",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [{"result": {}}, {"result": {"data": []}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {
+            "type": "turn.failed",
+            "error": {"message": "the Codex sidebar took the prompt but no turn showed"}
+          }
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}}
+        ],
+        "slept": 80
+      }
+    },
+    {
+      "name": "run: the delete says false, no turn: failed, never headless",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [
+          {"result": {}},
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"result": {"deleted": false}}
+        ],
+        "headless": 0
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {
+            "type": "turn.failed",
+            "error": {"message": "the Codex sidebar took the prompt but no turn showed"}
+          }
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ],
+        "slept": 80
+      }
+    },
+    {
+      "name": "run: gone from the queue, the turn late",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}, {"result": {"data": []}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}}
+        ],
+        "slept": 26
+      }
+    },
+    {
+      "name": "run: the queue answers at the second try",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [
+          {"result": {}},
+          {"ok": false},
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"result": {"deleted": true}}
+        ],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [{"type": "chatq.sidebar", "route": "headless", "why": "not taken"}],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ],
+        "slept": 22
+      }
+    },
+    {
+      "name": "run: the queue never answers: in doubt",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [{"result": {}}, {"ok": false}, {"ok": false}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {
+            "type": "turn.failed",
+            "error": {
+              "message": "the Codex sidebar's queue did not answer - the prompt may still be waiting there"
+            }
+          }
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}}
+        ],
+        "slept": 22
+      }
+    },
+    {
+      "name": "run: the delete refused twice: in doubt",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [],
+        "rpc": [
+          {"result": {}},
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"error": "no such method"},
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"error": "no such method"}
+        ],
+        "headless": 0
+      },
+      "expect": {
+        "code": 1,
+        "lines": [
+          {
+            "type": "turn.failed",
+            "error": {
+              "message": "the Codex sidebar's queue did not answer - the prompt may still be waiting there"
+            }
+          }
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          },
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ],
+        "slept": 22
+      }
+    },
+    {
+      "name": "run: the user's own turn is waited out",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u0\"}}",
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"mine own\"}]}}"
+        ],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {"append": []},
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u0\",\"last_agent_message\":\"theirs\"}}"
+            ]
+          },
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 5
+      }
+    },
+    {
+      "name": "run: the busy chat let go: headless, nothing queued",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u0\"}}"
+        ],
+        "held": true,
+        "stale": false,
+        "ticks": [{"append": [], "held": false}],
+        "rpc": [],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [{"type": "chatq.sidebar", "route": "headless", "why": "the sidebar let the chat go"}],
+        "rpc": [],
+        "slept": 2
+      }
+    },
+    {
+      "name": "run: an old open turn is a dead one",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [
+          "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u0\"}}"
+        ],
+        "held": true,
+        "stale": true,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 1
+      }
+    },
+    {
+      "name": "run: an old file with a fresh record is busy",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [
+          "{\"timestamp\":\"2099-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u0\"}}"
+        ],
+        "held": true,
+        "stale": true,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u0\",\"last_agent_message\":\"x\"}}"
+            ]
+          },
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 3
+      }
+    },
+    {
+      "name": "run: busy seconds are not counted toward the take",
+      "input": {
+        "kind": "run",
+        "prompt": "Fix the build.",
+        "rollout": [],
+        "held": true,
+        "stale": false,
+        "ticks": [
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u0\"}}"
+            ]
+          },
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {"append": []},
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u0\",\"last_agent_message\":\"x\"}}"
+            ]
+          },
+          {
+            "append": [
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"u1\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Fix the build.\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"on it\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"x\"}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"done\\nnow\"}]}}",
+              "{\"timestamp\":\"2020-01-01T00:00:00.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"u1\",\"last_agent_message\":\"done now\"}}"
+            ]
+          }
+        ],
+        "rpc": [{"result": {}}],
+        "headless": 0
+      },
+      "expect": {
+        "code": 0,
+        "lines": [
+          {"type": "chatq.sidebar", "route": "sidebar"},
+          {"type": "thread.started", "thread_id": "t1"},
+          {"type": "turn.started"},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "on it"}},
+          {"type": "item.completed", "item": {"type": "function_call"}},
+          {"type": "item.completed", "item": {"type": "agent_message", "text": "done\nnow"}},
+          {"type": "turn.completed"}
+        ],
+        "rpc": [
+          {
+            "method": "thread/queue/add",
+            "params": {
+              "threadId": "t1",
+              "clientUserMessageId": "chatq-j1-1",
+              "input": [{"type": "text", "text": "Fix the build.", "text_elements": []}]
+            }
+          }
+        ],
+        "slept": 33
+      }
+    },
+    {
+      "name": "cancel: still queued: deleted",
+      "input": {
+        "kind": "cancel",
+        "rpc": [
+          {"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}},
+          {"result": {"deleted": true}}
+        ]
+      },
+      "expect": {
+        "removed": "deleted",
+        "rpc": [
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "cancel: taken already",
+      "input": {"kind": "cancel", "rpc": [{"result": {"data": []}}]},
+      "expect": {"removed": "gone", "rpc": [{"method": "thread/queue/list", "params": {"threadId": "t1"}}]}
+    },
+    {
+      "name": "cancel: another's item alone",
+      "input": {
+        "kind": "cancel",
+        "rpc": [{"result": {"data": [{"id": "q1", "clientUserMessageId": "chatq-j2-1"}]}}]
+      },
+      "expect": {"removed": "gone", "rpc": [{"method": "thread/queue/list", "params": {"threadId": "t1"}}]}
+    },
+    {
+      "name": "cancel: the list unanswered",
+      "input": {"kind": "cancel", "rpc": [{"ok": false}]},
+      "expect": {"removed": "unknown", "rpc": [{"method": "thread/queue/list", "params": {"threadId": "t1"}}]}
+    },
+    {
+      "name": "cancel: the delete unanswered",
+      "input": {
+        "kind": "cancel",
+        "rpc": [{"result": {"data": [{"id": "q9", "clientUserMessageId": "CHATQ-J1-1"}]}}, {"ok": false}]
+      },
+      "expect": {
+        "removed": "unknown",
+        "rpc": [
+          {"method": "thread/queue/list", "params": {"threadId": "t1"}},
+          {
+            "method": "thread/queue/delete",
+            "params": {"threadId": "t1", "queuedSubmissionId": "q9"}
+          }
+        ]
+      }
+    }
   ]
 }

@@ -64,8 +64,8 @@ def main():
     out = os.path.join(ROOT, "extension", "icon.png")
     icon().save(out, optimize=True)
     print("wrote " + out)
-    print("now put its git hash in the Join icon's address: ChatqJoinIcon in"
-          " src/phone.ps1 and JOIN_ICON in the two Rust files")
+    print("now put its git hash in the Join icon's address: JOIN_ICON in"
+          " the two Rust files")
 
     write_ico()
     mc.write_still()

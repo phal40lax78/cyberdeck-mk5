@@ -1,8 +1,10 @@
 // Builds what the package carries besides the extension itself: payload/ -
 // the loader and exactly the parts its list names, the native exe (the panel
-// and the watcher in one) where CHATQ_OVERLAY_EXE names it (stageBin), and
-// build.json, the stamp of the commit and changes it was built from (stamp)
-// and whether that exe is the watcher too - and the two files the Marketplace
+// and the watcher in one) where CHATQ_OVERLAY_EXE names it, with the console
+// program chatq-cli.exe beside it (stageBin), the
+// Mac's where CHATQ_OVERLAY_MAC_EXE names it (stageMac), and build.json, the
+// stamp of the commit and changes it was built from (stamp), whether the
+// Windows exe is the watcher too, and which Mac exe it carries - and the two files the Marketplace
 // listing shows: the repo's LICENSE, and its CHANGELOG cut short
 // (publicChangelog). vsce runs it before every package and publish
 // (vscode:prepublish); so can you:
@@ -16,10 +18,11 @@
 //
 // It fails, and nothing gets packed, when the extension's version is not the
 // script's, a script is not pure ASCII, the listing's README or CHANGELOG
-// holds an SVG image, which the Marketplace refuses, or the exe named is
+// holds an SVG image, which the Marketplace refuses, or an exe named is
 // not this version's.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const setup = require('./setup');
 
 const here = __dirname;
@@ -33,15 +36,10 @@ function partsOf(loaderText) {
 }
 
 // The scripts in src/ that the loader does not load but something starts by
-// path: the question hook's launcher, which Claude Code starts on its own
-// (src/ask.ps1), the helper step chatqd starts (native/SPEC.md 3.6), the
-// overlay collector's (3.9) and the one the native phone setup window starts
-// for each action (docs/phone-setup-slint-spec.md 4.1), and the bridge a
-// hub run is started as in agy's place (src/agy-hub-run.ps1), and the one a
-// Codex sidebar run is started as in codex's (src/codex-sidebar-run.ps1). The package carries
-// these beside the loader's parts; tests/extension-check.js fails when a
-// file in src/ is in neither list.
-const EXTRAS = ['ask-hook', 'agy-hub-run', 'codex-sidebar-run', 'native-step', 'overlay-step', 'phone-setup-ops'];
+// path: none, since the hooks and the helper steps are chatqd's own. The
+// package carries these beside the loader's parts; tests/extension-check.js
+// fails when a file in src/ is in neither list.
+const EXTRAS = [];
 
 // an image in Markdown or HTML whose address ends in .svg. Pure.
 function svgImages(md) {
@@ -87,6 +85,7 @@ const TARGET = 'x86_64-pc-windows-msvc';
 // the desk device's board: its firmware's folder beside TARGET's
 const BOARD = 'esp32s3-175c';
 const NOTICES = 'THIRD-PARTY-NOTICES.html';
+const CLI = 'chatq-cli.exe';
 
 // An x64 Windows exe: MZ, then the PE header where e_lfanew points, its
 // machine AMD64. Pure.
@@ -120,12 +119,11 @@ function exeVersion(exe, args) {
 // x64 Windows exe whose version is this version, asked both ways: --version,
 // and as the watcher `version --root <the checkout>`, whose loader says this
 // version (chatqd has no version answer without a root); anything else fails
-// the build, and nothing is written. CHATQ_NO_CHATQD=1 - Chat Manager's
-// package - says the exe is the panel alone, which is not asked as the watcher.
-// o.facts.watcher is set to which it was, for build.json. With
-// CHATQ_REQUIRE_BIN=1 - CI's package and publish - a missing exe or notices
-// fail it too; without, a local build warns and packs no exe: the panel will
-// not start on Windows, and the script watcher is the only engine. Throws what
+// the build, and nothing is written. o.facts.watcher is then set, for
+// build.json. With
+// CHATQ_REQUIRE_BIN=1 - CI's package and publish - a missing exe, chatq-cli.exe
+// or notices fail it too; without, a local build warns and packs no exe: the panel will
+// not start on Windows, and there is no watcher. Throws what
 // fails; returns the folder staged, or null when nothing was.
 // The desk device's firmware, where tools/pack.ps1 put it in the folder beside
 // the exe's (bin/<version>/esp32s3-175c), goes along; without it the Desk
@@ -140,7 +138,7 @@ function stageBin(payload, version, env, o) {
     // null (warned) when the exe is missing and that is allowed
     const miss = (m) => {
         if (required) throw new Error(m + ' (CHATQ_REQUIRE_BIN=1)');
-        warn(m + ' - packing no exe; the overlay will not start on Windows, and the script watcher stays the only engine');
+        warn(m + ' - packing no exe; the overlay will not start on Windows, and there is no watcher');
         return null;
     };
     if (!exe) return miss('CHATQ_OVERLAY_EXE names no chatq-overlay.exe');
@@ -152,8 +150,20 @@ function stageBin(payload, version, env, o) {
         if (said !== want) throw new Error(exe + ' ' + args.join(' ') + ' says "' + said + '", not ' + want);
     };
     says(['--version'], 'chatq-overlay ' + version);
-    const watcher = env.CHATQ_NO_CHATQD !== '1';
-    if (watcher) says(['version', '--root', o.root || root], 'chatqd ' + version + ' ' + TARGET);
+    says(['version', '--root', o.root || root], 'chatqd ' + version + ' ' + TARGET);
+    // the console program the chat* commands run (src/thin.ps1), from the
+    // same build, in every package the panel's exe is in
+    const cli = path.join(path.dirname(exe), CLI);
+    const hasCli = fs.existsSync(cli);
+    if (hasCli) {
+        if (!isWinX64Exe(fs.readFileSync(cli))) throw new Error(cli + ' is not an x64 Windows exe');
+        let said;
+        try { said = run(cli, ['--version']); } catch (e) { throw new Error(cli + ' --version failed: ' + e.message); }
+        if (said !== 'chatq-cli ' + version) throw new Error(cli + ' --version says "' + said + '", not chatq-cli ' + version);
+    } else {
+        if (required) throw new Error('no ' + CLI + ' beside ' + exe + ' (CHATQ_REQUIRE_BIN=1) - native\\stage.ps1 builds it');
+        warn('no ' + CLI + ' beside ' + exe + ' - packing without it; chatqlog, chatrun, chatruns, chatconsole and chatusage will say it is missing');
+    }
     const notices = path.join(path.dirname(exe), NOTICES);
     const hasNotices = fs.existsSync(notices);
     if (!hasNotices) {
@@ -163,10 +173,82 @@ function stageBin(payload, version, env, o) {
     const to = path.join(payload, 'bin', version, TARGET);
     fs.mkdirSync(to, { recursive: true });
     fs.copyFileSync(exe, path.join(to, 'chatq-overlay.exe'));
+    if (hasCli) fs.copyFileSync(cli, path.join(to, CLI));
     if (hasNotices) fs.copyFileSync(notices, path.join(to, NOTICES));
     const board = path.join(path.dirname(path.dirname(path.resolve(exe))), BOARD);
     if (fs.existsSync(board)) fs.cpSync(board, path.join(payload, 'bin', version, BOARD), { recursive: true });
-    if (o.facts) o.facts.watcher = watcher;
+    if (o.facts) o.facts.watcher = true;
+    return to;
+}
+
+const MAC_TARGET = 'universal-apple-darwin';
+
+// A universal Mach-O with both an arm64 and an x86_64 slice, each inside the
+// file: what lipo writes (native/stage-mac.sh). The header is big-endian,
+// cafebabe, the count, then 20 bytes a slice: cpu type, subtype, offset,
+// size, align. Pure.
+function isUniversalMac(buf) {
+    if (!buf || buf.length < 8 || buf.readUInt32BE(0) !== 0xcafebabe) return false;
+    const n = buf.readUInt32BE(4);
+    if (n < 2 || n > 8 || buf.length < 8 + n * 20) return false;
+    const cpus = [];
+    for (let i = 0; i < n; i++) {
+        const at = 8 + i * 20;
+        const offset = buf.readUInt32BE(at + 8), size = buf.readUInt32BE(at + 12);
+        if (!size || offset + size > buf.length) return false;
+        cpus.push(buf.readUInt32BE(at));
+    }
+    return cpus.includes(0x0100000c) && cpus.includes(0x01000007);
+}
+
+// The Mac's exe, the panel and the watcher in one file for both its
+// processors, into payload/bin/<version>/universal-apple-darwin/chatq-overlay
+// from the file CHATQ_OVERLAY_MAC_EXE names - the artifact mac-exe of
+// .github/workflows/build.yml, which holds it with chatq-cli, its
+// THIRD-PARTY-NOTICES.html and a build.json {version, tree, sha256,
+// cliSha256} beside it. chatq-cli goes into the same folder. No PC that packs can run it, so instead of --version it is checked
+// against that build.json: the version, each file's sha256, and both slices.
+// Anything wrong fails the build and writes nothing. o.facts.mac is set to
+// the build.json's four, for payload/build.json: tools/sync-public.ps1
+// releases it only where tree is the native/ being released. None named: the
+// package has no Mac part, warned, and with CHATQ_REQUIRE_MAC=1 - a release's
+// build (publish.yml) - an error. Not CHATQ_REQUIRE_BIN, which every local
+// Package sets, before any Mac has built anything. Returns the folder staged,
+// or null.
+function stageMac(payload, version, env, o) {
+    o = o || {};
+    const warn = o.warn || ((m) => console.warn('build: warning: ' + m));
+    const exe = env.CHATQ_OVERLAY_MAC_EXE;
+    const miss = (m) => {
+        if (env.CHATQ_REQUIRE_MAC === '1') throw new Error(m + ' (CHATQ_REQUIRE_MAC=1)');
+        warn(m + ' - packing no Mac part; this package brings a Mac no overlay and no native watcher');
+        return null;
+    };
+    if (!exe) return miss('CHATQ_OVERLAY_MAC_EXE names no Mac exe');
+    if (!fs.existsSync(exe)) return miss(exe + ' is not there');
+    const buf = fs.readFileSync(exe);
+    if (!isUniversalMac(buf)) throw new Error(exe + ' is not a universal Mach-O with arm64 and x86_64 slices');
+    const beside = (n) => path.join(path.dirname(exe), n);
+    let said;
+    try { said = JSON.parse(fs.readFileSync(beside('build.json'), 'utf8').replace(/^\uFEFF/, '')); }
+    catch (e) { throw new Error('no readable build.json beside ' + exe + ': ' + e.message); }
+    if (!said || said.version !== version) throw new Error('the build.json beside ' + exe + ' says version ' + (said && said.version) + ', not ' + version);
+    const sha = crypto.createHash('sha256').update(buf).digest('hex');
+    if (said.sha256 !== sha) throw new Error(exe + ' is not the file its build.json describes: sha256 ' + sha + ', not ' + said.sha256);
+    if (!/^[0-9a-f]{40}$/.test(said.tree)) throw new Error('the build.json beside ' + exe + ' names no native tree');
+    const cli = beside('chatq-cli');
+    if (!fs.existsSync(cli)) throw new Error('no chatq-cli beside ' + exe);
+    const cliBuf = fs.readFileSync(cli);
+    if (!isUniversalMac(cliBuf)) throw new Error(cli + ' is not a universal Mach-O with arm64 and x86_64 slices');
+    const cliSha = crypto.createHash('sha256').update(cliBuf).digest('hex');
+    if (said.cliSha256 !== cliSha) throw new Error(cli + ' is not the file its build.json describes: sha256 ' + cliSha + ', not ' + said.cliSha256);
+    if (!fs.existsSync(beside(NOTICES))) throw new Error('no ' + NOTICES + ' beside ' + exe);
+    const to = path.join(payload, 'bin', version, MAC_TARGET);
+    fs.mkdirSync(to, { recursive: true });
+    fs.writeFileSync(path.join(to, 'chatq-overlay'), buf);
+    fs.writeFileSync(path.join(to, 'chatq-cli'), cliBuf);
+    fs.copyFileSync(beside(NOTICES), path.join(to, NOTICES));
+    if (o.facts) o.facts.mac = { version, tree: said.tree, sha256: sha, cliSha256: cliSha };
     return to;
 }
 
@@ -243,6 +325,8 @@ function build() {
     // tools/install-local.ps1 read without starting it
     stampOf.watcher = false;
     try { bin = stageBin(payload, version, process.env, { facts: stampOf }); } catch (e) { fail(e.message); }
+    let mac = null;
+    try { mac = stageMac(payload, version, process.env, { facts: stampOf }); } catch (e) { fail(e.message); }
     fs.writeFileSync(path.join(payload, 'build.json'), JSON.stringify(stampOf) + '\n');
     fs.writeFileSync(path.join(here, 'CHANGELOG.md'), publicChangelog(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8')));
     copy(path.join(root, 'LICENSE'), path.join(here, 'LICENSE'));
@@ -250,7 +334,7 @@ function build() {
         const svg = svgImages(fs.readFileSync(path.join(here, md), 'utf8'));
         if (svg.length) fail(md + ' shows SVG images, which the Marketplace refuses: ' + svg.join(', '));
     }
-    console.log('build: ' + version + ', the loader and ' + parts.length + ' parts in payload/' + (bin ? ', and the native exe in ' + path.relative(here, bin) : ''));
+    console.log('build: ' + version + ', the loader and ' + parts.length + ' parts in payload/' + (bin ? ', and the native exe in ' + path.relative(here, bin) : '') + (mac ? ', the Mac\'s in ' + path.relative(here, mac) : ', no Mac part'));
     return { version, parts, bin, stamp: stampOf };
 }
 
@@ -259,4 +343,4 @@ if (require.main === module) {
     if (verb === '--public-changelog') fs.writeFileSync(to, publicChangelog(fs.readFileSync(from, 'utf8')));
     else build();
 }
-module.exports = { build, _partsOf: partsOf, _extras: EXTRAS, _svgImages: svgImages, _publicChangelog: publicChangelog, _milestones: MILESTONES, _isAscii: isAscii, _isWinX64Exe: isWinX64Exe, _stageBin: stageBin, _exeVersion: exeVersion, _stamp: stamp };
+module.exports = { build, _partsOf: partsOf, _extras: EXTRAS, _svgImages: svgImages, _publicChangelog: publicChangelog, _milestones: MILESTONES, _isAscii: isAscii, _isWinX64Exe: isWinX64Exe, _stageBin: stageBin, _isUniversalMac: isUniversalMac, _stageMac: stageMac, _exeVersion: exeVersion, _stamp: stamp };

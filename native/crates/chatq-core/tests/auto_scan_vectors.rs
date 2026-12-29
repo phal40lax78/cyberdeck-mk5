@@ -1,4 +1,4 @@
-//! native/vectors/auto-scan.json (tests/vectors/auto-scan.ps1): the watcher's
+//! native/vectors/auto-scan.json: the watcher's
 //! own auto-continue scan ([chatq_core::autoscan::watch_scan]) against
 //! Invoke-ChatqWatchAutoScan, under both flavours: over a data folder the
 //! case's input makes (config, state, transcripts, queue, markers, registry),

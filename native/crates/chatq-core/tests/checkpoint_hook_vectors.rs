@@ -1,8 +1,7 @@
 //! native/vectors/checkpoint-hook.json: [chatq_core::checkpointhook] against
-//! src/ask.ps1's Start-ChatqCheckpointHook, under both PowerShells. Each
-//! case's gate, config, overlay.json and told markers are written under a
-//! root of its own, as tests/vectors/checkpoint-hook.ps1 writes them; "{home}"
-//! is a made-up profile here. The zone is Korea Standard Time.
+//! the frozen answers of both PowerShells. Each case's gate, config,
+//! overlay.json and told markers are written under a root of its own;
+//! "{home}" is a made-up profile here. The zone is Korea Standard Time.
 //!
 //! The hook is Windows only, so this runs only there.
 

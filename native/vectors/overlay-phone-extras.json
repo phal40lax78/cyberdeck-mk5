@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Invoke-ChatOverlayActStep phone-extras (src/overlay-host.ps1): Update-ChatqUsageAlerts, Update-ChatqTaskAlerts and Update-ChatqHeldKick (src/phone-extras.ps1) over a data folder of the case's own, the clock 2026-10-15T05:00Z and the zone UTC. outbox: the files written, by text; state: data/usage-alerts.json; left: the files still in data/task-alerts; starts: senders started; log: overlay log lines",
   "cases": [
     {

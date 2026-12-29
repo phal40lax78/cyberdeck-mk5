@@ -3,8 +3,11 @@
 // hidden in the talk too, which the panel shows as it is. The host answers one card at a time, the panel's, so the link reads
 // the transcript itself, on the card worker's thread, while the device has a
 // card open: at once, and every RE_ASK after. It goes out only when it changed.
+// A question the chat waits on that only the PC can answer goes with it
+// (ask.rs), looked for on the same thread at the same times.
 
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
@@ -14,12 +17,14 @@ use chatq_overlay_collect::card::source::SourceIn;
 use chatq_overlay_collect::card::tail::TailCache;
 use chatq_overlay_collect::card::{Ask, CardEnv, Worker, answer_cached};
 use chatq_overlay_collect::text::find_transcript_in;
+use chrono::Utc;
 use serde_json::{Value, json};
 
 use super::act::Offer;
+use super::cards::questions_json;
 use super::link::Opts;
 use super::snap::{self, cut, cut_but};
-use crate::model;
+use crate::{ask, model};
 
 const RE_ASK: Duration = Duration::from_secs(2);
 
@@ -35,6 +40,9 @@ const TURN: usize = 400;
 const LABEL: usize = 12;
 const TOOL: usize = 16;
 const WHAT: usize = 40;
+/// Why a question is shown only: the device holds 200, and the longest of
+/// ask.rs's words goes whole.
+const WHY: usize = 200;
 /// A turn's time as the panel words it: the spec gives it no cap.
 const AT: usize = 16;
 
@@ -55,8 +63,18 @@ struct Open {
 struct Reader {
     home: String,
     worker: Worker,
-    /// a card read: its key and the model, null for a row that is gone
-    read: Receiver<(String, Value)>,
+    /// what a card read came to
+    read: Receiver<Read>,
+}
+
+/// A card read: its key, the model (null for a row that is gone) and the
+/// question shown only.
+type Read = (String, Value, Option<Value>);
+
+/// Where a question and what holds it are read.
+struct AskAt {
+    data: PathBuf,
+    config: PathBuf,
 }
 
 /// A session's: the card worker's thread starts with the first card and goes
@@ -85,12 +103,14 @@ impl Cards {
 
     /// Asks for the open card when that is due, and gives the body to send
     /// when one came that is not what was sent last. A chat the last `snap`
-    /// does not list has no card on the device any more.
+    /// does not list has no card on the device any more. `answered` says
+    /// whether `cards` holds that chat's question: it is then not sent here.
     pub fn step(
         &mut self,
         opts: &Opts,
         file: &Value,
         offer: &Offer,
+        answered: impl Fn(&str) -> bool,
         now: Instant,
     ) -> Option<String> {
         let open = self.open.as_mut()?;
@@ -120,22 +140,23 @@ impl Cards {
             });
         }
         // the newest: an older one is of no use by now
-        let (_, model) = reader
+        let (_, model, ask) = reader
             .read
             .try_iter()
-            .filter(|(key, model)| *key == open.key && !model.is_null())
+            .filter(|(key, model, _)| *key == open.key && !model.is_null())
             .last()?;
         // as the panel does: a page not read is not asked for every RE_ASK
         if older(&model).is_some_and(|(_, _, failed)| failed) {
             open.more = 0;
         }
+        let ask = ask.filter(|_| !answered(&open.key));
         // gone quiet is the row's to say, at the file's own time
         let quiet = model::list(file, "rows")
             .into_iter()
             .find(|r| model::s(r, "key") == open.key)
             .and_then(model::quiet)
             .map(|q| (model::quiet_words(&q, model::n(file, "at")), q.call));
-        let body = body(&open.key, &model, opts.fl, quiet);
+        let body = body(&open.key, &model, ask, opts.fl, quiet);
         if body == open.sent {
             return None;
         }
@@ -154,7 +175,16 @@ impl Reader {
             queue_dir: opts.paths.core.queue_dir(),
         };
         let tails = TailCache::default();
-        let worker = Worker::with(move |ask| read_card(ask, &env, &tails, &tx));
+        let at = AskAt {
+            data: opts.paths.data(),
+            config: opts.paths.core.config(),
+        };
+        let seen = Mutex::new(ask::Cache::default());
+        let worker = Worker::with(move |a| {
+            // a read that panicked left no half-made cache worth keeping out
+            let mut seen = seen.lock().unwrap_or_else(|p| p.into_inner());
+            read_card(a, &env, &tails, &at, &mut seen, &tx)
+        });
         Reader { home, worker, read }
     }
 }
@@ -165,15 +195,34 @@ fn read_card(
     ask: &Ask,
     env: &CardEnv,
     tails: &TailCache,
-    tx: &Sender<(String, Value)>,
+    at: &AskAt,
+    seen: &mut ask::Cache,
+    tx: &Sender<Read>,
 ) -> Result<(), String> {
     let mut ask = ask.clone();
     if let Some(row) = &ask.row {
         ask.inp = source(row, env);
     }
     let model = answer_cached(&ask, env, tails)?;
-    let _ = tx.send((ask.key, model));
+    let shown = ask.row.as_ref().and_then(|row| shown(row, env, at, seen));
+    let _ = tx.send((ask.key, model, shown));
     Ok(())
+}
+
+/// The `ask` of a chat that waits on a question the PC shows only: one with a
+/// request to answer goes in `cards`, and one with no reason yet (the hook may
+/// still be writing, or it was just answered) is not said.
+fn shown(row: &Value, env: &CardEnv, at: &AskAt, seen: &mut ask::Cache) -> Option<Value> {
+    let (data, config) = (&at.data, &at.config);
+    let now = Utc::now();
+    let c = ask::look_in(&env.claude_home, data, config, row, seen, env.fl, now)?;
+    (c.rid.is_empty() && !c.why.is_empty()).then(|| {
+        let mut ask = json!({ "why": cut(&c.why, WHY), "q": questions_json(&c.questions) });
+        if let Some(at) = c.at {
+            ask["at"] = json!(at);
+        }
+        ask
+    })
 }
 
 fn source(row: &Value, env: &CardEnv) -> SourceIn {
@@ -207,7 +256,13 @@ fn older(m: &Value) -> Option<(usize, bool, bool)> {
 /// The `card` body of a card's model. `quiet`: for a chat at work gone
 /// quiet, the panel's words, in the label's place with no clock under way,
 /// and the call the row's quiet block names ("" for none), as `tool what`.
-fn body(key: &str, m: &Value, fl: Flavour, quiet: Option<(String, String)>) -> String {
+fn body(
+    key: &str,
+    m: &Value,
+    ask: Option<Value>,
+    fl: Flavour,
+    quiet: Option<(String, String)>,
+) -> String {
     let word = |v: &Value, k: &str, max: usize| cut(&model::s(v, k), max);
     let mut todos = model::list(m, "Todos");
     // of a list too long, what is done and first says least
@@ -244,7 +299,9 @@ fn body(key: &str, m: &Value, fl: Flavour, quiet: Option<(String, String)>) -> S
     let older = older(m);
     let pages = older.map_or(0, |(asked, _, _)| asked.min(PAGES));
     let mut from = turns.len().saturating_sub(TURNS * (1 + pages));
-    let mut room = TALK_MAX;
+    // the question takes its room from the talk, so the card still fits
+    let asked = ask.as_ref().map_or(0, |a| a.to_string().len());
+    let mut room = TALK_MAX.saturating_sub(asked);
     let mut full = pages == PAGES;
     for (i, t) in turns.iter().enumerate().skip(from).rev() {
         let size = t.to_string().len() + 1;
@@ -301,6 +358,9 @@ fn body(key: &str, m: &Value, fl: Flavour, quiet: Option<(String, String)>) -> S
     if let Some(old) = old {
         card["old"] = old;
     }
+    if let Some(ask) = ask {
+        card["ask"] = ask;
+    }
     card.to_string()
 }
 
@@ -348,9 +408,12 @@ fn call(t: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::device::testkit;
+    use chatq_core::askhook::questions::Question;
+    use chatq_core::fsx;
 
     fn made(m: Value) -> Value {
-        serde_json::from_str(&body("s:1", &m, Flavour::Desktop, None)).unwrap()
+        serde_json::from_str(&body("s:1", &m, None, Flavour::Desktop, None)).unwrap()
     }
 
     #[test]
@@ -392,7 +455,7 @@ mod tests {
         let now = |tone: &str, call: Option<&str>| {
             let m = json!({"Tone": tone, "Label": "NOW", "Tool": "", "What": "working", "From": 5});
             let quiet = call.map(|c| ("QUIET 14m".to_string(), c.to_string()));
-            let body = body("s:1", &m, Flavour::Desktop, quiet);
+            let body = body("s:1", &m, None, Flavour::Desktop, quiet);
             serde_json::from_str::<Value>(&body).unwrap()["now"].clone()
         };
         assert_eq!(
@@ -521,7 +584,7 @@ mod tests {
         let turn = json!({"Who": "YOU", "At": wide, "Text": wide});
         let m = json!({"What": wide, "Todos": vec![todo; 20], "Turns": vec![turn; 80],
             "Older": {"Asked": PAGES - 1, "Start": true}});
-        let card = body(&"k".repeat(400), &m, Flavour::Desktop, None);
+        let card = body(&"k".repeat(400), &m, None, Flavour::Desktop, None);
         assert!(
             card.len() < super::super::frame::BODY_PC_MAX,
             "{}",
@@ -529,5 +592,59 @@ mod tests {
         );
         // cut for room, it is not the start
         assert!(card.contains(r#""s":"full""#));
+
+        // and with the largest question beside it
+        let q = Question {
+            t: wide.clone(),
+            h: wide.clone(),
+            m: true,
+            o: vec![(wide.clone(), wide.clone()); 9],
+        };
+        let ask = json!({"why": cut(&wide, WHY), "q": questions_json(&vec![q; 9])});
+        let card = body(
+            &"k".repeat(400),
+            &m,
+            Some(ask.clone()),
+            Flavour::Desktop,
+            None,
+        );
+        assert!(
+            card.len() < super::super::frame::BODY_PC_MAX,
+            "{}",
+            card.len()
+        );
+        let got: Value = serde_json::from_str(&card).unwrap();
+        assert_eq!(got["ask"], ask);
+        assert_eq!(got["ask"]["q"].as_array().unwrap().len(), 4);
+        assert!(!got["turns"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_question_shown_only_goes_with_the_card() {
+        let data = testkit::data_dir("card-ask");
+        let path = data.join("events.jsonl");
+        let start = json!({"type": "tool.execution_start", "data": {"toolCallId": "t1",
+            "toolName": "ask_user", "arguments": {"question": "Go on?", "choices": ["Yes", "No"]}}});
+        fsx::save_text(&path, &format!("{start}\n")).unwrap();
+        let env = CardEnv {
+            fl: Flavour::Desktop,
+            zone: Zone::Local,
+            claude_home: data.join("claude"),
+            queue_dir: data.join("queue"),
+        };
+        let at = AskAt {
+            data: data.clone(),
+            config: data.join("config.json"),
+        };
+        let mut seen = ask::Cache::default();
+        let mut row = json!({"key": "s:c1", "provider": "copilotcli", "status": "waiting",
+            "sessionId": "c1", "path": path.to_string_lossy()});
+        assert_eq!(
+            shown(&row, &env, &at, &mut seen).expect("shown only"),
+            json!({"why": "Answer it in the terminal.", "q": [{"head": "", "text": "Go on?",
+                "multi": false, "o": [{"l": "Yes", "d": ""}, {"l": "No", "d": ""}]}]})
+        );
+        row["status"] = json!("busy");
+        assert_eq!(shown(&row, &env, &at, &mut seen), None);
     }
 }

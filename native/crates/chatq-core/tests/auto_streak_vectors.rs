@@ -1,8 +1,8 @@
-//! native/vectors/auto-streak.json: [autostreak] against src/auto-continue.ps1's
-//! Step-ChatqAutoStreak and Get-ChatqAutoStopText, under both PowerShells.
+//! native/vectors/auto-streak.json: [autostreak] against the frozen answers of
+//! both PowerShells.
 //!
-//! The PowerShell side stands in for Get-ChatqLastTurn (a turn the case
-//! scripts, or none, or a throw) and records it and the watcher.log line;
+//! The PowerShell side stood in for the last-turn reader (a turn the case
+//! scripts, or none, or a throw) and recorded it and the watcher.log line;
 //! this side answers the same calls, in order. The file is compared as the
 //! values it holds, never as text (5.1 and pwsh 7 space ConvertTo-Json
 //! differently), with the names of its chats and streak in the order they

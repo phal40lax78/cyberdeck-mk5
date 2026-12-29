@@ -1,8 +1,7 @@
-//! The question a Claude transcript is waiting on:
-//! [Get-ChatqPendingAsk](src/ask.ps1) over the tail of the file, with
-//! [checkpoint::real_prompt](crate::checkpoint::real_prompt) for
-//! `Test-ChatqRealPrompt`. Each candidate line is parsed with `serde_json`
-//! where PowerShell uses `ConvertFrom-ChatqAskJson`: a line 5.1 reads
+//! The question a Claude transcript is waiting on, over the tail of the file,
+//! with [checkpoint::real_prompt](crate::checkpoint::real_prompt) for what
+//! counts as a real prompt. Each candidate line is parsed with `serde_json`,
+//! where PowerShell reads it leniently: a line 5.1 reads
 //! though it is no JSON is skipped here (native/SPEC.md 5.5.6 D3). Vector:
 //! native/vectors/ask-pending.json.
 
@@ -58,7 +57,7 @@ fn call_of(line: &str) -> Option<(Value, Value)> {
     Some((o, call))
 }
 
-/// [Get-ChatqPendingAsk](src/ask.ps1) without its cache: the newest
+/// The newest
 /// AskUserQuestion call that is not a side chain's, with no `tool_result`
 /// for it and no real prompt after it. The tail is 1 MB, then 4 MB when
 /// that holds no assistant record at all. None for no file, none pending,
@@ -185,6 +184,23 @@ mod tests {
             ],
         );
         assert!(pending_ask(&shut, Flavour::Desktop, zone()).is_none());
+    }
+
+    #[test]
+    fn a_cache_reads_an_unchanged_file_once() {
+        let path = file("cache-same.jsonl", &[call("toolu_1")]);
+        let written = std::fs::metadata(&path).unwrap().modified().unwrap();
+        let mut cache = Cache::default();
+        let mut id = || {
+            let got = cache.get(&path, Flavour::Desktop, zone());
+            got.map(|p| p.tool_use_id)
+        };
+        assert_eq!(id().as_deref(), Some("toolu_1"));
+        // other words under the same length and write time: not read again
+        std::fs::write(&path, call("toolu_2") + "\n").unwrap();
+        let f = std::fs::File::options().write(true).open(&path).unwrap();
+        f.set_modified(written).unwrap();
+        assert_eq!(id().as_deref(), Some("toolu_1"));
     }
 
     #[test]

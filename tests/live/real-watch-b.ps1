@@ -11,19 +11,8 @@ HAND <id> : run with -Real (<what it calls>).
     pwsh       -NoProfile -File tests/live/real-watch-b.ps1
 
 Scenario (the by-hand step it stands in for)
-  power-request.1          "Keep-awake on a real PC": the real
-                           [Set-ChatqKeepAwake](src/watcher.ps1) inside the real
-                           [Invoke-ChatqWatchLoop](src/watcher.ps1) of a sandbox copy,
-                           SetThreadExecutionState recorded by a stand-in type of the
-                           same name: on for a wait under 6 h, off for 7 h, on for an
-                           -At 7 h out, released at the loop's end. The OS's own list
-                           (powercfg /requests, which needs elevation) is behind -Real.
-  overlay-missing-exe.1    S64: [Start-ChatOverlayAuto](src/overlay.ps1) in a child
-                           that loaded a sandbox copy with nothing staged: 'off', the miss
-                           line once, panel-missing.json, never 'failed'; a newer cargo
-                           build in native/overlay/target is not started.
-  watcher-survival.1       S9: a real hidden watcher started by
-                           [Request-ChatqWatcher](src/commands.ps1) from a stand-in
+  watcher-survival.1       S9: a real hidden chatqd started by
+                           chatqrun from a stand-in
                            terminal shell, a far-off job making it wait; the shell is
                            killed alone (a closed terminal), then the shell's tree and then
                            a KILL_ON_JOB_CLOSE job are measured.
@@ -33,9 +22,6 @@ Scenario (the by-hand step it stands in for)
                            Invoke-CimMethod Win32_Process Create route are measured.
   overlay-launch-survival.1  S33 item 12: the Win32_Process Create launch from a
                            stand-in parent, taskkill /T of the parent's tree, the survivor.
-  overlay-step-smoke.1     smoke: the step's look on one cut-off chat under 5.1
-                           and pwsh 7, the peak private MB read from a job object
-                           against 120/150 MB, cutOff=1 compiles=0 wmi=0, files left.
   watcher-ntfy-soak.1/.2/.3  S59.1, S59.2, S59.7: the real chatqd listening
                            to a loopback fake ntfy for seconds, not an hour: memory
                            samples, junk refused as format, no step run, no false
@@ -44,16 +30,14 @@ Scenario (the by-hand step it stands in for)
   watcher-junk-throttle.1/.2  S59.4: 20 junk posts, replies.log throttled to one
                            line a stage; the 5 minute roll-over '(and N more' is .2
                            (a 5.5 minute real-time wait, behind -Real).
-  real-claude-limit.1..5   S35 open items, S46 spike, S47 open S46 items,
-                           S26 item 8, S49 item 1: the stub-able
-                           halves; the real CLI halves are behind -Real.
+  real-claude-limit.2      S46 spike: the question hook's stub-able half; the real
+                           CLI half is behind -Real.
   spike-gate-hour.1        S58 step 8: the spike log's minute 45-60 reader on a
                            fixture; the hour is behind -Real.
 
-What stays by hand: a real machine's power list read elevated, Windows Terminal's and
-VS Code's real teardown, the firewall prompt and an hour or a day against ntfy.sh, a
-real reset on a real subscription, VS Code's own panel and the terminal prompt,
-macOS. Artifacts: data/live/real-watch-b/<name>/. The exit code is the number of FAIL
+What stays by hand: Windows Terminal's and VS Code's real teardown, the firewall
+prompt and an hour or a day against ntfy.sh, VS Code's own panel and the terminal
+prompt, macOS. Artifacts: data/live/real-watch-b/<name>/. The exit code is the number of FAIL
 lines.
 #>
 param([string[]]$Only, [switch]$List, [switch]$Real)
@@ -86,14 +70,6 @@ function Wait-WbFor([scriptblock]$Test, [int]$Ms = 20000, [int]$StepMs = 200) {
     return [bool](& $Test)
 }
 
-function Get-WbPwsh7 {
-    $c = Get-Command pwsh -CommandType Application -EA SilentlyContinue | Select-Object -First 1
-    if ($c) { return $c.Source }
-    $d = Join-Path $script:WbRoot 'data\pwsh\pwsh.exe'
-    if (Test-Path -LiteralPath $d) { return $d }
-    return $null
-}
-
 function Test-WbAlive([int]$ProcessId) {
     if ($ProcessId -le 0) { return $false }
     try { $p = [System.Diagnostics.Process]::GetProcessById($ProcessId); $e = $p.HasExited; $p.Dispose(); return (-not $e) } catch { return $false }
@@ -109,7 +85,7 @@ function Get-WbRows([string]$Text, [string]$Tag = 'RESULT') {
     @(foreach ($m in [regex]::Matches($Text, "(?m)^$Tag (\{.*\})\s*$")) { $m.Groups[1].Value | ConvertFrom-Json })
 }
 
-# a job object: KILL_ON_JOB_CLOSE, process membership, the peak commit of its members
+# a job object: KILL_ON_JOB_CLOSE, process membership
 if (-not ('WbJob' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
@@ -144,10 +120,6 @@ public static class WbJob {
         if (p == IntPtr.Zero) return false;
         try { bool r; return IsProcessInJob(p, job, out r) && r; } finally { CloseHandle(p); }
     }
-    public static long PeakProcessBytes(IntPtr job) {
-        EXT e; if (!QueryInformationJobObject(job, 9, out e, Marshal.SizeOf(typeof(EXT)), IntPtr.Zero)) return -1;
-        return (long)(ulong)e.PeakProcessMemoryUsed;
-    }
     public static void Close(IntPtr job) { CloseHandle(job); }
 }
 '@
@@ -156,137 +128,7 @@ public static class WbJob {
 # the tool copy of a sandbox: the data the loader makes under it, for the log readers
 function Get-WbLog($Sb, [string]$Name) { Read-WbFile (Join-Path (Join-Path $Sb.Data 'logs') $Name) }
 
-# a transcript cut off by the limit, as Claude Code writes it (tests/sections/sandbox.ps1 New-FakeChat -CutOff)
-function New-WbCutChat {
-    param($Sb, [string]$Title, [string]$Folder = 'projCut', [double]$HoursAgo = 2, [long]$ResetsAt, [string]$Id = [guid]::NewGuid().ToString())
-    $cwd = Join-Path $Sb.Work $Folder
-    $null = New-Item -ItemType Directory -Path $cwd -Force
-    $dir = Join-Path (Join-Path $Sb.ClaudeHome 'projects') (Get-RealSlug $cwd)
-    $null = New-Item -ItemType Directory -Path $dir -Force
-    $path = Join-Path $dir "$Id.jsonl"
-    $t = (Get-Date).ToUniversalTime().AddHours(-$HoursAgo)
-    $b = New-Object System.Text.StringBuilder
-    $ts = $t.AddMinutes(-9).ToString('o')
-    [void]$b.AppendLine(([ordered]@{ parentUuid = $null; isSidechain = $false; type = 'user'; message = [ordered]@{ role = 'user'; content = 'carry on' }
-            uuid = [guid]::NewGuid().ToString(); timestamp = $ts; permissionMode = 'auto'; cwd = $cwd; sessionId = $Id } | ConvertTo-Json -Compress -Depth 6))
-    [void]$b.AppendLine(([ordered]@{ parentUuid = $null; isSidechain = $false; type = 'assistant'; uuid = [guid]::NewGuid().ToString(); timestamp = $ts; cwd = $cwd; sessionId = $Id
-            message = [ordered]@{ model = 'claude-opus-5'; id = 'msg_1'; type = 'message'; role = 'assistant'; content = @([ordered]@{ type = 'text'; text = 'reply 1' }); stop_reason = 'end_turn' } } | ConvertTo-Json -Compress -Depth 8))
-    [void]$b.AppendLine(([ordered]@{ type = 'ai-title'; aiTitle = $Title; sessionId = $Id } | ConvertTo-Json -Compress))
-    [void]$b.AppendLine(([ordered]@{ parentUuid = $null; isSidechain = $false; type = 'assistant'; uuid = [guid]::NewGuid().ToString(); timestamp = $t.ToString('o')
-            message = [ordered]@{ model = '<synthetic>'; role = 'assistant'; content = @([ordered]@{ type = 'text'; text = "You've hit your session limit" }) }
-            quotaLimits = [ordered]@{ status = 'rejected'; resetsAt = $ResetsAt; rateLimitType = 'five_hour' }
-            error = 'rate_limit'; isApiErrorMessage = $true; cwd = $cwd; sessionId = $Id } | ConvertTo-Json -Compress -Depth 8))
-    [System.IO.File]::WriteAllText($path, $b.ToString(), $script:WbUtf8)
-    (Get-Item -LiteralPath $path).LastWriteTime = $t.ToLocalTime()
-    [pscustomobject]@{ Path = $path; Id = $Id; Cwd = $cwd; Title = $Title }
-}
-
 $S = [ordered]@{}
-
-# --- power-request.1 : the keep-awake rule on the real loop --------------------------------------------
-
-$S['power-request.1'] = @{ What = 'the real keep-awake in the real watch loop - on under 6 h, off at 7 h, on for -At 7 h, released at the end; the OS list behind -Real'; Run = {
-        $sb = New-RealSandbox 'power'
-        Use-RealStubs $sb
-        $null = Set-RealSeams $sb
-        $chat = New-RealChat $sb -Title 'Power chat' -Prompts @('hello')
-        # the loop of the sandbox's copy, SetThreadExecutionState recorded instead of called
-        $cmd = @"
-Add-Type -TypeDefinition 'public static class ChatqPower { public static System.Collections.Generic.List<uint> Calls = new System.Collections.Generic.List<uint>(); public static uint SetThreadExecutionState(uint f) { Calls.Add(f); return 0; } }'
-function Sync-ChatqAskHook { `$null }
-function Invoke-ChatqWatchAutoScan { param(`$W) 0 }
-function Send-ChatqUsageSoon { param(`$W, `$Queued) `$null }
-function Wait-ChatqUntil { param([datetime]`$When) Set-Content -LiteralPath `$script:ChatqStopPath -Value 'stop' -Encoding ASCII }
-function Invoke-WbCase([string]`$Name, [string]`$InArg, [int]`$DeferHours) {
-    foreach (`$f in @(Get-ChildItem -LiteralPath `$script:ChatqQueueDir -Filter *.json -File -EA SilentlyContinue)) { Remove-Item -LiteralPath `$f.FullName -Force }
-    `$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
-    try { if (`$InArg) { chatq '$($chat.Id)' -Prompt 'later' -In `$InArg *> `$null } else { chatq '$($chat.Id)' -Prompt 'later' *> `$null } } finally { `$lk.Dispose() }
-    `$j = @(Get-ChatqJobs)[-1]
-    if (`$DeferHours) { Set-ChatqProp `$j 'deferUntil' ((Get-Date).AddHours(`$DeferHours).ToUniversalTime().ToString('o')); `$null = Save-ChatqJob `$j }
-    [ChatqPower]::Calls.Clear()
-    `$script:ChatqAwake = `$false
-    Remove-Item -LiteralPath `$script:ChatqStopPath -Force -EA SilentlyContinue
-    Invoke-ChatqWatchLoop -Foreground *> `$null
-    'RESULT ' + (@{ name = `$Name; calls = @([ChatqPower]::Calls | ForEach-Object { [string]`$_ }) } | ConvertTo-Json -Compress)
-}
-Invoke-WbCase 'in-3h' '3h' 0
-Invoke-WbCase 'defer-7h' '' 7
-Invoke-WbCase 'at-7h' '7h' 0
-Invoke-WbCase 'defer-2h' '' 2
-"@
-        $r = Invoke-RealPs $sb 'power-loop' $cmd -TimeoutSec 240
-        $rows = Get-WbRows $r.Out
-        $by = @{}
-        foreach ($x in $rows) { $by[[string]$x.name] = @($x.calls) }
-        $on = '2147483649'; $off = '2147483648'
-        $why = "exit $($r.Exit) timedOut=$($r.TimedOut) rows=$($rows.Count) err: $(($r.Err -replace '\s+', ' ').Trim()) out: $(($r.Out -replace '\s+', ' ').Trim())"
-        $null = Assert-RealCheck 'power-request.1' ($rows.Count -eq 4) "the loop ran its four waits in the sandbox copy ($(if ($rows.Count -eq 4) { 'ok' } else { $why }))"
-        $c = $by['in-3h']
-        $null = Assert-RealCheck 'power-request.1' ($c.Count -eq 2 -and $c[0] -eq $on -and $c[1] -eq $off) "a job -In 3h: the system-required request taken (ES_CONTINUOUS|ES_SYSTEM_REQUIRED = $on), released with ES_CONTINUOUS ($off) when the loop ended: $($c -join ',')"
-        $c = $by['defer-7h']
-        $null = Assert-RealCheck 'power-request.1' ($rows.Count -ge 2 -and @($c | Where-Object { $_ -eq $on }).Count -eq 0) "a deferral 7 h out (no -At): nothing held awake: [$($c -join ',')]"
-        $c = $by['at-7h']
-        $null = Assert-RealCheck 'power-request.1' ($c.Count -eq 2 -and $c[0] -eq $on -and $c[1] -eq $off) "-In 7 h (the user's own time): held awake however far, then released: $($c -join ',')"
-        $c = $by['defer-2h']
-        $null = Assert-RealCheck 'power-request.1' ($c.Count -eq 2 -and $c[0] -eq $on -and $c[1] -eq $off) "a deferral 2 h out: held awake, released at the end: $($c -join ',')"
-        if (Assert-RealGate 'power-request.1' 'powercfg /requests, elevated, while Set-ChatqKeepAwake $true holds a real SetThreadExecutionState') {
-            $cmd2 = @"
-Set-ChatqKeepAwake `$true
-`$a = (& powercfg.exe /requests 2>&1 | Out-String)
-Set-ChatqKeepAwake `$false
-`$b = (& powercfg.exe /requests 2>&1 | Out-String)
-'RESULT ' + (@{ held = `$a; released = `$b; pid = `$PID } | ConvertTo-Json -Compress)
-"@
-            $r2 = Invoke-RealPs $sb 'power-real' $cmd2 -TimeoutSec 60
-            $x = @(Get-WbRows $r2.Out)[0]
-            if ($x -and ([string]$x.held) -match 'administrator') { Write-RealHand 'power-request.1' 'powercfg /requests needs an elevated shell: run this file from one with -Real' }
-            elseif ($x) {
-                $name = [regex]::Escape((Split-Path -Leaf $script:WbPs51))
-                $null = Assert-RealCheck 'power-request.1' (([string]$x.held) -match "(?s)SYSTEM:.*$name" -and ([string]$x.released) -notmatch "(?s)SYSTEM:\s*\r?\n\[[^\r\n]*$name") "powercfg /requests lists the watcher's PowerShell under SYSTEM while held and not after"
-            }
-            else { Write-RealFail 'power-request.1' "no RESULT from the real run: $($r2.Out) $($r2.Err)" }
-        }
-    } }
-
-# --- overlay-missing-exe.1 : S64, no staged exe -------------------------------------------------------------
-
-$S['overlay-missing-exe.1'] = @{ What = 'S64: a start with nothing staged says off, once, with what to do - never failed; a newer cargo build is not started'; Run = {
-        $sb = New-RealSandbox 'noexe'
-        Use-RealStubs $sb
-        $null = Set-RealSeams $sb
-        # the sandbox copy is a checkout (native/overlay/Cargo.toml) with a cargo build newer than anything, and no bin/<version>
-        $null = New-Item -ItemType Directory -Path (Join-Path $sb.Tool 'native\overlay\target\release') -Force
-        [System.IO.File]::WriteAllText((Join-Path $sb.Tool 'native\overlay\Cargo.toml'), '', $script:WbUtf8)
-        [System.IO.File]::WriteAllBytes((Join-Path $sb.Tool 'native\overlay\target\release\chatq-overlay.exe'), [byte[]](1, 2, 3))
-        $cmd = @"
-Write-Output ('VERSION ' + (Get-ChatOverlayPanelVersion))
-`$one = @(Start-ChatOverlayAuto *>&1 | ForEach-Object { "`$_" })
-Write-Output ('AUTO1 ' + (`$one -join '|'))
-`$two = @(Start-ChatOverlayAuto *>&1 | ForEach-Object { "`$_" })
-Write-Output ('AUTO2 ' + (`$two -join '|'))
-`$proc = @(Start-ChatOverlayProcess *>&1)
-Write-Output ('PROC ' + ((`$proc | ForEach-Object { if (`$_ -is [System.Management.Automation.InformationRecord]) { 'said:' + ([string]`$_.MessageData).Trim() } else { [string]`$_ } }) -join '|'))
-`$by = @(cyberdeck *>&1 | ForEach-Object { "`$_" })
-Write-Output ('BYNAME ' + (`$by -join '|'))
-Write-Output ('MISSFIX ' + (Get-ChatOverlayPanelMissing (Get-ChatOverlayPanelVersion)).Fix)
-"@
-        $r = Invoke-RealPs $sb 'noexe' $cmd -TimeoutSec 120
-        $line = { param($tag) $m = [regex]::Match($r.Out, "(?m)^$tag (.*)$"); if ($m.Success) { $m.Groups[1].Value.TrimEnd() } else { $null } }
-        $ver = & $line 'VERSION'
-        $a1 = & $line 'AUTO1'; $a2 = & $line 'AUTO2'; $proc = & $line 'PROC'; $by = & $line 'BYNAME'; $fix = & $line 'MISSFIX'
-        $null = Assert-RealCheck 'overlay-missing-exe.1' ($ver -match '^\d+\.\d+\.\d+' -and $a1 -ceq 'off' -and $a2 -ceq 'off') "Start-ChatOverlayAuto says '$a1' then '$a2' for $ver (never 'failed')"
-        $log = Get-WbLog $sb 'overlay.log'
-        $miss = @([regex]::Matches($log, "(?m)no overlay for $([regex]::Escape([string]$ver)) - ([^\r\n]+)"))
-        $null = Assert-RealCheck 'overlay-missing-exe.1' ($miss.Count -eq 1 -and $miss[0].Value -match 'is not there' -and $miss[0].Value -match 'native\\stage\.ps1') "overlay.log has the miss line once for $ver with the stage.ps1 command ($($miss.Count) line(s)): $(if ($miss.Count) { $miss[0].Value })"
-        $null = Assert-RealCheck 'overlay-missing-exe.1' ($log -notmatch 'auto-start failed' -and $log -notmatch 'failed to start') "overlay.log says nothing failed"
-        $pm = Join-Path $sb.Data 'native\panel-missing.json'
-        $pj = if (Test-Path -LiteralPath $pm) { Get-Content -LiteralPath $pm -Raw | ConvertFrom-Json } else { $null }
-        $null = Assert-RealCheck 'overlay-missing-exe.1' ($pj -and [string]$pj.version -ceq [string]$ver) "data/native/panel-missing.json keeps the version said ($(if ($pj) { $pj.version } else { 'no file' }))"
-        $null = Assert-RealCheck 'overlay-missing-exe.1' ($proc -match 'said:cannot start the overlay: no chatq-overlay.exe for' -and $proc -match '\|False$' -and $by -match 'cannot start the overlay: no chatq-overlay.exe for' -and $by -match 'native\\stage\.ps1') "at the shell: Start-ChatOverlayProcess returns false and says what to do; cyberdeck by name says it again: $proc"
-        $alive = @(Get-Process -Name 'chatq-overlay' -EA SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($sb.Root, [StringComparison]::OrdinalIgnoreCase) } catch { $false } })
-        $null = Assert-RealCheck 'overlay-missing-exe.1' ($alive.Count -eq 0 -and $fix -match 'native\\stage\.ps1') "the checkout's own cargo build was not started ($($alive.Count) process from the sandbox); the fix is '$fix'"
-        Write-RealHand 'overlay-missing-exe.1' 'S64 items 1 and 3 (staged: the real tray, Ctrl+Alt+Shift+D) stay by hand; this was the not-staged half on a sandbox copy'
-    } }
 
 # --- processes: a stand-in terminal, a job, a sandbox's own ----------------------------------------
 
@@ -368,9 +210,9 @@ function Stop-WbWatcher($Sb) {
 
 function Add-WbQueuedJob($Sb, $Chat, [string]$In = '5h') {
     # one job a long way off, queued with the lock held so nothing starts a watcher
-    $cmd = "`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')`r`n" +
+    $cmd = "`$d = Join-Path `$script:ChatRoot 'data'`r`n`$null = New-Item -ItemType Directory -Path `$d -Force`r`n`$lk = [System.IO.File]::Open((Join-Path `$d 'watcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')`r`n" +
     "try { chatq '$($Chat.Id)' -Prompt 'later' -In '$In' *> `$null } finally { `$lk.Dispose() }`r`n" +
-    "'RESULT ' + (@{ n = @(Get-ChatqJobs | Where-Object { `$_.state -eq 'queued' }).Count } | ConvertTo-Json -Compress)"
+    "'RESULT ' + (@{ n = @(Get-ChildItem -LiteralPath (Join-Path `$d 'queue') -Filter '*.json' -File | Where-Object { [IO.File]::ReadAllText(`$_.FullName) -match 'state.{0,4}queued' }).Count } | ConvertTo-Json -Compress)"
     $r = Invoke-RealPs $Sb 'queue-far' $cmd -TimeoutSec 90
     $x = @(Get-WbRows $r.Out)[0]
     return [bool]($x -and $x.n -ge 1)
@@ -384,16 +226,33 @@ function Get-WbQueuedCount($Sb) {
 
 # --- watcher-survival.1 : S9, the terminal and VS Code go away while the watcher waits ------------------
 
+function Add-WbChatqd($Sb) {
+    # a built chatqd of this copy's version, staged where the launch looks, and the question hook marked
+    # so the watcher installs none; why not, or $null
+    $c = Get-WbChatqdExe
+    if (-not $c) { return 'no built chatqd in this checkout (native\stage.ps1)' }
+    $ver = [regex]::Match([System.IO.File]::ReadAllText((Join-Path $Sb.Tool 'Chat-Session-Agent-Mk5.ps1')), '(?m)^\$script:ChatVersion = ''([^'']+)''').Groups[1].Value
+    $said = (& $c.Path version --root $Sb.Tool | Out-String).Trim()
+    if ($said -cne "chatqd $ver x86_64-pc-windows-msvc") { return "$($c.Path) says '$said', not $ver" }
+    $dir = Join-Path $Sb.Tool "bin\$ver\x86_64-pc-windows-msvc"
+    $null = New-Item -ItemType Directory -Path $dir, (Join-Path $Sb.Data 'ask') -Force
+    Copy-Item -LiteralPath $c.Path -Destination (Join-Path $dir 'chatqd.exe')
+    [System.IO.File]::WriteAllText((Join-Path $Sb.Data 'ask\hook.json'), (@{ version = "$ver-00000000" } | ConvertTo-Json -Compress), $script:WbUtf8)
+    return $null
+}
+
 $S['watcher-survival.1'] = @{ What = 'S9: a real hidden watcher waiting on a far-off job; the terminal shell ends, then a KILL_ON_JOB_CLOSE job closes - kept, or cleanly ended and restartable'; Run = {
         $sb = New-RealSandbox 'wsurv'
         Use-RealStubs $sb
         $null = Set-RealSeams $sb
+        $why = Add-WbChatqd $sb
+        if ($why) { Write-RealHand 'watcher-survival.1' $why; return }
         $chat = New-RealChat $sb -Title 'Survive chat' -Prompts @('hello')
         $shells = @()
         try {
             $null = Assert-RealCheck 'watcher-survival.1' (Add-WbQueuedJob $sb $chat) 'a job queued -In 5h (the watcher has a wait to hold)'
             $lock = Join-Path $sb.Data 'watcher.lock'
-            $act = "`$r = Request-ChatqWatcher`r`n[System.IO.File]::WriteAllText('$($sb.Out.Replace("'", "''"))\@@TAG@@.ready', ('' + `$PID + ' ' + `$r.Spawned + ' ' + `$r.Alive))"
+            $act = "chatqrun *> `$null; `$ok = `$true`r`n[System.IO.File]::WriteAllText('$($sb.Out.Replace("'", "''"))\@@TAG@@.ready', ('' + `$PID + ' ' + `$ok))"
 
             # A: a terminal that closes - its shell alone ends
             $a = Start-WbShell $sb 'termA' $act.Replace('@@TAG@@', 'termA')
@@ -403,7 +262,7 @@ $S['watcher-survival.1'] = @{ What = 'S9: a real hidden watcher waiting on a far
             $up = Wait-WbFor { Test-WbLockHeld $lock } 30000
             $null = Wait-WbFor { (Get-WbWatcherPid $sb) -gt 0 } 15000
             $wp = Get-WbWatcherPid $sb
-            $null = Assert-RealCheck 'watcher-survival.1' ($ra -match '^\d+ True' -and $up -and $wp -gt 0 -and (Test-WbAlive $wp)) "Request-ChatqWatcher from the terminal's shell ($ra) started a hidden watcher that holds the lock (pid $wp)"
+            $null = Assert-RealCheck 'watcher-survival.1' ($ra -match '^\d+ True' -and $up -and $wp -gt 0 -and (Test-WbAlive $wp)) "chatqrun from the terminal's shell ($ra) started a hidden watcher that holds the lock (pid $wp)"
             $parent = Get-WbParentPid $wp
             $null = Assert-RealCheck 'watcher-survival.1' ($parent -eq $a.Proc.Id) "the watcher is the shell's child (parent $parent, shell $($a.Proc.Id)) - what a closing terminal could take with it"
             $waiting = Wait-WbFor { (Get-WbQueuedCount $sb) -ge 1 -and (Read-WbFile (Join-Path (Join-Path $sb.Data 'logs') 'watcher.log')) -match "watcher $wp started" } 20000
@@ -448,7 +307,7 @@ $S['watcher-survival.1'] = @{ What = 'S9: a real hidden watcher waiting on a far
                     [System.IO.File]::WriteAllText($c.Go, 'go')
                     $rc = Wait-WbShell $c
                     $up = Wait-WbFor { Test-WbLockHeld $lock } 30000
-                    $null = Assert-RealCheck 'watcher-survival.1' ($rc -match '^\d+ True' -and $up) "the next terminal's Request-ChatqWatcher starts a watcher again ($rc), which holds the lock"
+                    $null = Assert-RealCheck 'watcher-survival.1' ($rc -match '^\d+ True' -and $up) "the next terminal's chatqrun starts a watcher again ($rc), which holds the lock"
                 }
                 Stop-WbWatcher $sb
             }
@@ -476,7 +335,7 @@ function Get-WbOverlayExe {
 }
 
 function New-WbOverlayRig {
-    # a sandbox whose copy has the exe staged where Get-ChatOverlayPanelExe looks, and a config that reaches nothing
+    # a sandbox whose copy has the exe staged where the launch looks, and a config that reaches nothing
     param([string]$Name, [string]$Exe)
     $sb = New-RealSandbox $Name
     Use-RealStubs $sb
@@ -538,14 +397,14 @@ $S['overlay-survival.1'] = @{ What = 'S23.12: the overlay exe started by cyberde
         $sb = New-WbOverlayRig 'osurv' $exe
         $shells = @()
         try {
-            # A: started the way cyberdeck does, by Start-ChatOverlayProcess, from a terminal that then closes
-            $act = "`$ok = Start-ChatOverlayProcess`r`n[System.IO.File]::WriteAllText('$($sb.Out.Replace("'", "''"))\@@TAG@@.ready', ('' + `$PID + ' ' + `$ok))"
+            # A: started the way cyberdeck does, by cyberdeck, from a terminal that then closes
+            $act = "cyberdeck *> `$null; `$ok = `$true`r`n[System.IO.File]::WriteAllText('$($sb.Out.Replace("'", "''"))\@@TAG@@.ready', ('' + `$PID + ' ' + `$ok))"
             $a = Start-WbShell $sb 'termA' $act.Replace('@@TAG@@', 'termA')
             $shells += $a
             [System.IO.File]::WriteAllText($a.Go, 'go')
             $ra = Wait-WbShell $a
             $up = Wait-WbOverlayUp $sb
-            $null = Assert-RealCheck 'overlay-survival.1' ($ra -match '^\d+ True' -and $up) "Start-ChatOverlayProcess from the terminal's shell ($ra) brought up the overlay exe from the staged copy ($(@(Get-WbOverlayProcs $sb).Count) process(es))"
+            $null = Assert-RealCheck 'overlay-survival.1' ($ra -match '^\d+ True' -and $up) "cyberdeck from the terminal's shell ($ra) brought up the overlay exe from the staged copy ($(@(Get-WbOverlayProcs $sb).Count) process(es))"
             Start-Sleep -Seconds 2
             Stop-Process -Id $a.Proc.Id -Force
             Start-Sleep -Seconds 4
@@ -637,68 +496,6 @@ $S['overlay-launch-survival.1'] = @{ What = 'S33.12: a stand-in parent launches 
             foreach ($s in $shells) { if ($s.Proc -and -not $s.Proc.HasExited) { try { $s.Proc.Kill() } catch {} } }
             Stop-WbSb $sb.Root
         }
-    } }
-
-# --- overlay-step-smoke.1 : the step's smoke -----------------------------------------------------------------------
-
-function Get-WbTree([string]$Root) {
-    $t = @{}
-    foreach ($i in @(Get-ChildItem -LiteralPath $Root -Recurse -Force -EA SilentlyContinue)) { $t[$i.FullName] = if ($i.PSIsContainer) { 'dir' } else { "$($i.Length)" } }
-    return $t
-}
-
-$S['overlay-step-smoke.1'] = @{ What = 'H1: the overlay step script on one cut-off chat under 5.1 and pwsh 7 - cutOff=1 compiles=0 wmi=0, only the carry left, peak private MB from a job object against 120/150'; Run = {
-        $sb = New-RealSandbox 'ostep'
-        Use-RealStubs $sb
-        $null = Set-RealSeams $sb
-        $null = New-Item -ItemType Directory -Path (Join-Path $sb.Data 'native') -Force
-        $chat = New-WbCutChat $sb -Title 'Step chat A' -HoursAgo 2 -ResetsAt ([DateTimeOffset]::UtcNow.AddHours(1).ToUnixTimeSeconds())
-        $ver = [regex]::Match([System.IO.File]::ReadAllText((Join-Path $sb.Tool 'Chat-Session-Agent-Mk5.ps1')), '(?m)^\$script:ChatVersion = ''([^'']+)''').Groups[1].Value
-        $editions = @([pscustomobject]@{ Name = 'Windows PowerShell 5.1'; Exe = $script:WbPs51 })
-        $pw7 = Get-WbPwsh7
-        if ($pw7) { $editions += [pscustomobject]@{ Name = 'pwsh 7'; Exe = $pw7 } }
-        $carry = Join-Path $sb.Data 'native\overlay-carry-look.clixml'
-        $startTicks = (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
-        $n = 0
-        foreach ($e in $editions) {
-            $n++
-            Remove-Item -LiteralPath $carry -Force -EA SilentlyContinue
-            $inF = Join-Path $sb.Data "native\ostep-$PID-$n.in.json"
-            $outF = Join-Path $sb.Data "native\ostep-$PID-$n.out.json"
-            $before = Get-WbTree $sb.Data
-            $q = [ordered]@{ v = 1; op = 'look'; version = $ver; hostPid = $PID; args = [ordered]@{ peek = $true; procs = @(); idleSeconds = 12.5 } }
-            [System.IO.File]::WriteAllText($inF, ($q | ConvertTo-Json -Depth 8), $script:WbUtf8)
-            $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $psi.FileName = $e.Exe
-            $psi.Arguments = ConvertTo-RealArgLine @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $sb.Tool 'src\overlay-step.ps1'), '-In', $inF, '-Out', $outF, '-Watcher', "$PID", '-WatcherStart', "$startTicks")
-            $psi.UseShellExecute = $false
-            $psi.CreateNoWindow = $true
-            foreach ($k in 'CHATQ_ALLPARTS', 'CHATQ_WATCHER', 'CHATQ_OVERLAY', 'CHATQ_ROLE') { [void]$psi.EnvironmentVariables.Remove($k) }
-            $job = [WbJob]::Create($false)
-            $sw = [System.Diagnostics.Stopwatch]::StartNew()
-            $p = [System.Diagnostics.Process]::Start($psi)
-            $null = [WbJob]::Assign($job, $p.Id)
-            $done = $p.WaitForExit(120000)
-            if (-not $done) { try { $p.Kill() } catch {} }
-            $ms = $sw.ElapsedMilliseconds
-            $peak = [math]::Round([WbJob]::PeakProcessBytes($job) / 1MB, 1)
-            $code = if ($done) { $p.ExitCode } else { 'hung' }
-            [WbJob]::Close($job)
-            $text = Read-WbFile $outF
-            Remove-Item -LiteralPath $inF, $outF -Force -EA SilentlyContinue
-            $o = if ($text) { $text | ConvertFrom-Json } else { $null }
-            $rows = @(if ($o) { $o.result.cutOff })
-            $after = Get-WbTree $sb.Data
-            $new = @($after.Keys | Where-Object { -not $before.ContainsKey($_) } | ForEach-Object { $_.Substring($sb.Data.Length + 1) })
-            $changed = @($before.Keys | Where-Object { $after.ContainsKey($_) -and $after[$_] -ne $before[$_] })
-            $id = "overlay-step-smoke.1"
-            $null = Assert-RealCheck $id ($code -eq 0 -and $o -and $o.ok -eq $true -and $rows.Count -eq 1 -and $rows[0].id -ceq $chat.Id) "$($e.Name): exit $code in $ms ms, ok, one cut-off row for the stood-in chat ($($rows.Count))$(if ($rows.Count -ne 1) { ' out: ' + $text.Substring(0, [math]::Min(400, $text.Length)) })"
-            $null = Assert-RealCheck $id ($o -and $o.result.compiles -eq 0 -and $o.result.wmi -eq 0) "$($e.Name): the look says cutOff=$($rows.Count) compiles=$(if ($o) { $o.result.compiles }) wmi=$(if ($o) { $o.result.wmi })"
-            $null = Assert-RealCheck $id ($new.Count -eq 1 -and $new[0] -ceq 'native\overlay-carry-look.clixml' -and -not $changed.Count) "$($e.Name): only the carry is left behind (new: $($new -join ', '); changed: $($changed -join ', '))"
-            $null = Assert-RealCheck $id ($peak -gt 0 -and $peak -lt 150) "$($e.Name): peak $peak MB commit of the step's process against 120 (target) and 150 (limit)$(if ($peak -ge 120) { ' - over the 120 target' })"
-        }
-        if (-not $pw7) { Write-RealHand 'overlay-step-smoke.1' 'no pwsh 7 on PATH or at data\pwsh\pwsh.exe: the pwsh 7 half was not run' }
-        Write-RealHand 'overlay-step-smoke.1' 'NOT driven: the overlay exe launching the step (debug chatq-overlay.exe for 9 s, its log line) stays by hand; --shadow is gone since 0.12.0. What PASSed above is src/overlay-step.ps1 run directly, not the overlay-launched path'
     } }
 
 # --- the native watcher listening: chatqd against a loopback fake ntfy -----------------------------------------
@@ -884,36 +681,7 @@ $S['watcher-junk-throttle.2'] = @{ What = 'S59.4, the 5 minute roll-over: the ne
 
 # --- real-claude-limit.* : what a stub can say of the real CLI's questions ---------------------------------------
 
-$S['real-claude-limit.1'] = @{ What = 'S35 open items: the data deny rule as the run writes it, in the //c/... form; elicitation, the auto classifier and two calls in one message need the real CLI (behind -Real)'; Run = {
-        $id = 'real-claude-limit.1'
-        $sb = New-RealSandbox 'permit'
-        Use-RealStubs $sb
-        $null = Set-RealSeams $sb
-        $chat = New-RealChat $sb -Title 'Permit chat' -Prompts @('hello')
-        # the bridge's launch reads the user's Documents folder (its module path): under a stand-in profile that is empty until the folder is there
-        $null = New-Item -ItemType Directory -Path (Join-Path $sb.Home 'Documents') -Force
-        $cmd = @"
-`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
-try { chatq '$($chat.Id)' -Prompt 'later' *> `$null } finally { `$lk.Dispose() }
-`$j = @(Get-ChatqJobs)[-1]
-`$run = New-ChatqPermitRun `$j (Get-ChatqConfig)
-`$set = Get-Content -LiteralPath `$run.SettingsPath -Raw | ConvertFrom-Json
-`$mcp = Get-Content -LiteralPath `$run.McpPath -Raw | ConvertFrom-Json
-'RESULT ' + (@{ rule = (Get-ChatqPermitDataRule); data = `$script:ChatqData; deny = @(`$set.permissions.deny); server = [string]`$mcp.mcpServers.chatqpermit.type; tool = 'mcp__chatqpermit__decide' } | ConvertTo-Json -Compress)
-"@
-        $r = Invoke-RealPs $sb 'permit-run' $cmd -TimeoutSec 90
-        $x = @(Get-WbRows $r.Out)[0]
-        $null = Assert-RealCheck $id ($x -and $x.rule -match '^//[a-z]/.+/data/\*\*$') "the data rule is the //<drive>/... form with a lower-case drive letter: $(if ($x) { $x.rule } else { "no result: $($r.Err) $($r.Out)" })"
-        $d = if ($x) { @($x.deny) } else { @() }
-        $null = Assert-RealCheck $id ($x -and $d -contains 'AskUserQuestion' -and $d -contains "Edit($($x.rule))" -and $d -contains "Write($($x.rule))" -and $d -contains "NotebookEdit($($x.rule))") "the run's own settings.json denies AskUserQuestion and Edit/Write/NotebookEdit of that rule: $($d -join ', ')"
-        $null = Assert-RealCheck $id ($x -and $x.server -eq 'stdio') 'mcp.json names the bridge as a stdio server (mcp__chatqpermit__decide)'
-        Write-RealHand $id 'two tool calls in one message: held by tests\sections\permit.ps1 ("two waiting, answered in reverse order"); whether the real CLI sends them so is by hand'
-        if (Assert-RealGate $id 'claude -p --permission-mode acceptEdits ... (a prompt to edit a file under data/, --settings <run settings.json>, --permission-prompt-tool mcp__chatqpermit__decide) - spends real model calls') {
-            Write-RealHand $id 'drive the real CLI with the run settings above: does acceptEdits editing data/ meet the deny rule in the //c/ form; elicitation under host; a call auto sends to a prompt'
-        }
-    } }
-
-$S['real-claude-limit.2'] = @{ What = 'S46 spike: the hook script as the plugin starts it - exits 0, only a decision line may reach stdout, never a load failure - under 5.1 and pwsh 7; the real-CLI items behind -Real'; Run = {
+$S['real-claude-limit.2'] = @{ What = 'S46 spike: the hook as the plugin starts it (chatqd ask-hook) - exits 0, only a decision line may reach stdout; the real-CLI items behind -Real'; Run = {
         $id = 'real-claude-limit.2'
         $sb = New-RealSandbox 'askhook'
         Use-RealStubs $sb
@@ -925,19 +693,14 @@ $S['real-claude-limit.2'] = @{ What = 'S46 spike: the hook script as the plugin 
         $q = @{ question = 'Which way?'; header = 'Way'; multiSelect = $false; options = @(@{ label = 'A'; description = 'first' }, @{ label = 'B'; description = 'second' }) }
         $payload = @{ session_id = [guid]::NewGuid().ToString(); transcript_path = (Join-Path $proj 'x.jsonl'); cwd = $proj; permission_mode = 'bypassPermissions'; hook_event_name = 'PermissionRequest'
             tool_name = 'AskUserQuestion'; tool_input = @{ questions = @($q) } } | ConvertTo-Json -Compress -Depth 8
-        $exes = @([pscustomobject]@{ Name = 'Windows PowerShell 5.1'; Exe = $script:WbPs51 })
-        $pw7 = Get-WbPwsh7
-        if ($pw7) { $exes += [pscustomobject]@{ Name = 'pwsh 7'; Exe = $pw7 } }
-        $hook = Join-Path $sb.Tool 'src\ask-hook.ps1'
-        # the native hook too (native/SPEC.md 5.5.3): the plugin's command runs `chatqd ask-hook --root <R>` where
-        # the release chatqd of this checkout is built; the same checks of its stdout, exit and log
-        $nativeHook = Join-Path $script:RealRoot 'native\target\release\chatqd.exe'
-        if (Test-Path -LiteralPath $nativeHook) { $exes += [pscustomobject]@{ Name = 'chatqd ask-hook'; Exe = $nativeHook; Args = @('ask-hook', '--root', $sb.Tool) } }
-        else { Write-RealHand $id 'native\target\release\chatqd.exe is not built here: the native hook is not run' }
+        # the plugin's command runs `chatqd ask-hook --root <R>` (native/SPEC.md 5.5.3)
+        $hook = Join-Path $script:RealRoot 'native\target\release\chatqd.exe'
+        if (-not (Test-Path -LiteralPath $hook)) { Write-RealHand $id 'native\target\release\chatqd.exe is not built here: the hook is not run'; return }
+        $exes = @([pscustomobject]@{ Name = 'chatqd ask-hook'; Exe = $hook; Args = @('ask-hook', '--root', $sb.Tool) })
         foreach ($e in $exes) {
             $psi = New-Object System.Diagnostics.ProcessStartInfo
             $psi.FileName = $e.Exe
-            $psi.Arguments = ConvertTo-RealArgLine $(if ($e.Args) { $e.Args } else { @('-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $hook) })
+            $psi.Arguments = ConvertTo-RealArgLine $e.Args
             $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
             $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
             $psi.StandardOutputEncoding = $script:WbUtf8; $psi.StandardErrorEncoding = $script:WbUtf8
@@ -954,120 +717,12 @@ $S['real-claude-limit.2'] = @{ What = 'S46 spike: the hook script as the plugin 
             if (-not $done) { try { $p.Kill() } catch {} }
             $ms = $sw.ElapsedMilliseconds
             $o = if ($out.Wait(5000)) { $out.Result } else { '' }
-            $askLog = Read-WbFile (Join-Path $sb.Data 'logs\ask.log')
             $okOut = ($o.Trim() -eq '') -or ($o.TrimStart().StartsWith('{') -and $o -match '"hookSpecificOutput"')
-            $null = Assert-RealCheck $id ($done -and $p.ExitCode -eq 0 -and $okOut -and $askLog -notmatch 'did not load') "$($e.Name): the hook loaded the copy and left in $ms ms with exit $(if ($done) { $p.ExitCode } else { 'hung' }); stdout '$($o.Trim())' (empty, or one decision line); no 'did not load' in ask.log"
+            $null = Assert-RealCheck $id ($done -and $p.ExitCode -eq 0 -and $okOut) "$($e.Name): the hook left in $ms ms with exit $(if ($done) { $p.ExitCode } else { 'hung' }); stdout '$($o.Trim())' (empty, or one decision line)"
         }
-        Write-RealHand $id 'S46 items 3, 5, 6, 7, 9 (tool_use in the transcript before the hook reads it, the PermissionRequest hook firing for AskUserQuestion with "timeout" accepted, plan/bypass modes, edited labels, the registry status) need the real CLI; the hook logic is held by tests\sections\ask.ps1 ("the hook, a real child")'
+        Write-RealHand $id 'S46 items 3, 5, 6, 7, 9 (tool_use in the transcript before the hook reads it, the PermissionRequest hook firing for AskUserQuestion with "timeout" accepted, plan/bypass modes, edited labels, the registry status) need the real CLI; the hook logic is held by native/crates/chatqd/tests/ask_hook.rs'
         if (Assert-RealGate $id 'node <the S46 spike script> playing the extension against claude.exe -p --model haiku --tools AskUserQuestion --permission-prompt-tool stdio - spends real haiku calls') {
             Write-RealHand $id 'run the S46 Node spike against claude.exe and read items 3, 5, 6, 7, 9, 10 against TESTING.md S46'
-        }
-    } }
-
-$S['real-claude-limit.3'] = @{ What = 'S47 open S46 items: the plugin the hook rides in - written, installed through the CLI seam, matcher AskUserQuestion, a command that points at this copy; VS Code and the terminal prompt are by hand'; Run = {
-        $id = 'real-claude-limit.3'
-        $sb = New-RealSandbox 'askplugin'
-        Use-RealStubs $sb
-        $null = Set-RealSeams $sb
-        $cmd = @"
-`$script:AkCli = New-Object System.Collections.Generic.List[string]
-`$script:ChatqAskCliSeam = {
-    param([string[]]`$ArgList)
-    `$line = `$ArgList -join ' '
-    `$script:AkCli.Add(`$line)
-    if (`$line -eq 'plugin list --json' -or `$line -eq 'plugin marketplace list --json') { return [pscustomobject]@{ Code = 0; Out = '[]' } }
-    [pscustomobject]@{ Code = 0; Out = '' }
-}
-`$null = Set-ChatqNotifyConfig @{ Ask = 'on' }
-`$plug = Join-Path `$script:ChatqData 'claude-plugin'
-`$h = Read-ChatqJson (Join-Path `$plug 'chatq-ask\hooks\hooks.json')
-'RESULT ' + (@{ cli = (`$script:AkCli -join ' | '); matcher = [string]`$h.hooks.PermissionRequest[0].matcher; timeout = [int]`$h.hooks.PermissionRequest[0].hooks[0].timeout; command = [string]`$h.hooks.PermissionRequest[0].hooks[0].command; on = [bool](Get-ChatqAskConfig).On; plug = `$plug } | ConvertTo-Json -Compress)
-"@
-        $r = Invoke-RealPs $sb 'ask-plugin' $cmd -TimeoutSec 120
-        $x = @(Get-WbRows $r.Out)[0]
-        $plug = if ($x) { $x.plug } else { '' }
-        $null = Assert-RealCheck $id ($x -and $x.cli -eq "plugin list --json | plugin marketplace list --json | plugin marketplace add $plug --scope user | plugin install chatq-ask@chatq-local --scope user") "chatnotify -Ask on: claude's own CLI (a seam here, never run) was asked to add the local marketplace and install chatq-ask: $(if ($x) { $x.cli } else { "$($r.Err) $($r.Out)" })"
-        $null = Assert-RealCheck $id ($x -and $x.matcher -ceq 'AskUserQuestion' -and $x.timeout -gt 0 -and $x.on) "the hook is registered for PermissionRequest on AskUserQuestion with a timeout of $(if ($x) { $x.timeout }) s, ask.on set"
-        $cmdText = if ($x) { ([string]$x.command).Replace('\', '/') } else { '' }
-        $null = Assert-RealCheck $id ($x -and $cmdText -like "*$($sb.Tool.Replace('\', '/'))/src/ask-hook.ps1*") "its command runs ask-hook.ps1 from this copy, not another (with a chatqd at hand, the wrapper holds that line after its `exec`; else it is the line alone): $cmdText"
-        Write-RealHand $id 'in real VS Code with the plugin installed: whether the dialog closes when the phone answers, what the panel shows while the hook runs, whether the CLI ends the hook when the PC answers first, whether a hook installed with a chat open is picked up (/reload-plugins or a reload), and the terminal claude prompt - stay by hand'
-        if (Assert-RealGate $id 'claude -p with a --settings file naming the hook, no human: read whether the CLI ends the hook when the PC answers first - spends real model calls') {
-            Write-RealHand $id 'run the headless claude -p against the installed hook and read whether the CLI ends it'
-        }
-    } }
-
-$S['real-claude-limit.4'] = @{ What = 'S26.8: Continue all on cut-off chats - one continue job per chat, ahead of a prompt waiting, the first one run through the stub with the continue prompt and --resume; a real reset is by hand'; Run = {
-        $id = 'real-claude-limit.4'
-        $sb = New-RealSandbox 'continue'
-        Use-RealStubs $sb
-        $null = Set-RealSeams $sb
-        $reset = [DateTimeOffset]::UtcNow.AddMinutes(-30).ToUnixTimeSeconds()
-        $c1 = New-WbCutChat $sb -Title 'Cut chat one' -HoursAgo 1 -ResetsAt $reset
-        $c2 = New-WbCutChat $sb -Title 'Cut chat two' -HoursAgo 1.2 -ResetsAt $reset
-        $c3 = New-WbCutChat $sb -Title 'Cut chat three' -HoursAgo 1.3 -ResetsAt $reset
-        $other = New-RealChat $sb -Title 'Other chat' -Prompts @('hello') -Cwd (Join-Path $sb.Work 'projOther')
-        $rec = Join-Path $sb.Out 'rec'
-        $null = New-Item -ItemType Directory -Path $rec -Force
-        $cmd = @"
-`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
-try { chatq '$($other.Id)' -Prompt 'waiting for another chat' *> `$null } finally { `$lk.Dispose() }
-`$rows = @(Get-ChatqCutOffChats @() -Hours 168)
-`$go = Invoke-ChatqContinueChats -Items `$rows
-`$again = Invoke-ChatqContinueChats -Items `$rows
-`$order = @(Get-ChatqJobs | ForEach-Object { `$_.kind + ':' + `$_.title }) -join '|'
-`$first = @(`$go.Queued)[0]
-`$W = New-ChatqWatchState
-Invoke-ChatqJob `$W (Find-ChatqJob `$first.id)
-`$ran = Find-ChatqJob `$first.id
-'RESULT ' + (@{ rows = @(`$rows | ForEach-Object { `$_.Id }); queued = @(`$go.Queued | ForEach-Object { `$_.sessionId }); kinds = @(`$go.Queued | ForEach-Object { `$_.kind }); had = @(`$again.Had); againQueued = @(`$again.Queued).Count; fails = @(`$go.Fails); order = `$order; firstId = `$first.sessionId; state = [string]`$ran.state } | ConvertTo-Json -Compress)
-"@
-        $r = Invoke-RealPs $sb 'continue-all' $cmd -TimeoutSec 180 -Env @{ FAKE_RECORD = $rec }
-        $x = @(Get-WbRows $r.Out)[0]
-        $ids = @($c1.Id, $c2.Id, $c3.Id)
-        $q = if ($x) { @($x.queued) } else { @() }
-        $null = Assert-RealCheck $id ($x -and $q.Count -eq 3 -and (@($ids | Where-Object { $_ -in $q }).Count -eq 3) -and @($x.kinds | Where-Object { $_ -eq 'continue' }).Count -eq 3 -and -not @($x.fails).Count) "Continue all queued one continue job per cut-off chat ($($q.Count) of 3, kinds $(if ($x) { @($x.kinds) -join ',' }), fails $(if ($x) { @($x.fails) -join '|' })) $(if (-not $x) { "$($r.Err) $($r.Out)" })"
-        $null = Assert-RealCheck $id ($x -and @($x.had).Count -eq 3 -and [int]$x.againQueued -eq 0) "a second Continue all queues nothing: the three have one already ($(if ($x) { @($x.had).Count }) in Had)"
-        $ord = if ($x) { ([string]$x.order) -split '\|' } else { @() }
-        $iWait = [array]::IndexOf($ord, 'prompt:Other chat')
-        $lastCont = -1; for ($i = 0; $i -lt $ord.Count; $i++) { if ($ord[$i] -like 'continue:*') { $lastCont = $i } }
-        $null = Assert-RealCheck $id ($ord.Count -ge 4 -and $iWait -gt $lastCont -and $lastCont -ge 0) "the continues go ahead of the prompt waiting for another chat (the watcher then runs them one at a time): $(if ($x) { $x.order })"
-        $argv = Read-WbFile (Join-Path $rec 'argv.txt')
-        $stdin = if (Test-Path -LiteralPath (Join-Path $rec 'stdin.bin')) { $script:WbUtf8.GetString([System.IO.File]::ReadAllBytes((Join-Path $rec 'stdin.bin'))) } else { '' }
-        $null = Assert-RealCheck $id ($x -and $x.state -ne 'queued' -and $argv -match '--resume' -and $argv.Contains([string]$x.firstId) -and $stdin -match 'Continue from where you left off') "the first one run through the stub: state $(if ($x) { $x.state }), --resume <its chat>, the prompt on stdin is the continue text ('$($stdin.Trim())')"
-        Write-RealHand $id 'at a real reset on a real subscription: Continue all one per cut-off chat, the magenta rows becoming jobs - stays by hand; held in Tier 0 by tests\sections\reset-ask.ps1 and auto-continue.ps1'
-    } }
-
-$S['real-claude-limit.5'] = @{ What = 'S49.1: the queued run is given the background-tasks-off environment (and a user''s own value wins); the long-suite prompt on the real CLI is behind -Real'; Run = {
-        $id = 'real-claude-limit.5'
-        $sb = New-RealSandbox 'bgoff'
-        Use-RealStubs $sb
-        $null = Set-RealSeams $sb
-        $chat = New-RealChat $sb -Title 'Background chat' -Prompts @('hello')
-        $runs = [ordered]@{}
-        foreach ($case in 'default', 'own') {
-            $rec = Join-Path $sb.Out "rec-$case"
-            $null = New-Item -ItemType Directory -Path $rec -Force
-            $cmd = @"
-`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
-try { chatq '$($chat.Id)' -Prompt 'run the long suite' *> `$null } finally { `$lk.Dispose() }
-`$j = @(Get-ChatqJobs | Where-Object { `$_.state -eq 'queued' })[-1]
-`$W = New-ChatqWatchState
-Invoke-ChatqJob `$W (Find-ChatqJob `$j.id)
-'RESULT ' + (@{ state = [string](Find-ChatqJob `$j.id).state } | ConvertTo-Json -Compress)
-"@
-            $envs = @{ FAKE_RECORD = $rec }
-            if ($case -eq 'own') { $envs['BASH_DEFAULT_TIMEOUT_MS'] = '600000'; $envs['CLAUDE_CODE_DISABLE_BACKGROUND_TASKS'] = '0' }
-            $r = Invoke-RealPs $sb "bg-$case" $cmd -TimeoutSec 120 -Env $envs
-            $runs[$case] = [pscustomobject]@{ Env = (Read-WbFile (Join-Path $rec 'env.txt')); Argv = (Read-WbFile (Join-Path $rec 'argv.txt')); Res = @(Get-WbRows $r.Out)[0]; Err = $r.Err }
-        }
-        $e = $runs['default'].Env
-        $get = { param($t, $n) $m = [regex]::Match($t, "(?m)^$n=(.*?)\r?$"); if ($m.Success) { $m.Groups[1].Value } else { $null } }
-        $null = Assert-RealCheck $id ($runs['default'].Res -and (& $get $e 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS') -eq '1' -and (& $get $e 'BASH_MAX_TIMEOUT_MS') -eq '3600000' -and (& $get $e 'BASH_DEFAULT_TIMEOUT_MS') -eq '1800000' -and (& $get $e 'CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS') -eq '3600000') "a queued Claude run's environment: background tasks off, a foreground command up to an hour (30 minutes with no timeout named), print mode waits up to an hour for a workflow or agent: $(($e -split "`n" | Where-Object { $_ -match 'BACKGROUND|BASH_' }) -join ' ')"
-        $o = $runs['own'].Env
-        $null = Assert-RealCheck $id ($runs['own'].Res -and (& $get $o 'BASH_DEFAULT_TIMEOUT_MS') -eq '600000' -and (& $get $o 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS') -eq '0' -and (& $get $o 'BASH_MAX_TIMEOUT_MS') -eq '3600000') "a value the watcher's own environment already sets is kept (600000, 0), the others still given: $(($o -split "`n" | Where-Object { $_ -match 'BACKGROUND|BASH_' }) -join ' ')"
-        $null = Assert-RealCheck $id ($runs['default'].Argv -notmatch 'run_in_background' -and $runs['default'].Argv -notmatch '--dangerously') "the argv offers no background flag: $((($runs['default'].Argv -split "`n") | Where-Object { $_ -like '-*' }) -join ' ')"
-        if (Assert-RealGate $id 'claude -p asked for a long test suite in the background (BASH_* and CLAUDE_CODE_* as above) - spends real model calls') {
-            Write-RealHand $id 'run the real CLI with a prompt asking for a long suite in the background: the run log offers no run_in_background, a command past 2 minutes finishes, nothing is killed after the turn'
         }
     } }
 

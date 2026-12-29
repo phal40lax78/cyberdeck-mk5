@@ -1,6 +1,6 @@
 //! Reading the ends of a transcript, moved out of the overlay collector so
-//! chatqd can use it: [open_read] (Open-ChatRead), [get_string]
-//! (`UTF8.GetString`) and [read_chunk] ([Read-ChatChunk](src/core.ps1)).
+//! chatqd can use it: [open_read], [get_string] (`UTF8.GetString`) and
+//! [read_chunk].
 
 use crate::time::Flavour;
 use crate::utf8::{Decoder, Encoding};
@@ -21,7 +21,7 @@ pub fn get_string(bytes: &[u8], fl: Flavour) -> String {
     out
 }
 
-/// Open-ChatRead: read, sharing read, write and delete.
+/// Open to read, sharing read, write and delete.
 pub fn open_read(path: &Path) -> io::Result<File> {
     let mut o = std::fs::OpenOptions::new();
     o.read(true);
@@ -45,7 +45,7 @@ pub struct Chunk {
     pub split: bool,
 }
 
-/// Read-ChatChunk: None when it will not open.
+/// None when it will not open.
 pub fn read_chunk(path: &Path, size: u64) -> Option<Chunk> {
     read_chunk_in(path, size, Flavour::Desktop)
 }
@@ -54,7 +54,7 @@ pub fn read_chunk(path: &Path, size: u64) -> Option<Chunk> {
 pub fn read_chunk_in(path: &Path, size: u64, fl: Flavour) -> Option<Chunk> {
     let mut fs = open_read(path).ok()?;
     let len = fs.metadata().ok()?.len();
-    // one Read each, as the PS does: a short one leaves zeros
+    // one Read each, as .NET does: a short one leaves zeros
     let mut one = |at: Option<u64>, n: usize| -> Vec<u8> {
         let mut b = vec![0u8; n];
         if let Some(a) = at {

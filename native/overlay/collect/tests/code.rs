@@ -1,4 +1,4 @@
-//! native/vectors/overlay-code.json (tests/vectors/overlay-code.ps1): the
+//! native/vectors/overlay-code.json: the
 //! variables a child that starts code drops ([code::env_drops]), the exe and
 //! arguments of `code -n <folder>` ([code::code_launch]) and the command
 //! found ([code::find_code]), against Windows PowerShell 5.1's answers. The

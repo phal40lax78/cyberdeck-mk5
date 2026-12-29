@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Windows' memory running short (Update-ChatOverlayMemory, Get-ChatMemoryTop, Get-ChatOverlayProcessSums), a program growing fast (Update-ChatOverlayLeaks), the overlay's restart fuse (Update-ChatOverlayRestartDue), and Get-ChatMemorySums over a listing of processes given through $script:ChatMemoryProcsSeam; bytes are GB times 1GB, times are seconds (restart: minutes) after 2026-03-01T00:00:00Z or the case's base, in Korea Standard Time or the case's zone",
   "cases": [
     {

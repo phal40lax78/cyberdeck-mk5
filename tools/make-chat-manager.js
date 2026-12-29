@@ -1,11 +1,12 @@
 // Packs chat-manager.vsix: the extension with a panel-only native panel
-// (native/overlay's `panel-only` feature, app::PANEL_ONLY), a short
+// (native/overlay's `panel-only` feature, app::PANEL_ONLY) that is the
+// watcher too, chatq-cli beside it, a short
 // listing, no skin-pack commands in the palette, Chat Manager's name in
 // what the scripts show and ~/Tools/Chat-Manager its tool folder. Same id as the full
 // extension, so installing one replaces the other. Local use only: never
 // published.
 //
-//     node tools/make-chat-manager.js <chatq-overlay.exe built --no-default-features --features panel-only> [<stage dir>] [<out dir>]
+//     node tools/make-chat-manager.js <chatq-overlay.exe built --no-default-features --features panel-only,watcher> [<stage dir>] [<out dir>]
 //
 // The exe's THIRD-PARTY-NOTICES.html is taken from beside it, else from
 // bin/<version>/ (the full exe's, which covers every crate this one has). The package
@@ -30,7 +31,17 @@ function parseArgs(argv, tmp, repo) {
         out: path.resolve(argv[2] || path.join(repo, 'data', 'chat-manager')),
     };
 }
-module.exports = { _parseArgs: parseArgs };
+// The environment vsce's build.js runs in: the exe to stage, asked as the
+// panel and as the watcher, chatq-cli and the notices required. Chat Manager's
+// package is Windows', so no Mac exe the caller's environment names goes in.
+// Pure.
+function packEnv(env, exe) {
+    const out = Object.assign({}, env, { CHATQ_OVERLAY_EXE: exe, CHATQ_REQUIRE_BIN: '1' });
+    delete out.CHATQ_OVERLAY_MAC_EXE;
+    delete out.CHATQ_REQUIRE_MAC;
+    return out;
+}
+module.exports = { _parseArgs: parseArgs, _packEnv: packEnv };
 if (require.main !== module) return; // loaded by a check: no packing
 
 const { exe, stage, out } = parseArgs(process.argv.slice(2), os.tmpdir(), root);
@@ -48,6 +59,10 @@ fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(exeDir, { recursive: true });
 fs.copyFileSync(exe, path.join(exeDir, 'chatq-overlay.exe'));
 fs.copyFileSync(notices, path.join(exeDir, NOTICES));
+// the console program the chat* commands run, built beside the panel's exe
+const cli = path.join(path.dirname(exe), 'chatq-cli.exe');
+if (!fs.existsSync(cli)) fail('no chatq-cli.exe beside ' + exe + ' - cargo build -p chatq-cli into the same target dir');
+fs.copyFileSync(cli, path.join(exeDir, 'chatq-cli.exe'));
 
 // the checkout's layout, as build.js reads it: loader, src/, LICENSE and
 // extension/ (its payload and old packages left out)
@@ -117,12 +132,10 @@ fs.writeFileSync(path.join(stage, 'CHANGELOG.md'), [
     '',
 ].join('\n'));
 
-// vsce runs build.js (vscode:prepublish), which stages the exe named here;
-// it is the panel alone, so build.js is told not to ask it as the watcher and
-// records in build.json that it is none
+// vsce runs build.js (vscode:prepublish), which stages the exe named here
 fs.mkdirSync(out, { recursive: true });
 const vsix = path.join(out, 'chat-manager.vsix');
-const env = Object.assign({}, process.env, { CHATQ_OVERLAY_EXE: path.join(exeDir, 'chatq-overlay.exe'), CHATQ_REQUIRE_BIN: '1', CHATQ_NO_CHATQD: '1' });
+const env = packEnv(process.env, path.join(exeDir, 'chatq-overlay.exe'));
 // The stage dir has no .git, so build.js cannot read the commit there: name
 // this checkout's HEAD for its build.json stamp (a CHATQ_COMMIT already set
 // stands - the caller packs from a worktree it knows better).

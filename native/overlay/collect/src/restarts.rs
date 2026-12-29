@@ -1,25 +1,22 @@
 //! The chats a VS Code window's restart cut off, read from the host-work
-//! notes PowerShell's host writes (`data/host-work/<host pid>.json`, never
-//! the shadow's own `host-work-shadow`): ports
-//! [Get-ChatRestartCutOffs](src/host-work.ps1), [Get-ChatHostEndCause](src/host-work.ps1),
-//! [Test-ChatRestartMid](src/host-work.ps1), [Test-ChatStoppedByHand](src/queue.ps1)
-//! and [Read-ChatqAskMarks](src/queue.ps1). The pass runs it on the cut-off
-//! look's cadence ([crate::cycle]); its rows are held against PowerShell's
-//! ([crate::diff]). Vector: native/vectors/overlay-restartrows.json.
+//! notes the host writes (`data/host-work/<host pid>.json`, never
+//! `host-work-shadow`): the cut-offs, why the host ended, a turn left
+//! owing, a stop by your hand and the ask marks. The pass runs it on the
+//! cut-off look's cadence ([crate::cycle]). Vector:
+//! native/vectors/overlay-restartrows.json.
 //!
-//! PowerShell's look keeps four things in the note it reads when it is a
-//! host's own pass (`-Prune`): the host's `goneAt`, its `cause`, a chat's
-//! `heldAt`, and which chats are still in it (one it has decided on is
-//! taken out for good). A note is only read here, so each is read from the
-//! note where PowerShell has written it and held in [RestartState] where
-//! not, for as long as the note is the same (its `at`). A host whose pass
-//! does not prune (no ask) sets `goneAt` afresh every look and drops
-//! nothing, which this does not: its rows' `since` then drift apart.
+//! A pruning look (a host's own pass) keeps four things in the note it
+//! reads: the host's `goneAt`, its `cause`, a chat's `heldAt`, and which
+//! chats are still in it (one it has decided on is taken out for good). A
+//! look that only reads takes each from the note where it is written there
+//! and holds it in [RestartState] where not, for as long as the note is the
+//! same (its `at`). A host whose pass does not prune (no ask) sets `goneAt`
+//! afresh every look and drops nothing, which this does not: its rows'
+//! `since` then drift apart.
 //!
 //! Not ported: a note's `-Once`.
 //!
-//! Every time compared is a local wall-clock time, as PowerShell's
-//! DateTimes are.
+//! Every time compared is a local wall-clock time.
 
 use crate::background::{
     BackgroundCache, ScanState, TaskKind, entry_start, min_wall, select_open, session_dir,
@@ -39,15 +36,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// `$script:ChatHostWorkHours`: a note older than this is not looked at
+/// A note older than this, in hours, is not looked at
 const NOTE_HOURS: i64 = 12;
-/// `$script:ChatHostHeldSeconds`: a process that outlived the host is
+/// A process that outlived the host is
 /// dropped when a look this much later still finds one
 const HELD_S: i64 = 60;
-/// `$script:ChatHostCauseWaitSeconds`: the chats of a note wait this long
+/// The chats of a note wait this long
 /// for VS Code's log to say why the host went
 const CAUSE_WAIT_S: i64 = 30;
-/// `$script:ChatHostLogLagSeconds`: a late exit line, written this long after
+/// A late exit line, written this long after
 const LOG_LAG_S: i64 = 5;
 /// No cause found two minutes after the host went: none ever comes
 const CAUSE_GIVE_UP_S: i64 = 120;
@@ -117,9 +114,9 @@ pub struct RestartState {
 
 /// What one look is given.
 pub struct Inputs<'a> {
-    /// `$script:ChatHostWorkDir`
+    /// the folder of the notes
     pub dir: &'a Path,
-    /// `-Live $alive`
+    /// the live registry entries
     pub live: &'a [Entry],
     /// `-Asked`
     pub asked: &'a CiSet,
@@ -127,13 +124,12 @@ pub struct Inputs<'a> {
     pub jobs: &'a [JobView],
     /// `-Now`, the pass's wall time
     pub now: NaiveDateTime,
-    /// Test-ChatHostAlive
+    /// whether the host is alive
     pub host_alive: &'a dyn Fn(i32, Option<Instant>) -> bool,
-    /// `-Prune`, the Rust host's own look: the note is written back with
-    /// what the look decided (`goneAt`, `cause`, a chat's `heldAt`, the
-    /// chats still undecided) and deleted once none is left or it is over
-    /// 12 h old. The shadow's look, which must not touch PowerShell's notes,
-    /// leaves it off
+    /// `-Prune`, the host's own look: the note is written back with what the
+    /// look decided (`goneAt`, `cause`, a chat's `heldAt`, the chats still
+    /// undecided) and deleted once none is left or it is over 12 h old. A
+    /// look that must not touch the notes leaves it off
     pub prune: bool,
 }
 
@@ -149,8 +145,7 @@ pub struct Found {
 
 // ---------------------------------------------------------------- the last turn
 
-/// [Test-ChatStoppedByHand](src/queue.ps1): the last message is you
-/// stopping the chat.
+/// The last message is you stopping the chat.
 pub fn stopped_by_hand(l: &Last) -> bool {
     ieq(&l.kind, "user")
         && l.text
@@ -159,7 +154,7 @@ pub fn stopped_by_hand(l: &Last) -> bool {
             .starts_with("[request interrupted")
 }
 
-/// [Test-ChatRestartOwnInterrupt](src/host-work.ps1): the last message is
+/// Whether the last message is
 /// the restart's own interrupt - Claude Code's "[Request interrupted by
 /// user for tool use]" record, written when the host was killed under a question or a tool
 /// permission - not you stopping the chat: within 5 s before the host's
@@ -186,7 +181,7 @@ pub fn restart_own_interrupt(l: &Last, exit: Option<NaiveDateTime>, zone: Zone) 
     (-5000..=1000).contains(&d)
 }
 
-/// [Test-ChatRestartMid](src/host-work.ps1): the last message owes an answer.
+/// The last message owes an answer.
 pub fn restart_mid(l: &Last) -> bool {
     if ieq(&l.kind, "assistant") {
         return ieq(&l.stop_reason, "tool_use");
@@ -230,7 +225,7 @@ fn log_roots(seams: &Seams) -> Vec<PathBuf> {
     }
 }
 
-/// [Get-ChatHostEndCause](src/host-work.ps1): why the extension host `hp`
+/// Why the extension host `hp`
 /// ended between `from` and `to`, as VS Code's own log tells it: `oom`,
 /// `crash`, `pending` while the log has yet to say, else an empty string.
 /// Never fails.
@@ -244,7 +239,7 @@ pub fn end_cause(
     host_end(hp, from, to, seams, env, &mut None).unwrap_or_default()
 }
 
-/// [Get-ChatHostEndCause](src/host-work.ps1)'s `-ExitAt`: the time of host
+/// The time of host
 /// `hp`'s own exit line in VS Code's log, between `from` and `to`, as a
 /// local wall time; None where none is logged (yet). What
 /// [restart_own_interrupt] measures an interrupt against.
@@ -260,7 +255,7 @@ pub fn exit_time(
     at
 }
 
-/// [end_cause], None where PowerShell's `try` catches. `exit_at` takes the
+/// [end_cause], None where the read fails. `exit_at` takes the
 /// host's exit line's time as soon as the log is read, whatever the answer;
 /// left as it was where the read throws.
 fn host_end(
@@ -403,7 +398,7 @@ fn host_end(
 // ---------------------------------------------------------------- the ask's marks
 
 /// The session ids of the jobs queued or running, which a chat is not
-/// cut off or asked about while one is ([Get-ChatqResetAsk](src/queue.ps1)'s
+/// cut off or asked about while one is (the reset ask's
 /// `$busy`): a job with no session is no one's.
 pub(crate) fn busy_sessions(jobs: &[JobView]) -> CiSet {
     let mut busy = CiSet::new();
@@ -419,7 +414,7 @@ pub(crate) fn busy_sessions(jobs: &[JobView]) -> CiSet {
     busy
 }
 
-/// [Read-ChatqAskMarks](src/queue.ps1) `-NoPrune`: the key of every
+/// The ask marks, none pruned: the key of every
 /// `<dir>/<key><ext>` not over 8 days old, as a set.
 pub fn ask_marks(dir: &Path, ext: &str, now: Instant) -> CiSet {
     crate::marks::keys(dir, ext, now)
@@ -452,7 +447,7 @@ fn note_files(dir: &Path) -> Vec<(String, PathBuf)> {
     v
 }
 
-/// [Set-ChatqProp](src/queue.ps1) on a note or a chat of it: the property
+/// On a note or a chat of it: the property
 /// set, added where it is none.
 fn set_prop(o: &mut Value, k: &str, v: Value) {
     if let Some(m) = o.as_object_mut() {
@@ -460,11 +455,10 @@ fn set_prop(o: &mut Value, k: &str, v: Value) {
     }
 }
 
-/// A pruning look's write of a note: [Save-ChatqText](src/queue.ps1)'s
-/// swap in whole, so a reader never sees half of one. The layout is not
-/// load-bearing: its readers are `ConvertFrom-Json` and [cutoffs]. A failed
-/// write is let go, as PowerShell's `try {}` lets it - the look's own
-/// memory ([Mem]) stands meanwhile.
+/// A pruning look's write of a note: swapped in whole, so a reader never sees
+/// half of one. The layout is not load-bearing: its readers parse it as JSON,
+/// [cutoffs] among them. A failed write is let go - the look's own memory
+/// ([Mem]) stands meanwhile.
 fn save_note(path: &Path, n: &Value) {
     if let Ok(text) = serde_json::to_string_pretty(n) {
         let _ = chatq_core::fsx::save_text(path, &text);
@@ -476,8 +470,8 @@ fn wall_in(v: Option<&Value>, env: &Env) -> Option<NaiveDateTime> {
     date_of_in(v, env.fl, env.zone).map(|t| env.zone.wall(t))
 }
 
-/// [Get-ChatRestartCutOffs](src/host-work.ps1) for a host's own pass (not
-/// `-Prune`d, `-Once` off): the rows, newest first. `Err` where PowerShell's
+/// The cut-off rows for a host's own pass (not pruned, `-Once` off), newest
+/// first. `Err` where one
 /// throws out of it - a `hostPid` that will not cast - and the scan stands.
 pub fn cutoffs(
     st: &mut RestartState,
@@ -607,7 +601,7 @@ pub fn cutoffs(
             if mem.dropped.contains_key(&sid0) {
                 continue;
             }
-            // PowerShell's prune keeps a chat only where it is undecided
+            // the prune keeps a chat only where it is undecided
             let mut kept = false;
             let row: Option<CutOff> = 'chat: {
                 let sid = to_ps_string(get(Some(c), "sessionId"));
@@ -1224,7 +1218,7 @@ mod tests {
         assert_eq!(r.gone(wall("2026-10-20 03:00:10")).rows.len(), 1);
         assert!(r.st.mem[HOST].held.is_empty());
 
-        // PowerShell's `heldAt` is read before any held here
+        // the note's own `heldAt` is read before any held here
         let mut r = Rig::new("held-at-note-ps");
         let f = r.chat("c1");
         let mut c = Rig::chat_ref("c1", &f);
@@ -1603,5 +1597,107 @@ mod tests {
         assert!(busy.contains_key("AA"));
         assert!(!busy.contains_key("cc"));
         assert!(busy_sessions(&[]).is_empty());
+    }
+
+    /// A workflow launched, then a stop by hand: it is still out.
+    fn stopped_with_a_workflow(f: &Path, stop: bool) {
+        let launch = json!({
+            "type": "user", "parentUuid": "p1", "timestamp": "2026-10-20T01:10:00.000Z",
+            "sessionId": "s1", "entrypoint": "claude-vscode",
+            "message": { "role": "user", "content": [
+                { "tool_use_id": "toolu_wf", "type": "tool_result", "content": "launched" }] },
+            "toolUseResult": { "status": "async_launched", "taskId": "w6",
+                "taskType": "local_workflow", "workflowName": "review", "runId": "wf_run-6" },
+        });
+        let mut lines = vec![user_at("go", "2026-10-20T01:00:00.000Z"), launch];
+        lines.push(if stop {
+            user_at("[Request interrupted by user]", "2026-10-20T01:20:00.000Z")
+        } else {
+            assistant_at("end_turn", "2026-10-20T01:20:00.000Z")
+        });
+        write_lines(f, &lines);
+    }
+
+    #[test]
+    fn a_chat_you_stopped_is_not_offered_for_the_workflow_it_left_out() {
+        for (name, stop, rows) in [("stopped", true, 0), ("answered", false, 1)] {
+            let mut r = Rig::new(&format!("stopped-workflow-{name}"));
+            let f = r.chat("c1");
+            stopped_with_a_workflow(&f, stop);
+            let mut c = Rig::chat_ref("c1", &f);
+            c["why"] = "background".into();
+            r.note(HOST, 101, AT, vec![c], json!({}));
+            assert_eq!(r.gone(now()).rows.len(), rows, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_chat_with_no_last_message_is_never_offered_and_stays_in_the_note() {
+        let mut r = Rig::new("unreadable-last");
+        let answered = r.chat("c1");
+        let bare = r.chat("c4");
+        write_lines(
+            &bare,
+            &[json!({ "type": "cost-state", "sessionId": "c4", "costUSD": 0 })],
+        );
+        r.note(
+            HOST,
+            101,
+            AT,
+            vec![Rig::chat_ref("c1", &answered), Rig::chat_ref("c4", &bare)],
+            json!({}),
+        );
+        let notes = r.notes();
+        let asked = CiSet::new();
+        let host_alive = |_: i32, _: Option<Instant>| false;
+        for at in ["2026-10-20 03:00:00", "2026-10-20 03:02:00"] {
+            let i = Inputs {
+                dir: &notes,
+                live: &[],
+                asked: &asked,
+                jobs: &[],
+                now: wall(at),
+                host_alive: &host_alive,
+                prune: true,
+            };
+            let found = cutoffs(&mut r.st, &mut r.bg, &i, &r.seams, &r.env).expect("a look");
+            let ids: Vec<&str> = found.rows.iter().map(|c| c.id.as_str()).collect();
+            assert_eq!(ids, ["c1"], "{at}");
+        }
+        let note = fs::read_to_string(notes.join(HOST)).expect("the note");
+        assert!(note.contains("\"c4\""), "{note}");
+    }
+
+    /// `lines` as VS Code's main.log, written at `mtime`.
+    fn code_log(r: &Rig, lines: &str, mtime: &str) {
+        let dir = r.root.join("code-logs").join("20261020T024900");
+        fs::create_dir_all(&dir).expect("a log folder");
+        let log = dir.join("main.log");
+        fs::write(&log, lines).expect("a log");
+        set_mtime(&log, mtime);
+    }
+
+    #[test]
+    fn a_file_watchers_crash_under_the_hosts_pid_is_not_the_hosts_cause() {
+        let r = Rig::new("cause-file-watcher");
+        code_log(
+            &r,
+            "2026-10-20 02:55:00.000 [error] [UtilityProcess id: 3, type: fileWatcher, pid: 101]: crashed with code -36861 and reason 'crashed'\n\
+             2026-10-20 02:55:01.000 [info] Extension host with pid 101 exited with code: 0, signal: unknown.\n",
+            "2026-10-20 02:59:00",
+        );
+        let from = wall("2026-10-20 02:50:00");
+        assert_eq!(end_cause(101, from, now(), &r.seams, &r.env), "");
+    }
+
+    #[test]
+    fn a_log_not_written_since_a_minute_before_the_time_asked_is_not_read() {
+        let r = Rig::new("cause-old-log");
+        let line = "2026-10-20 02:55:00.000 [info] Extension host with pid 101 exited with code: 1, signal: unknown.\n";
+        let from = wall("2026-10-20 02:50:00");
+        code_log(&r, line, "2026-10-20 02:48:00");
+        assert_eq!(end_cause(101, from, now(), &r.seams, &r.env), "pending");
+        code_log(&r, line, "2026-10-20 02:59:00");
+        assert_eq!(end_cause(101, from, now(), &r.seams, &r.env), "crash");
     }
 }

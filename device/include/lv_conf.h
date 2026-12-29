@@ -52,6 +52,9 @@
 #define LV_FONT_MONTSERRAT_14 1
 #define LV_FONT_MONTSERRAT_20 1
 
+/*-- The codes a phone reads to join the board's hotspot. --*/
+#define LV_USE_QRCODE 1
+
 /*-- Nothing from the demos, the monitors or the assert family. --*/
 #define LV_USE_PERF_MONITOR 0
 #define LV_USE_MEM_MONITOR 0

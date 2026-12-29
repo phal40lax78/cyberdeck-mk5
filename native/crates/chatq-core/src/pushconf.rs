@@ -100,7 +100,7 @@ pub fn subs(cfg: &Value) -> Vec<Sub> {
         .collect()
 }
 
-/// [Test-ChatqPushReady](src/alerts.ps1): push is on, has its key and a
+/// Is push ready: push is on, has its key and a
 /// phone to send to. Opens nothing.
 pub fn ready(cfg: &Value) -> bool {
     eq_true(get(block(cfg), "on"))
@@ -127,7 +127,7 @@ fn take_rows(push: &mut Map<String, Value>) -> Vec<Value> {
     }
 }
 
-/// [Clear-ChatqPushSubs](src/alerts.ps1): every phone push goes to
+/// Every phone push goes to
 /// forgotten, in `cfg` - the caller holds the config lock and saves. The key
 /// stays. True when there was anything to forget.
 pub fn clear_subs(cfg: &mut Map<String, Value>) -> bool {

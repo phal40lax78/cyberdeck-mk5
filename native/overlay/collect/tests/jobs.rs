@@ -1,4 +1,4 @@
-//! native/vectors/overlay-jobs.json (tests/vectors/overlay-jobs.ps1): the
+//! native/vectors/overlay-jobs.json: the
 //! queue part of the collector (src/queue.rs) against PowerShell's answers.
 //! Each case's files are written as the generator writes them, into a
 //! data/ of its own under CARGO_TARGET_TMPDIR, under both flavours.

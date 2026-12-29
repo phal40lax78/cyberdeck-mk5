@@ -234,6 +234,23 @@ const hasCors = (r) => r.headers.get('access-control-allow-origin') === '*';
         r = await call('GET', '/' + TOPIC + '/json?poll=1&since=1', {}, null, env);
         check('a poll with no title: ntfy.sh', sent.length === 1);
 
+        console.log('store: a poll of the store alone');
+        const alone = async (since, did, e) => {
+            const res = await call('GET', B.pollUrl(RELAY, TOPIC, since, did, true).slice(RELAY.length), {}, () => new Response('', { status: 200 }), e || env);
+            const text = await res.text();
+            return { res, text, msgs: B.parseFeed(text), upstream: sent.length };
+        };
+        p = await alone(start, DID);
+        check('kept=1 with rows: the page knows it for the store\'s, and reads the same messages', p.upstream === 0 && B.keptAnswer(p.text) && p.msgs.length === 2 && p.msgs.every((m) => B.isKept(m.id)), p.text);
+        p = await alone(start, 'zzzzzzzzzz');
+        check('kept=1 with none: the store\'s all the same, no message, ntfy.sh not asked', p.upstream === 0 && p.res.status === 200 && hasCors(p.res) && B.keptAnswer(p.text) && p.msgs.length === 0, p.text);
+        p = await alone(start, DID, {});
+        check('kept=1 with no store bound: ntfy.sh, and the page can tell', p.upstream === 1 && !B.keptAnswer(p.text));
+        p = await alone(start, DID, { KEEP: { prepare: () => { throw new Error('down'); } } });
+        check('kept=1 with D1 failing: ntfy.sh, and the page can tell', p.upstream === 1 && !B.keptAnswer(p.text));
+        p = await poll(start);
+        check('a poll without it has no such line', !B.keptAnswer(p.text));
+
         console.log('store: what is refused');
         for (const bad of ['/' + TOPIC + '/keep', '/' + TOPIC + '/keep?title=', '/' + TOPIC + '/keep?title=abc', '/' + TOPIC + '/keep?title=ABCDEFGHIJ',
             '/' + TOPIC + '/keep?title=abcdefghi1', '/' + TOPIC + '/keep?title=abcdefghijk', '/mytopic/keep?title=' + DID, '/' + TOPIC + '/keep/x?title=' + DID]) {

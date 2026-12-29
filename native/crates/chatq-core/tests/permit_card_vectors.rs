@@ -1,6 +1,5 @@
-//! native/vectors/permit-card.json: [permitcard]'s card and push against
-//! src/permit.ps1's New-ChatqPermitCardJson and Get-ChatqPermitPushText,
-//! under both PowerShells.
+//! native/vectors/permit-card.json: [permitcard]'s card and push against the
+//! frozen answers of both PowerShells.
 
 mod common;
 

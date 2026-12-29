@@ -6,7 +6,7 @@
 //
 // What a row says: its status, since when (its `since`), a waiting row's
 // detail (the registry's waitingFor), a cut-off's stop (limit, overloaded,
-// oom, crash, restart: Get-ChatOverlayRows) and reset, and a job's seq.
+// oom, crash, restart, as the row has it) and reset, and a job's seq.
 // The header says the usage windows and the reload asks. From those:
 //
 // - start, queue, resume: a row goes to work - from a queued job (its seq
@@ -273,6 +273,15 @@ impl Look {
             .iter()
             .any(|u| u.limited && eq(&u.provider, provider))
     }
+
+    /// Whether the chat of `r`, whose status was `was`, has finished: not
+    /// stopped by you, nor cut by its provider's limit.
+    pub fn finished(&self, was: Option<&str>, r: &Row) -> bool {
+        r.status == "idle"
+            && was.is_some_and(|s| is_in(s, &ACTIVE))
+            && !r.stopped
+            && !self.limited(&r.provider)
+    }
 }
 
 /// An event: its id, the chat or usage window it is about, how many it
@@ -523,7 +532,7 @@ impl Watch {
                         evs.push(about(wait_kind(r), r));
                     }
                 } else if r.status == "idle" && ps.is_some_and(|s| is_in(s, &ACTIVE)) {
-                    if !r.stopped && !look.limited(&r.provider) {
+                    if look.finished(ps, r) {
                         let was = p.and_then(|p| p.since);
                         evs.push(Ev {
                             minutes: was
@@ -903,7 +912,7 @@ mod tests {
     }
 
     /// Every case of overlay-events.json: the rows PowerShell made for the
-    /// two passes (tests/sections/overlay.ps1 holds them to it), the first
+    /// two passes, the first
     /// a baseline that says nothing, the second the events the file says.
     #[test]
     fn every_events_vector_says_its_events() {

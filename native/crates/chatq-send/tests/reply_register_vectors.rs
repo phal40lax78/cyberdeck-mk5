@@ -1,4 +1,4 @@
-//! native/vectors/reply-register.json (tests/vectors/reply-register.ps1)
+//! native/vectors/reply-register.json
 //! through chatq_send::reply: New-ChatqReplyAlert over each case's
 //! config.json and data/replies.json with the random bytes it draws fixed,
 //! its answer and the file it leaves; the link alone; the window. Each case

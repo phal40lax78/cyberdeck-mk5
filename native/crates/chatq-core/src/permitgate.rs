@@ -1,13 +1,13 @@
 //! The permission gate of a run: whether a look at its requests has anything
 //! to do ([crate::permittick::tick] does it).
 //!
-//! [due] is [Update-ChatqPermitRequests](src/permit.ps1)'s own triggers, a
-//! superset: it may say yes where the function would do nothing, never no
-//! where it would act. A look comes every 5 s, and a tick reads the
+//! [due] is the look's own triggers, a superset: it may say yes where the
+//! tick would do nothing, never no where it would act. A look comes every
+//! 5 s, and a tick reads the
 //! job, the settings and each open request's file again; the gate spares that
 //! while nothing has moved.
 //!
-//! What it judges by between ticks is the function's own `Seen` and `Open`
+//! What it judges by between ticks is the tick's own `Seen` and `Open`
 //! ([crate::run::Seen], [crate::run::Open]), which chatqd holds for the run.
 
 use crate::fsx::list_dir;
@@ -22,7 +22,7 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 /// How long a request may wait for the stream to show its tool call before
-/// it is declined: `-lt 10` in Update-ChatqPermitRequests.
+/// it is declined: under 10.
 pub const WINDOW: Duration = Duration::from_secs(10);
 
 const SUFFIX: &str = ".req.json";

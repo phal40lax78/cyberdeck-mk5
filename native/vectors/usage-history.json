@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatUsageHistory (src/chatrm.ps1) over fake Claude project folders, and Format-ChatUsageCount, golden. history: files written (a file is {path, text | lines, bom, mtime}; @/x is <data>\\x, lines end with LF each, @pad:N is a padding record N characters long, mtime a UTC stamp), dirs made, then Get-ChatUsageHistory of days, byProject, allProjects, cwd and root with now 2026-10-20T03:00:00Z (12:00 in Korea) -> [{Key, Input, Output, CacheWrite, CacheRead, Turns}] in the order returned, or {error: true} where it throws (the vector runs under ErrorActionPreference Stop). count: Format-ChatUsageCount of n, or of every from, from + step, ... to of a range. Korea Standard Time; the order of the files a folder gives is each PowerShell's own, so a case whose answer depends on it has an answer for each.",
   "cases": [
     {

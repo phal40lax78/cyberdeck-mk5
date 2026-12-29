@@ -22,8 +22,9 @@ use zeroize::Zeroizing;
 use super::addr::OtherAddr;
 use super::relay;
 use super::seal::Key;
+use crate::look::{self, Look};
 use crate::pick::Chatter;
-use crate::skin;
+use crate::{skin, vstheme, win32};
 
 /// `^[a-z2-7]{10}$`, the host's own rule (it starts the link by it).
 pub use chatq_overlay_collect::host::device::valid_id;
@@ -84,6 +85,26 @@ pub fn worn(setting: &str, paths: &OverlayPaths, fl: Flavour) -> Option<String> 
             skin::DEFAULT.to_string()
         },
     )
+}
+
+/// The look the panel has by the Theme setting, whose colours Panel view on the
+/// device takes. None while config.json is there and will not read, as [worn].
+pub fn look(paths: &OverlayPaths, fl: Flavour) -> Option<&'static Look> {
+    let path = paths.core.config();
+    let file = chatq_core::fsx::read_json(&path, fl);
+    if file.is_none() && path.exists() {
+        return None;
+    }
+    let theme = file
+        .as_ref()
+        .and_then(|c| c["overlay"]["theme"].as_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    Some(match theme.as_str() {
+        "" | "vscode" => vstheme::read(&paths.data()).look,
+        "system" if !win32::system_dark() => look::look("light"),
+        t => look::look(t),
+    })
 }
 
 /// overlay-state.json, null with no file; None while it will not read.
@@ -338,6 +359,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn the_skin_to_wear_is_the_setting_or_the_overlays_own() {
         let data = testkit::data_dir("config-worn");
         let paths = OverlayPaths::from_data(&data.to_string_lossy());
@@ -368,6 +393,43 @@ mod tests {
     }
 
     #[test]
+    fn the_look_is_the_theme_settings() {
+        let data = testkit::data_dir("config-look");
+        let paths = OverlayPaths::from_data(&data.to_string_lossy());
+        let is = |want: &'static Look| {
+            look(&paths, Flavour::Desktop).is_some_and(|got| std::ptr::eq(got, want))
+        };
+        let theme = |v: Value| {
+            let cfg = json!({"overlay": {"theme": v}}).to_string();
+            std::fs::write(paths.core.config(), cfg).unwrap();
+        };
+        // no config.json, then no theme file: VS Code's, which is the stock dark
+        assert!(is(&look::DARK));
+        theme(json!("Light"));
+        assert!(is(&look::LIGHT));
+        for dark in [json!("dark"), json!("blue"), json!("vscode"), json!(null)] {
+            theme(dark.clone());
+            assert!(is(&look::DARK), "{dark}");
+        }
+        let file = data.join("vscode-theme.json");
+        std::fs::write(
+            file,
+            r##"{"kind": "light", "colors": {"background": "#fdf6e3", "foreground": "#586e75"}}"##,
+        )
+        .unwrap();
+        assert!(is(vstheme::read(&data).look) && !is(&look::DARK) && !is(&look::LIGHT));
+        theme(json!("VSCode"));
+        assert!(is(vstheme::read(&data).look));
+        // half written: no answer
+        std::fs::write(paths.core.config(), "{").unwrap();
+        assert!(look(&paths, Flavour::Desktop).is_none());
+    }
+
+    #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn the_skins_to_choose_from_are_the_overlays_eight_at_most() {
         let data = testkit::data_dir("config-choices");
         let paths = OverlayPaths::from_data(&data.to_string_lossy());

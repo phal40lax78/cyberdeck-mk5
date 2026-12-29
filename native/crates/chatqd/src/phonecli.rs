@@ -1,24 +1,31 @@
-//! `chatqd phone read|save|devices --format 1 --root <R> [--culture <C>]`
-//! (native/SPEC.md, "The phone verb"): the setup window's three ops that are
-//! not pairing, as [Invoke-ChatqPhoneSetupOp](src/phone-setup.ps1) does them.
+//! `chatqd phone read|save|devices|ask --format 1 --root <R> [--culture <C>]`
+//! (native/SPEC.md, "The phone verb"): the setup window's four ops that are
+//! not pairing.
 //! The request is one JSON object on stdin; the answer is one line of JSON,
-//! the window's envelope. Exit 2 is PowerShell's to do it, said before the
-//! first write or send; after one, nothing is handed back.
+//! the window's envelope. Exit 2 is not done here, said before the
+//! first write or send; after one, it is never said.
 //!
 //! The keys, the token, the topic and the command are secrets: in no log, no
-//! answer (read's `form.command` as PowerShell hands it) and no `Debug`.
+//! answer (but read's `form.command`) and no `Debug`.
 
 use crate::USAGE;
+use crate::VERSION;
+use crate::claudecli::{self, Claude};
 use crate::http::Fail;
 use crate::outboxcli::config_theirs;
 use crate::paircli::{scrub, setup_log, with_sender};
 use crate::seams::Seams;
 use crate::sys;
+use chatq_core::askchange::{self, Line};
+use chatq_core::askhook::config::ask_config;
+use chatq_core::askplugin::Want;
 use chatq_core::config::read_config;
 use chatq_core::configfile::{self, ChangeError};
 use chatq_core::culture::Culture;
 use chatq_core::json::{get, truthy};
+use chatq_core::launch::hooks_exe;
 use chatq_core::paths::Paths;
+use chatq_core::permitclifile;
 use chatq_core::phonechange::{self, Plan};
 use chatq_core::phonesave::{self, Cursor, Due, Edited, Msg};
 use chatq_core::replyconfig;
@@ -30,6 +37,7 @@ use chatq_send::{Carry, Env, Sender};
 use chrono::Utc;
 use serde_json::{Map, Value, json};
 use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -37,23 +45,24 @@ use std::time::Duration;
 const FORMAT: &str = "1";
 
 const DONE: u8 = 0;
-/// Refused, as PowerShell would refuse it.
+/// Refused, in words.
 const SAID: u8 = 1;
-/// PowerShell is to do it; nothing was written or sent.
+/// Not done here; nothing was written or sent.
 const STEP: u8 = 2;
 /// Another format: nothing was written.
 const OTHER: u8 = 3;
 
-/// `Invoke-WebRequest -TimeoutSec 15`, as [Get-ChatqJoinDevices](src/phone.ps1).
+/// The request for Join's devices has a timeout of 15 s.
 const JOIN_WAIT: Duration = Duration::from_secs(15);
 const JOIN_HOST: &str = "https://joinjoaomgcd.appspot.com";
-const UNREADABLE: &str = "config.json cannot be read - left as it is";
+pub(crate) const UNREADABLE: &str = "config.json cannot be read - left as it is";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Verb {
     Read,
     Save,
     Devices,
+    Ask,
 }
 
 impl Verb {
@@ -62,6 +71,7 @@ impl Verb {
             "read" => Verb::Read,
             "save" => Verb::Save,
             "devices" => Verb::Devices,
+            "ask" => Verb::Ask,
             _ => return None,
         })
     }
@@ -71,6 +81,7 @@ impl Verb {
             Verb::Read => "read",
             Verb::Save => "save",
             Verb::Devices => "devices",
+            Verb::Ask => "ask",
         }
     }
 }
@@ -92,6 +103,7 @@ impl Request {
             Verb::Read => &[],
             Verb::Save => &["form", "was", "pair"],
             Verb::Devices => &["key"],
+            Verb::Ask => &["on"],
         };
         if rest
             .keys()
@@ -112,6 +124,7 @@ impl Request {
                     && matches!(rest.get("pair"), None | Some(Value::Null | Value::Bool(_)))
             }
             Verb::Devices => matches!(rest.get("key"), None | Some(Value::Null | Value::String(_))),
+            Verb::Ask => matches!(rest.get("on"), Some(Value::Bool(_))),
         };
         fits.then_some(Request { fl, rest })
     }
@@ -156,7 +169,7 @@ impl Answer {
     }
 }
 
-/// PowerShell is to do it.
+/// Not done here: exit 2.
 struct Theirs;
 
 pub fn run(args: &[String]) -> ExitCode {
@@ -207,6 +220,7 @@ fn answer(args: &[String], stdin: &mut dyn Read, seams: &Seams) -> (u8, Option<S
         Verb::Read => read(&req, &paths, &culture),
         Verb::Save => save(&req, &paths, &culture, seams),
         Verb::Devices => devices(&req, &paths, seams),
+        Verb::Ask => ask(&req, &paths),
     };
     let Ok(out) = out else {
         return (STEP, None);
@@ -226,7 +240,7 @@ fn answer(args: &[String], stdin: &mut dyn Read, seams: &Seams) -> (u8, Option<S
     (exit, Some(out.line()))
 }
 
-/// `{ form, reply }` as it stands, or PowerShell's.
+/// `{ form, reply }` as it stands, or [Theirs].
 fn payload(paths: &Paths, fl: Flavour, culture: &Culture) -> Result<Value, Theirs> {
     phonesetup::read(paths, fl, Zone::Local, Utc::now(), culture).map_err(|_| Theirs)
 }
@@ -246,7 +260,7 @@ fn yellow(m: &Msg) -> Value {
 
 /// config.json is there and does not parse, which [configfile::change] would
 /// say too; here it is said for a save that writes nothing as well.
-fn unparseable(paths: &Paths, fl: Flavour) -> bool {
+pub(crate) fn unparseable(paths: &Paths, fl: Flavour) -> bool {
     paths.config().exists() && fsx::read_json_raw(&paths.config(), fl).is_none()
 }
 
@@ -267,8 +281,8 @@ fn save(req: &Request, paths: &Paths, culture: &Culture, seams: &Seams) -> Resul
         "next",
         json!({"pair": false, "ask": null, "askHeld": false}),
     );
-    // said before any decline too: PowerShell reads such a file as empty, and
-    // its save would write a new one over it
+    // said before any decline too: such a file reads as empty, and a save
+    // would write a new one over it
     let broken = |mut out: Answer| {
         out.refuse("refused", UNREADABLE);
         out.set("messages", json!([]));
@@ -290,10 +304,13 @@ fn save(req: &Request, paths: &Paths, culture: &Culture, seams: &Seams) -> Resul
     if unparseable(paths, fl) {
         return broken(out);
     }
-    // it runs claude plugin commands and writes the CLIs' hook files
-    if plan.changes.permit_chats.is_some() {
-        return Err(Theirs);
-    }
+    // Codex's and Copilot CLI's hook files are read and edited in memory
+    // before config.json is written: a file in doubt leaves the whole save,
+    // and nothing written
+    let tick = match plan.changes.permit_chats {
+        Some(on) => Some(Tick::plan(paths, fl, on)?),
+        None => None,
+    };
     let mut edited = None;
     if plan.changes.is_empty() {
         payload(paths, fl, culture)?;
@@ -313,10 +330,20 @@ fn save(req: &Request, paths: &Paths, culture: &Culture, seams: &Seams) -> Resul
             }
         }
     }
-    // from here on nothing is handed back
+    // from here on exit 2 is never said
     if let Some(e) = edited {
-        let warn = after(paths, fl, culture, seams, &e.due).or(e.warn);
-        out.set("warn", warn.as_ref().map_or(Value::Null, yellow));
+        match after(paths, fl, culture, seams, &e.due, tick.as_ref()) {
+            Ok(warn) => {
+                let warn = warn.or(e.warn);
+                out.set("warn", warn.as_ref().map_or(Value::Null, yellow));
+            }
+            // the save failed here, and nothing after it is done
+            Err(why) => {
+                out.refuse("refused", &why);
+                out.set("messages", json!([]));
+                return Ok(out);
+            }
+        }
     }
     let ask = plan.ask.map(|on| if on { "on" } else { "off" });
     out.set(
@@ -385,11 +412,187 @@ fn write(paths: &Paths, fl: Flavour, culture: &Culture, plan: &Plan) -> Result<W
     }
 }
 
-/// What a save leaves to do, in PowerShell's order. The last Yellow line of
-/// it, if any.
-fn after(paths: &Paths, fl: Flavour, culture: &Culture, seams: &Seams, due: &Due) -> Option<Msg> {
-    if *due == Due::default() {
-        return None;
+/// What the permit tick needs beside config.json: the hook files' folders,
+/// the exe their entry runs, what was found before the write, and
+/// `permit.chats` as it was.
+struct Tick {
+    codex: PathBuf,
+    copilot: PathBuf,
+    root: String,
+    exe: Option<String>,
+    fl: Flavour,
+    found: permitclifile::Plan,
+    was: Option<Value>,
+    was_on: bool,
+}
+
+impl Tick {
+    fn ctx(&self) -> permitclifile::Ctx<'_> {
+        permitclifile::Ctx {
+            codex_home: &self.codex,
+            copilot_home: &self.copilot,
+            root: &self.root,
+            exe: self.exe.as_deref(),
+            fl: self.fl,
+        }
+    }
+
+    /// Theirs for a permit block no key can be added to, and for a hook file
+    /// in doubt. Writes nothing.
+    fn plan(paths: &Paths, fl: Flavour, on: bool) -> Result<Tick, Theirs> {
+        let cfg = read_config(&paths.config(), fl);
+        if !askchange::block_fits(&cfg, "permit") {
+            return Err(Theirs);
+        }
+        let home = claudecli::home(&paths.root);
+        let cli_home = |var: &str, dir: &str| {
+            std::env::var_os(var)
+                .filter(|v| !v.is_empty())
+                .map_or_else(|| Path::new(&home).join(dir), PathBuf::from)
+        };
+        let codex = cli_home("CODEX_HOME", ".codex");
+        let copilot = cli_home("COPILOT_HOME", ".copilot");
+        let exe = hooks_exe(paths, VERSION, Utc::now());
+        let found = permitclifile::plan(
+            &permitclifile::Ctx {
+                codex_home: &codex,
+                copilot_home: &copilot,
+                root: &paths.root,
+                exe: exe.as_deref(),
+                fl,
+            },
+            on,
+            &permitclifile::chats_in(&cfg),
+        )
+        .map_err(|_| Theirs)?;
+        Ok(Tick {
+            codex,
+            copilot,
+            root: paths.root.clone(),
+            exe,
+            fl,
+            found,
+            was: get(get(Some(&cfg), "permit"), "chats").cloned(),
+            was_on: permitclifile::chats_on(&cfg),
+        })
+    }
+
+    /// The hook files as config.json now has it. Where one could not be
+    /// changed for a reason not seen before the write, and the tick was being
+    /// turned on, `permit.chats` and the plugin are put back, and the answer
+    /// says so. A tick turned off stays off: a hook left in a file stands
+    /// aside by itself, and its line names the file.
+    fn sync(&self, paths: &Paths, mut said: Vec<Line>) -> Result<Vec<Line>, String> {
+        let fl = self.fl;
+        let cfg = read_config(&paths.config(), fl);
+        let mut backed = Vec::new();
+        let synced = permitclifile::sync(&self.ctx(), &cfg, Some(&self.found), &mut backed);
+        said.extend(synced.lines.into_iter().map(|l| Line {
+            text: l.text,
+            tone: l.tone,
+            code: l.code,
+        }));
+        let Some((_, why)) = synced.failed else {
+            return Ok(said);
+        };
+        // no key is "on": a tick turned on always had one
+        let Some(was) = self.was.as_ref().filter(|_| !self.was_on) else {
+            return Ok(said);
+        };
+        if !permitclifile::chats_on(&cfg) {
+            return Ok(said);
+        }
+        claude(paths, fl).with_setup(paths, Utc::now(), Want::default(), |s, c| {
+            askchange::set_permit_chats(s, c, false)
+        })?;
+        askchange::put_back_permit_chats(paths, fl, was)?;
+        let cfg = read_config(&paths.config(), fl);
+        permitclifile::sync(&self.ctx(), &cfg, None, &mut backed);
+        said.push(Line {
+            text: format!("{why} - the approvals setting was put back as it was"),
+            tone: "warn",
+            code: Some("permit-in-kept"),
+        });
+        Ok(said)
+    }
+}
+
+/// `claude` for this op, its stderr apart from the watcher's.
+pub(crate) fn claude(paths: &Paths, fl: Flavour) -> Claude {
+    let home = claudecli::home(&paths.root);
+    Claude {
+        fl,
+        claude_home: claudecli::claude_home(&home),
+        home,
+        spool: paths.native_file("phone-ask.err"),
+    }
+}
+
+/// The window's `ask`: the question hook turned on or off, with what was said
+/// of it and `on` as config.json then has it.
+fn ask(req: &Request, paths: &Paths) -> Result<Answer, Theirs> {
+    let fl = req.fl;
+    let on = req.rest.get("on") == Some(&Value::Bool(true));
+    if config_theirs(paths, fl) {
+        return Err(Theirs);
+    }
+    let mut out = Answer::new();
+    let is_on = || json!(ask_config(&read_config(&paths.config(), fl), fl).on);
+    // the lock is asked for once before anything, as
+    // the notify config's save does
+    match configfile::change(paths, fl, |_| Ok(false)) {
+        Ok(()) => {}
+        Err(ChangeError::Theirs) => return Err(Theirs),
+        Err(e @ ChangeError::Busy) => {
+            let line = format!("config.json is busy - {e}; nothing saved, try again");
+            out.set(
+                "messages",
+                json!([{"text": line, "tone": "warn", "code": null}]),
+            );
+            out.set("on", is_on());
+            out.refuse("config-busy", "config.json is busy");
+            out.why = line;
+            return Ok(out);
+        }
+        Err(e) => {
+            out.set("messages", json!([]));
+            out.refuse("refused", &e.to_string());
+            return Ok(out);
+        }
+    }
+    let cfg = read_config(&paths.config(), fl);
+    if !askchange::block_fits(&cfg, "ask") {
+        return Err(Theirs);
+    }
+    let said = claude(paths, fl).with_setup(paths, Utc::now(), Want::default(), |s, c| {
+        askchange::set_ask(s, c, on)
+    });
+    match said {
+        Ok(lines) => {
+            let messages: Vec<Value> = lines
+                .iter()
+                .map(|l| json!({"text": scrub(&l.text), "tone": l.tone, "code": l.code}))
+                .collect();
+            out.set("messages", json!(messages));
+            out.set("on", is_on());
+        }
+        Err(why) => out.refuse("fault", &why),
+    }
+    Ok(out)
+}
+
+/// What a save leaves to do, in order. The last Yellow line of it, if any;
+/// the Err is why it stopped.
+fn after(
+    paths: &Paths,
+    fl: Flavour,
+    culture: &Culture,
+    seams: &Seams,
+    due: &Due,
+    tick: Option<&Tick>,
+) -> Result<Option<Msg>, String> {
+    if *due == Due::default() && tick.is_none() {
+        return Ok(None);
     }
     with_sender(paths, fl, culture, seams, |sender, env| {
         let mut warn = None;
@@ -397,6 +600,24 @@ fn after(paths: &Paths, fl: Flavour, culture: &Culture, seams: &Seams, due: &Due
             && let Some(Err(why)) = sender.held_summary_said(&mut Carry::default())
         {
             warn = Some(phonesave::held_not_sent(&scrub(&why)));
+        }
+        // `tick` is there when the form ticked or cleared it, `due` when
+        // that changes something: the hook files are read either way
+        if let Some(tick) = tick {
+            let mut said = Vec::new();
+            if let Some(on) = due.permit_chats {
+                said =
+                    claude(paths, fl).with_setup(paths, Utc::now(), Want::default(), |s, c| {
+                        askchange::set_permit_chats(s, c, on)
+                    })?;
+            }
+            let said = tick.sync(paths, said)?;
+            if let Some(l) = said.into_iter().rfind(|l| l.tone == "warn") {
+                warn = Some(Msg {
+                    text: l.text,
+                    code: l.code,
+                });
+            }
         }
         if let Some(cursor) = due.cursor
             && let Err(e) = reset(sender, env, cursor)
@@ -412,7 +633,7 @@ fn after(paths: &Paths, fl: Flavour, culture: &Culture, seams: &Seams, due: &Due
                     env.start_watcher();
                 }
             }
-            // [Stop-ChatqReplyStanding](src/phone-down.ps1)
+            // The standing listen for the phone's board stops
             Some(false) if paths.replies().exists() => {
                 let _ = replystate::use_state(paths, 0.0, env.now(), fl, env.zone(), |st| {
                     st.standing = false;
@@ -420,12 +641,16 @@ fn after(paths: &Paths, fl: Flavour, culture: &Culture, seams: &Seams, due: &Due
             }
             _ => {}
         }
-        warn
+        Ok(warn)
     })
 }
 
-/// [Reset-ChatqReplyCursor](src/phone.ps1).
-fn reset(sender: &Sender, env: &dyn Env, cursor: Cursor) -> Result<(), replystate::Error> {
+/// The reply cursor reset.
+pub(crate) fn reset(
+    sender: &Sender,
+    env: &dyn Env,
+    cursor: Cursor,
+) -> Result<(), replystate::Error> {
     let now = env.now();
     replystate::use_state(
         sender.paths,
@@ -468,7 +693,7 @@ fn devices(req: &Request, paths: &Paths, seams: &Seams) -> Result<Answer, Theirs
     }
     let body = match ask_join(&joindevices::list_url(&key), seams) {
         Ok(body) => body,
-        // a firewall refused this exe the connect, which lets PowerShell out
+        // a firewall refused this exe the connect: exit 2
         Err(Fail::Forbidden) => return Err(Theirs),
         Err(fail) => {
             let code = if fail == Fail::Timeout {
@@ -494,7 +719,7 @@ fn devices(req: &Request, paths: &Paths, seams: &Seams) -> Result<Answer, Theirs
 }
 
 /// The GET, or a test's own server or refusal. `url` holds the key.
-fn ask_join(url: &str, seams: &Seams) -> Result<String, Fail> {
+pub(crate) fn ask_join(url: &str, seams: &Seams) -> Result<String, Fail> {
     if seams.connect_forbidden {
         return crate::http::get_forbidden(url);
     }

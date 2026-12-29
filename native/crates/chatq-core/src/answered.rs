@@ -1,8 +1,7 @@
-//! [Sync-ChatqAnsweredJobs](src/overlay-data.ps1), for a reader with no
-//! overlay behind it (a phone's Status): a job parked on `needs-input` whose
-//! chat you have gone on in is skipped before it is listed, as
-//! [Close-ChatqAnsweredJobs](src/overlay-data.ps1) skips it. The overlay's
-//! own pass works from what it has cached of each chat and is not this one.
+//! The answered-job pass for a reader with no overlay behind it (a phone's
+//! Status): a job parked on `needs-input` whose chat you have gone on in is
+//! skipped before it is listed, as the overlay's pass skips it. That pass
+//! works from what it has cached of each chat and is not this one.
 
 use crate::jobs::{self, find_exact, state_in};
 use crate::json::{get, ieq, to_ps_string, truthy};
@@ -58,7 +57,7 @@ fn close(p: &Paths, jobs: &[Value], fl: Flavour, zone: Zone, now: Instant) -> io
         let Some(end) = date_of_in(get(Some(j), "endedAt"), fl, zone) else {
             continue;
         };
-        // Test-ChatqJobAnswered compares whole milliseconds; the job's own
+        // The answered test compares whole milliseconds; the job's own
         // prompt went in before it stopped, so never counts
         if typed_since(j, end, fl, zone)?.is_none_or(|t| t <= end.timestamp_millis()) {
             continue;

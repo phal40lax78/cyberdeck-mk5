@@ -1,4 +1,4 @@
-//! native/vectors/overlay-cutoff.json (tests/vectors/overlay-cutoff.ps1):
+//! native/vectors/overlay-cutoff.json:
 //! the cut-off look against Get-ChatqLastTurn, the claude Describe's title,
 //! Get-ChatqCutOffChats pass by pass, Get-ChatqCutKey and the 12-hour keep,
 //! under both flavours. Each case's transcripts are written again here, as

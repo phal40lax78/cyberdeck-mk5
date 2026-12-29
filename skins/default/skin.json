@@ -1,18 +1,18 @@
 {
   "format": 1,
   "id": "default",
-  "name": "Default",
-  "version": "1.0.0",
+  "name": "Sparky",
+  "version": "2.0.0",
   "author": "Hae-chan Hong",
-  "voice": "OVERLAY",
+  "voice": "SPARKY",
   "tags": [
-    "neutral",
+    "roast",
     "en"
   ],
   "mascot": {
     "w": 160,
     "h": 128,
-    "scale": 2,
+    "scale": 3,
     "anchor": [
       80,
       79
@@ -30,14 +30,22 @@
     "angry",
     "scared"
   ],
+  "device": {
+    "crop": [
+      60,
+      48,
+      360,
+      288
+    ]
+  },
   "tray": {
     "mood": "ready",
     "frame": 0,
     "crop": [
-      80,
-      60,
-      160,
-      160
+      120,
+      72,
+      240,
+      240
     ]
   },
   "fallback": {

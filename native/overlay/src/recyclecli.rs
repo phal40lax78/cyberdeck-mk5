@@ -1,10 +1,9 @@
-// `--recycle PATH...`: files and folders into Windows' Recycle Bin, as a
-// command of this exe, for the shell's chatrm (Remove-ChatSession,
-// src/chatrm.ps1), with no window and nothing on stdout.
+// `--recycle PATH...`: files and folders into the Recycle Bin, as a
+// command of this exe, with no window and nothing on stdout.
 //
 // The paths are absolute, and none a drive or a share itself. Exit codes: 0
-// none of them is there any more; 1 one still is, held by another process; 64
-// bad usage, nothing touched.
+// none of them is there any more; 1 one still is, held by another process or
+// one the bin will not take; 64 bad usage, nothing touched.
 
 use std::ffi::OsString;
 use std::path::Path;

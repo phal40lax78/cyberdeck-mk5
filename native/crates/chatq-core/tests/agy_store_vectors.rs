@@ -1,5 +1,5 @@
 //! native/vectors/agy-store.json: the one `brain\<id>` check
-//! (`Get-ChatAgyStore`, src/core.ps1) as [chatq_core::runpre::agy_store] and
+//! as [chatq_core::runpre::agy_store] and
 //! [chatq_core::runpre::app_data_dir] answer it: the home and id of an
 //! Antigravity chat from its transcript path, and the `--app_data_dir` its
 //! home needs.

@@ -1,4 +1,4 @@
-//! native/vectors/jobs-repeat.json (tests/vectors/jobs-repeat.ps1): the next
+//! native/vectors/jobs-repeat.json: the next
 //! copy [chatq_core::repeat::add] queues for a repeating job that has ended,
 //! against Add-ChatqRepeat under both PowerShells: a data folder the case's
 //! input makes, one call at its clock, and the queue it leaves.

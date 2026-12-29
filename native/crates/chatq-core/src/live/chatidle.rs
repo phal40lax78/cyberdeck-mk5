@@ -1,14 +1,10 @@
-//! Whether a project's chats are idle, as [Test-ChatIdle](src/chatrm.ps1)
-//! says it, with [Get-ChatLastWritten](src/chatrm.ps1),
-//! [Test-ChatWrittenSince](src/host-work.ps1) and
-//! [Test-ChatTranscriptBusy](src/chatrm.ps1) under it. Vector:
-//! native/vectors/chat-idle.json (tests/vectors/chat-idle.ps1).
+//! Whether a project's chats are idle. Vector: native/vectors/chat-idle.json
+//! (frozen).
 //!
-//! Test-ChatIdle is ported as it stands after the other session's merge:
-//! a chat that `live` names whose transcript is not among the project's
-//! files is looked for by its cwd (the entry's, else the registry's), so an
-//! open chat of this project at work is active whatever its file, and one
-//! at work whose cwd cannot be had leaves the answer at "cannot tell".
+//! A chat that `live` names whose transcript is not among the project's files
+//! is looked for by its cwd (the entry's, else the registry's), so an open
+//! chat of this project at work is active whatever its file, and one at work
+//! whose cwd cannot be had leaves the answer at "cannot tell".
 
 use super::background::{background_tasks, entry_start, print_live};
 use super::index::{last_stamp, read_tail};
@@ -23,24 +19,23 @@ use chrono::{Duration, NaiveDateTime};
 use serde_json::Value;
 use std::path::Path;
 
-/// `-Seconds`' default, `$script:ChatIdleSeconds`.
+/// How long a chat must be quiet to count as idle, by default.
 pub const IDLE_SECONDS: i64 = 60;
 
-/// A transcript's tail is read to this many bytes for its last record's time
-/// (Get-ChatLastWritten's `-Size`).
+/// A transcript's tail is read to this many bytes for its last record's time.
 const LAST_WRITTEN_BYTES: u64 = 65536;
 /// The chunk [transcript_busy] reads (`-Size 32768`).
 const BUSY_BYTES: u64 = 32768;
 
-/// Test-ChatIdle: `Some(true)` idle, `Some(false)` active, None when it
+/// `Some(true)` idle, `Some(false)` active, None when it
 /// cannot be told. None stays distinct, because "safe to reload" guessed
 /// wrong costs someone an answer.
 ///
 /// `p`, `env_home` and `cwd` find the project's files ([project_files]);
-/// `env_home` is `$script:ChatClaudeHome` (`CLAUDE_CONFIG_DIR`), and
-/// `claude_dir` the Claude home whose registry and projects the chats of
-/// `live` are asked about (`Get-ChatqHomeDir 'claude' $ConfigDir`, which
-/// never reads `CLAUDE_CONFIG_DIR`). `except` leaves one
+/// `env_home` is `CLAUDE_CONFIG_DIR`, and `claude_dir` the Claude home whose
+/// registry and projects the chats of `live` are asked about (the chat's
+/// config dir, else `~/.claude`; `CLAUDE_CONFIG_DIR` is never read for it).
+/// `except` leaves one
 /// transcript out of what the files alone say: the chat a queued run just
 /// wrote to. What `live` says of that chat's own open process still counts.
 /// `live` is the list already asked for, so one judgement never asks twice;
@@ -197,9 +192,9 @@ pub fn chat_idle(
     Some(true)
 }
 
-/// Test-ChatWrittenSince: whether a transcript was written after `cut` by a
-/// chat at work: the file's time first, which costs nothing, then its
-/// records' own ([last_written]) - only for a file touched since.
+/// Whether a transcript was written after `cut` by a chat at work: the file's
+/// time first, which costs nothing, then its records' own ([last_written]) -
+/// only for a file touched since.
 fn written_since(f: &ProjectFile, cut: NaiveDateTime, fl: Flavour, zone: Zone) -> bool {
     let wrote = zone.wall(f.wrote);
     if wrote <= cut {
@@ -208,15 +203,15 @@ fn written_since(f: &ProjectFile, cut: NaiveDateTime, fl: Flavour, zone: Zone) -
     last_written(&f.path, wrote, fl, zone) > cut
 }
 
-/// Get-ChatLastWritten: when a transcript was last written by a chat at
-/// work: its tail's newest record's timestamp (the last 64 KB, through
+/// When a transcript was last written by a chat at work: its tail's newest
+/// record's timestamp (the last 64 KB, through
 /// [last_stamp]), not the file's time. Claude writes an idle chat's file
 /// with no turn in it as its process starts or ends, so every tab a reload
 /// brought back read as written for a minute. `wrote` (local wall time) is
 /// also the answer when the tail holds no time (an old format, a file that
 /// could not be read), and is never exceeded: a clock set back makes no
 /// record newer than the file.
-fn last_written(path: &Path, wrote: NaiveDateTime, fl: Flavour, zone: Zone) -> NaiveDateTime {
+pub fn last_written(path: &Path, wrote: NaiveDateTime, fl: Flavour, zone: Zone) -> NaiveDateTime {
     let stamp = read_tail(path, LAST_WRITTEN_BYTES, fl).and_then(|t| last_stamp(&t, fl));
     match stamp {
         Some(t) => zone.wall(t).min(wrote),
@@ -224,7 +219,7 @@ fn last_written(path: &Path, wrote: NaiveDateTime, fl: Flavour, zone: Zone) -> N
     }
 }
 
-/// Test-ChatTranscriptBusy: whether a transcript is parked mid-turn.
+/// Whether a transcript is parked mid-turn.
 /// `Some(true)` mid-turn, `Some(false)` finished, None cannot tell.
 ///
 /// Mtime is blind to the two states that matter most: a session waiting on
@@ -338,5 +333,78 @@ mod tests {
         let upper = d.join("T.JSONL");
         fs::write(&upper, r#"{"type":"user","message":{"x":1}}"#).expect("file");
         assert_eq!(transcript_busy(&upper, Flavour::Desktop), Some(true));
+    }
+
+    /// A workflow sent to the background keeps its chat at work only while
+    /// the process that started it lives.
+    #[test]
+    fn with_the_chats_process_gone_its_workflow_is_gone_too() {
+        let d = scratch("idle-gone");
+        fs::create_dir_all(d.join("data")).expect("data");
+        let chat = d.join("s1.jsonl");
+        let csv = format!(
+            "Provider,Path,Size,Mtime,Id,Group\r\nclaude,{},1,1,s1,p\r\n",
+            chat.display()
+        );
+        fs::write(d.join("data").join("chat-index.csv"), csv).expect("index");
+        let now = chrono::Utc::now();
+        let at = crate::time::stamp_utc(now - Duration::minutes(30));
+        let line = |ty: &str, message: Value, result: Value| {
+            serde_json::json!({"type": ty, "timestamp": at, "sessionId": "s1",
+                "message": message, "toolUseResult": result})
+            .to_string()
+                + "\n"
+        };
+        let text = line(
+            "assistant",
+            serde_json::json!({"role": "assistant", "stop_reason": "tool_use",
+                "content": [{"type": "tool_use", "id": "toolu_1", "name": "Workflow", "input": {}}]}),
+            Value::Null,
+        ) + &line(
+            "user",
+            serde_json::json!({"role": "user", "content": [{"tool_use_id": "toolu_1",
+                "type": "tool_result", "content": "Workflow launched in background"}]}),
+            serde_json::json!({"status": "async_launched", "taskId": "wtask0001",
+                "taskType": "local_workflow", "workflowName": "review", "runId": "wf_test-0001"}),
+        ) + &line(
+            "assistant",
+            serde_json::json!({"role": "assistant", "stop_reason": "end_turn",
+                "content": [{"type": "text", "text": "Running in the background."}]}),
+            Value::Null,
+        );
+        fs::write(&chat, text).expect("transcript");
+        let quiet = std::time::SystemTime::now() - std::time::Duration::from_secs(120);
+        fs::File::options()
+            .write(true)
+            .open(&chat)
+            .and_then(|f| f.set_modified(quiet))
+            .expect("mtime");
+        let paths = Paths::new(&d.to_string_lossy());
+        let idle = |live: &[Entry]| {
+            chat_idle(
+                &paths,
+                &d,
+                &d,
+                "p",
+                None,
+                60,
+                live,
+                &mut || None,
+                now,
+                Flavour::Core,
+                Zone::Local,
+            )
+        };
+        let entry = Entry {
+            pid: 1,
+            session_id: "s1".into(),
+            cwd: "p".into(),
+            status: "idle".into(),
+            kind: "interactive".into(),
+            started_at: Some((now - Duration::hours(1)).timestamp_millis().into()),
+            ..Entry::default()
+        };
+        assert_eq!(idle(&[entry]), Some(false));
+        assert_eq!(idle(&[]), Some(true));
     }
 }

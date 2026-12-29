@@ -1,9 +1,7 @@
-//! The watcher's run state `$W` and its file, data/state.json, as
-//! [Save-ChatqWatchState](src/watcher.ps1) writes it and
-//! [Restore-ChatqWatchState](src/watcher.ps1) reads it back after a handoff.
-//! Either engine can hand over to the other through it. `$W` and the shared
-//! caches also cross to and from a helper step, and into D/native/handoff.json,
-//! as `w` (SPEC 3.6 "The `w` encoding").
+//! The watcher's run state `$W` and its file, data/state.json: saved, and read
+//! back after a handoff, from one watcher to the next. `$W` and the shared
+//! caches also have the form `w` (SPEC 3.6 "The `w` encoding"), which the
+//! run's journal keeps.
 
 use crate::json::{self, ieq};
 use crate::time::{Flavour, Instant, Zone, parse_stamp_in, stamp_utc};
@@ -11,7 +9,7 @@ use crate::wire::{Handled, JunkEntry, PollCaches};
 use chrono::{DateTime, Utc};
 use serde_json::{Map, Value, json};
 
-/// A lane limited until a time ([Update-ChatqBlock](src/watcher.ps1)).
+/// A lane limited until a time.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Blocked {
     pub until: Instant,
@@ -21,7 +19,7 @@ pub struct Blocked {
     pub at: Option<Instant>,
 }
 
-/// A lane in an overload outage ([Enter-ChatqOutage](src/watcher.ps1)).
+/// A lane in an overload outage.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outage {
     pub since: Instant,
@@ -32,15 +30,14 @@ pub struct Outage {
     pub alerted: bool,
     pub reminded: bool,
     /// the auto-continue job the outage holds back: None is the $null of an
-    /// outage just entered ([Enter-ChatqOutage](src/watcher.ps1)), written
-    /// as null; a restore makes it `[string]`, "" when the file has none,
-    /// and None again only from an empty array
+    /// outage just entered, written as null; a restore makes it `[string]`, ""
+    /// when the file has none, and None again only from an empty array
     pub auto_job: Option<String>,
 }
 
-/// [New-ChatqWatchState](src/watcher.ps1) and the shared caches. Lanes keep
-/// the order they were read in. state.json carries `blocked`, `outage`,
-/// `auth_alerted` and the scalars; the rest lives only in memory and in `w`.
+/// A new W and the shared caches. Lanes keep the order they were read in.
+/// state.json carries `blocked`, `outage`, `auth_alerted` and the scalars; the
+/// rest lives only in memory and in `w`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WatchState {
     pub blocked: Vec<(String, Blocked)>,
@@ -57,13 +54,13 @@ pub struct WatchState {
     pub probe_fails: Pairs,
     /// `$W.scannedAt`: lane → Date or null
     pub scanned_at: Pairs,
-    /// `w.caches` as a step sent them, carried without reading but through
+    /// `w.caches` as they were read, carried without reading but through
     /// the accessors below: each name of [CACHES] with its `w` value
     pub caches: Map<String, Value>,
     /// `w`'s `blocked`, `outage` and `authAlerted` as [from_w](Self::from_w)
     /// read them
     pub wire: Wire,
-    /// the keys PowerShell holds cleared: a lane's pair stays, null or false
+    /// the keys held cleared: a lane's pair stays, null or false
     pub cleared: Cleared,
 }
 
@@ -73,7 +70,7 @@ pub struct WatchState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Pairs(pub Vec<(String, Value)>);
 
-/// `w`'s entry maps as a step sent them. [to_w](WatchState::to_w) sends each
+/// `w`'s entry maps as they were read. [to_w](WatchState::to_w) sends each
 /// back as it came while chatqd's typed list still says what it said, so an
 /// entry's `_type`, its field spelling, an absent field, a null entry and a
 /// field chatqd does not name all survive. Of a list chatqd changed, an
@@ -85,14 +82,14 @@ pub struct Wire {
     auth_alerted: Pairs,
 }
 
-/// The keys of `blocked`, `outage` and `authAlerted` that PowerShell holds
+/// The keys of `blocked`, `outage` and `authAlerted` that are held
 /// cleared, in the spelling the pair has. A clear never removes a pair there:
 /// `$W.blocked[$lane] = $null`, `$W.authAlerted[$lane] = $false`. The typed
 /// lists have no slot for one, so the keys wait here, and
-/// [to_w](WatchState::to_w) writes them back as null (false for
-/// `authAlerted`) pairs. [to_json](WatchState::to_json) skips them, as
-/// [Save-ChatqWatchState](src/watcher.ps1) skips a null entry and a false
-/// flag. A key is in a typed list or in here, never both.
+/// [to_w](WatchState::to_w) writes them back as null (false for `authAlerted`)
+/// pairs.
+/// [to_json](WatchState::to_json) skips them, as the saved file holds no null
+/// entry and no false flag. A key is in a typed list or in here, never both.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Cleared {
     blocked: Vec<String>,
@@ -119,7 +116,7 @@ pub const CACHES: [(&str, bool); 11] = [
 /// The caches whose values are entry objects.
 const ENTRY_CACHES: [&str; 2] = ["ChatqAskSent", "ChatqReplyJunkLog"];
 
-/// A Date in `w`: the UTC 'o' text ConvertTo-ChatqStepW writes. Any other
+/// A Date in `w`: the UTC 'o' text a step's `w` is written with. Any other
 /// value is carried, but names no time.
 fn w_date(v: Option<&Value>) -> Option<Instant> {
     DateTime::parse_from_rfc3339(v?.as_str()?)
@@ -309,8 +306,7 @@ impl Blocked {
         })
     }
 
-    /// As [Restore-ChatqWatchState](src/watcher.ps1) builds it: a
-    /// `[pscustomobject]`, `At` only when known.
+    /// As a restore builds it: a `[pscustomobject]`, `At` only when known.
     fn to_w(&self) -> Value {
         let mut e =
             json!({"Until": stamp_utc(self.until), "Type": self.kind, "Source": self.source});
@@ -339,8 +335,7 @@ impl Outage {
         })
     }
 
-    /// As [Restore-ChatqWatchState](src/watcher.ps1) builds it: a `@{}` of
-    /// all eight fields.
+    /// As a restore builds it: a `@{}` of all eight fields.
     fn to_w(&self) -> Value {
         tagged(
             json!({
@@ -369,12 +364,12 @@ fn alerted_lanes(p: &Pairs) -> Vec<String> {
     out
 }
 
-/// [ConvertTo-ChatqDate](src/queue.ps1) on a field: a stamp, or None.
+/// A stamp field: the instant, or None.
 fn date_in(v: Option<&Value>, fl: Flavour, zone: Zone) -> Option<Instant> {
     parse_stamp_in(v?.as_str()?, fl, zone)
 }
 
-/// `[string](Get-ChatField $v 'autoJob')`: Get-ChatField's `return` unrolls
+/// `autoJob` as `[string]`: a PowerShell function's `return` unrolls
 /// an empty array into nothing, which `[string]` leaves $null; anything else
 /// is its `[string]`, "" for a missing field.
 fn field_string(v: Option<&Value>) -> Option<String> {
@@ -393,17 +388,16 @@ fn put<T>(list: &mut Vec<(String, T)>, key: &str, value: T) {
 }
 
 impl WatchState {
-    /// Restore-ChatqWatchState: only when the file says `handoff`. A limit
+    /// The restore after a handoff: only when the file says `handoff`. A limit
     /// already over is dropped, as is an outage with no `since`.
     pub fn restore(&mut self, s: Option<&Value>, now: Instant, fl: Flavour) -> bool {
         self.restore_in(s, now, fl, Zone::Local)
     }
 
-    /// [Restore-ChatqWatchState](src/watcher.ps1) with `zone` the system's,
-    /// which a stamp with no zone is read in under pwsh 7. An `attempts`
-    /// that is no number starts again at 0, in both
-    /// (`[int]($v.attempts -as [int])`); before that, PowerShell's `[int]` threw
-    /// and ended the watcher taking over.
+    /// A restore with `zone` the system's, which a stamp with no zone is read
+    /// in under pwsh 7. An `attempts` that is no number starts again at 0, in
+    /// both (`[int]($v.attempts -as [int])`); before that, PowerShell's `[int]`
+    /// threw and ended the watcher taking over.
     /// Deferred: DEFERRED.md "A list where chatq writes an object"
     pub fn restore_in(&mut self, s: Option<&Value>, now: Instant, fl: Flavour, zone: Zone) -> bool {
         if !json::truthy(json::get(s, "handoff")) {
@@ -463,7 +457,7 @@ impl WatchState {
         true
     }
 
-    /// The object Save-ChatqWatchState writes, in its order. `pid` is the
+    /// The object data/state.json holds, in its order. `pid` is the
     /// lock holder's, `version` the compiled one (SPEC 4.6). `runs` is the
     /// set of running jobs in start order and `slots` the N in force:
     /// `current` is W's when it names one
@@ -524,10 +518,10 @@ impl WatchState {
         })
     }
 
-    /// The text of data/state.json as chatqd writes it in place of
-    /// [Save-ChatqWatchState](src/watcher.ps1): [to_json](Self::to_json),
-    /// pretty, two-space indents. native/vectors/state.json holds such texts
-    /// and what Restore-ChatqWatchState makes of them.
+    /// The text of data/state.json as chatqd writes it:
+    /// [to_json](Self::to_json), pretty, two-space indents.
+    /// native/vectors/state.json holds such texts and what a restore makes of
+    /// them.
     pub fn to_text(
         &self,
         pid: u32,
@@ -540,7 +534,7 @@ impl WatchState {
             .expect("a Value with string keys always serialises")
     }
 
-    /// `w` for a step's `In` (SPEC 3.6): the eleven native-owned keys, then
+    /// `w` (SPEC 3.6): the eleven native-owned keys, then
     /// `caches` with all eleven, a cache never sent being an empty map or a null
     /// Date, as the parts declare it at load.
     pub fn to_w(&self) -> Value {
@@ -597,8 +591,8 @@ impl WatchState {
         })
     }
 
-    /// A step's `Out.w`: None unless it holds every key of the schema in its
-    /// shape, which makes the answer a bad one. Dates inside entries and maps
+    /// `w` read back: None unless it holds every key of the schema in its
+    /// shape. Dates inside entries and maps
     /// are not checked: a value that is no Date is carried, and names no time.
     pub fn from_w(w: &Value) -> Option<WatchState> {
         let m = w.as_object()?;
@@ -662,14 +656,6 @@ impl WatchState {
         })
     }
 
-    /// D/native/handoff.json (SPEC 4.4): `w` with `handoff` true, for the PS
-    /// watcher that carries on from chatqd `pid`.
-    pub fn to_handoff(&self, pid: u32) -> Value {
-        let mut w = self.to_w();
-        w["handoff"] = true.into();
-        json!({"v": 1, "watcherPid": pid, "w": w})
-    }
-
     /// A map cache, empty when none was sent.
     fn cache(&self, name: &str) -> Pairs {
         Pairs::from_w(self.caches.get(name), ENTRY_CACHES.contains(&name)).unwrap_or_default()
@@ -687,8 +673,8 @@ impl WatchState {
             .collect()
     }
 
-    /// Takes `rid`'s entry out of `ChatqAskSent`, as
-    /// [Test-ChatqAskLanded](src/ask.ps1) drops an entry before it looks.
+    /// Takes `rid`'s entry out of `ChatqAskSent`, as an answered question's
+    /// check drops an entry before it looks.
     pub fn take_ask_sent(&mut self, rid: &str) -> Option<Value> {
         let mut p = self.cache("ChatqAskSent");
         let e = p.get(rid).cloned();
@@ -697,21 +683,21 @@ impl WatchState {
         e
     }
 
-    /// `$script:ChatqReplySeen.ContainsKey`: the nonce was taken before.
+    /// `ChatqReplySeen`: the nonce was taken before.
     pub fn reply_seen(&self, nonce: &str) -> bool {
         self.cache("ChatqReplySeen").get(nonce).is_some()
     }
 
-    /// `$script:ChatqReplySeen[$nonce] = $true`
+    /// The nonce marked taken in `ChatqReplySeen`.
     pub fn add_reply_seen(&mut self, nonce: &str) {
         let mut p = self.cache("ChatqReplySeen");
         p.set(nonce, true.into());
         self.set_cache("ChatqReplySeen", &p);
     }
 
-    /// `$script:ChatqAskSent[$rid]`, what [Invoke-ChatqAskReply](src/ask.ps1)
-    /// records of an answer it handed to the hook: `entry` is the hashtable's
-    /// fields, `Answers` as the list of `{k, v}` `w` carries.
+    /// `ChatqAskSent`'s entry for `rid`, the record of an answer handed to the
+    /// hook: `entry` is the hashtable's fields, `Answers` as the list of
+    /// `{k, v}` `w` carries.
     pub fn add_ask_sent(&mut self, rid: &str, entry: Value) {
         let mut p = self.cache("ChatqAskSent");
         p.set(rid, tagged(entry, "hashtable"));
@@ -727,7 +713,7 @@ impl WatchState {
             .collect()
     }
 
-    /// Records soon key `key` as sent, as [Send-ChatqUsageSoon](src/phone-extras.ps1) does.
+    /// Records soon key `key` as sent.
     pub fn add_usage_sent(&mut self, key: &str) {
         let mut p = self.cache("ChatqUsageSent");
         p.set(key, true.into());
@@ -754,7 +740,7 @@ impl WatchState {
             .insert("ChatqSoonTriedAt".into(), stamp_utc(at).into());
     }
 
-    /// [Invoke-ChatqReplyPoll](src/phone.ps1)'s caches as `w` holds them. A
+    /// The reply poll's caches as `w` holds them. A
     /// `ChatqReplyJunkLog` entry whose `At` or `Count` does not read is left
     /// out, so its stage is logged afresh.
     pub fn poll_caches(&self) -> PollCaches {
@@ -782,7 +768,7 @@ impl WatchState {
     /// Puts `c` back into `w`, touching only what it changed: a tag `w`
     /// lacks is added (`$true`, as PowerShell sets it), a junk stage whose
     /// entry differs is rewritten, and a Date that moved is set. Nothing is
-    /// taken away, as [Invoke-ChatqReplyPoll](src/phone.ps1) takes nothing.
+    /// taken away, as the reply poll takes nothing.
     pub fn set_poll_caches(&mut self, c: &PollCaches) {
         let mut handled = self.cache("ChatqReplyHandled");
         let before = handled.0.len();
@@ -869,9 +855,9 @@ impl WatchState {
         self.cleared.auth.push(key);
     }
 
-    /// The `-Now` wake's `$W.blocked = @{}; $W.lastAllowed = @{}; $W.outage
-    /// = @{}` in [Invoke-ChatqWatchLoop](src/watcher.ps1): the null entries
-    /// and the ones chatqd only carries go too.
+    /// The `-Now` wake's `$W.blocked = @{}; $W.lastAllowed = @{}; $W.outage =
+    /// @{}` in the watch loop: the null entries and the ones chatqd only
+    /// carries go too.
     pub fn clear_for_wake(&mut self) {
         self.blocked.clear();
         self.outage.clear();
@@ -1062,14 +1048,6 @@ mod tests {
         scalar["caches"]["ChatqAskSent"][0]["v"]["Answers"] = json!("not a map");
         let back = WatchState::from_w(&scalar).expect("a scalar Answers decodes");
         same(&back.to_w(), &scalar);
-        // and the handoff file
-        let h = s.to_handoff(42);
-        assert_eq!(h["v"], 1);
-        assert_eq!(h["watcherPid"], 42);
-        assert_eq!(h["w"]["handoff"], true);
-        let mut back = WatchState::from_w(&h["w"]).expect("decodes");
-        back.handoff = false;
-        same(&back.to_w(), &w);
     }
 
     #[test]
@@ -1106,7 +1084,7 @@ mod tests {
         assert_eq!(w["blocked"].as_array().unwrap().len(), 2);
         same(&w["blocked"][0], &full_w()["blocked"][0]);
         assert_eq!(w["blocked"][1], json!({"k": "codex", "v": null}));
-        // a list chatqd built itself: the tags Restore-ChatqWatchState builds
+        // a list chatqd built itself: the tags a restore builds
         s.blocked.clear();
         s.outage.clear();
         s.restore(
@@ -1319,7 +1297,7 @@ mod tests {
         assert_eq!(w["authAlerted"], json!([{"k": "claude", "v": false}]));
         let f = s.to_json(1, "0.0.1", Utc::now(), &[], 1);
         assert_eq!(f["authAlerted"], json!([]));
-        // a native clear, here and back through a step
+        // a clear, to `w` and back
         same(&WatchState::from_w(&w).unwrap().to_w(), &w);
     }
 

@@ -146,18 +146,41 @@ bool permitOk(JsonObjectConst m) {
          idFits(m["h"], kHashSize) && *(m["tool"] | "") && *(m["what"] | "") && m["until"].as<int64_t>() > 0;
 }
 
-bool askOk(JsonObjectConst m) {
-  if (!idFits(m["rid"], kIdSize) || !idFits(m["qh"], kHashSize) || !idFits(m["sid8"], 9) ||
-      m["until"].as<int64_t>() <= 0 || !m["q"].size()) {
-    return false;
-  }
-  for (JsonVariantConst q : m["q"].as<JsonArrayConst>()) {
+// a question set: one at least, each with a text and labelled options
+bool questionsOk(JsonVariantConst list) {
+  if (!list.size()) return false;
+  for (JsonVariantConst q : list.as<JsonArrayConst>()) {
     if (!*(q["text"] | "") || !q["o"].is<JsonArrayConst>()) return false;
     for (JsonVariantConst o : q["o"].as<JsonArrayConst>()) {
       if (!*(o["l"] | "")) return false;
     }
   }
   return true;
+}
+
+// Up to kQuestions of them into `out`, their count into `count`. False when
+// there were more.
+bool readQuestions(JsonArrayConst list, Question (&out)[kQuestions], int& count) {
+  for (JsonObjectConst q : list) {
+    if (count == kQuestions) return false;
+    Question& to = out[count++];
+    copyShown(to.head, q["head"], 60);
+    copyShown(to.text, q["text"], 600, true);
+    to.multi = q["multi"] | false;
+    JsonArrayConst options = q["o"];
+    if (options.size() > kOptions) continue;  // not all to choose from: the PC's
+    for (JsonObjectConst o : options) {
+      Option& opt = to.o[to.optionCount++];
+      copyShown(opt.label, o["l"], 120);
+      copyShown(opt.about, o["d"], 300);
+    }
+  }
+  return true;
+}
+
+bool askOk(JsonObjectConst m) {
+  return idFits(m["rid"], kIdSize) && idFits(m["qh"], kHashSize) && idFits(m["sid8"], 9) &&
+         m["until"].as<int64_t>() > 0 && questionsOk(m["q"]);
 }
 
 void readPermit(JsonObjectConst m, PermitCard& c) {
@@ -188,26 +211,12 @@ void readAsk(JsonObjectConst m, AskCard& c) {
   strlcpy(c.sid8, m["sid8"], sizeof(c.sid8));
   c.until = m["until"];
   c.btn = m["btn"] | false;
+  if (keyFits(m["k"], sizeof(c.key))) strlcpy(c.key, m["k"], sizeof(c.key));
+  c.at = m["at"] | static_cast<int64_t>(0);
   copyShown(c.chat, m["chat"], kTitleChars);
   copyShown(c.why, m["why"], 200);
-  for (JsonObjectConst q : m["q"].as<JsonArrayConst>()) {
-    // an answer needs one list for every question: with one missing, none
-    if (c.count == kQuestions) {
-      c.btn = false;
-      break;
-    }
-    Question& to = c.q[c.count++];
-    copyShown(to.head, q["head"], 60);
-    copyShown(to.text, q["text"], 600, true);
-    to.multi = q["multi"] | false;
-    JsonArrayConst options = q["o"];
-    if (options.size() > kOptions) continue;  // not all to choose from: the PC's
-    for (JsonObjectConst o : options) {
-      Option& opt = to.o[to.optionCount++];
-      copyShown(opt.label, o["l"], 120);
-      copyShown(opt.about, o["d"], 300);
-    }
-  }
+  // an answer needs one list for every question: with one missing, none
+  if (!readQuestions(m["q"].as<JsonArrayConst>(), c.q, c.count)) c.btn = false;
 }
 
 // The `most` nearest of the good ones into `out`, nearest first; the rest count
@@ -399,6 +408,35 @@ bool readTime(JsonObjectConst m, Time& t) {
   return true;
 }
 
+namespace {
+
+// All of the theme or none of it: half of one could leave words on their own colour.
+bool readLook(JsonObjectConst m, Look& out) {
+  static const char* const kNames[kLookColours] = {"text",      "dim",     "faint",   "accent", "frame",   "edge",
+                                                   "track",     "ghost",   "input",   "inputEdge", "waiting", "warning",
+                                                   "warn",      "busy",    "running", "idle",   "queued",  "cutoff"};
+  uint32_t all[kLookColours];
+  for (int i = 0; i < kLookColours; i++) {
+    const char* s = m[kNames[i]] | "";
+    if (strlen(s) != 8) return false;
+    all[i] = 0;
+    for (; *s; s++) {
+      const int d = hexDigit(*s);
+      if (d < 0) return false;
+      all[i] = all[i] << 4 | d;
+    }
+  }
+  const int need = m["washNeed"] | -1, work = m["washWork"] | -1;
+  if (need < 0 || need > 255 || work < 0 || work > 255) return false;
+  static_assert(sizeof(Look) == (kLookColours + 2) * sizeof(uint32_t), "the names above are the struct's");
+  memcpy(&out, all, sizeof(all));
+  out.washNeed = need;
+  out.washWork = work;
+  return true;
+}
+
+}  // namespace
+
 void readCfg(JsonObjectConst m, Cfg& c) {
   memset(&c, 0, sizeof(c));
   c.rest = m["rest"] | 10;
@@ -414,6 +452,7 @@ void readCfg(JsonObjectConst m, Cfg& c) {
   }
   c.hasMute = m["mute"].is<bool>();
   c.mute = m["mute"] | false;
+  c.hasLook = readLook(m["look"], c.look);
 }
 
 bool readCard(JsonObjectConst m, Card& c) {
@@ -441,6 +480,12 @@ bool readCard(JsonObjectConst m, Card& c) {
   copyText(c.tool, sizeof(c.tool), now["tool"], kToolChars);
   copyText(c.what, sizeof(c.what), now["what"], kWhatChars);
   c.from = now["from"].as<int64_t>();
+  JsonObjectConst ask = m["ask"];
+  if (questionsOk(ask["q"])) {
+    readQuestions(ask["q"].as<JsonArrayConst>(), c.ask.q, c.ask.count);
+    copyShown(c.ask.why, ask["why"], 200);
+    c.ask.at = ask["at"] | static_cast<int64_t>(0);
+  }
   return true;
 }
 
@@ -520,6 +565,7 @@ bool readOffer(JsonObjectConst m, Offer& f) {
   f.size = m["size"];
   if (keyFits(m["name"], sizeof(f.name))) strlcpy(f.name, m["name"], sizeof(f.name));
   if (keyFits(m["fw"], sizeof(f.fw))) strlcpy(f.fw, m["fw"], sizeof(f.fw));
+  if (keyFits(m["ui"], sizeof(f.ui))) strlcpy(f.ui, m["ui"], sizeof(f.ui));
   const char* hex = m["sha256"] | "";
   if (!f.size || strlen(hex) != 2 * sizeof(f.sha256)) return false;
   for (size_t i = 0; i < sizeof(f.sha256); i++) {
@@ -535,6 +581,7 @@ size_t writeStat(const Stat& s, char* out, size_t cap) {
   doc["t"] = "stat";
   doc["id"] = s.id;
   doc["fw"] = s.fw;
+  doc["ui"] = s.ui;
   doc["proto"] = s.proto;
   doc["ip"] = s.ip;
   doc["free"] = s.freeBytes;

@@ -1,9 +1,8 @@
-//! The outbox's sender ([Send-ChatqOutbox](src/phone.ps1)): every alert in
-//! data/outbox, oldest first, each deleted once it went
-//! ([Send-ChatqOutboxFile](src/phone.ps1)), with data/outbox.lock held all
-//! the while. What the alert is sent through is the caller's ([Outlet]):
-//! chatqd's `outbox`. Vector: native/vectors/outbox-send.json
-//! (tests/vectors/outbox-send.ps1); runner: tests/outbox_send_vectors.rs.
+//! The outbox's sender: every alert in data/outbox, oldest first, each
+//! deleted once it went, with data/outbox.lock held all the while. What the
+//! alert is sent through is the caller's ([Outlet]): chatqd's `outbox`.
+//! Vector: native/vectors/outbox-send.json; runner:
+//! tests/outbox_send_vectors.rs.
 //!
 //! Before the held summary and before each file the caller is asked whether
 //! it is PowerShell's to send ([Outlet::theirs]). One that is stays where it
@@ -30,10 +29,10 @@ const MAX_AGE_MINUTES: f64 = 30.0;
 pub trait Outlet {
     /// Why `next` is left to PowerShell's sender, None for one sent here.
     /// `next` is None for the held summary.
-    fn theirs(&mut self, next: Option<&Path>) -> Option<String>;
-    /// Send-ChatqHeldSummary
+    fn theirs(&mut self) -> Option<String>;
+    /// Sends the held summary
     fn summary(&mut self);
-    /// Send-ChatqAlert, and what it left in `$script:ChatqAlertReport`
+    /// Sends one alert, and gives its report
     fn send(&mut self, alert: &Alert) -> Outcome;
 }
 
@@ -55,13 +54,13 @@ pub struct Left {
     pub why: String,
 }
 
-/// Send-ChatqOutbox: how many went, or what was left to PowerShell's. The
+/// The outbox sent: how many went, or what was left to PowerShell's. The
 /// lock is free when it returns. A sender that cannot have the lock leaves
 /// at once.
 pub fn send_all(cx: &Cx, outlet: &mut dyn Outlet) -> Result<usize, Left> {
     // quiet hours over with alerts held: the summary first
     if gates::held_waiting(cx.paths, SystemTime::from((cx.now)())) {
-        if let Some(why) = outlet.theirs(None) {
+        if let Some(why) = outlet.theirs() {
             return Err(Left {
                 name: "the held summary".into(),
                 why,
@@ -102,13 +101,14 @@ pub fn send_all(cx: &Cx, outlet: &mut dyn Outlet) -> Result<usize, Left> {
                 // once each, whatever happens: a file that cannot be deleted
                 // is not sent again and again
                 done.insert(name.clone());
-                if let Some(why) = outlet.theirs(Some(&f)) {
+                if let Some(why) = outlet.theirs() {
                     return Err(Left { name, why });
                 }
                 match catch_unwind(AssertUnwindSafe(|| one(cx, outlet, &f, &name))) {
                     Ok(Ok(sent)) => n += usize::from(sent),
                     Ok(Err(why)) => (cx.log)(&format!("{name}: {why}")),
-                    Err(p) => (cx.log)(&format!("{name}: {}", panic_text(&*p))),
+                    // what a panic says can quote the alert
+                    Err(_) => (cx.log)(&format!("{name}: a panic, left as it is")),
                 }
             }
         }
@@ -130,7 +130,7 @@ fn panic_text(p: &(dyn std::any::Any + Send)) -> String {
 
 /// `[int]$a.priority`
 fn priority(v: Option<&Value>) -> Result<i32, String> {
-    let bad = || format!("the priority is no number: {}", to_ps_string(v));
+    let bad = || "the priority is no number".to_string();
     let n = match v {
         None | Some(Value::Null) => 0.0,
         Some(Value::Bool(b)) => f64::from(u8::from(*b)),
@@ -147,8 +147,8 @@ fn priority(v: Option<&Value>) -> Result<i32, String> {
     }
 }
 
-/// Send-ChatqOutboxFile: true when it was given to the sender. Err leaves
-/// the file, as a throw does.
+/// One outbox file: true when it was given to the sender. Err leaves
+/// the file.
 fn one(cx: &Cx, outlet: &mut dyn Outlet, path: &Path, name: &str) -> Result<bool, String> {
     let mut sent = false;
     match outbox::read(path, cx.fl) {
@@ -178,8 +178,7 @@ fn one(cx: &Cx, outlet: &mut dyn Outlet, path: &Path, name: &str) -> Result<bool
                 ));
             }
         }
-        // PsOnly is asked about before this: a file changed since
-        Read::NotAnAlert | Read::PsOnly => (cx.log)(&format!("{name}: not an alert - dropped")),
+        Read::NotAnAlert => (cx.log)(&format!("{name}: not an alert - dropped")),
     }
     let _ = fs::remove_file(path);
     Ok(sent)
@@ -229,7 +228,7 @@ mod tests {
     }
 
     impl Outlet for Late<'_> {
-        fn theirs(&mut self, _next: Option<&Path>) -> Option<String> {
+        fn theirs(&mut self) -> Option<String> {
             None
         }
 

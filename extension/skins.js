@@ -59,7 +59,7 @@ const texts = {
     starter: (a, data) => 'Saved ' + a.zip + ': a new pack, "' + a.name + '" (id ' + a.id + '), from the built-in Default. Import it to wear it, then edit it in ' +
         sk(data) + '\\' + a.id + '\\ - Pack format says what each file is.',
     saveTitle: (name) => 'Export "' + name + '" as a .zip',
-    starterTitle: 'Export Default as a new pack - the file name is its name'
+    starterTitle: 'Export Sparky as a new pack - the file name is its name'
 };
 
 // What the tests replace: the platform, one file's text (latin1, null when it

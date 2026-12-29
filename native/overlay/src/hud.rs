@@ -12,8 +12,8 @@
 // rounded (art::chamfer); text is in the HUD face (`face`), caps and
 // tracked for tags. The speech box and its picker are the game's dialogue
 // as the measured dialogue spec has it, at its 1080p sizes as units: the
-// line on a soft see-through plate with no edge, flickered in whole, never
-// typed; the replies as rows with a plate under the one selected, the
+// line on a soft see-through plate with no edge, its name flickered in and
+// its words typed (typed_at); the replies as rows with a plate under the one selected, the
 // speaker's tag and a key badge left of them; the line and tag in the
 // bundled Rajdhani (SAY_FACE), the rows in the HUD's face, stepped at 30
 // a second (step), cut at once on a pick or its going. Pure but for the measure: prims in units from each
@@ -141,19 +141,20 @@ const FEATHER: f64 = 9.0 * SAY_K;
 const SAY_MARK: f64 = 22.0 * SAY_K;
 const SAY_MARK_RISE: f64 = 20.0 * SAY_K;
 const SAY_MARK_GAP: f64 = 12.0 * SAY_K;
-/// The line's appear, a step each 30th of a second: the name's x offset,
-/// the name's and the text's strength, the name's bloom; the last its rest.
-/// The x offsets are game px (times `SAY_K` in the box, `CARD_K` in the card).
-const LINE_SEQ: [(f64, f64, f64, f64); 9] = [
-    (-11.0, 0.35, 0.85, 0.0),
-    (-10.0, 0.7, 1.0, 0.2),
-    (-9.0, 1.0, 1.0, 0.5),
-    (-7.0, 1.0, 0.45, 1.0),
-    (-6.0, 1.0, 0.45, 1.0),
-    (-4.0, 1.0, 1.0, 0.9),
-    (-2.0, 1.0, 1.0, 0.6),
-    (0.0, 1.0, 1.0, 0.45),
-    (0.0, 1.0, 1.0, 0.35),
+/// The name's appear, a step each 30th of a second: its x offset, its
+/// strength, its bloom; the last its rest. The words are typed meanwhile
+/// (`typed_at`). The x offsets are game px (times `SAY_K` in the box,
+/// `CARD_K` in the card).
+const LINE_SEQ: [(f64, f64, f64); 9] = [
+    (-11.0, 0.35, 0.0),
+    (-10.0, 0.7, 0.2),
+    (-9.0, 1.0, 0.5),
+    (-7.0, 1.0, 1.0),
+    (-6.0, 1.0, 1.0),
+    (-4.0, 1.0, 0.9),
+    (-2.0, 1.0, 0.6),
+    (0.0, 1.0, 0.45),
+    (0.0, 1.0, 0.35),
 ];
 // the rows: height, pitch, text from the plates' left (P), a plate the
 // text and this, the plate's cut. The pitch is a whole unit and each
@@ -1027,6 +1028,8 @@ pub fn gauges(inp: &GaugesIn, m: &dyn Measure) -> Gauges {
             reply_sent: None,
             older: card::Older::More,
             compose: None,
+            ask: None,
+            answered: None,
         };
         let Some(c) = card::build(&ci, m) else {
             continue;
@@ -1765,18 +1768,22 @@ pub fn loading(t: i64, loaded: Option<i64>, still: bool) -> Option<Loading> {
 }
 
 /// The loading screen's window, units: both phases fit, the chip the
-/// widest; it stands LOAD_MARGIN over the work area's foot, centred.
+/// widest.
 pub const LOAD_W: f64 = 280.0;
 pub const LOAD_H: f64 = 80.0;
-const LOAD_MARGIN: f64 = 24.0;
+/// The chip's middle, down the window.
+const LOAD_MID: f64 = LOAD_H - 28.0;
+/// The chip's middle, down the screen: where the game has it.
+const LOAD_DOWN: f64 = 0.814;
 
-/// The loading window's corner, screen pixels: the work area's bottom
-/// centre, at `px` pixels a unit.
-pub fn loading_corner(work: model::Rect, px: f64) -> (i32, i32) {
+/// The loading window's corner, screen pixels, at `px` pixels a unit: centred,
+/// the chip LOAD_DOWN of the monitor's height down, never past the work area.
+pub fn loading_corner(work: model::Rect, monitor: model::Rect, px: f64) -> (i32, i32) {
     let (w, h) = ((LOAD_W * px).ceil() as i32, (LOAD_H * px).ceil() as i32);
+    let mid = f64::from(monitor.y) + f64::from(monitor.h) * LOAD_DOWN;
     (
         work.x + (work.w - w) / 2,
-        work.bottom() - h - (LOAD_MARGIN * px).round() as i32,
+        ((mid - LOAD_MID * px).round() as i32).min(work.bottom() - h),
     )
 }
 
@@ -1813,7 +1820,7 @@ fn draw_loading(
     let fade = k.fade * opacity;
     let cx = LOAD_W / 2.0;
     // the two phases' shared spot: ring and bar stand over the chip's box
-    let (ch, mid) = (36.0, LOAD_H - 10.0 - 18.0);
+    let (ch, mid) = (36.0, LOAD_MID);
     if k.chip {
         let font = Font::new(22.0).weight(700).tracking(2.0).face(face);
         let dots = if still {
@@ -2041,8 +2048,28 @@ pub fn step_at(k: i64) -> i64 {
     (k * 1000 + 29) / 30
 }
 
-/// The line's appear at rest: LINE_SEQ's last step.
+/// The name's appear at rest: LINE_SEQ's last step.
 pub const LINE_REST: i64 = LINE_SEQ.len() as i64 - 1;
+
+/// The line's appear at rest, however long its words: they are whole by
+/// this step, 0.8 s.
+pub const TYPE_REST: i64 = 23;
+
+/// How many of a line's `total` characters are typed at step `k`: two and a
+/// half a step, 75 a second as picklog's, and faster where that would not
+/// have them whole at `TYPE_REST`. The game flickers its line in whole; the
+/// typing is the user's call.
+pub fn typed_at(k: i64, total: usize) -> usize {
+    let k = k.clamp(0, TYPE_REST) as usize + 1;
+    (k * 5 / 2)
+        .max(total * k / (TYPE_REST as usize + 1))
+        .min(total)
+}
+
+/// The first `n` characters of `s`.
+pub fn typed_part(s: &str, n: usize) -> &str {
+    s.char_indices().nth(n).map_or(s, |(at, _)| &s[..at])
+}
 
 /// The picker's entrance, measured off the game's footage (30 fps = the
 /// box's steps): steps 0-3 the selected row's bar is a solid stub 2/9, 4/9,
@@ -2131,8 +2158,7 @@ pub fn drain(start: i64, step: i64, now: i64) -> f64 {
 
 /// The ask's timer at `now`: its step from `from`, when the box first
 /// had its `deadline` (epoch ms), to that deadline. The host answers at
-/// the deadline: the box only shows it (Update-ChatOverlayAskTimer,
-/// src/overlay-data.ps1).
+/// the deadline: the box only shows it.
 pub fn ask_timer(deadline: i64, from: i64, now: i64) -> Timer {
     Timer {
         left: drain(from, deadline - from, now),
@@ -2214,8 +2240,8 @@ pub(crate) fn timer_bar(
     }
 }
 
-/// The box's motion now, in steps (`step`): the line's appear (LINE_SEQ,
-/// `LINE_REST` its rest) and the picker's entrance (`HUB_REST` its rest:
+/// The box's motion now, in steps (`step`): the line's appear (LINE_SEQ
+/// and `typed_at`, `TYPE_REST` its rest) and the picker's entrance (`HUB_REST` its rest:
 /// the bar's wipe and the cluster's fade and slide). Nothing fades out: a
 /// pick, a dismiss and the box's going cut it at once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2228,7 +2254,7 @@ impl Motion {
     /// The box at rest (the tests' look: the app's box always moves).
     #[cfg(test)]
     pub const STILL: Motion = Motion {
-        line: LINE_REST,
+        line: TYPE_REST,
         hub: HUB_REST,
     };
 }
@@ -2237,7 +2263,7 @@ impl Motion {
 /// picker's.
 pub fn appear(line: i64, hub: i64) -> Motion {
     Motion {
-        line: step(line).min(LINE_REST),
+        line: step(line).min(TYPE_REST),
         hub: step(hub).min(HUB_REST),
     }
 }
@@ -2631,12 +2657,11 @@ pub(crate) fn bloom_copies(p: &Prim, argb: u32) -> Vec<Prim> {
     out
 }
 
-/// The line's appear at step `k` (clamped; `LINE_REST` its rest): the
-/// name's x offset in units (at `CARD_K`: the cards' heads), the name's and
-/// the text's strength, the name's bloom.
-pub(crate) fn line_at(k: i64) -> (f64, f64, f64, f64) {
-    let (nx, na, ta, bloom) = LINE_SEQ[k.clamp(0, LINE_REST) as usize];
-    (nx * CARD_K, na, ta, bloom)
+/// The name's appear at step `k` (clamped; `LINE_REST` its rest): its x
+/// offset in units (at `CARD_K`: the cards' heads), its strength, its bloom.
+pub(crate) fn line_at(k: i64) -> (f64, f64, f64) {
+    let (nx, na, bloom) = LINE_SEQ[k.clamp(0, LINE_REST) as usize];
+    (nx * CARD_K, na, bloom)
 }
 
 /// The picker's entrance at step `k` (`HUB_REST` and over its rest): the
@@ -2773,7 +2798,7 @@ pub fn say(inp: &SayIn, laid: &SayLaid, m: &dyn Measure) -> Say {
     // the plate: see-through, no edge, its edge feathered
     feathered(&mut d, 0.0, 0.0, bw, bh, c.plate);
     let [pl, pt, pr, _] = PAD;
-    let (nx, na, ta, bloom) = LINE_SEQ[inp.motion.line.clamp(0, LINE_REST) as usize];
+    let (nx, na, bloom) = LINE_SEQ[inp.motion.line.clamp(0, LINE_REST) as usize];
     let lh = m.size("Ag", LINE_FONT, None, 0).1;
     // the name in the red tone with the line's; a status line's label dim
     let name = if inp.status {
@@ -2813,27 +2838,31 @@ pub fn say(inp: &SayIn, laid: &SayLaid, m: &dyn Measure) -> Say {
     if let Some(name) = inp.mark {
         let top = pt - SAY_MARK_RISE;
         for (dx, col) in [(SAY_K.max(0.5), c.shadow), (0.0, c.words)] {
-            if let Some(mut p) = scene::canon(name, tx + dx, top + dx, SAY_MARK, col) {
-                p.opacity = ta as f32;
+            if let Some(p) = scene::canon(name, tx + dx, top + dx, SAY_MARK, col) {
                 d.add(p);
             }
         }
         tx += mark_room(inp.mark);
     }
+    // laid out whole from its first letter: no word moves as it is typed
+    let total = laid.lines.iter().map(|t| t.chars().count()).sum();
+    let mut left = typed_at(inp.motion.line, total);
     let mut lines = Vec::new();
     for (k, t) in laid.lines.iter().enumerate() {
         let y = top_of(pt + k as f64 * LINE_PITCH, LINE_FONT);
+        let part = typed_part(t, left);
+        left = left.saturating_sub(t.chars().count());
         lines.push(shadowed(
             &mut d,
             tx,
             y,
             bw - tx,
             lh,
-            t,
+            part,
             c.words,
             c.shadow,
             LINE_FONT,
-            ta,
+            1.0,
         ));
     }
     d.add(scene::hit("speech", 0.0, 0.0, bw, bh, 0.0, scene::HAND, 0));
@@ -3371,12 +3400,12 @@ mod tests {
         }
         assert_eq!(appear(0, 0), Motion { line: 0, hub: 0 });
         assert_eq!(appear(100, 50), Motion { line: 3, hub: 1 });
-        assert_eq!(appear(300, 300), Motion::STILL, "at rest by 300 ms");
-        assert_eq!(appear(266, 133), Motion { line: 7, hub: 3 });
+        assert_eq!(appear(767, 300), Motion::STILL, "typed by 767 ms");
+        assert_eq!(appear(766, 133), Motion { line: 22, hub: 3 });
         assert_eq!(next_step(1000, SWITCH_STEPS, 1000), Some(1034));
         assert_eq!(next_step(1000, SWITCH_STEPS, 1100), Some(1134));
         assert_eq!(next_step(1000, SWITCH_STEPS, 1134), None);
-        assert_eq!(next_step(1000, LINE_REST, 1250), Some(1267));
+        assert_eq!(next_step(1000, TYPE_REST, 1250), Some(1267));
         // the picker's entrance rests at its seventh step, 233 ms
         assert_eq!(appear(0, 233), Motion { line: 0, hub: 6 });
         assert_eq!(
@@ -3393,11 +3422,53 @@ mod tests {
         assert_eq!(next_step(1000, HUB_REST, 1234), None);
     }
 
-    /// The line flickers in whole, never typed: each step its name's
-    /// offset and strength and its text's, the bloom's copies once it
-    /// has one; at rest the name at the plate's padding.
+    /// Two and a half letters a step; a long line faster, whole at the last
+    /// step whatever its length; never cut inside a character.
     #[test]
-    fn the_line_flickers_in_whole() {
+    fn a_line_is_typed_and_whole_by_the_last_step() {
+        assert_eq!([0, 1, 2, 3].map(|k| typed_at(k, 40)), [2, 5, 7, 10]);
+        assert_eq!((typed_at(-3, 40), typed_at(99, 40)), (2, 40));
+        for total in [0, 1, 2, 57, 58, 61, 400] {
+            assert_eq!(typed_at(TYPE_REST, total), total);
+            for k in 0..TYPE_REST {
+                assert!(typed_at(k, total) <= typed_at(k + 1, total));
+            }
+        }
+        assert_eq!(typed_at(11, 400), 200, "half way at half the time");
+        assert_eq!(typed_part("한글 ok", 2), "한글");
+        assert_eq!((typed_part("ok", 0), typed_part("ok", 9)), ("", "ok"));
+    }
+
+    /// The words of a line of two rows are typed through the first, then the
+    /// second, in a box that is whole from the first step.
+    #[test]
+    fn the_typing_goes_from_row_to_row_and_moves_nothing() {
+        let c = colours();
+        let text = "The build is green. Two chats wait on you, and the third one is still going.";
+        let mut inp = say_in(&c, text);
+        let laid = say_laid(&inp, &Fixed);
+        assert!(laid.lines.len() > 1);
+        let still = say(&inp, &laid, &Fixed);
+        let total: usize = laid.lines.iter().map(|t| t.chars().count()).sum();
+        for k in 0..=TYPE_REST {
+            inp.motion.line = k;
+            let s = say(&inp, &laid, &Fixed);
+            assert_eq!((s.w, s.h, s.box_at), (still.w, still.h, still.box_at));
+            let mut said = String::new();
+            for (i, &at) in s.lines.iter().enumerate() {
+                let (p, q) = (&s.prims[at], &still.prims[still.lines[i]]);
+                assert_eq!((p.x, p.y, p.opacity), (q.x, q.y, 1.0), "step {k}");
+                said.push_str(&p.text);
+            }
+            assert_eq!(said, typed_part(&laid.lines.concat(), typed_at(k, total)));
+        }
+    }
+
+    /// The name's appear: each step its offset and strength, the bloom's
+    /// copies once it has one, the words typed beside it; at rest the name
+    /// at the plate's padding.
+    #[test]
+    fn the_name_flickers_in_as_the_words_are_typed() {
         let c = colours();
         let mut inp = say_in(&c, "One chat finished.");
         let laid = say_laid(&inp, &Fixed);
@@ -3405,14 +3476,14 @@ mod tests {
         let name = |s: &Say| s.prims[s.lines[0] - 2].clone();
         assert_eq!(name(&still).text, "Mira:");
         assert!((f64::from(name(&still).x) - (still.box_at.0 + PAD[0])).abs() < 1e-3);
-        for (k, &(dx, na, ta, bloom)) in LINE_SEQ.iter().enumerate() {
+        for (k, &(dx, na, bloom)) in LINE_SEQ.iter().enumerate() {
             inp.motion = Motion {
                 line: k as i64,
                 hub: HUB_REST,
             };
             let s = say(&inp, &laid, &Fixed);
-            assert_eq!(s.prims[s.lines[0]].text, "One chat finished.", "whole");
-            assert_eq!(f64::from(s.prims[s.lines[0]].opacity), ta as f32 as f64);
+            let typed = typed_part("One chat finished.", typed_at(k as i64, 18));
+            assert_eq!(s.prims[s.lines[0]].text, typed, "step {k}");
             assert_eq!(f64::from(name(&s).opacity), na as f32 as f64);
             assert!((f64::from(name(&s).x) - (s.box_at.0 + PAD[0] + dx * SAY_K)).abs() < 1e-3);
             let copies = if bloom > 0.0 { 16 } else { 0 };
@@ -3547,7 +3618,7 @@ mod tests {
         let slide = [0.0, -12.0, -10.0, -8.0, -5.0, -3.0, -1.0];
         for hs in 0..HUB_REST {
             inp.motion = Motion {
-                line: LINE_REST,
+                line: TYPE_REST,
                 hub: hs,
             };
             let s = say(&inp, &laid, &Fixed);
@@ -3598,7 +3669,7 @@ mod tests {
             let mut inp = say_in(&c, "Two chats were cut off.");
             inp.picker = Some(p);
             inp.motion = Motion {
-                line: LINE_REST,
+                line: TYPE_REST,
                 hub,
             };
             let laid = say_laid(&inp, &Fixed);
@@ -3845,7 +3916,7 @@ mod tests {
                 inp.picker = Some(&p);
                 inp.scale = k;
                 inp.motion = Motion {
-                    line: LINE_REST,
+                    line: TYPE_REST,
                     hub: hs,
                 };
                 let laid = say_laid(&inp, &Fixed);
@@ -4339,19 +4410,19 @@ mod tests {
         }
     }
 
-    /// A swap atlas of the stock warp's shape - 16 frames of 320 x 256 at 30
+    /// A swap atlas of the stock warp's shape - 16 frames of 480 x 384 at 30
     /// a second on 4 x 4 - whose frames are cut to `art`; its image is
     /// another size than the face's, so a prim's image says whose it is.
     fn warp(art: [u32; 4]) -> Swap {
         Swap {
             img: slint::Image::from_rgba8(slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(
-                1280, 1024,
+                1920, 1536,
             )),
             meta: crate::skin::AtlasMeta {
                 frames: 16,
                 fps: 30,
-                w: 320,
-                h: 256,
+                w: 480,
+                h: 384,
                 cols: 4,
                 rows: 4,
                 play: crate::skin::Play::Loop,
@@ -4434,18 +4505,18 @@ mod tests {
         }
         // the swap sheet's own art box places it: a box half the frame,
         // in the middle, is half the rect the face's art is
-        let boxed = warp([80, 64, 240, 192]);
+        let boxed = warp([120, 96, 360, 288]);
         let st = drawn(Some(0), false, Some(&boxed));
         let p = pic(&st);
         let frame = character_rect(mm.w, mm.h);
-        let k = frame[2] / 320.0;
-        assert!((f64::from(p.x) - (frame[0] + 80.0 * k)).abs() < 0.01);
-        assert!((f64::from(p.y) - (frame[1] + 64.0 * k)).abs() < 0.01);
-        assert!((f64::from(p.w) - 160.0 * k).abs() < 0.01);
-        assert!((f64::from(p.h) - 128.0 * k).abs() < 0.01);
+        let k = frame[2] / 480.0;
+        assert!((f64::from(p.x) - (frame[0] + 120.0 * k)).abs() < 0.01);
+        assert!((f64::from(p.y) - (frame[1] + 96.0 * k)).abs() < 0.01);
+        assert!((f64::from(p.w) - 240.0 * k).abs() < 0.01);
+        assert!((f64::from(p.h) - 192.0 * k).abs() < 0.01);
         assert_eq!(
             (p.clip_x, p.clip_y, p.clip_w, p.clip_h),
-            (80, 64, 160, 128),
+            (120, 96, 240, 192),
             "frame 0's cell cut to the box"
         );
         assert_eq!(
@@ -4469,7 +4540,7 @@ mod tests {
         for (got, want) in boxed_reach.into_iter().zip(pad([px, py, pw, ph])) {
             assert!((got - want).abs() < 0.01, "{got} {want}");
         }
-        let whole = warp([0, 0, 320, 256]);
+        let whole = warp([0, 0, 480, 384]);
         let big = drawn(Some(0), false, Some(&whole));
         let frame = character_rect(mm.w, mm.h);
         let reach = big.reach.expect("the frame's rect");
@@ -5201,14 +5272,17 @@ mod tests {
         assert_eq!(run(1500, Some(400), true).wake, Some(NOW + 200));
     }
 
-    /// The loading window stands centred over the work area's foot, the
-    /// margin clear of it, on a work area anywhere (a second monitor).
+    /// The loading window stands centred with its chip 81.4 % down the
+    /// monitor, on one anywhere, and stays over a tall taskbar.
     #[test]
-    fn the_loading_window_stands_at_the_work_areas_bottom_centre() {
-        let work = model::Rect::new(2560, 0, 2880, 1728);
-        let (x, y) = loading_corner(work, 1.5);
+    fn the_loading_window_stands_where_the_game_has_it() {
+        let monitor = model::Rect::new(2560, -200, 2880, 1800);
+        let work = model::Rect::new(2560, -200, 2880, 1728);
+        let (x, y) = loading_corner(work, monitor, 1.5);
         assert_eq!(x, 2560 + (2880 - 420) / 2);
-        assert_eq!(y, 1728 - 120 - 36);
+        assert_eq!(y, -200 + 1465 - 78);
+        let low = model::Rect::new(2560, -200, 2880, 1400);
+        assert_eq!(loading_corner(low, monitor, 1.5).1, 1200 - 120);
     }
 
     /// 40 ms into an event's glitch (its frame 1): the picture split into a
@@ -5243,8 +5317,8 @@ mod tests {
         scene::golden::check(name, w, h, &rgb);
     }
 
-    /// The line mid-flicker: its fourth step, the text dipped, the name
-    /// in full bloom and not yet home.
+    /// The line's fourth step: ten letters typed, the name in full bloom and
+    /// not yet home.
     #[test]
     fn golden_hud_say_appear() {
         golden_say("hud-say-appear", |i| {
@@ -5444,10 +5518,10 @@ mod tests {
         });
     }
 
-    /// The built-in skin in Character view: its badge fit in
+    /// The built-in skin in Character view: its star fit in
     /// the character's box as a pack's picture is, its skin.json's
     /// colours and anchor (App::redraw_hud's Colours::of and mouth_of),
-    /// and its box to the left level with that anchor - the badge's mouth -
+    /// and its box to the left level with that anchor - low in the star -
     /// as App::say_layout places it on a screen too short for it under the
     /// stage; on a ground.
     #[test]
@@ -5488,7 +5562,7 @@ mod tests {
         si.face = face(&m);
         si.label = sk.manifest.voice.clone();
         let laid = say_laid(&si, &m);
-        let w = 1000.0;
+        let w = 1100.0;
         let sx = w - st.w;
         let [ax, ay, aw, ah] = st.say_at;
         let stage_at = [sx + ax, ay, aw, ah];
@@ -5499,7 +5573,7 @@ mod tests {
             mouth_at,
             (laid.box_w, laid.box_h),
             [0.0, 0.0, laid.box_w, laid.box_h],
-            [0.0, 0.0, w, 440.0],
+            [0.0, 0.0, w, 400.0],
             1.0,
         );
         // too short for the box under the stage: it goes left, its top at

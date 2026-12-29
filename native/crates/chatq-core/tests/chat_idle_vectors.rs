@@ -1,8 +1,7 @@
-//! native/vectors/chat-idle.json (tests/vectors/chat-idle.ps1):
-//! [chat_idle] against Test-ChatIdle (src/chatrm.ps1), over a project the
-//! case makes real: its index (data/chat-index.csv), its transcripts, the
-//! Claude home's session registry and the live list, the answer `true`,
-//! `false` or `null`.
+//! native/vectors/chat-idle.json: [chat_idle] against PowerShell's frozen
+//! answers, over a project the case makes real: its index
+//! (data/chat-index.csv), its transcripts, the Claude home's session registry
+//! and the live list, the answer `true`, `false` or `null`.
 //!
 //! The case's own folder is the tool's data/ (as Enter-NvData makes it); the
 //! Claude home is `h` in it, and `e` is the other home `envHome: "env"`

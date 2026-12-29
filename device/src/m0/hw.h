@@ -49,6 +49,8 @@ bool touchInit();
 bool touchRead(int16_t& x, int16_t& y, uint32_t& at);
 // touchRead() has more to tell: a finger is down, or one was that it has not told of
 bool touchWaits();
+// a second finger has come down beside the one touchRead() tells
+bool touchTwo();
 // How many falling edges the INT pin has shown since touchInit().
 uint32_t touchIntCount();
 const char* touchModel();

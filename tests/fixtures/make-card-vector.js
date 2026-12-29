@@ -1,8 +1,7 @@
 // Makes tests/fixtures/card-vector.json: a permission request's card and
 // the phone's sealed answer to it, with fixed inputs, computed by Node's own
 // crypto module. The reference both sides are held to, as reply-vector.json
-// is: the watcher seals the card (Protect-ChatqPermitCard, tests/sections/
-// permit.ps1) and the page opens it (openCard, tests/reply-page-check.js);
+// is: the watcher seals the card (chatqd) and the page opens it (openCard, tests/reply-page-check.js);
 // the page seals the permit with h (buildPayload) and the bridge opens it.
 // Neither side's code is used here, so a mistake the two share cannot hide.
 //

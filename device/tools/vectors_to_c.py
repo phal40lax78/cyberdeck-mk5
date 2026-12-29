@@ -149,7 +149,7 @@ def ble(out):
 def dump(s):
     """The twin of dumpSnap in vectors_main.cpp: the fields the device keeps."""
     # the vectors stay within the struct's limits, so nothing here cuts
-    assert len(s["rows"]) <= 128 and len(s["usage"]) <= 3 and len(s["reload"]) <= 3 and len(s["notes"]) <= 3
+    assert len(s["rows"]) <= 128 and len(s["usage"]) <= 6 and len(s["reload"]) <= 3 and len(s["notes"]) <= 3
     lines = ["snap %d %d %s %s %d" % (s["at"], s["stale"], s["mood"], s["watcher"], s["more"])]
     lines.append("counts " + " ".join(str(s["counts"][k]) for k in (
         "waiting", "busy", "idle", "running", "queued", "needsInput", "cutOff", "unread")))

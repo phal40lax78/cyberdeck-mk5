@@ -1,5 +1,5 @@
-//! native/vectors/jobs-attach.json: [Get-ChatqAttachments](src/queue.ps1) and
-//! [Format-ChatqAttachSummary](src/queue.ps1) over a job's folder, answered by
+//! native/vectors/jobs-attach.json: the files attached to a job and their
+//! summary line, over a job's folder, answered by
 //! chatq_core::attach. A case describes the folder (files of zeros, their
 //! creation times, hidden and system attributes) and the culture's
 //! separators; the answer is the files in order and the summary line.

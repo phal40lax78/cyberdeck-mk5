@@ -1,8 +1,5 @@
-//! The auto scan's markers in data/auto, one file per cut-off
-//! ([Get-ChatqCutKey](src/queue.ps1)): the exclusive create of
-//! [New-ChatqAutoMarker](src/auto-continue.ps1), its rewrite
-//! ([Set-ChatqAutoMarker](src/auto-continue.ps1)), the prune of
-//! [Get-ChatqAutoMarkers](src/auto-continue.ps1) `-Prune` and the read of
+//! The auto scan's markers in data/auto, one file per cut-off key: the
+//! exclusive create, its rewrite, the prune and the read of
 //! the bodies. The overlay collector's `marks` re-exports them, and keeps the
 //! reset ask's own readers and writers. A read does not prune: a file over 8 days
 //! old is only not read.
@@ -60,8 +57,7 @@ pub fn walk(dir: &Path, ext: &str, now: Instant) -> Vec<(String, PathBuf, System
     }
     out
 }
-/// What [Get-ChatqAutoMarkers](src/auto-continue.ps1) does with `-Prune`,
-/// the scan's own, before it reads: every `*.json` over 8 days old
+/// What the scan's own prune does, before it reads: every `*.json` over 8 days old
 /// (`LastWriteTimeUtc`, case-blind extension, any name) deleted, `.shown`
 /// ones left. How many went. [walk] and [bodies] stay read-only.
 pub fn prune_markers(dir: &Path, now: Instant) -> usize {
@@ -99,7 +95,7 @@ pub fn prune_exts(dir: &Path, now: Instant, exts: &[&str]) -> usize {
 pub fn marker_key(k: &str) -> bool {
     MARK.is_match(k.strip_suffix('\n').unwrap_or(k))
 }
-/// [New-ChatqAutoMarker](src/auto-continue.ps1): the one marker of a
+/// The one marker of a
 /// cut-off, `<dir>/<key>.json` of `fields`, made with `CreateNew`: Ok(true)
 /// when this caller made it, Ok(false) for a key that does not fit and for
 /// one already there (an ask's answer counts), so only one caller queues.
@@ -122,13 +118,13 @@ pub fn new_marker(dir: &Path, key: &str, fields: &Value) -> Result<bool, String>
     Ok(true)
 }
 
-/// [Set-ChatqAutoMarker](src/auto-continue.ps1): what became of the
+/// What became of the
 /// cut-off's job, written over `<dir>/<key>.json` ([save_text]). A failure
 /// is not told.
 pub fn set_marker(dir: &Path, key: &str, fields: &Value) {
     let _ = save_text(&dir.join(format!("{key}.json")), &to_pretty(fields));
 }
-/// [Get-ChatqAutoMarkers](src/auto-continue.ps1): every `*.json` by its base
+/// Every `*.json` by its base
 /// name, whatever the name, as its body read. One that cannot be read or
 /// parsed counts all the same - `{ at: null }` - as one caught mid-write.
 pub fn bodies(dir: &Path, now: Instant, fl: Flavour) -> CiMap<Value> {

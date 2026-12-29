@@ -1,4 +1,4 @@
-//! native/vectors/overlay-autostates.json (tests/vectors/overlay-autostates.ps1):
+//! native/vectors/overlay-autostates.json:
 //! auto-continue's states for the rows against Get-ChatqAutoRowStates, the
 //! config against Get-ChatqAutoConfig, Test-ChatqAutoHeldElsewhere,
 //! Format-ChatqAutoTime, Update-ChatOverlayAutoMarkers and the cadence of

@@ -41,8 +41,7 @@ use crate::types::CiMap;
 use crate::words::{ps_int64, text};
 use chatq_core::fsx;
 use chatq_core::json::{get, truthy};
-use chatq_core::launch::{encode_command, join_path, ps_quote};
-use chatq_core::provider::PROVIDERS;
+use chatq_core::launch::join_path;
 use chatq_core::time::Flavour;
 use serde_json::Value;
 use std::io;
@@ -59,14 +58,6 @@ pub const SHOWN_MS: i64 = 30_000;
 const STAYED_MS: i64 = 5000;
 /// Its news' ids, and its request's, are kept this long.
 pub const SEEN_MS: i64 = 15 * 60_000;
-/// What the launches carry from this process's environment, when set: the
-/// providers' home variables, then their CLI ones (as overlay.ps1 lists them).
-pub fn env_names() -> impl Iterator<Item = &'static str> {
-    let homes = PROVIDERS.iter().filter_map(|p| p.home_env);
-    let exes = PROVIDERS.iter().filter_map(|p| p.exe_env);
-    homes.chain(exes).chain(["CHATQ_GH"])
-}
-
 /// The console's process.
 pub trait ConsoleChild {
     fn pid(&self) -> u32;
@@ -440,30 +431,6 @@ fn pick_line(what: &str) -> String {
     }
 }
 
-/// `$env:<name>='<value>'; ` for each of [env_names] `env` gives, empty or none
-/// left out. The check host's ([Start-ChatOverlayCheckHost](src/overlay-host.ps1)
-/// in [check](super::check)); the console is this exe and takes the
-/// environment as it stands.
-pub(super) fn env_lines(env: &dyn Fn(&str) -> Option<String>) -> String {
-    let mut pre = String::new();
-    for n in env_names() {
-        if let Some(v) = env(n).filter(|v| !v.is_empty()) {
-            pre.push_str(&format!("$env:{n}={}; ", ps_quote(&v)));
-        }
-    }
-    pre
-}
-
-/// Windows PowerShell's arguments after the exe ([life::powershell_exe]) for
-/// `cmd`, the check host's.
-pub fn console_args(cmd: &str) -> Vec<String> {
-    ["-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand"]
-        .iter()
-        .map(|s| s.to_string())
-        .chain([encode_command(cmd)])
-        .collect()
-}
-
 /// What starts the phone dialog's process on its command: the OS, or a
 /// test's stand-in.
 pub type Phone = Box<dyn Fn(&OverlayPaths, Flavour) -> io::Result<()>>;
@@ -504,19 +471,6 @@ fn window_log(logs: &str, what: &str) {
 /// CHATQ_NOFRONT set: no grant, as every test run sets it.
 fn nofront() -> bool {
     std::env::var_os("CHATQ_NOFRONT").is_some_and(|v| !v.is_empty())
-}
-
-pub(super) fn env_now(n: &str) -> Option<String> {
-    std::env::var(n).ok()
-}
-
-/// Windows PowerShell on `args`, no window, in the user's home.
-pub(super) fn powershell(args: Vec<String>, stdin: std::process::Stdio) -> std::process::Command {
-    hidden(
-        std::process::Command::new(life::powershell_exe()),
-        args,
-        stdin,
-    )
 }
 
 /// `c` on `args`, no window, in the user's home, its stdout and stderr nowhere.
@@ -640,8 +594,7 @@ pub fn exe_args(data: &str, host_pid: u32, open: &str) -> Vec<String> {
 
 /// The console: this very exe in `--console` mode, not the newest one
 /// on disk ([life::relaunch]'s), for it must speak the running host's
-/// protocol. Its environment is this process's, so [env_names] are carried
-/// as they stand.
+/// protocol. Its environment is this process's, carried as it stands.
 pub struct Exe {
     pub data: String,
 }
@@ -1356,29 +1309,6 @@ pub(crate) mod tests {
         ends(&s, 4103, 1);
         c.update(T, &ui, fl, &mut ev, &mut log);
         assert_eq!(s.rec.borrow().spawns, ["show", "show", "quiet", "quiet"]);
-    }
-
-    #[test]
-    fn the_check_hosts_command_line_carries_the_homes_and_is_encoded() {
-        let env = |n: &str| match n {
-            "CHATQ_CLAUDE" => Some(r"C:\it's\claude.cmd".to_string()),
-            "CODEX_HOME" => Some(String::new()),
-            _ => None,
-        };
-        assert_eq!(
-            env_lines(&env),
-            "$env:CHATQ_CLAUDE='C:\\it''s\\claude.cmd'; "
-        );
-        assert_eq!(
-            console_args("ab"),
-            [
-                "-NoProfile",
-                "-NonInteractive",
-                "-STA",
-                "-EncodedCommand",
-                "YQBiAA=="
-            ]
-        );
     }
 
     /// What [start_phone]'s seam saw, and a real process that ends with the

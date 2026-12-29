@@ -1,9 +1,8 @@
 //! The chats whose last turn you stopped yourself (Stop or Esc). It did not
 //! finish and you know it, so its row gets no unread dot and carries
 //! `stoppedByHand`, by which the panel says no `done` line and he is not
-//! pleased. The phone and the toast have their own check
-//! ([Test-ChatqLiveStoppedByHand](src/phone.ps1)). The Rust host's own:
-//! PowerShell's has neither.
+//! pleased. The phone's alerts have their own check
+//! ([crate::restarts::stopped_by_hand]).
 
 use crate::types::{CiMap, CiSet};
 use chatq_core::json::ieq;

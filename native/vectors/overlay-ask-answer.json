@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the reset ask's continue as the ask-answer step does it (Invoke-ChatOverlayActStep 'ask-answer', answer continue: Complete-ChatqResetAsk, Invoke-ChatqContinueChats, Save-ChatqAskAnswer, Wait-ChatOverlayAskWatcher), as the step's {done, say, request}, the overlay log lines, the watcher's calls, and the jobs, prompts, jobs.log lines and data/auto markers they leave; the input is one call over a data folder, {D}, {d} and {G} standing for it and the slug of its proj folder",
   "cases": [
     {

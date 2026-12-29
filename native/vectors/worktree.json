@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "A job in a worktree of its own (src/queue.ps1), over real git repositories built from input.setup (steps init, write, commit, git, mkdir, rm; \"<D>\" is the case's folder, a sha is its commit's name). input.kind: slug (ConvertTo-ChatqBranchSlug of title) -> {value}; base (Get-ChatqWorktreeBase of folder, dirty: -WithDirty) -> {error, top, main, sub, home, head, headName, dirty}; init (Initialize-ChatqWorktree of job, with Save-ChatqJob, Write-ChatqJobLog and Get-ChatqStamp stood in for and recorded) -> {result, job, calls, registry, branches, worktrees, home}; reset (Reset-ChatqLostWorktree of job) -> {value, job, calls, registry, branches, worktrees}; status (Get-ChatqWorktreeStatus of entry) -> {exists, changes, ignored, commits, tip, error}; work (Format-ChatqWorktreeWork of status) -> {value}; entry (Set-ChatqWorktreeEntry of path and entry, null drops it, over registry, hold keeps the lock) -> {registry}. Rust: worktree",
   "cases": [
     {

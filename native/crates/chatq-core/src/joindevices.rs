@@ -1,6 +1,5 @@
 //! Join's device list, for the phone setup window's `devices` op: the request
-//! URL and the answer's body read, as [Get-ChatqJoinDevicesUrl](src/phone.ps1)
-//! and [ConvertFrom-ChatqJoinDevices](src/phone.ps1) do. Nothing is sent here.
+//! URL and the answer's body read. Nothing is sent here.
 
 use serde_json::Value;
 

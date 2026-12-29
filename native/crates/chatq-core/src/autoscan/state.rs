@@ -1,4 +1,4 @@
-//! What auto-continue does with one cut-off: [Get-ChatqAutoState](src/auto-continue.ps1)
+//! What auto-continue does with one cut-off,
 //! and the words its answer carries: [state], the one the overlay collector's
 //! `autostate` re-exports, with the few `words` it calls. The scan queues a
 //! continue for a cut-off whose state is `ready`, and says why it did not for
@@ -36,7 +36,7 @@ static NOTE_CUT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\([^)]*\)$")
 /// `$e -match '\(([^)]*)\)$'`
 static NOTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\(([^)]*)\)$").expect("a note"));
 
-/// What [state] answers: the fields of Get-ChatqAutoState's object the scan
+/// What [state] answers: the fields the scan
 /// reads (`State`) and the words around it. Also one of `$Ctx.AutoStates`,
 /// which the overlay's snapshot carries: the one type of both.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -72,8 +72,7 @@ pub struct AutoState {
 
 // ---------------------------------------------------------------- words
 
-/// [Format-ChatqAutoTime](src/auto-continue.ps1) over
-/// [Format-ChatqClockTime](src/phone-extras.ps1): `13:00` on `now`'s date,
+/// A reset's time in words: `13:00` on `now`'s date,
 /// `Tue 13:00` on any other, invariant.
 pub fn format_time(at: NaiveDateTime, now: NaiveDateTime) -> String {
     let fmt = if at.date() == now.date() {
@@ -84,7 +83,7 @@ pub fn format_time(at: NaiveDateTime, now: NaiveDateTime) -> String {
     at.format(fmt).to_string()
 }
 
-/// [Format-ChatRestartCause](src/host-work.ps1)
+/// The cause of a restart, in words.
 pub(crate) fn restart_cause(cause: &str) -> &'static str {
     if ieq(cause, "oom") {
         "VS Code ran out of memory"
@@ -95,7 +94,7 @@ pub(crate) fn restart_cause(cause: &str) -> &'static str {
     }
 }
 
-/// [Format-ChatOverlayResetAt](src/overlay-data.ps1): a reset still ahead
+/// A reset still ahead
 /// of `now` as a clock time, '' for none (0 is none) or one past.
 fn reset_at(resets_at: Option<i64>, now: Instant, zone: Zone) -> String {
     let Some(ms) = resets_at.filter(|&m| m != 0) else {
@@ -111,7 +110,7 @@ fn reset_at(resets_at: Option<i64>, now: Instant, zone: Zone) -> String {
     format_time(at, n)
 }
 
-/// [Format-ChatOverlayCutOff](src/overlay-data.ps1) with no auto state: what
+/// The cut-off's words with no auto state: what
 /// a cut-off chat waits on.
 fn cut_off_words(c: &CutOff, now: Instant, zone: Zone) -> String {
     if ieq(&c.why, "overloaded") {
@@ -152,7 +151,7 @@ pub fn seqs_of(m: &Value, fl: Flavour) -> Vec<i64> {
         .collect()
 }
 
-/// [Get-ChatqAutoMarkerJobs](src/auto-continue.ps1): the jobs a marker
+/// The jobs a marker
 /// names, among `jobs`: this mode's jobId, or the ask's seq list.
 fn jobs_named<'a>(m: &Value, sid: &str, jobs: &'a [Value], fl: Flavour) -> Vec<&'a Value> {
     let id = raw_text(get(Some(m), "jobId"));
@@ -267,10 +266,10 @@ fn eta_of(eta: &CiMap<String>, job: &Value) -> String {
         .unwrap_or_default()
 }
 
-/// [Get-ChatqAutoState](src/auto-continue.ps1): what auto-continue does
+/// What auto-continue does
 /// with one cut-off. `jobs` the open jobs and the ended ones the markers
 /// name, `live` every alive registry entry (a terminal's too), `markers`
-/// None for none read, `eta` Get-ChatqEta's answer.
+/// None for none read, `eta` the board's "sends" answer.
 // Deferred: DEFERRED.md "Auto-continue: what was left out"
 #[allow(clippy::too_many_arguments)]
 pub fn state(
@@ -794,6 +793,22 @@ mod tests {
         assert_eq!(
             (s.state.as_str(), s.words.as_str()),
             ("restart", "cut off - VS Code ran out of memory")
+        );
+    }
+
+    #[test]
+    fn in_ask_mode_a_529_says_it_asks_after_the_limit_only() {
+        let mut c = cut();
+        c.why = "overloaded".into();
+        let cfg = AutoConfig {
+            mode: "ask",
+            ..AutoConfig::default()
+        };
+        let s = st(&c, &[], &[], &cfg, None);
+        assert_eq!(s.state, "overloaded");
+        assert_eq!(
+            s.why,
+            "Claude was overloaded (a 529) - auto-continue asks after the limit only - Continue queues one now"
         );
     }
 

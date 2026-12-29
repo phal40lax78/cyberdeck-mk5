@@ -1,10 +1,8 @@
 //! The reset ask: which chats the limit, or a window's restart, cut off can
-//! be offered a continue now, one prompt for all of them. A port of
-//! [Get-ChatqResetAsk](src/queue.ps1) and of the `header.ask`
-//! [Invoke-ChatOverlayCycle](src/overlay-data.ps1) makes of its answer. The
-//! pass makes it from the cut-offs its own looks found ([crate::cutoff],
-//! [crate::restarts]), held against the answered marks read at the look
-//! ([AskCtx::asked]).
+//! be offered a continue now, one prompt for all of them. The overlay's
+//! `header.ask` is made from its answer. The pass makes it from the cut-offs
+//! its own looks found ([crate::cutoff], [crate::restarts]), held against the
+//! answered marks read at the look ([AskCtx::asked]).
 
 use crate::cutoff::{cut_key, sort_newest_by};
 use crate::host::look::{AskTimer, keys_of};
@@ -31,7 +29,7 @@ pub struct AskCtx {
     pub timer: AskTimer,
 }
 
-/// Get-ChatqResetAsk's answer.
+/// The reset ask's answer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ask {
     /// the latest reset of the limit's chats; none when only restarts are in
@@ -183,7 +181,7 @@ fn iso(ms: Option<i64>, ticks: Option<i64>) -> Value {
     at.map_or(Value::Null, |t| chatq_core::time::stamp_utc(t).into())
 }
 
-/// One cut-off as PowerShell's step takes it (a `Get-ChatRestartCutOffs`
+/// One cut-off as the answer step takes it (a restart cut-off's
 /// row): camelCase, its times ISO with 7 digits.
 pub fn step_row(c: &CutOff) -> Value {
     serde_json::json!({
@@ -198,7 +196,7 @@ pub fn step_row(c: &CutOff) -> Value {
 
 impl Ask {
     /// The ask as PowerShell's answer steps take it (`ask-answer`,
-    /// `ask-phone`): what `Get-ChatqResetAsk` answers - count, the latest
+    /// `ask-phone`): what the reset ask answers - count, the latest
     /// reset, the items in full, their keys, the restart count and cause,
     /// the chats left.
     pub fn to_step_json(&self, zone: Zone) -> Value {

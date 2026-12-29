@@ -1,6 +1,4 @@
-// The overlay's two looks, as the WPF overlay had them
-// ($script:ChatOverlayPalettes, frozen in tests/vectors/oracle/panel.ps1
-// since the WPF overlay's removal): each colour by its
+// The overlay's two looks, as the WPF overlay had them: each colour by its
 // name, the two washes a tile takes of its state's colour and the tray dot's
 // ring. A name gives its
 // colour as Get-ChatOverlayBrush does: a name in the palette (any case, as a
@@ -22,8 +20,7 @@ pub struct Look {
 
 // The floors the dark colours were picked to (WCAG contrast on the window and
 // panel grounds): dim 6.5:1 or more, faint and recent 3.5:1, the cut-off red
-// 5.6:1 (5:1 in the light look). Copies to change with it: CO.colors in
-// src/overlay-mac.ps1 (held by tests/overlay-mac-check.js), the setup
+// 5.6:1 (5:1 in the light look). Copies to change with it: the setup
 // window's dark palette, the state colours in tray.rs and gate.rs, and the
 // default skin's `colours` (skins/default/skin.json).
 pub(crate) static DARK: Look = Look {
@@ -156,10 +153,7 @@ const HUD_CARD: Look = Look {
 
 /// The HUD's own colours (Character view, hud.rs), read by
 /// [Look::hud]: one list for both themes, as the HUD carries its own
-/// grounds and halos and so reads on any wallpaper. It has no WPF twin on
-/// purpose - the WPF overlay draws no HUD - so a test that holds DARK and
-/// LIGHT to $script:ChatOverlayPalettes (the test
-/// dark_is_the_wpf_dark_palette) skips it.
+/// grounds and halos and so reads on any wallpaper.
 const HUD: &[(&str, u32)] = &[
     // the lit marks: interactive labels, the key badge, the secondary
     // plate, the box's edge in its plain tone
@@ -356,61 +350,6 @@ mod tests {
         // the 30 mirrored tokens stay where they were
         assert_eq!(d.colors.len(), 30);
         assert_eq!(l.colors.len(), 30);
-    }
-
-    /// DARK is kept by hand beside $script:ChatOverlayPalettes.dark (frozen in
-    /// tests/vectors/oracle/panel.ps1): read the ps1's block and hold every Rust key, the two washes and the tray ring
-    /// to it. Not compared: `unlocked` (a row clock's unlit segments) and
-    /// `serif` (a font list, WPF's alone): Look carries neither.
-    #[test]
-    fn dark_is_the_wpf_dark_palette() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../tests/vectors/oracle/panel.ps1"
-        );
-        let ps1 = std::fs::read_to_string(path).expect("oracle/panel.ps1 is readable");
-        let at = ps1
-            .find("$script:ChatOverlayPalettes")
-            .expect("the palettes table is in the ps1");
-        let rest = &ps1[at..];
-        let open = rest.find("dark").expect("the dark block is in the ps1");
-        let rest = &rest[open..];
-        let start = rest.find("@{").expect("the dark block opens") + 2;
-        let end = start
-            + rest[start..]
-                .find("\n    }")
-                .expect("the dark block closes");
-        let mut ps: std::collections::HashMap<String, String> = Default::default();
-        for line in rest[start..end].lines() {
-            for part in line.split(';') {
-                if let Some((k, v)) = part.split_once('=') {
-                    let unq = |s: &str| s.trim().trim_matches('\'').to_string();
-                    ps.insert(unq(k), unq(v));
-                }
-            }
-        }
-        assert!(ps.len() > 20, "the dark block parsed to {} keys", ps.len());
-        // '#RRGGBB' is opaque, '#AARRGGBB' as it is
-        let argb = |hex: &str| -> u32 {
-            let h = hex.strip_prefix('#').expect("a #hex colour");
-            let v = u32::from_str_radix(h, 16).expect("hex digits");
-            if h.len() == 6 { 0xFF00_0000 | v } else { v }
-        };
-        for (key, want) in DARK.colors {
-            let got = ps
-                .get(*key)
-                .unwrap_or_else(|| panic!("{key} is not in the ps1"));
-            assert_eq!(argb(got), *want, "{key}: ps1 {got}");
-        }
-        for (key, want) in [("washNeed", DARK.wash_need), ("washWork", DARK.wash_work)] {
-            let got: f64 = ps[key].parse().expect("a number");
-            assert_eq!(got, want, "{key}");
-        }
-        assert_eq!(
-            argb(&ps["trayRing"]) & 0x00FF_FFFF,
-            DARK.tray_ring,
-            "trayRing"
-        );
     }
 
     /// The card's tokens are the HUD list's, not a second copy of its hex.

@@ -1,7 +1,6 @@
-//! native/vectors/compose-gate.json (tests/vectors/compose-gate.ps1): what
-//! [ReplyState::receive_compose] takes of each of the board's acts, and what
-//! it spends of the day's down messages, against both PowerShells'
-//! [Receive-ChatqCompose](src/phone-board.ps1).
+//! native/vectors/compose-gate.json: what [ReplyState::receive_compose] takes
+//! of each of the board's acts, and what it spends of the day's down messages,
+//! against both PowerShells' frozen answers.
 
 mod common;
 
@@ -65,8 +64,10 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         kept: false,
         down_per_day: 150,
         zone: zone(),
+        unread: None,
     };
-    let taken = st.receive_compose(&m, now);
+    let got = st.receive_compose(&m, now);
+    let taken = got.fail.is_none().then_some(got.budget);
     let count = taken.map(|_| {
         let (full, other) = st.down_count("2026-10-15");
         json!({"full": full, "other": other})

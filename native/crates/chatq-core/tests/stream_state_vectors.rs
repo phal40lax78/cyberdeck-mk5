@@ -1,6 +1,5 @@
 //! native/vectors/stream-state.json, each case's lines fed to
-//! [St::update_claude] or [St::update_codex] as tests/vectors/stream-state.ps1
-//! fed them to Update-ChatqClaudeState or Update-ChatqCodexState, and
+//! [St::update_claude] or [St::update_codex], and
 //! [St::to_json] (SPEC 3.8's St) held to the answer, keys in order.
 
 mod common;

@@ -1,4 +1,4 @@
-//! native/vectors/overlay-asktimer.json (tests/vectors/overlay-asktimer.ps1):
+//! native/vectors/overlay-asktimer.json:
 //! the reset ask's timer as the Rust host keeps it ([look::AskTimer]),
 //! against Update-ChatOverlayAskTimer's answers under both flavours.
 

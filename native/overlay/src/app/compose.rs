@@ -112,6 +112,9 @@ const QUEUE_HELD: Duration = Duration::from_secs(15);
 #[derive(Clone, Debug, Default)]
 struct Draft {
     text: String,
+    /// the request that could be answered as these words were begun, "" for
+    /// none: only its answer they can be
+    asked: String,
     tray: bool,
     /// the tray's row whose list is unfolded
     open: &'static str,
@@ -181,7 +184,7 @@ fn copilot_hint(mode: &str) -> &'static str {
 
 /// The chat a row's box writes to, None for a row that has none: a gauge, a
 /// notice, a task, a new chat, or a row a scene made up.
-fn chat_of(row: &Value) -> Option<String> {
+pub(super) fn chat_of(row: &Value) -> Option<String> {
     let id = s(row, "sessionId");
     (is_in(&s(row, "kind"), &["session", "cutoff", "recent", "job"])
         && !id.is_empty()
@@ -355,7 +358,11 @@ impl App {
             })
             .collect();
         Some(Compose {
-            to: format!("Message {who}"),
+            to: if self.choice_open(&chat) {
+                "Or type another answer".into()
+            } else {
+                format!("Message {who}")
+            },
             text: d.text.clone(),
             focused: self.typing.focused,
             tray: d.tray,
@@ -556,11 +563,15 @@ impl App {
     /// The words in the input changed.
     pub(super) fn compose_edited(&mut self) {
         let text = self.scenes[CARD].get_ed_text().to_string();
+        let asked = self.choice_rid(&self.typing.of).map(String::from);
         let d = self
             .typing
             .drafts
             .entry(self.typing.of.clone())
             .or_default();
+        if d.text.is_empty() {
+            d.asked = asked.unwrap_or_default();
+        }
         d.text = text;
         d.said = None;
         self.layout(self.pos[PANEL]);
@@ -695,6 +706,65 @@ impl App {
         self.layout(self.pos[PANEL]);
     }
 
+    /// Whether the box's words would answer `chat`'s question: it can be
+    /// answered now, they were begun while it could, and nothing picked makes
+    /// them a message to queue.
+    pub(super) fn box_answers(&self, chat: &str) -> bool {
+        let Some(rid) = self.choice_rid(chat) else {
+            return false;
+        };
+        self.typing.drafts.get(chat).is_none_or(|d| {
+            (d.text.is_empty() || d.asked == rid)
+                && d.files.is_empty()
+                && d.when.is_empty()
+                && d.mode.is_empty()
+                && d.model.is_empty()
+        })
+    }
+
+    /// A typed answer not taken: its words back in the box, if nothing was
+    /// written there since.
+    pub(super) fn compose_restore(&mut self, chat: &str, text: String, rid: String) {
+        let d = self.typing.drafts.entry(chat.to_string()).or_default();
+        if !d.text.is_empty() {
+            return;
+        }
+        d.asked = rid;
+        if self.typing.of == chat {
+            self.scenes[CARD].set_ed_text(text.as_str().into());
+        }
+        d.text = text;
+    }
+
+    /// [App::box_answers] for the card up: what a driven run's Send is
+    /// refused by, the drive being a file in data/.
+    pub(super) fn send_answers(&self) -> bool {
+        self.compose_chat().is_some_and(|c| self.box_answers(&c))
+    }
+
+    /// The box's words given as the answer: emptied once written.
+    fn compose_answer(&mut self, chat: &str) {
+        let Some(d) = self.typing.drafts.get(chat) else {
+            return;
+        };
+        let text = d.text.trim().to_string();
+        let got = self.choice_typed(chat, &text);
+        let d = self.typing.drafts.entry(chat.to_string()).or_default();
+        d.said = None;
+        match got {
+            Ok(true) => {
+                d.text.clear();
+                if self.typing.of == chat {
+                    self.scenes[CARD].set_ed_text("".into());
+                }
+            }
+            // why it was not written is under the choices
+            Ok(false) => {}
+            Err(why) => d.said = Some((why.to_string(), true, Instant::now())),
+        }
+        self.layout(self.pos[PANEL]);
+    }
+
     /// Send: the words, the picks and the files queued for the card's chat.
     /// One at a time over all the cards, as the console's; nothing is sent
     /// for an empty box.
@@ -705,6 +775,10 @@ impl App {
         let Some(chat) = chat_of(&row) else {
             return;
         };
+        let typed = |d: &Draft| !d.text.trim().is_empty() && !d.sending;
+        if self.box_answers(&chat) && self.typing.drafts.get(&chat).is_some_and(typed) {
+            return self.compose_answer(&chat);
+        }
         let busy = self.typing.drafts.values().any(|d| d.sending);
         let Some(d) = self.typing.drafts.get_mut(&chat) else {
             return;

@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatqStamp and Add-ChatqLogLine's local stamp at an instant in a zone ({utc, local}); ConvertTo-ChatqDate of the at of a JSON file Read-ChatqJson read, as the UTC 'o' of the instant it names, or null",
   "cases": [
     {

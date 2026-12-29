@@ -1,7 +1,6 @@
 //! What a watcher that died mid-run left behind, but for the job itself
 //! ([crate::jobs::interrupt], [crate::runstate::end_left]) and the question
-//! hook's requests ([crate::askhook::leftovers]):
-//! [Remove-ChatqPermitLeftovers](src/permit.ps1).
+//! hook's requests ([crate::askhook::leftovers]): the permit's leftovers.
 
 use crate::jobs::{read_jobs, state_in};
 use crate::json::{get, ieq, to_ps_string};
@@ -10,12 +9,11 @@ use crate::replystate::{self, use_state};
 use crate::time::{Flavour, Instant, Zone};
 use std::fs;
 
-/// [Remove-ChatqPermitLeftovers](src/permit.ps1): `data/permit/<jobId>` of a
-/// job that is not running goes, and whatever of its runs' alerts is still
-/// open is `gone`. A folder that will not be deleted is let go. Err is why
-/// data/replies.json was not saved: its open alerts stay, which harms
-/// nothing, since an answer to one is taken only for a job still running
-/// ([Invoke-ChatqPermitReply](src/permit.ps1)).
+/// The permit's leftovers: `data/permit/<jobId>` of a job that is not running
+/// goes, and whatever of its runs' alerts is still open is `gone`. A folder
+/// that will not be deleted is let go. Err is why data/replies.json was not
+/// saved: its open alerts stay, which harms nothing, since an answer to one is
+/// taken only for a job still running.
 pub fn permit_leftovers(
     p: &Paths,
     now: Instant,

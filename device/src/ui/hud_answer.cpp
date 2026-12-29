@@ -7,6 +7,9 @@
 #include "../link/seal.h"
 #include "../sys/nvs.h"
 #include "hud_in.h"
+#if CHATQ_PANEL
+#include "panel/panel.h"
+#endif
 
 namespace hud {
 
@@ -14,15 +17,6 @@ namespace {
 
 using pen::Al;
 
-constexpr uint32_t kGuardMs = 600;  // what has just come up takes no answer: a second tap, a finger already on its way
-constexpr uint32_t kLateMs = 5000;  // still a card: the answer was not taken
-// an answer that went out, while its card is still there
-struct Sent {
-  uint32_t id;  // 0: free
-  uint32_t at;
-  uint32_t n;    // 0: no `ans` behind it (the demo)
-  uint32_t why;  // a new `why` is a new chance
-};
 
 kit::AlertKind g_kind = kit::AlertKind::Permit;
 uint32_t g_id = 0;
@@ -41,7 +35,11 @@ Box* g_box = nullptr;  // Character view's
 bool g_new = false;    // it is another card or question than the one laid out
 int g_last = -1;       // the option last tapped, of several to pick
 char g_words[max(sizeof(cqlink::Question::text) + sizeof(cqlink::AskCard::why),
-                 sizeof(cqlink::PermitCard::what) + sizeof(cqlink::PermitCard::about)) + 96];
+                 sizeof(cqlink::PermitCard::what) + sizeof(cqlink::PermitCard::about)) + 96
+#if CHATQ_PANEL
+             + sizeof(cqlink::PermitCard::tool) + sizeof(cqlink::PermitCard::chat) + 32  // its lines hold these too
+#endif
+];
 float g_scrollHeld = 0;
 bool g_part = false;  // some of it cannot be shown
 
@@ -61,12 +59,13 @@ bool find() {
   return false;
 }
 
-Sent* sent() {
+Sent* sentOf(uint32_t id) {
   for (Sent& s : g_sent) {
-    if (s.id == g_id) return &s;
+    if (s.id == id) return &s;
   }
   return nullptr;
 }
+Sent* sent() { return sentOf(g_id); }
 
 // a question with nothing to choose from leaves the whole card to the PC
 int atPc() {
@@ -80,15 +79,12 @@ int atPc() {
 
 int64_t untilNow() { return isPermit() ? permit().until : question().until; }
 
-bool hasButtons() {
-  const bool btn = isPermit() ? permit().btn : question().btn;
-  return btn && g.m.timed && g.m.utcMs < untilNow();
-}
+bool hasButtons() { return answerStamped(isPermit() ? permit().btn : question().btn, untilNow()); }
 
 bool answerable() { return !sent() && hasButtons() && atPc() < 0; }
 
 const char* status() {
-  if (const Sent* s = sent()) return g.ms - s->at < kLateMs ? "Sent" : "Not accepted. Answer at the PC.";
+  if (const Sent* s = sent()) return g.ms - s->at < kAnswerLateMs ? "Sent" : "Not accepted. Answer at the PC.";
   if (!hasButtons()) return "Answer at the PC or on the phone";
   if (atPc() >= 0) return "Answer this one at the PC";
   return "";
@@ -102,23 +98,6 @@ const char* plateName() {
   return atPc() < 0 && c.count > 1 ? "Next" : nullptr;  // to read them all
 }
 
-// every character of it is in the font
-bool drawable(const lv_font_t* f, const char* s) {
-  for (uint32_t i = 0; s[i];) {
-    const uint8_t c = s[i++];
-    uint32_t v = c;
-    if (c >= 0x80) {
-      int more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1;
-      v = c & (0x3F >> more);
-      for (; more && (s[i] & 0xC0) == 0x80; more--) v = v << 6 | (s[i++] & 0x3F);
-    }
-    if (v == '\n') continue;
-    lv_font_glyph_dsc_t d;
-    if (!lv_font_get_glyph_dsc(f, &d, v, 0) || d.is_placeholder) return false;
-  }
-  return true;
-}
-
 // The chosen row: the picked ones; with nothing picked the first, as the PC's
 // picker stands. Of several to pick none is chosen yet.
 bool litRow(int i) {
@@ -130,6 +109,12 @@ void layQuestion() {
   const cqlink::AskCard& c = question();
   const cqlink::Question& q = c.q[g_q];
   snprintf(g_words, sizeof(g_words), *c.why ? "Not taken: %s\n%s" : "%s%s", c.why, q.text);
+#if CHATQ_PANEL
+  if (*c.chat) {  // dim, under the question (panel/box.cpp's marks)
+    const size_t end = strlen(g_words);
+    snprintf(g_words + end, sizeof(g_words) - end, "\n\022%s", c.chat);
+  }
+#endif
   BoxRow rows[cqlink::kOptions + 1];
   int n = 0, sel = -1;
   g_part = !drawable(&font_l, g_words) || !drawable(&font_l, q.head);
@@ -142,7 +127,13 @@ void layQuestion() {
     const bool lit = !answerable() || g_picks[g_q];
     rows[n++] = {name, false, lit};
   }
+#if CHATQ_PANEL
+  static char head[sizeof(q.head) + 1];
+  snprintf(head, sizeof(head), "\002%s", q.head);
+  boxLay(*g_box, {head, g_words, "", rows, n, sel, false, kBoxL, kBoxR, kBoxFoot}, g_new);
+#else
   boxLay(*g_box, {q.head, g_words, c.chat, rows, n, sel, false, kBoxL, kBoxR, kBoxFoot}, g_new);
+#endif
   g_part = g_part || g_box->part;
   for (int i = 0; i < g_box->count; i++) g_part = g_part || g_box->rows[i].n >= Box::kRowLines;
   g_new = false;
@@ -171,18 +162,36 @@ void layPermit() {
   // why it is risky stands over the call, in red
   char red[64];
   riskWords(c.risk, red, sizeof(red));
+#if CHATQ_PANEL
+  char by[8] = "";
+  if (c.until > 0) kit::clockText(by, sizeof(by), c.until, g.m.tz);
+  // who asks, the command, what it is about and the chat dim, the deadline faint (panel/box.cpp's marks);
+  // a chat of the user's own has no number, so its title says who, once
+  char num[16];
+  snprintf(num, sizeof(num), "#%ld", static_cast<long>(c.n));
+  const bool job = c.n > 0;
+  snprintf(g_words, sizeof(g_words), "%s asks: %s\n%s%s%s%s%s%s%s%s%s%s", job ? num : c.chat, c.tool,
+           *red ? "\025" : "", red, *red ? "\n\021" : "", c.what,
+           *c.about ? "\n\022" : "", c.about, job && *c.chat ? "\n\022" : "", job ? c.chat : "",
+           *by ? "\n\023Answer by " : "", by);
+#else
   const int head = snprintf(g_words, sizeof(g_words), *red ? "%s\n" : "%s", red);
   snprintf(g_words + head, sizeof(g_words) - head, *c.about ? "%s\n%s" : "%s%s", c.what, c.about);
+#endif
   const BoxRow rows[2] = {{"Allow once (hold)", true, true}, {"Deny", true, false}};
   const int n = answerable() ? 2 : 0;
+#if CHATQ_PANEL
+  boxLay(*g_box, {"\001ALLOW?", g_words, "", rows, n, n ? 0 : -1, false, kBoxL, kBoxR, kBoxFoot}, g_new);
+#else
   boxLay(*g_box, {c.tool, g_words, c.chat, rows, n, n ? 0 : -1, true, kBoxL, kBoxR, kBoxFoot, red}, g_new);
+#endif
   if (g_new) g_box->rowsAt = min(g_box->rowsAt, g.ms + 800);  // a long call is not waited for
   g_part = c.part || g_box->part || !drawable(&font_l, g_words) || !drawable(&font_l, c.tool);
   g_new = false;
 }
 
-void remember(uint32_t n) {
-  Sent* to = sent();
+void remember(uint32_t id, uint32_t n, const char* why, const uint8_t* picks) {
+  Sent* to = sentOf(id);
   for (Sent& s : g_sent) {
     if (!to && !s.id) to = &s;
   }
@@ -195,39 +204,24 @@ void remember(uint32_t n) {
       if (!there) to = &s;
     }
   }
-  if (to) *to = {g_id, g.ms, n, isPermit() ? 0 : kit::idOf(question().why)};
+  if (!to) return;
+  *to = {id, g.ms, n, why ? kit::idOf(why) : 0, {}};
+  if (picks) memcpy(to->picks, picks, sizeof(to->picks));
 }
 
-// Seals and queues the answer. `allow` is a permit's button.
+// Seals and queues the answer of the page on show. `allow` is a permit's button.
 void send(bool allow) {
   g_say[0] = 0;
-#if CHATQ_DEV
-  if (demoing()) return remember(0);  // a sample sends nothing
-#endif
-  cqlink::Entropy e;
-  esp_fill_random(&e, sizeof(e));
-  static char raw[cqlink::kRawSize];
-  store::Config c;
-  store::get(c);
-  const size_t len = isPermit()
-                         ? cqlink::answerPermit(c.akey, permit(), allow, e, g.m.utcMs, raw, sizeof(raw))
-                         : cqlink::answerAsk(c.akey, question(), g_picks, e, g.m.utcMs, raw, sizeof(raw));
-  cqlink::wipe(&c, sizeof(c));
-  uint32_t n = 0;
-  if (len) {
-    n = isPermit() ? cqlink::tcp::answer("permit", permit().rid, permit().job, allow ? "permit" : "refuse", raw)
-                   : cqlink::tcp::answer("ask", question().rid, "", "", raw);
-  }
-  cqlink::wipe(raw, sizeof(raw));
-  if (n) remember(n);
-  else strlcpy(g_say, "Not sent. Try again.", sizeof(g_say));
+  const bool ok = isPermit() ? answerSeal(g_id, &permit(), allow, nullptr, nullptr)
+                             : answerSeal(g_id, nullptr, false, &question(), g_picks);
+  if (!ok) strlcpy(g_say, "Not sent. Try again.", sizeof(g_say));
 }
 
 // taken from a touch that began `downAt`
 bool mayAnswer(uint32_t downAt) {
   const uint32_t up = g_box->rowsAt;  // the replies come after the words
-  return answerable() && static_cast<int32_t>(downAt - g_from) >= static_cast<int32_t>(kGuardMs) &&
-         static_cast<int32_t>(downAt - up) >= static_cast<int32_t>(kGuardMs);
+  return answerable() && static_cast<int32_t>(downAt - g_from) >= static_cast<int32_t>(kAnswerGuardMs) &&
+         static_cast<int32_t>(downAt - up) >= static_cast<int32_t>(kAnswerGuardMs);
 }
 
 void onward() {
@@ -240,24 +234,94 @@ void onward() {
 
 }  // namespace
 
+// every character of it is in the font
+bool drawable(const lv_font_t* f, const char* s) {
+  for (uint32_t i = 0; s[i];) {
+    const uint8_t c = s[i++];
+    uint32_t v = c;
+    if (c >= 0x80) {
+      int more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1;
+      v = c & (0x3F >> more);
+      for (; more && (s[i] & 0xC0) == 0x80; more--) v = v << 6 | (s[i++] & 0x3F);
+    }
+    if (v == '\n') continue;
+#if CHATQ_PANEL
+    if (v < ' ') continue;  // panel/box.cpp's marks
+#endif
+    lv_font_glyph_dsc_t d;
+    if (!lv_font_get_glyph_dsc(f, &d, v, 0) || d.is_placeholder) return false;
+  }
+  return true;
+}
+
+const Sent* answerSent(uint32_t id) { return id ? sentOf(id) : nullptr; }
+
+const char* answerSettle(uint32_t id, const char* why) {
+  Sent* s = id ? sentOf(id) : nullptr;
+  if (!s) return nullptr;
+  if (why && s->why != kit::idOf(why)) {
+    s->id = 0;
+    return nullptr;
+  }
+  // the hook still waits after a refusal, and one for the same reason changes nothing on the card
+  if (why && *why && g.ms - s->at >= kAnswerLateMs) {
+    s->id = 0;
+    return "Not accepted. Try again.";
+  }
+  if (s->n && g.v->ackN == s->n && !g.v->ackOk) {
+    s->id = 0;
+    return g.v->ackSay;
+  }
+  return nullptr;
+}
+
+bool answerStamped(bool btn, int64_t until) { return btn && g.m.timed && g.m.utcMs < until; }
+
+bool answerSeal(uint32_t id, const cqlink::PermitCard* p, bool allow, const cqlink::AskCard* a, const uint8_t* picks) {
+  const char* why = a ? a->why : nullptr;
+#if CHATQ_DEV
+  if (demoing()) {  // a sample sends nothing
+    remember(id, 0, why, picks);
+    return true;
+  }
+#endif
+  cqlink::Entropy e;
+  esp_fill_random(&e, sizeof(e));
+  static char raw[cqlink::kRawSize];
+  store::Config c;
+  store::get(c);
+  const size_t len = p ? cqlink::answerPermit(c.akey, *p, allow, e, g.m.utcMs, raw, sizeof(raw))
+                       : cqlink::answerAsk(c.akey, *a, picks, e, g.m.utcMs, raw, sizeof(raw));
+  cqlink::wipe(&c, sizeof(c));
+  uint32_t n = 0;
+  if (len) {
+    n = p ? cqlink::tcp::answer("permit", p->rid, p->job, allow ? "permit" : "refuse", raw)
+          : cqlink::tcp::answer("ask", a->rid, "", "", raw);
+  }
+  cqlink::wipe(raw, sizeof(raw));
+  if (n) remember(id, n, why, picks);
+  return n != 0;
+}
+
 bool answerBegin() {
   g_box = boxNew();
-  return g_box;
+  return g_box && choiceBegin();
 }
 
 void answerForget() {
+  choiceForget();
   memset(g_sent, 0, sizeof(g_sent));
   if (g_box) memset(g_box, 0, sizeof(*g_box));
   memset(g_words, 0, sizeof(g_words));
 }
 
 void answerOpen(kit::AlertKind kind, uint32_t id) {
+  if (kind != g_kind || id != g_id) g_long = 0;  // opened again, its bar goes on
   g_kind = kind;
   g_id = id;
   g_from = millis();
   g_q = 0;
   g_is = 0;
-  g_long = 0;
   g_left = -1;
   g_look = 0;
   g_new = true;
@@ -286,19 +350,7 @@ bool answerTick() {
     g_look = 0;
   }
   if (!isPermit()) g_q = min(g_q, question().count - 1);
-  if (Sent* s = sent()) {
-    // the hook still waits after a refusal, and one for the same reason changes nothing on the card
-    const bool again = !isPermit() && *question().why && g.ms - s->at >= kLateMs;
-    if (!isPermit() && s->why != kit::idOf(question().why)) {
-      s->id = 0;
-    } else if (again) {
-      strlcpy(g_say, "Not accepted. Try again.", sizeof(g_say));
-      s->id = 0;
-    } else if (s->n && g.v->ackN == s->n && !g.v->ackOk) {
-      strlcpy(g_say, g.v->ackSay, sizeof(g_say));
-      s->id = 0;
-    }
-  }
+  if (const char* say = answerSettle(g_id, isPermit() ? nullptr : question().why)) strlcpy(g_say, say, sizeof(g_say));
 
   uint32_t h = g_is ^ kit::idOf(status()) * 5 ^ kit::idOf(g_say) * 7 ^ (g_q * 131u + g_picks[g_q] * 17u + 1);
   h ^= kit::idOf(isPermit() ? permit().what : question().q[g_q].text) * 11;
@@ -383,7 +435,11 @@ void drawAnswer(lv_layer_t* l) {
   boxDraw(l, *g_box);
   // all of these stay: g_say is kept, the others are literals
   const char* s = *g_say ? g_say : g_part ? "NOT ALL IS SHOWN" : status();
+#if CHATQ_PANEL
+  if (*s) pen::text(l, s, &font_s, kC, 408, *g_say || g_part ? panel::hue.red : panel::hue.warn, Al::Mid);
+#else
   if (*s) pen::said(l, s, &font_s, kC, 408, *g_say || g_part ? pen::kRed : pen::kYellow, Al::Mid);
+#endif
 }
 
 #if CHATQ_DEV

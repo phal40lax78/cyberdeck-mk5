@@ -1,10 +1,9 @@
-//! Who holds a chat, for the chip's native open. PowerShell twins in
-//! [src/live-chats.ps1]: Test-ChatVsCodeOwned and the judging half of
-//! Stop-ChatIdleProcess (`-JudgeOnly`), with Get-ChatBackgroundTasks
-//! (`-SkipPrint`) and Test-ChatPrintLive from [src/chatrm.ps1].
+//! Who holds a chat, for the chip's native open: whether VS Code owns it and
+//! the judging half of stopping its idle process, with the open background
+//! tasks and print-mode liveness.
 //! Vector: native/vectors/overlay-judge.json.
 //!
-//! The whole of Stop-ChatIdleProcess moved to [chatq_core::live::stop], so
+//! The whole of the idle stop moved to [chatq_core::live::stop], so
 //! chatqd and Show it can use it: [vscode_owned], [Parent], [parent_of],
 //! [Lookup], [lookup_in], [Old] and [Judged] are re-exported here at their old
 //! path, and [judge] is a wrapper over [stop] with `judge_only` set.
@@ -18,14 +17,13 @@ use chrono::NaiveDateTime;
 
 use crate::types::{Entry, Env, Seams};
 
-/// `@(Get-ChatBackgroundTasks $Transcript $since -SkipPrint).Count`: the
-/// starts still open, as [background_tasks] reads them with `skip_print`
-/// set. 0 where the transcript cannot be read.
+/// The count of background starts still open, as [background_tasks] reads them
+/// with `skip_print` set. 0 where the transcript cannot be read.
 pub fn background_open(transcript: &Path, since: NaiveDateTime, env: &Env) -> usize {
     background_tasks(transcript, since, true, env.fl, env.zone).len()
 }
 
-/// Stop-ChatIdleProcess `-JudgeOnly`, as the chip calls it. `live` is the
+/// The idle stop's judge only, as the chip calls it. `live` is the
 /// registry already filtered to processes that are alive. Nothing is ended,
 /// written or logged, so the seams [stop] needs for that are left empty.
 pub fn judge(

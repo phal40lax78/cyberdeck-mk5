@@ -1,4 +1,4 @@
-//! The cut-off look of [Get-ChatqCutOffChats](src/queue.ps1) for the auto
+//! The cut-off look for the auto
 //! scan: the chats the limit or a 529 stopped mid-task, among the transcripts
 //! touched in the last hours, newest first. [scan_with] is the one walk, cache
 //! and sort, which the overlay collector's `cutoff::scan` calls with its own
@@ -110,7 +110,7 @@ pub fn ticks_of_instant(t: Instant) -> i64 {
     EPOCH_TICKS + t.timestamp() * 10_000_000 + i64::from(t.timestamp_subsec_nanos() / 100)
 }
 
-/// [Get-ChatqCutOffChats](src/queue.ps1) with no jobs: the chats the limit
+/// The cut-off chats with no jobs: the chats the limit
 /// or a 529 stopped mid-task, among the transcripts touched in the last
 /// `hours` hours before the wall time `now`, newest first. `skip` the ids
 /// working now. A transcript is read again only once its length or time
@@ -148,7 +148,7 @@ pub fn scan(
     )
 }
 
-/// [Get-ChatqOwnFolder](src/queue.ps1): the folder a chat is filed under,
+/// The folder a chat is filed under,
 /// where the record that cut it off names another. Claude Code writes the
 /// shell's folder on each record, so one written after a `cd` names a
 /// subfolder. Of the `cwd`s at the transcript's ends, the first whose slug is
@@ -265,7 +265,7 @@ pub fn sort_newest_by<T: Clone>(
     }
 }
 
-/// [Get-ChatqCutKey](src/queue.ps1): the chat and the limit record that
+/// The cut-off's key: the chat and the limit record that
 /// stopped it, else the time standing in for the record's uuid; None where
 /// it would not make a file name. [autostreak::cut_key] over the time to
 /// 100 ns where the scan made it, else the ms.

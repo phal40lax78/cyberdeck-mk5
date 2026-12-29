@@ -151,6 +151,8 @@ fn run_exe(f: &Fixture, args: &[&str]) -> (i32, String) {
         .env("LOCALAPPDATA", f.home.join("AppData").join("Local"))
         .env("CLAUDE_CONFIG_DIR", f.home.join(".claude"))
         .env("CODEX_HOME", f.home.join(".codex"))
+        // never the machine's own claude: a path that is not there
+        .env("CHATQ_CLAUDE", f.home.join("no-claude.exe"))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -245,6 +247,8 @@ fn run_hook(f: &Fixture, args: &[&str], input: &str) -> (i32, String, String) {
         .env("LOCALAPPDATA", f.home.join("AppData").join("Local"))
         .env("CLAUDE_CONFIG_DIR", f.home.join(".claude"))
         .env("CODEX_HOME", f.home.join(".codex"))
+        // never the machine's own claude: a path that is not there
+        .env("CHATQ_CLAUDE", f.home.join("no-claude.exe"))
         .creation_flags(CREATE_NO_WINDOW)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -315,12 +319,11 @@ fn hook_with_the_saver_off_prints_nothing() {
     assert_eq!((code, out.as_str(), err.as_str()), (0, "", ""));
 }
 
-/// The switch on a root with no scripts in it: the choice is written first,
-/// the PowerShell step finds no script and gives no answer, and the verb says
-/// so - refused, exit 1, the choice kept. Only a PowerShell with no script to
-/// run is started: no `claude`, no plugin folder.
+/// The switch where `claude` will not run: the choice is written first, the
+/// plugin fails, and the verb says
+/// so - refused, exit 1, the choice kept.
 #[test]
-fn hook_saver_with_no_scripts_keeps_the_choice_and_is_refused() {
+fn hook_saver_with_no_claude_keeps_the_choice_and_is_refused() {
     let f = fixture("hook saver");
     let root = f.root.to_string_lossy().into_owned();
     let (code, out, err) = run_hook(&f, &["hook", "saver", "warn", "--root", &root], "");
@@ -334,7 +337,6 @@ fn hook_saver_with_no_scripts_keeps_the_choice_and_is_refused() {
     let saved =
         chatq_core::setupchoices::read(&f.root.join("data").join("setup").join("choices.json"));
     assert_eq!(saved.token_saver, "warn");
-    assert!(!f.root.join("data").join("claude-plugin").exists());
     let log = fs::read_to_string(f.root.join("data").join("logs").join("setup.log")).unwrap();
     assert!(
         log.contains("\thook saver warn\trefused\texit 1\t"),

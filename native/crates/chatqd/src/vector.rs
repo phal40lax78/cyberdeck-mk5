@@ -17,9 +17,9 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
-/// `dpapi <hex>`, as [Unprotect-ChatqSecret](src/alerts.ps1) opens
+/// `dpapi <hex>`, as a stored secret opens
 /// `{value: <hex>, protected: true}`; `local-stamps --ps <exe> <stamp>…`, as
-/// [ConvertTo-ChatqDate](src/queue.ps1) reads each stamp and
+/// a date is read from each stamp and
 /// `(Get-Date).ToString('o')` renders the instant on this PC;
 /// `run-cmdline <job.json>`, a run's launch and spawn.
 pub fn run(args: &[String]) -> ExitCode {
@@ -43,7 +43,7 @@ fn dpapi(hex: &str) -> ExitCode {
     }
 }
 
-/// One line per stamp, LF-ended: the instant ConvertTo-ChatqDate makes of it
+/// One line per stamp, LF-ended: the instant made of it
 /// as JSON hands it over, under the PowerShell `--ps` names (whose ConvertFrom-Json
 /// decides a stamp with no zone), in this PC's zone; an empty line where it
 /// gives $null. Exit 0.
@@ -61,8 +61,7 @@ fn local_stamps(ps: &str, stamps: &[String]) -> ExitCode {
 
 /// A run's launch and its spawn, as `chatqd watch` does them, for one job:
 /// the line the CLI gets as its `GetCommandLineW`
-/// is what tests/vectors/live.ps1 compares with the one
-/// [Invoke-ChatqJobProcess](src/watcher.ps1) gives the same job. The file
+/// is what tests/vectors/live.ps1 compares. The file
 /// is `{root, ps, job, prompt, files, effort}`: the tool root whose `data/`
 /// holds the run's files, the PowerShell's exe (as `local-stamps --ps`
 /// reads it), the job as its file holds it, the prompt, the attachments'
@@ -92,16 +91,12 @@ impl LaunchIo for VectorLaunch {
         None
     }
 
-    fn hub_bridge(&mut self) -> (String, String) {
-        (String::new(), String::new())
+    fn own_exe(&mut self) -> String {
+        String::new()
     }
 
     fn codex_sidebar(&mut self, _: &str) -> bool {
         false
-    }
-
-    fn codex_bridge(&mut self) -> (String, String) {
-        (String::new(), String::new())
     }
 
     fn exe(&mut self, _: &str) -> Result<ExeFound, String> {

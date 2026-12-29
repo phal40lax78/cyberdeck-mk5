@@ -1,7 +1,6 @@
 <#
 The Tier 1 rig for "Show it in Rust":
-chatq-overlay.exe --show-it against Show-ChatFresh -Via button in powershell.exe,
-and the extension's way between the two. Written to be run on this PC with the
+chatq-overlay.exe --show-it on a sandbox, and the extension's way to it. Written to be run on this PC with the
 user's go (TESTING.md Tier 1); nothing in the plan that wrote it ran it.
 
 Never drives the real mouse, keyboard or foreground. Nothing here sends a click:
@@ -21,9 +20,8 @@ Sandbox. Everything is under data/live/show-it-native/ (wiped as a run starts):
   cases\<c>\ per case: claude\ (a sandbox Claude home: sessions\, projects\) and
              work\ (the chat's folder)
 CLAUDE_CONFIG_DIR and --home both name the case's claude\, so this PC's real
-~/.claude registry is never read, and no real process is ended. The exe and
-every PowerShell child are given the sandbox tool folder; nothing is written
-outside it. Only T1 reads outside it (the user's own data/logs/watcher.log, read
+~/.claude registry is never read, and no real process is ended. The exe is
+given the sandbox tool folder; nothing is written outside it. Only T1 reads outside it (the user's own data/logs/watcher.log, read
 only), and only T7 (-Real) reads it again.
 
 Fake claudes. Code.exe (a copy of cmd.exe) is started first and starts claude.exe
@@ -31,29 +29,24 @@ Fake claudes. Code.exe (a copy of cmd.exe) is started first and starts claude.ex
 that began before it: the ownership rule of 5.9. Its sessions\<pid>.json is a
 real registry file (entrypoint claude-vscode, idle, procStart and startedAt from
 the process's real start). No node is needed for them. The extension's own code
-(T5, T6) is run by node with the vscode module stubbed, as tests/extension-check.js
+(T5) is run by node with the vscode module stubbed, as tests/extension-check.js
 does, so it needs node on PATH.
 
   T1  before: the last 20 `show (run)` and `show (button)` lines of the user's
       data/logs/watcher.log: the `live` lap and `in N ms` medians
-  T2  --show-it --judge-only, -Runs times (20), against Show-ChatFresh -Via button
-      in powershell.exe over the same sandbox: identical verdict lines, and the
-      medians of each, exe start to exit
   T3  --show-it --grace 2 on a fake idle claude under a fake Code.exe: the tree
       is gone, idle-ended.json has one note, the log has "show: ended idle chat
       process"
   T4  the destructive guards against the built exe (5.9): a decoy image name,
       procStart 3 s and one tick off, another HostPid, a StartedBefore before the
       process began: nothing is ended
-  T5  old-exe fallback: the extension's exe is -OldExe (a 1.3.21 or 1.3.22
-      chatq-overlay.exe): "Show it check: PowerShell (exit 101)" then
-      "(exe exited 101 before)", the verdict PowerShell's, no overlay left running
-  T6  CHATQ_SHOWIT=ps: "Show it check: PowerShell (CHATQ_SHOWIT=ps)", and the
-      extension started no exe (the rig watches its execFile)
+  T5  old exe: the extension's exe is -OldExe (a 1.3.21 or 1.3.22
+      chatq-overlay.exe): "Show it check failed: exit 101", no verdict, no
+      other program started, no overlay left running
   T7  -Real: the user clicks Show it on an idle chat open in a VS Code tab; the
       rig waits for the watcher.log lines the click leaves and prints them
 
-Run:   pwsh -File tests/live/show-it-native.ps1 [-Only T2,T3] [-List] [-Runs 20]
+Run:   pwsh -File tests/live/show-it-native.ps1 [-Only T3,T4] [-List]
        powershell -File tests/live/show-it-native.ps1 -OldExe C:\path\to\old\chatq-overlay.exe
        pwsh -File tests/live/show-it-native.ps1 -Only T7 -Real
 -Exe is the release build with --show-it (default
@@ -64,15 +57,12 @@ inside the overlay's target, so the Clean task's cargo clean takes it). It is
 copied once per run into the sandbox. -Tool is the installed tool folder, for T1
 and T7 (default ~\Tools\Chat-Session-Agent-Mk5).
 
-Stays by hand (HAND lines): CHATQ_SHOWIT=ps taking effect after a real VS Code
-restart (T6 runs the extension's code in node with the variable set, the same
-read), and T7's tab, "process exited with code 1" and the extension log's
-"Show it check: native". Exit code = the number of FAIL lines.
+Stays by hand (HAND lines): T7's tab, "process exited with code 1" and the
+extension log's "Show it check: native". Exit code = the number of FAIL lines.
 #>
 param(
     [string[]]$Only, [switch]$List,
     [string]$Exe, [string]$OldExe,
-    [int]$Runs = 20,
     [switch]$Real, [int]$WaitSeconds = 180,
     [string]$Tool = (Join-Path $env:USERPROFILE 'Tools\Chat-Session-Agent-Mk5')
 )
@@ -90,11 +80,9 @@ $script:SitHand = 0
 
 $script:SitSteps = [ordered]@{
     T1 = 'before: the last 20 show (run) and show (button) lines of the user''s watcher.log'
-    T2 = '--show-it --judge-only against Show-ChatFresh -Via button, -Runs times: the same verdict line, the medians'
     T3 = '--show-it --grace 2 on a fake idle claude: the tree gone, one idle-ended note, the log line'
     T4 = 'the guards: a decoy name, procStart off, another HostPid, a StartedBefore before it began: nothing ended'
-    T5 = 'the old exe: PowerShell (exit 101), then (exe exited 101 before); needs -OldExe'
-    T6 = 'CHATQ_SHOWIT=ps: PowerShell (CHATQ_SHOWIT=ps) and no exe started'
+    T5 = 'the old exe: the check failed (exit 101), no verdict; needs -OldExe'
     T7 = '-Real: the user clicks Show it in VS Code; the watcher.log lines it leaves'
 }
 if ($List) { foreach ($k in $script:SitSteps.Keys) { '{0}  {1}' -f $k, $script:SitSteps[$k] }; return }
@@ -168,8 +156,8 @@ function Get-SitBinExe {
     Join-Path $script:SitTool ('bin\{0}\{1}\chatq-overlay.exe' -f (Get-SitVersion), $script:SitTarget)
 }
 
-# the sandbox tool folder, once per run: the script and src\ (what the
-# PowerShell child loads), the exe where exeFor finds it
+# the sandbox tool folder, once per run: the script and src\, the exe where
+# exeFor finds it
 function New-SitTool {
     if (Test-Path -LiteralPath $script:SitBox) { Remove-SitTree $script:SitBox }
     New-Item -ItemType Directory -Force $script:SitTool | Out-Null
@@ -309,7 +297,7 @@ function Stop-SitFakes {
     $script:SitFakes.Clear()
 }
 
-# ---- one call each way -----------------------------------------------------
+# ---- the call -----------------------------------------------------
 
 function Get-SitShowArgs {
     param($Case, [switch]$JudgeOnly, [int]$Grace, [int]$HostPid, [string]$StartedBefore)
@@ -326,24 +314,6 @@ function Invoke-SitNative {
     $a = Get-SitShowArgs -Case $Case -JudgeOnly:$JudgeOnly -Grace $Grace -HostPid $HostPid -StartedBefore $StartedBefore
     $t = 60 + $Grace
     Invoke-SitProc -File (Get-SitExe) -ArgList $a -Env @{ CLAUDE_CONFIG_DIR = $Case.Claude } -TimeoutSec $t
-}
-
-function ConvertTo-SitQuoted { param([string]$Text) "'" + ($Text -replace "'", "''") + "'" }
-
-# the extension's verdictCommand, run as it is: Windows PowerShell 5.1
-function Invoke-SitPowerShell {
-    param($Case, [switch]$JudgeOnly, [int]$Grace, [int]$HostPid, [string]$StartedBefore)
-    $script = Join-Path $script:SitTool 'Chat-Session-Agent-Mk5.ps1'
-    $c = '$env:CHATQ_OVERLAY=''1''; . ' + (ConvertTo-SitQuoted $script) + '; $r = @(Show-ChatFresh -Via button -SessionId ' +
-        (ConvertTo-SitQuoted $Case.Sid) + ' -Cwd ' + (ConvertTo-SitQuoted $Case.Work) + ' -ConfigDir ' + (ConvertTo-SitQuoted $Case.Claude)
-    if ($JudgeOnly) { $c += ' -JudgeOnly' }
-    if ($Grace -gt 0) { $c += " -GraceSeconds $Grace" }
-    if ($HostPid -gt 0) { $c += " -HostPid $HostPid" }
-    if ($StartedBefore) { $c += ' -StartedBefore ' + (ConvertTo-SitQuoted $StartedBefore) }
-    $c += ')[-1]; [Console]::Out.WriteLine((ConvertTo-ChatFreshVerdict $r))'
-    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($c))
-    $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    Invoke-SitProc -File $ps -ArgList @('-NoProfile', '-NonInteractive', '-EncodedCommand', $enc) -Env @{ CLAUDE_CONFIG_DIR = $Case.Claude } -TimeoutSec (90 + $Grace)
 }
 
 # the last line of the output that is a JSON object
@@ -404,39 +374,6 @@ function Test-T1 {
     }
 }
 
-# ---- T2 --------------------------------------------------------------------
-
-function Test-T2 {
-    $case = New-SitCase 't2'
-    $fake = Start-SitFake $case
-    try {
-        $nat = [System.Collections.ArrayList]::new(); $ps = [System.Collections.ArrayList]::new()
-        $bad = [System.Collections.ArrayList]::new()
-        for ($i = 1; $i -le $Runs; $i++) {
-            $n = Invoke-SitNative $case -JudgeOnly
-            $p = Invoke-SitPowerShell $case -JudgeOnly
-            $nl = Get-SitVerdictLine $n.Out; $pl = Get-SitVerdictLine $p.Out
-            if ($n.Code -ne 0 -or -not $nl) { [void]$bad.Add("run ${i}: native exit $($n.Code), stdout '$($n.Out.Trim())', stderr '$($n.Err.Trim())'") }
-            elseif ($nl -ne $pl) { [void]$bad.Add("run ${i}: native $nl, PowerShell $pl") }
-            else { [void]$nat.Add($n.Ms); [void]$ps.Add($p.Ms) }
-        }
-        Check 'T2.live' ($bad.Count -eq 0) $(if ($bad.Count) { "$($bad.Count) of $Runs differ; first: $($bad[0])" } else { "$Runs of $Runs verdict lines identical" })
-        $v = Read-SitVerdict (Get-SitVerdictLine (Invoke-SitNative $case -JudgeOnly).Out)
-        Check 'T2.live-says-live' ($v -and $v.oldProcess -eq 'live' -and $v.outcome -eq 'ok' -and $null -eq $v.busy -and $v.judged -eq 'only' -and @($v.hostPids) -contains $fake.CodePid) `
-            $(if ($v) { ($v | ConvertTo-Json -Compress) } else { 'no verdict' })
-        if ($nat.Count) {
-            Write-Record ("T2 judge-only, {0} runs: native median {1} ms (exe start to exit), Show-ChatFresh -Via button in powershell.exe median {2} ms" -f $nat.Count, (Get-Median $nat), (Get-Median $ps))
-        }
-    }
-    finally { Stop-SitFakes }
-    # no process at all: both say none
-    $case2 = New-SitCase 't2-none'
-    $n = Invoke-SitNative $case2 -JudgeOnly
-    $p = Invoke-SitPowerShell $case2 -JudgeOnly
-    $nl = Get-SitVerdictLine $n.Out; $pl = Get-SitVerdictLine $p.Out
-    Check 'T2.none' ($n.Code -eq 0 -and $nl -and $nl -eq $pl) "native '$nl' (exit $($n.Code)), PowerShell '$pl'"
-}
-
 # ---- T3 --------------------------------------------------------------------
 
 function Test-T3 {
@@ -486,7 +423,7 @@ function Test-T4 {
     Test-SitGuard 'startedbefore' -What 'a StartedBefore an hour before the process began'
 }
 
-# ---- T5, T6: the extension's own code, in node -----------------------------
+# ---- T5: the extension's own code, in node -----------------------------
 
 $script:SitHarness = @'
 'use strict';
@@ -508,7 +445,7 @@ const stub = {
         }),
         workspaceFolders: []
     },
-    window: { createOutputChannel: () => ({ appendLine: (l) => logged.push(l.replace(/^\S+\s+/, '')), show() { } }), state: { focused: true } },
+    window: { createOutputChannel: () => ({ appendLine: (l) => logged.push(l.replace(/^\S+\s+/, '')), show() { } }), state: { focused: true }, showWarningMessage: () => { } },
     commands: {},
     ViewColumn: { Active: -1, Beside: -2 },
     Uri: { file: (p) => ({ fsPath: p, scheme: 'file' }) },
@@ -533,7 +470,7 @@ const ext = require(cfg.extension);
 
 # getVerdict -Calls times, as the extension runs it; @{ Logged; Spawned; Verdicts } or $null
 function Invoke-SitExtension {
-    param($Case, [hashtable]$ExtraEnv = @{}, [int]$Calls = 1)
+    param($Case, [int]$Calls = 1)
     $node = Get-Command node -ErrorAction SilentlyContinue
     if (-not $node) { return $null }
     $js = Join-Path $script:SitBox 'harness.js'
@@ -547,7 +484,6 @@ function Invoke-SitExtension {
         file = (Join-Path $script:SitTool 'data\reload-request'); calls = $callList
     }
     $env2 = @{ SIT_CFG = ($cfg | ConvertTo-Json -Compress -Depth 6); CLAUDE_CONFIG_DIR = $Case.Claude }
-    foreach ($k in $ExtraEnv.Keys) { $env2[$k] = $ExtraEnv[$k] }
     $r = Invoke-SitProc -File $node.Source -ArgList @($js) -Env $env2 -TimeoutSec (60 * $Calls)
     $line = @(($r.Out -split "\r?\n") | Where-Object { $_.StartsWith('SIT-RESULT ') }) | Select-Object -Last 1
     if (-not $line) { Write-Host "  (node said: exit $($r.Code), $($r.Out.Trim()) $($r.Err.Trim()))"; return $null }
@@ -572,12 +508,11 @@ function Test-T5 {
         $x = Invoke-SitExtension $case -Calls 2
         Check 'T5.ran' ($null -ne $x) 'the extension code ran in node'
         if ($x) {
-            $first = [array]::IndexOf($x.Logged, 'Show it check: PowerShell (exit 101)')
-            $second = [array]::IndexOf($x.Logged, 'Show it check: PowerShell (exe exited 101 before)')
-            Check 'T5.log' ($first -ge 0 -and $second -gt $first) ($x.Logged -join ' | ')
-            Check 'T5.spawned' (($x.Spawned -join ',') -eq 'chatq-overlay.exe,powershell.exe,powershell.exe') ($x.Spawned -join ',')
+            $failed = @($x.Logged | Where-Object { $_ -eq 'Show it check failed: exit 101' }).Count
+            Check 'T5.log' ($failed -eq 2) ($x.Logged -join ' | ')
+            Check 'T5.spawned' (($x.Spawned -join ',') -eq 'chatq-overlay.exe,chatq-overlay.exe') ($x.Spawned -join ',')
             $v = @($x.Verdicts)
-            Check 'T5.verdict' ($v.Count -eq 2 -and $v[0] -and $v[1] -and $v[0].oldProcess -eq 'live' -and $v[1].oldProcess -eq 'live') (($v | ForEach-Object { if ($_) { $_ | ConvertTo-Json -Compress } else { 'null' } }) -join ' | ')
+            Check 'T5.verdict' ($v.Count -eq 2 -and -not $v[0] -and -not $v[1]) (($v | ForEach-Object { if ($_) { $_ | ConvertTo-Json -Compress } else { 'null' } }) -join ' | ')
         }
         $left = @(Get-SitOverlayProcs $bin)
         Check 'T5.no-overlay' ($left.Count -eq 0) "$($left.Count) chatq-overlay process(es) from the old exe left running"
@@ -587,24 +522,6 @@ function Test-T5 {
         Stop-SitFakes
         Copy-Item -LiteralPath (Get-SitExe) -Destination $bin -Force
     }
-}
-
-function Test-T6 {
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Hand 'T6' 'needs node on PATH to run the extension code; not run'; return }
-    $case = New-SitCase 't6'
-    $fake = Start-SitFake $case
-    try {
-        $x = Invoke-SitExtension $case -ExtraEnv @{ CHATQ_SHOWIT = 'ps' } -Calls 1
-        Check 'T6.ran' ($null -ne $x) 'the extension code ran in node'
-        if ($x) {
-            Check 'T6.log' ($x.Logged -contains 'Show it check: PowerShell (CHATQ_SHOWIT=ps)') ($x.Logged -join ' | ')
-            Check 'T6.no-exe' (-not ($x.Spawned -contains 'chatq-overlay.exe') -and ($x.Spawned -join ',') -eq 'powershell.exe') ('execFile saw: ' + ($x.Spawned -join ','))
-            $v = @($x.Verdicts)
-            Check 'T6.verdict' ($v.Count -eq 1 -and $v[0] -and $v[0].oldProcess -eq 'live') $(if ($v.Count -and $v[0]) { $v[0] | ConvertTo-Json -Compress } else { 'null' })
-        }
-    }
-    finally { Stop-SitFakes }
-    Hand 'T6.restart' 'CHATQ_SHOWIT=ps is read from the extension host''s environment: with it set, restart VS Code and click Show it once; the Output channel says "Show it check: PowerShell (CHATQ_SHOWIT=ps)"'
 }
 
 # ---- T7 --------------------------------------------------------------------
@@ -647,18 +564,16 @@ function Test-T7 {
 function Invoke-SitSteps {
     $want = @($script:SitSteps.Keys | Where-Object { -not $Only -or $Only -contains $_ })
     if (-not $want.Count) { throw "no such step: $($Only -join ', '); -List shows them" }
-    if ($want | Where-Object { $_ -in 'T2', 'T3', 'T4', 'T5', 'T6' }) { New-SitTool }
+    if ($want | Where-Object { $_ -in 'T3', 'T4', 'T5' }) { New-SitTool }
     elseif (-not (Test-Path -LiteralPath $script:SitBox)) { New-Item -ItemType Directory -Force $script:SitBox | Out-Null }
     foreach ($s in $want) {
         Write-Host "---- $s  $($script:SitSteps[$s])"
         try {
             switch ($s) {
                 'T1' { Test-T1 }
-                'T2' { Test-T2 }
                 'T3' { Test-T3 }
                 'T4' { Test-T4 }
                 'T5' { Test-T5 }
-                'T6' { Test-T6 }
                 'T7' { Test-T7 }
             }
         }

@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatqPhoneBoardAnswer (src/phone-board.ps1) over a fresh data/overlay.json at 2026-10-15T12:00:00Z in UTC, en-US. files are written under a scratch folder (%ROOT% in their text is that folder, %SLUG% the project slug of %ROOT%/work, data/x is its data folder) and dirs made there; claude/ is the chats' config dir. The answer: body with each handle as the key it stands for, ts 0 and host %HOST%; picks, by key, each record registered without at and expires, until in seconds past now, and handle where data/replies.json had it already. Paths are written with /.",
   "cases": [
     {
@@ -3135,6 +3136,597 @@
           "more": 0
         },
         "picks": {}
+      }
+    },
+    {
+      "name": "a scan with no overlay running",
+      "input": {
+        "cid": "klmnopqrst",
+        "files": [
+          {
+            "name": "claude/projects/%SLUG%/rec-1.jsonl",
+            "text": "{\"type\":\"user\",\"permissionMode\":\"acceptEdits\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n"
+          },
+          {
+            "name": "claude/projects/x/cut-1.jsonl",
+            "text": "{\"type\":\"user\",\"permissionMode\":\"acceptEdits\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n"
+          },
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true}}"}
+        ],
+        "dirs": ["work"],
+        "scan": {
+          "rows": [
+            {
+              "kind": "session",
+              "key": "s:idle-1",
+              "sessionId": "idle-1",
+              "chat": "idle",
+              "status": "idle",
+              "title": "chat idle-1",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "unread": true,
+              "mode": "plan"
+            },
+            {
+              "kind": "session",
+              "key": "s:abcdef12-3456-7890-abcd-ef1234567890",
+              "sessionId": "abcdef12-3456-7890-abcd-ef1234567890",
+              "chat": "idle",
+              "status": "idle",
+              "title": "chat abcdef12-3456-7890-abcd-ef1234567890",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "prompt": "do it"
+            },
+            {
+              "kind": "cutoff",
+              "key": "s:cut-1",
+              "sessionId": "cut-1",
+              "chat": "cutoff",
+              "status": "cutoff",
+              "title": "chat cut-1",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "detail": "limit reached",
+              "auto": {"cutWhy": "limit", "long": "continues at 13:00"},
+              "path": "%ROOT%/claude/projects/x/cut-1.jsonl"
+            },
+            {
+              "kind": "cutoff",
+              "key": "s:cut-2",
+              "sessionId": "cut-2",
+              "chat": "cutoff",
+              "status": "cutoff",
+              "title": "chat cut-2",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "detail": "529 overloaded"
+            }
+          ],
+          "recent": [
+            {
+              "kind": "recent",
+              "sessionId": "rec-1",
+              "title": "an old chat",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "since": 1792058400000,
+              "where": ""
+            }
+          ],
+          "header": {
+            "usage": [
+              {
+                "provider": "claude",
+                "at": 1792064700000,
+                "stale": true,
+                "status": "as of 11:45",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 42,
+                    "resetsAt": 1792069200000,
+                    "limited": false,
+                    "severity": "normal"
+                  }
+                ]
+              }
+            ]
+          },
+          "ui": {"windows": [{"cwd": "%ROOT%/Other"}]},
+          "cutInfo": {"cut-1": 1792069200000}
+        }
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "board",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "keep",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "from": "scan",
+          "left": 200,
+          "usage": [
+            {
+              "p": "claude",
+              "parts": [
+                {
+                  "w": "5h",
+                  "pct": 42,
+                  "reset": "2026-10-15T13:00:00.0000000Z",
+                  "limited": false,
+                  "sev": "normal"
+                }
+              ],
+              "asof": "2026-10-15T11:45:00.0000000Z",
+              "stale": true,
+              "st": "as of 11:45"
+            }
+          ],
+          "open": [
+            {
+              "h": "chat|idle-1",
+              "id8": "idle-1",
+              "t": "chat idle-1",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "state": "idle",
+              "what": "",
+              "prompt": "",
+              "new": true,
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [],
+              "m": "plan",
+              "mc": false,
+              "known": true,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|abcdef12-3456-7890-abcd-ef1234567890",
+              "id8": "abcdef12",
+              "t": "chat abcdef12-3456-7890-abcd-ef1234567890",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "state": "idle",
+              "what": "",
+              "prompt": "do it",
+              "new": false,
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [],
+              "acts": ["open", "archive", "delete"]
+            }
+          ],
+          "cut": [
+            {
+              "h": "chat|cut-1",
+              "id8": "cut-1",
+              "t": "chat cut-1",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "why": "limit",
+              "d": "limit reached",
+              "reset": "2026-10-15T13:00:00.0000000Z",
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [],
+              "al": "continues at 13:00",
+              "m": "acceptEdits",
+              "mc": false,
+              "known": true,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|cut-2",
+              "id8": "cut-2",
+              "t": "chat cut-2",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "why": "overloaded",
+              "d": "529 overloaded",
+              "reset": null,
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [],
+              "acts": ["archive", "delete"]
+            }
+          ],
+          "windows": [{"n": "Other", "g": "%ROOT%/other"}],
+          "dirs": {"%ROOT%/work": "%ROOT%/work", "%ROOT%/other": "%ROOT%/Other"},
+          "queue": [],
+          "recent": [
+            {
+              "h": "chat|rec-1",
+              "id8": "rec-1",
+              "t": "an old chat",
+              "f": "work",
+              "age": "2026-10-15T10:00:00.0000000Z",
+              "m": "acceptEdits",
+              "mc": false,
+              "known": true,
+              "acts": ["archive", "delete"]
+            }
+          ],
+          "folders": [{"h": "folder|%ROOT%/work", "n": "work", "w": "%ROOT%"}],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "chat|abcdef12-3456-7890-abcd-ef1234567890": {
+            "kind": "chat",
+            "sessionId": "abcdef12-3456-7890-abcd-ef1234567890",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat abcdef12-3456-7890-abcd-ef1234567890",
+            "until": 43200
+          },
+          "chat|cut-1": {
+            "kind": "chat",
+            "sessionId": "cut-1",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/x/cut-1.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat cut-1",
+            "len": 88,
+            "until": 43200
+          },
+          "chat|cut-2": {
+            "kind": "chat",
+            "sessionId": "cut-2",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat cut-2",
+            "until": 43200
+          },
+          "chat|idle-1": {
+            "kind": "chat",
+            "sessionId": "idle-1",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat idle-1",
+            "until": 43200
+          },
+          "chat|rec-1": {
+            "kind": "chat",
+            "sessionId": "rec-1",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "an old chat",
+            "len": 88,
+            "until": 43200
+          },
+          "folder|%ROOT%/work": {"kind": "folder", "cwd": "%ROOT%/work", "title": "work", "until": 43200}
+        }
+      }
+    },
+    {
+      "name": "a scan kept, and a job queued since",
+      "input": {
+        "cid": "klmnopqrst",
+        "files": [
+          {
+            "name": "claude/projects/%SLUG%/rec-1.jsonl",
+            "text": "{\"type\":\"user\",\"permissionMode\":\"acceptEdits\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n"
+          },
+          {
+            "name": "claude/projects/x/cut-1.jsonl",
+            "text": "{\"type\":\"user\",\"permissionMode\":\"acceptEdits\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n"
+          },
+          {
+            "name": "data/queue/20261015-100000-0001.json",
+            "text": "{\"id\":\"20261015-100000-0001\",\"seq\":1,\"state\":\"queued\",\"kind\":\"prompt\",\"provider\":\"claude\",\"title\":\"job 1\",\"sessionId\":\"idle-1\",\"cwd\":\"%ROOT%/work\",\"path\":\"\",\"createdAt\":\"2026-10-15T10:30:00.0000000Z\",\"attempts\":1,\"endedAt\":null,\"deferUntil\":null,\"mode\":null,\"modeAtQueue\":null,\"history\":[]}"
+          },
+          {"name": "data/config.json", "text": "{\"reply\":{\"on\":true}}"}
+        ],
+        "dirs": ["work"],
+        "scan": {
+          "rows": [
+            {
+              "kind": "session",
+              "key": "s:idle-1",
+              "sessionId": "idle-1",
+              "chat": "idle",
+              "status": "idle",
+              "title": "chat idle-1",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "unread": true,
+              "mode": "plan"
+            },
+            {
+              "kind": "session",
+              "key": "s:abcdef12-3456-7890-abcd-ef1234567890",
+              "sessionId": "abcdef12-3456-7890-abcd-ef1234567890",
+              "chat": "idle",
+              "status": "idle",
+              "title": "chat abcdef12-3456-7890-abcd-ef1234567890",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "prompt": "do it"
+            },
+            {
+              "kind": "cutoff",
+              "key": "s:cut-1",
+              "sessionId": "cut-1",
+              "chat": "cutoff",
+              "status": "cutoff",
+              "title": "chat cut-1",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "detail": "limit reached",
+              "auto": {"cutWhy": "limit", "long": "continues at 13:00"},
+              "path": "%ROOT%/claude/projects/x/cut-1.jsonl"
+            },
+            {
+              "kind": "cutoff",
+              "key": "s:cut-2",
+              "sessionId": "cut-2",
+              "chat": "cutoff",
+              "status": "cutoff",
+              "title": "chat cut-2",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "where": "vscode",
+              "since": 1792065540000,
+              "detail": "529 overloaded"
+            }
+          ],
+          "recent": [
+            {
+              "kind": "recent",
+              "sessionId": "rec-1",
+              "title": "an old chat",
+              "cwd": "%ROOT%/work",
+              "project": "work",
+              "since": 1792058400000,
+              "where": ""
+            }
+          ],
+          "header": {
+            "usage": [
+              {
+                "provider": "claude",
+                "at": 1792064700000,
+                "stale": true,
+                "status": "as of 11:45",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 42,
+                    "resetsAt": 1792069200000,
+                    "limited": false,
+                    "severity": "normal"
+                  }
+                ]
+              }
+            ]
+          },
+          "ui": {"windows": [{"cwd": "%ROOT%/Other"}]},
+          "cutInfo": {"cut-1": 1792069200000}
+        },
+        "kept": true
+      },
+      "expect": {
+        "body": {
+          "v": 3,
+          "kind": "board",
+          "ref": "klmnopqrst",
+          "ts": 0,
+          "host": "%HOST%",
+          "cap": "keep",
+          "newMode": "default",
+          "listen": "alerts",
+          "until": null,
+          "compose": true,
+          "from": "scan",
+          "left": 200,
+          "usage": [
+            {
+              "p": "claude",
+              "parts": [
+                {
+                  "w": "5h",
+                  "pct": 42,
+                  "reset": "2026-10-15T13:00:00.0000000Z",
+                  "limited": false,
+                  "sev": "normal"
+                }
+              ],
+              "asof": "2026-10-15T11:45:00.0000000Z",
+              "stale": true,
+              "st": "as of 11:45"
+            }
+          ],
+          "open": [
+            {
+              "h": "chat|idle-1",
+              "id8": "idle-1",
+              "t": "chat idle-1",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "state": "idle",
+              "what": "",
+              "prompt": "",
+              "new": true,
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [{"h": "job|20261015-100000-0001", "n": 1, "s": "queued", "e": "next", "k": "prompt"}],
+              "m": "plan",
+              "mc": false,
+              "known": true,
+              "acts": []
+            },
+            {
+              "h": "chat|abcdef12-3456-7890-abcd-ef1234567890",
+              "id8": "abcdef12",
+              "t": "chat abcdef12-3456-7890-abcd-ef1234567890",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "state": "idle",
+              "what": "",
+              "prompt": "do it",
+              "new": false,
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [],
+              "acts": ["open", "archive", "delete"]
+            }
+          ],
+          "cut": [
+            {
+              "h": "chat|cut-1",
+              "id8": "cut-1",
+              "t": "chat cut-1",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "why": "limit",
+              "d": "limit reached",
+              "reset": "2026-10-15T13:00:00.0000000Z",
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [],
+              "al": "continues at 13:00",
+              "m": "acceptEdits",
+              "mc": false,
+              "known": true,
+              "acts": ["archive", "delete"]
+            },
+            {
+              "h": "chat|cut-2",
+              "id8": "cut-2",
+              "t": "chat cut-2",
+              "f": "work",
+              "g": "%ROOT%/work",
+              "where": "vscode",
+              "why": "overloaded",
+              "d": "529 overloaded",
+              "reset": null,
+              "age": "2026-10-15T11:59:00.0000000Z",
+              "jobs": [],
+              "acts": ["archive", "delete"]
+            }
+          ],
+          "windows": [{"n": "Other", "g": "%ROOT%/other"}],
+          "dirs": {"%ROOT%/work": "%ROOT%/work", "%ROOT%/other": "%ROOT%/Other"},
+          "queue": [
+            {
+              "h": "job|20261015-100000-0001",
+              "n": 1,
+              "t": "job 1",
+              "s": "queued",
+              "e": "next",
+              "k": "prompt",
+              "p": "claude",
+              "f": "work",
+              "id8": "idle-1",
+              "m": "default",
+              "mc": false
+            }
+          ],
+          "recent": [
+            {
+              "h": "chat|rec-1",
+              "id8": "rec-1",
+              "t": "an old chat",
+              "f": "work",
+              "age": "2026-10-15T10:00:00.0000000Z",
+              "m": "acceptEdits",
+              "mc": false,
+              "known": true,
+              "acts": ["archive", "delete"]
+            }
+          ],
+          "folders": [{"h": "folder|%ROOT%/work", "n": "work", "w": "%ROOT%"}],
+          "more": 0,
+          "look": {"t": "vscode"}
+        },
+        "picks": {
+          "chat|abcdef12-3456-7890-abcd-ef1234567890": {
+            "kind": "chat",
+            "sessionId": "abcdef12-3456-7890-abcd-ef1234567890",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat abcdef12-3456-7890-abcd-ef1234567890",
+            "until": 43200
+          },
+          "chat|cut-1": {
+            "kind": "chat",
+            "sessionId": "cut-1",
+            "provider": "claude",
+            "path": "%ROOT%/claude/projects/x/cut-1.jsonl",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat cut-1",
+            "len": 88,
+            "until": 43200
+          },
+          "chat|cut-2": {
+            "kind": "chat",
+            "sessionId": "cut-2",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat cut-2",
+            "until": 43200
+          },
+          "chat|idle-1": {
+            "kind": "chat",
+            "sessionId": "idle-1",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "chat idle-1",
+            "until": 43200
+          },
+          "chat|rec-1": {
+            "kind": "chat",
+            "sessionId": "rec-1",
+            "provider": "claude",
+            "cwd": "%ROOT%/work",
+            "home": "%ROOT%/claude",
+            "title": "an old chat",
+            "len": 88,
+            "until": 43200
+          },
+          "folder|%ROOT%/work": {"kind": "folder", "cwd": "%ROOT%/work", "title": "work", "until": 43200},
+          "job|20261015-100000-0001": {
+            "kind": "job",
+            "sessionId": "idle-1",
+            "path": "",
+            "title": "job 1",
+            "jobId": "20261015-100000-0001",
+            "seq": 1,
+            "mark": "1|queued|",
+            "until": 43200
+          }
+        }
       }
     }
   ]

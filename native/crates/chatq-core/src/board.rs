@@ -1,10 +1,9 @@
-//! data/queue.md as [Write-ChatqBoard](src/alerts.ps1) writes it while the
-//! watcher runs: [text] is the whole board, pinned by native/vectors/board.json
-//! (tests/vectors/board.ps1).
+//! data/queue.md as the board is written while the
+//! watcher runs: [text] is the whole board, pinned by native/vectors/board.json.
 //!
 //! The watcher holds the lock, so the status line says `watcher running`,
-//! and [Get-ChatqBlocks](src/alerts.ps1) reads the lanes from the state the
-//! watcher saved ([blocks]); a watcher only listening for phone replies has
+//! and [blocks] reads the lanes from the state the
+//! watcher saved; a watcher only listening for phone replies has
 //! its lanes scanned instead ([crate::blockscan::lanes]). Wall-clock times
 //! are read in a [Zone]. The launcher's [Culture] gives `updated`, an outage's `since` and the phone's
 //! `until` their time separator, and the counts their grouping; every other
@@ -38,7 +37,7 @@ const CONTINUE_TEXT: &str = "Continue from where you left off.";
 
 /// Is the board nothing but `_nothing queued_`? No job open (queued,
 /// running, needs input, failed), none done or skipped in the last 2 days,
-/// and no lane in the status line: [Get-ChatqBlocks](src/alerts.ps1) reads
+/// and no lane in the status line: [blocks] reads
 /// the state this watcher just saved, so a lane limited until later or any
 /// outage would be named there.
 pub fn is_trivial(jobs: &[Value], w: &WatchState, now: Instant, fl: Flavour) -> bool {
@@ -67,7 +66,7 @@ pub fn trivial_text(culture: &Culture, now: &DateTime<Local>) -> String {
     lines.iter().map(|l| format!("{l}{NEWLINE}")).collect()
 }
 
-/// A lane in [Get-ChatqBlocks](src/alerts.ps1)'s answer: a limit or an
+/// A lane in [blocks]' answer: a limit or an
 /// overload outage.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Block {
@@ -84,8 +83,8 @@ pub struct Block {
     pub since: Option<Instant>,
 }
 
-/// [Get-ChatqBlocks](src/alerts.ps1) of a watcher that runs and is not
-/// listening, from state.json as [Get-ChatqState](src/alerts.ps1) reads it
+/// The lanes of a watcher that runs and is not
+/// listening, from state.json
 /// (None for a file missing or unread): each lane limited until after `now`,
 /// then every outage, whatever its next look. Lanes are the keys of a
 /// hashtable there, so case-blind: a later lane that differs only in case
@@ -138,7 +137,7 @@ pub fn blocks(
     out
 }
 
-/// [Get-ChatqEta](src/alerts.ps1): what the board's "sends" says of each
+/// What the board's "sends" says of each
 /// queued job, keyed by its id, and `running` for a running one. A job with
 /// waits of its own sends when the last of them ends - its lane's limit a
 /// minute after it lifts, `notBefore`, a deferral, a retry - with an outage,
@@ -277,7 +276,7 @@ pub fn eta(
     eta
 }
 
-/// [Format-ChatqSpareWhy](src/alerts.ps1): what a job for spare quota
+/// What a job for spare quota
 /// waits for, in the words the board's "sends" column and chatqlist show.
 ///
 /// Deferred: DEFERRED.md "Spare quota for an Antigravity job"
@@ -291,9 +290,9 @@ fn spare_words(s: &Spare, now: Instant, zone: Zone) -> String {
     }
 }
 
-/// [Get-ChatqStatusLine](src/alerts.ps1) of a watcher that runs: how many
+/// The status line of a watcher that runs: how many
 /// jobs are queued, the runs going, each lane of [blocks]' answer, and
-/// `watcher running`. The lanes are sorted as Sort-Object sorts strings,
+/// `watcher running`. The lanes are sorted as PowerShell sorts strings,
 /// ported as case-blind ordinal, which agrees with it on lane names.
 /// Deferred: DEFERRED.md "PowerShell's culture compares, approximated"
 pub fn status_line(
@@ -360,7 +359,7 @@ pub fn status_line(
     format!("chatq{DOT}{}", parts.join(DOT))
 }
 
-/// [Get-ChatqPhoneStatusReport](src/phone.ps1) once its jobs and lanes are
+/// The phone's status report once its jobs and lanes are
 /// read: the [status_line], a line for each job open, `usage` (the footer's
 /// windows of every provider) where there is one, cut to the 700 UTF-16 units
 /// a notification takes, never between the halves of an emoji.
@@ -408,7 +407,7 @@ pub fn phone_status(
     format!("{}{ELLIPSIS}", String::from_utf16_lossy(&u[..n]))
 }
 
-/// [Get-ChatqPermitWaitText](src/permit.ps1): ` · asks the phone: Bash,
+/// ` · asks the phone: Bash,
 /// until 10:17` for a job whose run waits on the phone until a time not yet
 /// past, else empty. The time shown is `ToLocalTime()`'s, which takes pwsh
 /// 7's stamp with no zone, read as wall-clock time, for UTC.
@@ -434,7 +433,7 @@ pub fn permit_wait_text(
     }
 }
 
-/// [Read-ChatqPrompt](src/queue.ps1): the job's prompt file as it is now,
+/// The job's prompt file as it is now,
 /// through [remove_prompt_header]; None for a file not there, or a path
 /// that is no file (`Test-Path -PathType Leaf`). The path is
 /// `Join-Path <queue> <promptFile>`, so a job that names no file names the
@@ -453,7 +452,7 @@ pub fn read_prompt(queue_dir: &str, job: &Value) -> io::Result<Option<String>> {
     Ok(Some(remove_prompt_header(&String::from_utf8_lossy(bytes))))
 }
 
-/// [Remove-ChatqPromptHeader](src/queue.ps1): BOMs off the front, the
+/// BOMs off the front, the
 /// `<!-- chatq: ... -->` comment that opens a prompt file taken out, the
 /// rest trimmed.
 pub fn remove_prompt_header(text: &str) -> String {
@@ -464,7 +463,7 @@ pub fn remove_prompt_header(text: &str) -> String {
     HEADER.replace(t, "").trim().to_string()
 }
 
-/// What [Get-ChatqPromptStats](src/alerts.ps1) tells the board of a prompt.
+/// What the board is told of a prompt.
 /// (Its `Lines` is not ported: the board does not show it.)
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PromptStats {
@@ -474,7 +473,7 @@ pub struct PromptStats {
     pub chars: usize,
 }
 
-/// [Get-ChatqPromptStats](src/alerts.ps1): lines split at `\r?\n`, so a
+/// The prompt's stats: lines split at `\r?\n`, so a
 /// lone CR stays within a line.
 pub fn prompt_stats(text: &str) -> PromptStats {
     PromptStats {
@@ -488,7 +487,7 @@ pub fn prompt_stats(text: &str) -> PromptStats {
     }
 }
 
-/// [Get-ChatqFence](src/alerts.ps1): a code fence one backtick longer than
+/// A code fence one backtick longer than
 /// the longest run of them in the text, and three at least.
 pub fn fence(text: &str) -> String {
     let (mut max, mut run) = (2, 0);
@@ -499,7 +498,7 @@ pub fn fence(text: &str) -> String {
     "`".repeat(max + 1)
 }
 
-/// `[System.Net.WebUtility]::HtmlEncode`, as [Write-ChatqBoard](src/alerts.ps1)
+/// `[System.Net.WebUtility]::HtmlEncode`, as the board
 /// encodes a prompt's summary: `<>"'&` as entities and U+00A0-U+00FF as
 /// numbers; a character past U+FFFF as a number too under pwsh 7's .NET,
 /// while .NET Framework (5.1) leaves it as it is.
@@ -521,7 +520,7 @@ pub fn html_encode(s: &str, fl: Flavour) -> String {
     out
 }
 
-/// [Write-ChatqBoard](src/alerts.ps1)'s text: the status line and when it
+/// The board's text: the status line and when it
 /// was made, then a row for each job open (queued, running, needs input,
 /// failed) and each done or skipped whose `endedAt` is later than two days
 /// before `now`, the open ones first, each in the order of `jobs` (the
@@ -696,7 +695,7 @@ fn find<'a, T>(table: &'a [(String, T)], key: &str) -> Option<&'a T> {
 /// say there is no limit in its place.
 pub const NO_CAP: u32 = 999;
 
-/// [Get-ChatqSlots](src/alerts.ps1): state.json's `slots`, the N the watcher
+/// state.json's `slots`, the N the watcher
 /// runs with, whole and 1 to [NO_CAP]; 1 where the file has none, a watcher from
 /// before the set wrote it or the PowerShell one did (it runs one job).
 pub fn slots(state: Option<&Value>) -> u32 {
@@ -705,7 +704,7 @@ pub fn slots(state: Option<&Value>) -> u32 {
         .map_or(1, |n| n.clamp(1, u64::from(NO_CAP)) as u32)
 }
 
-/// [Format-ChatqGoWords](src/alerts.ps1): how `queued` jobs of `chats`
+/// How `queued` jobs of `chats`
 /// different chats go when the watcher runs `slots` at once, one per chat:
 /// `one at a time` where one can go at a time (N = 1's words), `k at once`
 /// where all of them can, `k at a time` where more are queued than k, k being
@@ -761,7 +760,7 @@ pub fn behind<'a>(chain: &[&'a Value], slots: u32, chat: Option<&str>) -> Option
     slot.max(same).map(|i| chain[i])
 }
 
-/// [Format-ChatqDeferWhy](src/alerts.ps1): what a deferred job waits for,
+/// What a deferred job waits for,
 /// where the time of its next look says too little - a background command
 /// its chat started (since when), or you leaving the chat's tab; None for
 /// busy and auto-continue's hold ([WhyHeld::shown]).
@@ -769,7 +768,7 @@ pub(crate) fn defer_why(j: &Value, now: Instant, fl: Flavour, zone: Zone) -> Opt
     WhyHeld::of_defer(j, now, fl, zone).shown()
 }
 
-/// [Format-ChatqClockTime](src/phone-extras.ps1): `13:00` on the day of
+/// `13:00` on the day of
 /// `now`, `Tue 13:00` on any other, invariant.
 pub fn clock_time(at: Instant, now: Instant, zone: Zone) -> String {
     let (a, n) = (zone.wall(at), zone.wall(now));
@@ -781,7 +780,7 @@ pub fn clock_time(at: Instant, now: Instant, zone: Zone) -> String {
     a.format(fmt).to_string()
 }
 
-/// [Format-ChatOverlayWhen](src/overlay-data.ps1): `14:05` on the day of
+/// `14:05` on the day of
 /// `now`, `Fri 14:05` less than six days before it (or any time after it),
 /// `Oct 5` before that, invariant.
 pub(crate) fn overlay_when(at: Instant, now: Instant, zone: Zone) -> String {
@@ -883,6 +882,58 @@ mod tests {
         };
         w.blocked.push(("claude".into(), b));
         assert!(!is_trivial(&[], &w, now, fl));
+    }
+
+    #[test]
+    fn each_spare_wait_has_its_words() {
+        let zone = Zone::Fixed(chrono::FixedOffset::east_opt(0).unwrap());
+        let now = chrono::Utc
+            .with_ymd_and_hms(2026, 12, 10, 12, 0, 0)
+            .unwrap();
+        let until = chrono::Utc
+            .with_ymd_and_hms(2026, 12, 10, 14, 0, 0)
+            .unwrap();
+        let words = |kind| spare_words(&Spare { until, kind }, now, zone);
+        assert_eq!(words(Kind::Starts), "waits for spare quota, from 14:00");
+        assert_eq!(
+            words(Kind::Full),
+            "waits for spare quota - the 5h window is used up until 14:00"
+        );
+        assert_eq!(
+            words(Kind::NoWindow),
+            "waits for spare quota - no 5h window is open"
+        );
+        assert_eq!(
+            words(Kind::NoFigure),
+            "waits for spare quota - no fresh usage figure"
+        );
+    }
+
+    #[test]
+    fn a_refused_login_says_what_the_cli_said() {
+        let now = Utc::now();
+        let block = Block {
+            until: Some(now + Duration::minutes(15)),
+            kind: json!("login needed"),
+            source: json!("login refused: OAuth token has expired. (401)"),
+            status: Value::Null,
+            since: None,
+        };
+        let line = status_line(
+            &[],
+            &[("claude".to_string(), block)],
+            now,
+            Flavour::Desktop,
+            Zone::Local,
+            &Culture::invariant(),
+            1,
+        );
+        assert!(
+            line.contains(
+                "Claude login refused: OAuth token has expired. (401) - log in or check the subscription"
+            ),
+            "{line}"
+        );
     }
 
     /// The words of the ETA and the status line with N slots

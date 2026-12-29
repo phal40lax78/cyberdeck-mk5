@@ -1,11 +1,11 @@
-//! Which `claude`, `codex`, `agy` or `copilot` chatq runs, and where it was found: ports
-//! [Get-ChatqExePick](src/queue.ps1) and [Find-ChatqBundledExe](src/queue.ps1),
-//! `Get-Command <name> -CommandType Application`, and `Compare-ChatVersion`.
+//! Which `claude`, `codex`, `agy` or `copilot` chatq runs, and where it was
+//! found: the override, PATH (`Get-Command <name> -CommandType Application`),
+//! the CLI's own folder, an extension's copy, and the version floor.
 //! Moved here from the overlay's usage fetch, whose `find_codex` is
 //! [exe_pick] of `codex`. Pinned by the `find` set of
 //! native/vectors/probe.json.
 //!
-//! Not cached, as Find-ChatqExe is not: an editor update deletes the old
+//! Not cached: an editor update deletes the old
 //! extension folder, so a path found at queue time can be gone by the time
 //! the limit resets.
 
@@ -74,7 +74,7 @@ impl Env {
     }
 }
 
-/// Get-ChatqExePick's `{Path, From}`: `From` is `CHATQ_CLAUDE`,
+/// The pick's `{Path, From}`: `From` is `CHATQ_CLAUDE`,
 /// `CHATQ_CODEX`, `CHATQ_ANTIGRAVITY` or `CHATQ_COPILOTCLI` (the override), `PATH`, `local`
 /// (Claude Code's own installer, or agy's own folder) or `bundled` (an
 /// editor extension's copy).
@@ -84,7 +84,7 @@ pub struct Pick {
     pub from: &'static str,
 }
 
-/// Get-ChatqExePick: the override when it is set (as it is, found or not),
+/// The pick: the override when it is set (as it is, found or not),
 /// else the first on PATH, else Claude Code's own copy, else the newest
 /// extension's. The provider is `claude` or `codex` (case-blind). agy
 /// (`antigravity`) is the override, then `~/.gemini/bin/agy.exe`: no PATH
@@ -241,7 +241,7 @@ fn as_spelled(p: PathBuf) -> PathBuf {
 static EXT_VERSION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"-(\d+(?:\.\d+){1,3})(?:-|$)").expect("a valid pattern"));
 
-/// Find-ChatqBundledExe: both VS Code extensions ship their own copy and put
+/// The bundled copy: both VS Code extensions ship their own copy and put
 /// none on PATH - on a machine that only ever used the panel this is the
 /// only one there is. The newest extension folder's, across VS Code and its
 /// forks (a tie keeps the first found); None if there is none, and for any
@@ -345,8 +345,8 @@ pub fn cmp_version(a: &[i64], b: &[i64]) -> Ordering {
 }
 
 /// Whether `version` is not below `floor`, as a floor on a CLI is checked:
-/// `Compare-ChatVersion` gives `$null` for a version that will not parse, and
-/// `$null` refuses nothing.
+/// the version compare gives none for a version that will not parse, and
+/// none refuses nothing.
 pub fn version_ok(version: &str, floor: &str) -> bool {
     match (parse_version(version), parse_version(floor)) {
         (Some(v), Some(f)) => cmp_version(&v, &f).is_ge(),

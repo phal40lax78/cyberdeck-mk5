@@ -19,8 +19,7 @@ use std::path::Path;
 const QUEUE_ARGS: &[&str] = &["all", "limit"];
 const LOG_ARGS: &[&str] = &["job", "last"];
 
-/// The states the panel lists a job in (`$open` in
-/// [Write-ChatqList](src/alerts.ps1)): the ones a job still has to do
+/// The states the panel lists a job in: the ones a job still has to do
 /// something in, and `failed`, which is the one that needs a look.
 const OPEN: &[&str] = &["queued", "running", "needs-input", "failed"];
 

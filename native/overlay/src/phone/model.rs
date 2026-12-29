@@ -2,10 +2,8 @@
 // (docs/phone-setup-slint-spec.md 5 to 7): `update(&mut State, Msg, now) ->
 // Vec<Effect>`, pure. No Slint type is in here, no clock is read and no file or
 // process is touched: the shell applies the effects, feeds the messages
-// back and shows the state. The rules are the WPF window's,
-// ported from src/phone-setup.ps1 (a function below names its PowerShell where
-// it still has one), and the ones PowerShell keeps as plain functions are
-// pinned by native/vectors/phone-setup.json (tests/vectors/phone-setup.ps1).
+// back and shows the state. The plain rules are pinned by
+// native/vectors/phone-setup.json.
 //
 // A secret typed into a box lives in `Form` and goes out only inside a
 // `RunOp` input; `Debug` of the form, of a typed value and of an op's input
@@ -50,7 +48,7 @@ pub const ELAPSED_FROM_SECS: i64 = 3;
 // ---------------------------------------------------------------------------
 // the plain rules (5.3), each over plain values
 
-/// [Format-ChatqPhoneSetupDevice](src/phone-setup.ps1): a device as the list
+/// A device as the list
 /// shows it.
 pub fn device_row(id: &str, name: &str, model: &str) -> String {
     if is_group(id) {
@@ -65,7 +63,7 @@ pub fn device_row(id: &str, name: &str, model: &str) -> String {
     name.to_string()
 }
 
-/// [Select-ChatqPhoneSetupDevice](src/phone-setup.ps1): these and only these
+/// These and only these
 /// ticked, each by id or name; none of them in the list leaves the ticks.
 pub fn select_device(rows: &[Row], ticks: &mut Vec<usize>, id: &str) {
     let wants = split_join_device(id);
@@ -83,7 +81,7 @@ pub fn select_device(rows: &[Row], ticks: &mut Vec<usize>, id: &str) {
     *ticks = (0..rows.len()).filter(|&i| hit(&rows[i])).collect();
 }
 
-/// [Get-ChatqPhoneSetupTicks](src/phone-setup.ps1): a tick held to what Join
+/// A tick held to what Join
 /// takes. The indexes ticked after, and the note or none.
 pub fn device_ticks(
     rows: &[String],
@@ -111,7 +109,7 @@ pub fn device_ticks(
     (keep, note)
 }
 
-/// [Test-ChatqPhoneSetupReplyChanged](src/phone-setup.ps1): the replies box
+/// The replies box
 /// against the file.
 pub fn reply_changed(ticked: bool, on: bool, fresh: bool, link: bool) -> bool {
     if fresh {
@@ -123,7 +121,7 @@ pub fn reply_changed(ticked: bool, on: bool, fresh: bool, link: bool) -> bool {
     ticked != on
 }
 
-/// [Get-ChatqPhoneSetupReplyLine](src/phone-setup.ps1): the replies line and
+/// The replies line and
 /// its colour.
 pub fn reply_line(
     ticked: bool,
@@ -1381,7 +1379,7 @@ impl State {
         fx.push(Effect::Focus(id));
     }
 
-    /// [Test-ChatqPhoneSetupReplyDirty](src/phone-setup.ps1)
+    /// The replies part has something unsaved.
     pub fn reply_dirty(&self) -> bool {
         let link = if self.was.reply_fresh && self.form.reply {
             self.reply.link_channel
@@ -1400,7 +1398,7 @@ impl State {
         self.form.ask != self.was.ask
     }
 
-    /// [Test-ChatqPhoneSetupDirty](src/phone-setup.ps1): something unsaved. Nothing
+    /// Something unsaved. Nothing
     /// is while the first read runs.
     pub fn dirty(&self) -> bool {
         !self.reading_first
@@ -1879,7 +1877,7 @@ impl State {
         Some(Ident::Typed(h.finish()))
     }
 
-    /// [Start-ChatqPhoneSetupFind](src/phone-setup.ps1)
+    /// Starts a lookup for Join's devices.
     fn start_find(&mut self, force: bool, now: Instant, fx: &mut Vec<Effect>) {
         if self.devices.lookup.is_some() {
             return;
@@ -1993,7 +1991,7 @@ impl State {
         }
     }
 
-    /// The form as `save` takes it (4.3, [Get-ChatqPhoneSetupChangeSet](src/phone-setup.ps1)).
+    /// The form as `save` takes it (4.3).
     fn save_input(&self, quiet: bool, pair: bool) -> Value {
         let f = &self.form;
         let devices: Vec<Value> = self
@@ -2723,7 +2721,7 @@ impl State {
         }
     }
 
-    /// [Request-ChatqPhoneSetupClose](src/phone-setup.ps1): straight away when
+    /// Closes: straight away when
     /// all is saved, else the bar asks.
     fn request_close(&mut self, now: Instant, fx: &mut Vec<Effect>) {
         if self.dirty() {
@@ -2735,7 +2733,7 @@ impl State {
         self.do_close(now, fx);
     }
 
-    /// [Close-ChatqPhoneSetup](src/phone-setup.ps1) and D12: what the helpers do.
+    /// D12: what the helpers do on close.
     fn do_close(&mut self, now: Instant, fx: &mut Vec<Effect>) {
         if let Some(j) = &self.job {
             match j.op {

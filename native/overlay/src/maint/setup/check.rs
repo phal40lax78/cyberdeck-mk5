@@ -147,8 +147,8 @@ fn list_plugins(runner: &dyn Runner) -> Result<Vec<Value>, String> {
 
 /// The question hook: installed or not by `claude plugin list --json`, and
 /// *blocked* when `allowManagedHooksOnly` is true in Claude's settings, as
-/// Get-ChatqAskHookState judges (src/ask.ps1). No Apply: the watcher's start
-/// puts it in place (Sync-ChatqAskHook).
+/// the watcher judges it. No Apply: the watcher's start
+/// puts it in place.
 pub fn chatq_ask(env: &Env, runner: &dyn Runner) -> Other {
     const TEXT: &str = "Chat Manager's question hook (chatq-ask) is installed in Claude Code";
     const WANTED: &str = "installed; the watcher's start puts it in place";

@@ -13,7 +13,7 @@ use chatq_core::blockscan::home_dir;
 use chatq_core::clifind::{self, Pick};
 use chatq_core::probe::{self, Call, Probe, ProbeIo, Ran};
 use chatq_core::provider::Cli;
-use chatq_core::runenv::{block, child_env};
+use chatq_core::runenv::{System, block, child_env};
 use chatq_core::runlaunch::ExeFound;
 use chatq_core::time::{Flavour, Instant, Zone};
 use chrono::Utc;
@@ -59,26 +59,37 @@ pub(crate) fn parent_env() -> Vec<(String, String)> {
         .collect()
 }
 
-/// [Get-ChatqExePick](src/queue.ps1)'s view of the world: the overrides,
-/// PATH, `$HOME` as [home] reads it, and [claude_home], the watcher's and not
-/// the job's.
+/// What the exe pick sees of the world: the overrides, PATH, `$HOME` as [home]
+/// reads it, and [claude_home], the watcher's and not the job's.
 pub(super) fn find_env(ctx: &Ctx) -> clifind::Env {
     clifind::Env::process(Path::new(&home(ctx)), &claude_home(ctx))
 }
 
 /// `$script:ChatClaudeHome`: `CLAUDE_CONFIG_DIR`, else `{home}/.claude`.
 pub(super) fn claude_home(ctx: &Ctx) -> PathBuf {
-    std::env::var_os("CLAUDE_CONFIG_DIR")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(&home(ctx)).join(".claude"))
+    crate::claudecli::claude_home(&home(ctx))
 }
 
-/// The CLI a run of `provider` starts, as [Find-ChatqExe](src/queue.ps1)
-/// finds it, and, for Claude, its version. A provider chatq cannot run is
-/// found nowhere, never as claude, which is what the probe takes it for.
-/// Only Claude's version is asked, the one a run and its permission check
-/// have a floor for: `agy --version` would start agy.
+/// `$script:ChatGeminiHome`: `.gemini` under `var`, `GEMINI_CLI_HOME`, else
+/// under `user_home`.
+pub(super) fn gemini_home(var: Option<String>, user_home: &str) -> PathBuf {
+    let base = var.filter(|s| !s.is_empty());
+    Path::new(base.as_deref().unwrap_or(user_home)).join(".gemini")
+}
+
+/// `$script:ChatCopilotCliHome`: `var`, `COPILOT_HOME`, else
+/// `{user_home}/.copilot`.
+pub(super) fn copilot_home(var: Option<String>, user_home: &str) -> PathBuf {
+    var.filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(user_home).join(".copilot"))
+}
+
+/// The CLI a run of `provider` starts, as the exe pick finds it, and, for
+/// Claude, its version. A provider chatq cannot run is found nowhere, never as
+/// claude, which is what the probe takes it for. Only Claude's version is
+/// asked, the one a run and its permission check have a floor for:
+/// `agy --version` would start agy.
 pub(super) fn find_cli(provider: &str, env: &clifind::Env, versions: &mut Versions) -> ExeFound {
     let exe = clifind::exe_pick(provider, env).map(|p| p.path);
     let version = exe
@@ -216,8 +227,9 @@ impl ProbeIo for LiveProbe<'_> {
 
     fn run(&mut self, call: &Call) -> Result<Ran, String> {
         let env = block(
-            &child_env(&parent_env(), &call.set_env, self.ctx.fl),
+            &child_env(&parent_env(), &call.set_env, self.ctx.fl, System::HERE),
             self.ctx.fl,
+            System::HERE,
         );
         run::run(&mut Spec {
             exe: &call.exe,

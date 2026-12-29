@@ -1,7 +1,7 @@
 //! A Copilot CLI chat's files, only ever read: nothing under its home is
 //! written but by the CLI. A chat is `session-state/<id>/events.jsonl` with a
 //! flat `workspace.yaml` beside it
-//! ([Read-CopilotCliWorkspace](src/providers.ps1)).
+//! (its `key: value` lines).
 
 use crate::autoscan::read::{is_noise_in, json_lines_in};
 use crate::live::tail::read_chunk_in;
@@ -12,7 +12,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::path::Path;
 
-/// [Read-CopilotCliWorkspace](src/providers.ps1): the `key: value` lines of the
+/// The `key: value` lines of the
 /// workspace.yaml beside `events`, a value's quotes taken off. Read by line,
 /// with no YAML reader; empty where there is no file. The file is read as
 /// `[IO.File]::ReadAllLines` under `fl` reads it: a mark dropped, a lone CR

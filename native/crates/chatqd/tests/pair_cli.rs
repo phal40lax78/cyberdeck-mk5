@@ -1,12 +1,11 @@
 //! `chatqd pair`: each verb on a scratch root, every send to the capture seam
 //! and every watcher start recorded, not made. No server is reached.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use chatq_core::paths::Paths;
 use serde_json::{Value, json};
 use std::fs;
 use std::io::Write;
-use std::os::windows::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -52,6 +51,7 @@ impl Root {
             .env("CHATQ_NATIVE_SEAMS", self.dir.join("seams.json"))
             .env("CLAUDE_CONFIG_DIR", self.dir.join("home"))
             .env("CODEX_HOME", self.dir.join("home"))
+            .env("HOME", self.dir.join("home"))
             .env_remove("CHATQ_WATCHER")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -205,15 +205,13 @@ fn what_is_not_a_request_is_usage_and_another_format_says_nothing() {
 #[test]
 fn what_only_powershell_reads_is_left_to_it_untouched() {
     // replies off, so the outbox's check would not have looked
-    let root = Root::new("psonly", channels());
-    fs::write(root.paths.replies(), r#"[{"since": 1}]"#).unwrap();
     let hours = Root::new(
         "psonly-hours",
         json!({"toast": false, "ntfy": {"topic": "t"}, "reply": {"hours": "0x10"}}),
     );
     let lossy = Root::new("psonly-config", channels());
     fs::write(lossy.paths.config(), b"{\"toast\": false, \"x\": \"\xff\"}").unwrap();
-    for r in [&root, &hours, &lossy] {
+    for r in [&hours, &lossy] {
         let before = r.files();
         for verb in ["start", "qr", "cancel", "forget", "test", "trusted"] {
             let (code, out, _) = r.call(&[verb, "--format", "1"], &ask().to_string());
@@ -223,6 +221,19 @@ fn what_only_powershell_reads_is_left_to_it_untouched() {
         assert_eq!(r.captured(""), 0);
         assert_eq!(r.logs(), "");
     }
+}
+
+/// A replies.json that is a list reads as one that does not parse: a new
+/// pairing puts it aside, and nothing in it is lost.
+#[test]
+fn a_replies_file_that_is_a_list_is_put_aside() {
+    let root = Root::new("replies-list", channels());
+    let list = r#"[{"since": 1}]"#;
+    fs::write(root.paths.replies(), list).unwrap();
+    let (code, out, _) = root.call(&["start", "--format", "1"], &ask().to_string());
+    assert_eq!(code, 0, "{out}");
+    let bad = root.paths.replies().with_file_name("replies.json.bad");
+    assert_eq!(fs::read_to_string(bad).unwrap(), list);
 }
 
 #[test]
@@ -399,13 +410,7 @@ fn a_locked_config_is_an_ordinary_error() {
     let root = Root::new("locked", channels());
     assert_eq!(root.verb("start", ask()).0, 0);
     let lock = root.paths.config().with_file_name("config.lock");
-    let held = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .share_mode(0)
-        .open(lock)
-        .unwrap();
+    let held = chatq_core::fsx::try_lock(&lock).unwrap();
     for verb in ["cancel", "forget"] {
         let (code, a) = root.verb(verb, ask());
         assert_eq!((code, &a["code"]), (1, &json!("config-save")), "{verb} {a}");
@@ -422,6 +427,21 @@ fn a_replies_file_of_nuls_is_put_aside() {
     let bad = root.paths.replies().with_file_name("replies.json.bad");
     assert_eq!(fs::read(bad).unwrap(), [0u8; 64]);
     assert!(root.logs().contains("put aside as replies.json.bad"));
+}
+
+/// A cut that `reply.hours` makes impossible is no fault of the file.
+#[test]
+fn a_good_replies_file_is_not_put_aside_for_an_odd_reply_hours() {
+    let mut cfg = channels();
+    cfg["reply"]["hours"] = json!(1.00000001);
+    let root = Root::new("odd-hours", cfg);
+    let good = r#"{"alerts":{},"nonces":{}}"#;
+    fs::write(root.paths.replies(), good).unwrap();
+    let (code, a) = root.verb("start", ask());
+    assert_eq!(code, 1, "{a}");
+    let file = root.paths.replies();
+    assert_eq!(fs::read_to_string(&file).unwrap(), good);
+    assert!(!file.with_file_name("replies.json.bad").exists());
 }
 
 #[test]
@@ -446,5 +466,41 @@ fn a_test_push_is_sent_or_says_there_is_no_channel() {
     assert!(
         root.logs()
             .contains("test: no-channel - no phone channel set up")
+    );
+}
+
+/// A channel that takes a link and whose server is not there: nothing leaves
+/// the PC and every send fails.
+fn nobody_home() -> Value {
+    json!({"toast": false, "ntfy": {"server": "https://127.0.0.1:9",
+        "topic": {"value": "test-pair-cli-topic", "protected": false}}})
+}
+
+/// Sends made for real, to the loopback server above.
+fn no_capture(root: &Root) {
+    let seams = json!({"spawn": true, "alive": true, "idleSeconds": 99999});
+    fs::write(root.dir.join("seams.json"), seams.to_string()).unwrap();
+}
+
+#[test]
+fn a_push_that_does_not_go_is_not_sent_with_the_backends_text_and_a_log_line() {
+    let root = Root::new("not-sent", nobody_home());
+    no_capture(&root);
+    for (verb, op) in [("test", "test"), ("start", "pair")] {
+        let (code, a) = root.verb(verb, window());
+        assert_eq!((code, &a["code"]), (1, &json!("not-sent")), "{verb} {a}");
+        assert_eq!(a["sent"], false, "{verb}");
+        let error = a["error"].as_str().expect("the error is a string");
+        assert!(!error.is_empty(), "{verb}");
+        let log = fs::read_to_string(root.paths.log_dir().join("phone-setup.log")).unwrap();
+        let line = log.lines().last().unwrap();
+        let want = format!("{op}: not-sent - {error}");
+        assert!(line.ends_with(&want), "{verb}: {log}");
+    }
+    let log = fs::read_to_string(root.paths.log_dir().join("phone-setup.log")).unwrap();
+    assert_eq!(log.lines().count(), 2, "one line a refusal: {log}");
+    assert!(
+        root.config()["reply"]["pairing"].is_null(),
+        "nothing claimed"
     );
 }

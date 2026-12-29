@@ -1,6 +1,5 @@
 //! What the phone alert's footer (chatq-send) and the overlay's collector
-//! both read of the usage, once: Claude's utilisation
-//! ([ConvertFrom-ChatqUtilization](src/overlay-data.ps1)), the block of
+//! both read of the usage, once: Claude's utilisation, the block of
 //! `.claude.json` that caches it, and the walk back to a Codex rollout's
 //! newest snapshot. Pinned by native/vectors/overlay-usage-parse.json and
 //! -files.json through the collector, and by the footer's unit tests.
@@ -26,15 +25,14 @@ fn prop<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
     json::get(Some(v), name)
 }
 
-/// [ConvertTo-ChatqResetDate](src/queue.ps1): a resets_at to the nearest
-/// minute, in UTC.
+/// A resets_at to the nearest minute, in UTC.
 pub fn reset_date(v: Option<&Value>, fl: Flavour, zone: Zone) -> Option<Instant> {
     date_of_in(v, fl, zone).map(to_minute)
 }
 
-/// [ConvertFrom-ChatqUtilization](src/overlay-data.ps1): `limits[]` where
-/// there is one, else the older `five_hour` and `seven_day`. Err where
-/// `[double]` of a percent throws.
+/// The windows of a utilisation block: `limits[]` where there is one, else
+/// the older `five_hour` and `seven_day`. Err where `[double]` of a percent
+/// throws.
 pub fn from_utilization(
     u: Option<&Value>,
     fl: Flavour,
@@ -113,10 +111,9 @@ pub fn utilization_block(text: &str) -> Option<Value> {
         .and_then(|o| serde_json::from_str::<Value>(o).ok())
 }
 
-/// [Read-ChatqCodexLimitSnapshot](src/queue.ps1) without `-Newest`: the
-/// windows of the newest `rate_limits` in `text` that parses and has one,
-/// and where its match starts, for the caller to date it. Err where reading
-/// the windows throws.
+/// The windows of the newest `rate_limits` in `text` that parses and has
+/// one, and where its match starts, for the caller to date it. Err where
+/// reading the windows throws.
 pub fn codex_snapshot(text: &str) -> Result<Option<(Vec<Window>, usize)>, String> {
     let ms: Vec<_> = CODEX_LIMITS.find_iter(text).collect();
     for m in ms.iter().rev() {
@@ -130,4 +127,23 @@ pub fn codex_snapshot(text: &str) -> Result<Option<(Vec<Window>, usize)>, String
         }
     }
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A reply that quotes a rollout holds the words escaped: no snapshot,
+    /// nor is a windowless one.
+    #[test]
+    fn a_codex_snapshot_is_never_a_replys_quoted_mention() {
+        let good = r#"{"payload":{"rate_limits":{"primary":{"used_percent":7.0,"window_minutes":10080}}}}"#;
+        let mention = r#"{"payload":{"text":"it reads \"rate_limits\":{\"primary\":{\"used_percent\":99}}"}}"#;
+        let empty = r#"{"payload":{"rate_limits":{"primary":null,"secondary":null}}}"#;
+        let none = format!("{mention}\n{empty}\n");
+        assert!(codex_snapshot(&none).unwrap().is_none());
+        let (windows, at) = codex_snapshot(&format!("{good}\n{none}")).unwrap().unwrap();
+        assert_eq!(windows.len(), 1);
+        assert!(at < good.len());
+    }
 }

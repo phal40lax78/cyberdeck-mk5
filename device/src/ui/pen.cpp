@@ -608,6 +608,27 @@ void mark(lv_layer_t* l, float x, float y, Mark m, uint32_t rgb) {
   }
 }
 
+void pick(lv_layer_t* l, float x, float y, bool multi, bool on, uint32_t rgb, uint32_t tick) {
+  if (multi) {
+    const Pt p[4] = {{x - 6, y - 6}, {x + 6, y - 6}, {x + 6, y + 6}, {x - 6, y + 6}};
+    if (on) poly(l, p, 4, rgb);
+    else loop(l, p, 4, 1.4f, rgb);
+  } else if (on) {
+    disc(l, x, y, 6.5f, rgb);
+  } else {
+    Pt was = {x, y - 6};
+    for (int i = 1; i <= 28; i++) {
+      const float a = 2 * static_cast<float>(M_PI) * i / 28;
+      const Pt to = {x + 6 * sinf(a), y - 6 * cosf(a)};
+      line(l, was, to, 1.4f, rgb);
+      was = to;
+    }
+  }
+  if (!on) return;
+  line(l, {x - 3.5f, y}, {x - 1, y + 2.8f}, 2, tick);
+  line(l, {x - 1, y + 2.8f}, {x + 3.8f, y - 3}, 2, tick);
+}
+
 void crosshair(lv_layer_t* l, float right, float y, float w, uint8_t o) {
   constexpr uint32_t c = 0x862B25;
   const float h = roundf(w * 1.12f), leg = roundf(w * 0.22f), x = roundf(right - w), top = roundf(y - h / 2);
@@ -647,17 +668,6 @@ void key(lv_layer_t* l, float x, float y, Key k, const char* name, float on, flo
       stroke({{-6, -6}, {6, 6}});
       stroke({{6, -6}, {-6, 6}});
       break;
-    case Key::Ask: {
-      Pt last{};
-      for (int i = 0; i <= 14; i++) {
-        const float a = (-0.2f + i * 5.08f / 14);
-        const Pt p = {x + 7 * cosf(a), y + 7 * sinf(a)};
-        if (i) line(l, last, p, 3, kKeyInk, o);
-        last = p;
-      }
-      stroke({{7.5f, -8}, {7.5f, -1.5f}, {1, -1.5f}});
-      break;
-    }
   }
   if (held > 0) {
     lv_draw_arc_dsc_t d;
@@ -671,14 +681,7 @@ void key(lv_layer_t* l, float x, float y, Key k, const char* name, float on, flo
     told(l, {d.center.x - 24, d.center.y - 24, d.center.x + 24, d.center.y + 24});
     lv_draw_arc(l, &d);
   }
-  if (k != Key::Ask) return text(l, name, &font_s, x, y - 25, kRed, Al::Mid, o);
-  // so far out the bend moves the name sideways off its key: it stands where
-  // the bend puts it right over the key
-  constexpr float up = 25;
-  float kx, ky, nx, ny;
-  glass::toGlass(x, y, kx, ky);
-  glass::toGlass(x, y - up, nx, ny);
-  text(l, name, &font_xs, x + (kx - nx) * (x - kMid.x) / (nx - kMid.x), y - up, kRed, Al::Mid, o);
+  text(l, name, &font_s, x, y - 25, kRed, Al::Mid, o);
 }
 
 }  // namespace pen

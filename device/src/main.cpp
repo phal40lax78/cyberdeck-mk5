@@ -27,6 +27,9 @@
 #include "ui/glass.h"
 #include "ui/hud.h"
 #include "ui/loading.h"
+#if CHATQ_PANEL
+#include "ui/panel/panel.h"
+#endif
 #include "ui/screens.h"
 
 namespace {
@@ -374,9 +377,12 @@ void setup() {
 
   g_uiOk = buffersOk && hw::gfx && ui::init();
   if (!g_uiOk) Serial.println("LVGL: init failed, the screens are not available");
+  store::begin();
+#if CHATQ_PANEL
+  hud::panel::wearSaved();  // before the first picture
+#endif
   if (g_uiOk) loading::step(10);
 
-  store::begin();
   hw::brightness(store::bright());
   wlan::begin();  // the radio on before the first code (spec 10.2, random bytes)
   if (g_uiOk) {

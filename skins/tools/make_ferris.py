@@ -2,8 +2,8 @@
 
 Ferris the crab, the Rust mascot, is in the public domain (rustacean.net,
 Karen Rustad Tolva); this drawing of him is ours, made here with PIL, and
-CC0. One sprite atlas per mood, 24 frames of 320x256 at 15 fps, 6 per row,
-as make_default.py. His lines are EVENTS, STATUS and DIALOG below, set into
+CC0. One sprite atlas per mood, 24 frames of 320x256 at 15 fps, 6 per row.
+His lines are EVENTS, STATUS and DIALOG below, set into
 the shape of skins/default/lines.json, so every event the default says he
 says too, with the same slots.
 
@@ -23,12 +23,16 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)            # -I leaves the script's folder off the path
-from make_default import (          # noqa: E402
-    FW, FH, SS, FRAMES, FPS, COLS, MOODS, SHADOW, s, line, arc_pts, dot, blink_open, write_json)
+from make_default import MOODS, write_json  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "data", "skins", "ferris")
 
+FW, FH = 320, 256                   # one frame, atlas pixels
+SS = 4                              # supersampling factor for the drawing
+FRAMES, FPS, COLS = 24, 15, 6
 INK = (20, 12, 8, 255)              # eyes, mouth, brows
+PUPIL = (35, 48, 60, 255)            # a dot with no fill of its own
+SHADOW = (0, 0, 0, 60)
 EDGE = (150, 40, 0, 255)            # outline
 WHITE = (255, 255, 255, 255)
 BODY = {                            # shell tint per mood
@@ -36,6 +40,32 @@ BODY = {                            # shell tint per mood
     "sad": (214, 86, 40), "smug": (247, 76, 0), "angry": (226, 40, 16),
     "scared": (240, 98, 30),
 }
+
+
+def s(v):
+    return int(round(v * SS))
+
+
+def line(d, pts, w, fill=PUPIL):
+    d.line([(s(x), s(y)) for x, y in pts], fill=fill, width=s(w), joint="curve")
+    r = s(w) / 2
+    for x, y in (pts[0], pts[-1]):  # round caps
+        d.ellipse([s(x) - r, s(y) - r, s(x) + r, s(y) + r], fill=fill)
+
+
+def arc_pts(cx, cy, rx, ry, a0, a1, n=14):
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def dot(d, x, y, rx, ry, fill=PUPIL):
+    d.ellipse([s(x - rx), s(y - ry), s(x + rx), s(y + ry)], fill=fill)
+
+
+def blink_open(t, at):
+    """1 = open, 0 = shut; a short blink centred on loop position `at`."""
+    d = abs(((t - at + 0.5) % 1.0) - 0.5)
+    return 1.0 if d > 0.045 else max(0.08, d / 0.045)
 
 
 def shell(cx, cy, rx, ry, spikes=9, depth=9.0):

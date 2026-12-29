@@ -1,5 +1,6 @@
 {
-  "about": "New-ChatqRunLaunch (src/queue.ps1) with Get-ChatqCodexRunSandbox, over a job, a prompt, its files, the permit and the carry. input: exe and version (the CLI found, null for none), job {provider, kind, id, seq, title, sessionId, mode, modeAtQueue, runModel, home, cwd, network, sandbox, sandboxUnknown, path}, hub {port} or absent (a live hub of the sidebar's store), bridge {exe, script} (what a run through the hub is started with), codexSidebar (the thread is the Codex sidebar's: the stub of Test-ChatCodexSidebar) and codexBridge {exe, script} (the stub of Get-ChatqCodexSidebarBridge) of a codex case, job.attempts when it has any, chatExists (a file at path), prompt or promptUnits (UTF-16 code units), files (full names), permit {mcpPath, settingsPath, timeoutMs} or null, carry {ultracode, effort}, parent (the run environment names set in the parent, any case); %D% is the case's data folder. expect: {out: {kind, reason} or null, exe, args, argLine, cmdLine, setEnv (name: value, null removing, in insertion order), cwd, mode, stdin: {length, sha256 of the UTF-8 bytes} or null, logPath, ownSet (the path a run without a permit writes Ultracode to) and ownSetText (that file as the case left it, null when none), runAt (whether it was taken), timeoutSec, jobsLog (the lines of jobs.log without their stamp), permit: {closed: Close-ChatqPermitRun was called, ultracodeSaved: the permit's settings file holds ultracode} or null}. A refused launch keeps what was known: exe, logPath, mode, stdin, and setEnv where it was made. Rust: runlaunch::launch",
+  "frozen": "1.6.48",
+  "about": "New-ChatqRunLaunch (src/queue.ps1) with Get-ChatqCodexRunSandbox, over a job, a prompt, its files, the permit and the carry. input: exe and version (the CLI found, null for none), job {provider, kind, id, seq, title, sessionId, mode, modeAtQueue, runModel, home, cwd, network, sandbox, sandboxUnknown, path}, hub {port} or absent (a live hub of the sidebar's store), codexSidebar (the thread is the Codex sidebar's: the stub of Test-ChatCodexSidebar), own {exe, root} (chatqd itself and the tool's root, which a hub run and a sidebar run are started with in place of PowerShell's bridge scripts: the one rewrite of the oracle's answer, its values and quoting the oracle's), job.attempts when it has any, chatExists (a file at path), prompt or promptUnits (UTF-16 code units), files (full names), permit {mcpPath, settingsPath, timeoutMs} or null, carry {ultracode, effort}, parent (the run environment names set in the parent, any case); %D% is the case's data folder. expect: {out: {kind, reason} or null, exe, args, argLine, cmdLine, setEnv (name: value, null removing, in insertion order), cwd, mode, stdin: {length, sha256 of the UTF-8 bytes} or null, logPath, ownSet (the path a run without a permit writes Ultracode to) and ownSetText (that file as the case left it, null when none), runAt (whether it was taken), timeoutSec, jobsLog (the lines of jobs.log without their stamp), permit: {closed: Close-ChatqPermitRun was called, ultracodeSaved: the permit's settings file holds ultracode} or null}. A refused launch keeps what was known: exe, logPath, mode, stdin, and setEnv where it was made. Rust: runlaunch::launch",
   "cases": [
     {
       "name": "claude: a fresh chat",
@@ -5589,35 +5590,29 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\codex-sidebar-run.ps1",
-          "-Thread",
+          "sidebar-run",
+          "--root",
+          "C:\\nvroot",
+          "--thread",
           "11111111-1111-4111-8111-111111111111",
-          "-Rollout",
+          "--rollout",
           "%D%\\chats\\chat.jsonl",
-          "-MsgId",
+          "--msg-id",
           "chatq-j1-1",
-          "-Exe",
+          "--exe",
           "C:\\tools\\codex.exe",
-          "-ArgLine64",
+          "--arg-line",
           "ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "argLine": "sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
         "setEnv": {"CODEX_HOME": "C:\\homes\\codex"},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -5661,35 +5656,29 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\codex-sidebar-run.ps1",
-          "-Thread",
+          "sidebar-run",
+          "--root",
+          "C:\\nvroot",
+          "--thread",
           "11111111-1111-4111-8111-111111111111",
-          "-Rollout",
+          "--rollout",
           "%D%\\chats\\chat.jsonl",
-          "-MsgId",
+          "--msg-id",
           "chatq-j1-3",
-          "-Exe",
+          "--exe",
           "C:\\tools\\codex.exe",
-          "-ArgLine64",
+          "--arg-line",
           "ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-3 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-3 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "argLine": "sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-3 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-3 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
         "setEnv": {"CODEX_HOME": "C:\\homes\\codex"},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -5732,35 +5721,29 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\codex-sidebar-run.ps1",
-          "-Thread",
+          "sidebar-run",
+          "--root",
+          "C:\\nvroot",
+          "--thread",
           "11111111-1111-4111-8111-111111111111",
-          "-Rollout",
+          "--rollout",
           "%D%\\chats\\chat.jsonl",
-          "-MsgId",
+          "--msg-id",
           "chatq-j1-0",
-          "-Exe",
+          "--exe",
           "C:\\tools\\codex.exe",
-          "-ArgLine64",
+          "--arg-line",
           "ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-0 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-0 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "argLine": "sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-0 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-0 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
         "setEnv": {"CODEX_HOME": "C:\\homes\\codex"},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -5804,35 +5787,29 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\codex-sidebar-run.ps1",
-          "-Thread",
+          "sidebar-run",
+          "--root",
+          "C:\\nvroot",
+          "--thread",
           "11111111-1111-4111-8111-111111111111",
-          "-Rollout",
+          "--rollout",
           "%D%\\chats\\chat.jsonl",
-          "-MsgId",
+          "--msg-id",
           "chatq-j1-1",
-          "-Exe",
+          "--exe",
           "C:\\Users\\a\\AppData\\Roaming\\npm\\codex.cmd",
-          "-ArgLine64",
+          "--arg-line",
           "ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\Users\\a\\AppData\\Roaming\\npm\\codex.cmd -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\Users\\a\\AppData\\Roaming\\npm\\codex.cmd -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "argLine": "sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\Users\\a\\AppData\\Roaming\\npm\\codex.cmd --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\Users\\a\\AppData\\Roaming\\npm\\codex.cmd --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
         "setEnv": {"CODEX_HOME": "C:\\homes\\codex"},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -5876,35 +5853,29 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\codex-sidebar-run.ps1",
-          "-Thread",
+          "sidebar-run",
+          "--root",
+          "C:\\nvroot",
+          "--thread",
           "11111111-1111-4111-8111-111111111111",
-          "-Rollout",
+          "--rollout",
           "%D%\\chats\\chat.jsonl",
-          "-MsgId",
+          "--msg-id",
           "chatq-j1-1",
-          "-Exe",
+          "--exe",
           "C:\\tools\\codex.exe",
-          "-ArgLine64",
+          "--arg-line",
           "ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9cmVhZC1vbmx5IDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9cmVhZC1vbmx5IDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9cmVhZC1vbmx5IDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "argLine": "sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9cmVhZC1vbmx5IDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9cmVhZC1vbmx5IDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
         "setEnv": {"CODEX_HOME": "C:\\homes\\codex"},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -5948,35 +5919,29 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\codex-sidebar-run.ps1",
-          "-Thread",
+          "sidebar-run",
+          "--root",
+          "C:\\nvroot",
+          "--thread",
           "11111111-1111-4111-8111-111111111111",
-          "-Rollout",
+          "--rollout",
           "%D%\\chats\\chat.jsonl",
-          "-MsgId",
+          "--msg-id",
           "chatq-j1-1",
-          "-Exe",
+          "--exe",
           "C:\\tools\\codex.exe",
-          "-ArgLine64",
+          "--arg-line",
           "ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\codex-sidebar-run.ps1 -Thread 11111111-1111-4111-8111-111111111111 -Rollout %D%\\chats\\chat.jsonl -MsgId chatq-j1-1 -Exe C:\\tools\\codex.exe -ArgLine64 ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "argLine": "sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" sidebar-run --root C:\\nvroot --thread 11111111-1111-4111-8111-111111111111 --rollout %D%\\chats\\chat.jsonl --msg-id chatq-j1-1 --exe C:\\tools\\codex.exe --arg-line ZXhlYyByZXN1bWUgLS1qc29uIC0tc2tpcC1naXQtcmVwby1jaGVjayAtYyBzYW5kYm94X21vZGU9d29ya3NwYWNlLXdyaXRlIDExMTExMTExLTExMTEtNDExMS04MTExLTExMTExMTExMTExMSAt",
         "setEnv": {"CODEX_HOME": "C:\\homes\\codex"},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -6020,11 +5985,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
@@ -6087,11 +6049,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
@@ -6153,11 +6112,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
@@ -6216,11 +6172,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": true
+        "codexSidebar": true,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": {"kind": "failed", "reason": "no codex CLI found - install it or set CHATQ_CODEX"},
@@ -6271,11 +6224,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "codexBridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\codex-sidebar-run.ps1"
-        },
-        "codexSidebar": false
+        "codexSidebar": false,
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
@@ -8855,11 +8805,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
@@ -8916,31 +8863,25 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\agy-hub-run.ps1",
-          "-AgyHome",
+          "hub-run",
+          "--root",
+          "C:\\nvroot",
+          "--home",
           "%D%\\gemini\\antigravity",
-          "-Port",
+          "--port",
           "49152",
-          "-Id",
+          "--id",
           "22222222-2222-4222-8222-222222222222"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
+        "argLine": "hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
         "setEnv": {},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -8983,31 +8924,25 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\agy-hub-run.ps1",
-          "-AgyHome",
+          "hub-run",
+          "--root",
+          "C:\\nvroot",
+          "--home",
           "%D%\\gemini\\antigravity",
-          "-Port",
+          "--port",
           "49152",
-          "-Id",
+          "--id",
           "22222222-2222-4222-8222-222222222222"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
+        "argLine": "hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
         "setEnv": {},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -9053,31 +8988,25 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\agy-hub-run.ps1",
-          "-AgyHome",
+          "hub-run",
+          "--root",
+          "C:\\nvroot",
+          "--home",
           "%D%\\gemini\\antigravity",
-          "-Port",
+          "--port",
           "49152",
-          "-Id",
+          "--id",
           "22222222-2222-4222-8222-222222222222"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
+        "argLine": "hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
         "setEnv": {},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -9121,31 +9050,25 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\agy-hub-run.ps1",
-          "-AgyHome",
+          "hub-run",
+          "--root",
+          "C:\\nvroot",
+          "--home",
           "%D%\\gemini\\antigravity",
-          "-Port",
+          "--port",
           "49152",
-          "-Id",
+          "--id",
           "22222222-2222-4222-8222-222222222222"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
+        "argLine": "hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
         "setEnv": {},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -9188,31 +9111,25 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": null,
-        "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "exe": "C:\\Program Files\\chatq\\chatq-overlay.exe",
         "args": [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "C:\\chatq\\src\\agy-hub-run.ps1",
-          "-AgyHome",
+          "hub-run",
+          "--root",
+          "C:\\nvroot",
+          "--home",
           "%D%\\gemini\\antigravity",
-          "-Port",
+          "--port",
           "49152",
-          "-Id",
+          "--id",
           "22222222-2222-4222-8222-222222222222"
         ],
-        "argLine": "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
-        "cmdLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\chatq\\src\\agy-hub-run.ps1 -AgyHome %D%\\gemini\\antigravity -Port 49152 -Id 22222222-2222-4222-8222-222222222222",
+        "argLine": "hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
+        "cmdLine": "\"C:\\Program Files\\chatq\\chatq-overlay.exe\" hub-run --root C:\\nvroot --home %D%\\gemini\\antigravity --port 49152 --id 22222222-2222-4222-8222-222222222222",
         "setEnv": {},
         "cwd": "C:\\work\\proj",
         "mode": "default",
@@ -9258,11 +9175,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": {
@@ -9315,11 +9229,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": {
@@ -9372,11 +9283,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": {
@@ -9430,11 +9338,8 @@
         "permit": null,
         "carry": {"ultracode": false, "effort": null},
         "parent": {},
-        "bridge": {
-          "exe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-          "script": "C:\\chatq\\src\\agy-hub-run.ps1"
-        },
-        "hub": {"port": 49152}
+        "hub": {"port": 49152},
+        "own": {"exe": "C:\\Program Files\\chatq\\chatq-overlay.exe", "root": "C:\\nvroot"}
       },
       "expect": {
         "out": {

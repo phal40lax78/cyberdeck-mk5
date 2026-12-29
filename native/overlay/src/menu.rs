@@ -592,17 +592,29 @@ mod tests {
     /// The whole top level, Panel view dotted, the chord in its column,
     /// Open queue bold, Skin's arrow, Settings... below it.
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn golden_menu_dark() {
         golden("menu-dark", "dark", "", Some(0));
     }
 
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn golden_menu_light() {
         golden("menu-light", "light", "", Some(2));
     }
 
     /// Character view's, the row under the pointer a red plate.
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn golden_menu_hud() {
         golden("menu-hud", "hud", "", Some(3));
     }

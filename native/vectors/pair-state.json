@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What pairing changes (src/phone.ps1): config.json and replies.json after a start, an answer to it, a confirm, a cancel and a forget, and what each answers; the pairing link, the channels that can carry it and whether a pairing is trusted. A time in an input is @+n seconds from now and in an answer now+n to the minute; a secret is {seal: text}; a private key is *; this PC is PC.",
   "cases": [
     {

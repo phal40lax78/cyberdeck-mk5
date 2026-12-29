@@ -1,12 +1,10 @@
-//! The permit bridge's pure core (native/SPEC.md 5.5.2): what
-//! [Start-ChatqPermitBridge](src/permit.ps1) computes between its reads and
-//! writes, over plain inputs. The MCP replies byte for byte as
-//! [Invoke-ChatqMcpRequest](src/permit.ps1) builds them (string
-//! concatenation for the envelopes, `ConvertTo-Json -Compress` as `fl`'s
-//! PowerShell writes it for the parts it serializes), the rule engine
-//! ([rule], [wildcard]), the request a call becomes, its digest, the verdict
-//! texts, and the pending pass of
-//! [Update-ChatqPermitPending](src/permit.ps1). The loop, the files, the
+//! The permit bridge's pure core (native/SPEC.md 5.5.2): what the bridge
+//! computes between its reads and writes, over plain inputs. The MCP replies
+//! byte for byte as the vector froze them (string concatenation for the
+//! envelopes, `ConvertTo-Json -Compress` as `fl`'s PowerShell writes it for
+//! the parts it serializes), the rule engine ([rule], [wildcard]), the request
+//! a call becomes, its digest, the verdict texts, and the pending pass. The
+//! loop, the files, the
 //! clock and the phone's key are chatqd's (`hooks/permit.rs`): every file
 //! and log line this wants is an [Effect], and the files it reads come
 //! through a [Host]. The answer check is `chatq-send`'s answer::permit,
@@ -28,7 +26,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-/// `$script:ChatqPermitProtocols`
+/// The MCP protocol versions answered.
 const PROTOCOLS: [&str; 4] = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 
 /// What every refusal to the run ends with.
@@ -58,7 +56,7 @@ pub struct Pending {
     pub ans_stamp: Option<i64>,
 }
 
-/// [New-ChatqPermitBridgeState](src/permit.ps1): what the bridge holds for
+/// What the bridge holds for
 /// one run. The used nonces and answer ids are the answer check's
 /// (chatq-send's `answer::Used`).
 #[derive(Clone, Debug)]
@@ -127,7 +125,7 @@ pub struct Env<'a> {
     /// chatq's data folder, which the rules guard
     pub data: &'a str,
     pub here: &'a Where,
-    /// a fresh request id (`New-ChatqRandomName 10`), asked only for a call
+    /// a fresh request id (10 random letters), asked only for a call
     /// that goes to the phone
     pub rid: &'a dyn Fn() -> String,
 }
@@ -137,18 +135,18 @@ pub struct Env<'a> {
 pub enum Effect {
     /// a line for `permit.log`
     Log(String),
-    /// `<rid>.req.json`, the text as [Save-ChatqJson](src/queue.ps1) writes it
+    /// `<rid>.req.json`, the text as it is written
     Write { rid: String, text: String },
     /// fields added to `<rid>.req.json` (`withdrawn`, `answer`, `timedOut`)
     Update {
         rid: String,
         fields: Vec<(String, Value)>,
     },
-    /// one reply line to claude (`Write-ChatqMcpMessage`)
+    /// one reply line to claude
     Send(String),
 }
 
-/// [Invoke-ChatqMcpRequest](src/permit.ps1)'s answer: the reply line (None
+/// The answer to one MCP request: the reply line (None
 /// for a notification, a call left waiting and a line to ignore) and what
 /// else it did.
 #[derive(Debug, Default)]
@@ -157,8 +155,7 @@ pub struct Handled {
     pub effects: Vec<Effect>,
 }
 
-/// [Read-ChatqMcpLine](src/permit.ps1)'s trim: a byte-order mark in front of
-/// a line is not part of it.
+/// A byte-order mark in front of a line is not part of it: the trim.
 pub fn trim_bom(line: &str) -> &str {
     line.trim_start_matches('\u{feff}')
 }
@@ -172,12 +169,12 @@ fn text_json(s: &str, fl: Flavour) -> String {
     json_compact(&Value::String(s.into()), fl)
 }
 
-/// [New-ChatqMcpResult](src/permit.ps1): the id as it came.
+/// A result reply: the id as it came.
 pub fn result(id_raw: &str, result_json: &str) -> String {
     format!("{{\"jsonrpc\":\"2.0\",\"id\":{id_raw},\"result\":{result_json}}}")
 }
 
-/// [New-ChatqMcpError](src/permit.ps1)
+/// An error reply
 pub fn error(id_raw: &str, code: i32, message: &str, fl: Flavour) -> String {
     format!(
         "{{\"jsonrpc\":\"2.0\",\"id\":{id_raw},\"error\":{{\"code\":{code},\"message\":{}}}}}",
@@ -185,7 +182,7 @@ pub fn error(id_raw: &str, code: i32, message: &str, fl: Flavour) -> String {
     )
 }
 
-/// [New-ChatqPermitVerdict](src/permit.ps1): the tool's answer, one text
+/// The tool's answer, one text
 /// block holding the verdict's JSON. `deny` None is an allow, exactly
 /// `{"behavior":"allow"}`; it names no updatedInput and no permissions.
 pub fn verdict(id_raw: &str, deny: Option<&str>, fl: Flavour) -> String {
@@ -211,9 +208,8 @@ pub fn denied_say(note: Option<&str>) -> String {
     say
 }
 
-/// [Get-ChatqPermitDigest](src/permit.ps1): what binds an answer to one
-/// request, the base64url of the first 16 bytes of SHA-256 over the request
-/// id, the tool and its input as Claude sent it.
+/// What binds an answer to one request: the base64url of the first 16 bytes
+/// of SHA-256 over the request id, the tool and its input as Claude sent it.
 pub fn digest(rid: &str, tool: &str, input_raw: &str) -> String {
     let h = Sha256::digest(format!("chatq-permit\n{rid}\n{tool}\n{input_raw}").as_bytes());
     b64url_encode(&h[..16])
@@ -227,9 +223,9 @@ pub fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
         .unwrap_or_else(|| "a panic".into())
 }
 
-/// `Invoke-ChatqMcpRequest $Line $State`: initialize, ping, tools/list,
-/// tools/call (decide), notifications/cancelled; anything else with an id is
-/// "Method not found". `line` has its byte-order mark off already.
+/// One MCP request: initialize, ping, tools/list, tools/call (decide),
+/// notifications/cancelled; anything else with an id is "Method not found".
+/// `line` has its byte-order mark off already.
 pub fn request(line: &str, st: &mut State, env: &Env) -> Handled {
     let fl = env.fl;
     let mut out = Handled::default();
@@ -323,7 +319,7 @@ fn call_failed(why: &str, id: &str, fl: Flavour, fx: &mut Vec<Effect>) -> String
     verdict(id, Some(FAILED), fl)
 }
 
-/// [Invoke-ChatqPermitCall](src/permit.ps1): one tools/call for decide,
+/// One tools/call for decide,
 /// denied at once by rule, or written as `<rid>.req.json` and left waiting
 /// (None). Err is a throw, which the caller answers as failed.
 fn call(
@@ -373,7 +369,7 @@ fn call(
     }
     fx.push(Effect::Write {
         rid: rid.clone(),
-        text: json_text(&req, fl),
+        text: json_text(&req, Flavour::Desktop),
     });
     st.asked += 1;
     st.pending.push(Pending {
@@ -396,8 +392,8 @@ fn call(
     Ok(None)
 }
 
-/// What [Test-ChatqPermitAnswer](src/permit.ps1) made of the phone's answer
-/// (chatq-send's `answer::permit`).
+/// What the answer check made of the phone's answer (chatq-send's
+/// `answer::permit`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Heard {
     Allow,
@@ -409,7 +405,7 @@ pub enum Heard {
     Wait(Option<String>),
 }
 
-/// What [Update-ChatqPermitPending](src/permit.ps1) reads from files.
+/// What the pending pass reads from files.
 pub trait Host {
     /// `<rid>.sent.json` as the watcher wrote it; None when there is none
     /// or it reads as nothing
@@ -495,7 +491,7 @@ fn look(
     Ok(l)
 }
 
-/// `Update-ChatqPermitPending $State`: each request still waiting, the
+/// The pending pass: each request still waiting, the
 /// watcher's word on it (sent, or declined), the phone's answer and the
 /// deadline, answered in whatever order they settle. Each request's pass is
 /// guarded: a fault answers that request with [FAILED] and marks it
@@ -606,5 +602,39 @@ mod tests {
             rid: "a".into(),
             fields: vec![("answer".into(), json!("failed"))],
         }));
+    }
+
+    #[test]
+    fn a_bridge_with_a_device_key_says_so_in_its_request() {
+        let now = chrono::Utc
+            .with_ymd_and_hms(2026, 10, 15, 12, 0, 0)
+            .unwrap();
+        let cfg = permitrun::config(&json!({}), Flavour::Core);
+        let here = Where {
+            home: "C:\\Users\\nobody".into(),
+            cwd: "C:\\w".into(),
+            machine: "pc".into(),
+        };
+        let rid = || "r".to_string();
+        let env = Env {
+            version: "1",
+            fl: Flavour::Core,
+            now,
+            data: "C:\\w\\data",
+            here: &here,
+            rid: &rid,
+        };
+        let line = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"decide","arguments":{"tool_name":"Bash","input":{"command":"ls"},"tool_use_id":"t"}}}"#;
+        for key in [true, false] {
+            let mut st = State::new("j", "r", 0, &cfg);
+            st.device_key = key;
+            let out = request(line, &mut st, &env);
+            let text = out.effects.iter().find_map(|e| match e {
+                Effect::Write { text, .. } => Some(text),
+                _ => None,
+            });
+            let req: Value = serde_json::from_str(text.expect("a request written")).unwrap();
+            assert_eq!(req.get("deviceKey"), key.then_some(&json!(true)), "{key}");
+        }
     }
 }

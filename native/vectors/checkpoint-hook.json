@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Start-ChatqCheckpointHook (src/ask.ps1) over input.gate, input.config, input.overlay and input.told at input.now, the zone Korea Standard Time, CLAUDE_CONFIG_DIR input.configDir: the word it returns, the gate it leaves, the line it prints, its log line and the told markers. -> {end, gate, out, log, told}. Rust: chatq_core::checkpointhook",
   "cases": [
     {

@@ -1,25 +1,22 @@
 //! The phone extras in the Rust host (SPEC 3.10 "The phone"): the usage
 //! heads-ups, the tasks' alerts and the held summary's kick
-//! ([Update-ChatqPhoneExtras](src/phone-extras.ps1)), done on the act lane
-//! ([super::act::extras_job], [crate::phonesteps::extras]; the
-//! `phone-extras` step only where [super::act::needs_step] says).
-//! The PowerShell host runs them each pass, in its own process; here they are
-//! looked at once a minute ([EVERY]), as the held kick is, and a job starts only
-//! when one of them has something to do ([Extras::due]), on config.json
-//! as the live alerts read it:
-//! - usage: a heads-up [Update-ChatqUsageAlerts](src/phone-extras.ps1)
+//! (done on the act lane, [super::act::extras_job],
+//! [crate::phonesteps::extras]). They are looked at once a minute ([EVERY]),
+//! as the held kick is, and a job starts only when one of them has something
+//! to do ([Extras::due]), on config.json as the live alerts read it:
+//! - usage: a heads-up the usage alerts
 //!   would weigh - `usage.alerts` not off, a Claude, Codex or Antigravity window
 //!   it counts at or past a threshold of `usage.at`
-//!   ([ConvertTo-ChatqUsageThresholds](src/phone-extras.ps1)) - whose key
+//!   (read as the usage thresholds) - whose key
 //!   (the window, its reset and the highest threshold crossed) no step has
 //!   weighed yet, as `$Ctx.UsageSeen` keeps them; the step's own dedupe,
 //!   data/usage-alerts.json under its lock, says whether it goes;
-//! - held: [Update-ChatqHeldKick](src/phone-extras.ps1)'s gates -
+//! - held: the held kick's gates -
 //!   `data/held.jsonl` there or a `held-*.sending` past 10 minutes
-//!   (Test-ChatqHeldWaiting), outside quiet hours, the outbox's sender not
+//!   (a held summary waiting), outside quiet hours, the outbox's sender not
 //!   holding `data/outbox.lock`;
 //! - tasks: a VS Code task's alert waiting
-//!   ([Update-ChatqTaskAlerts](src/phone-extras.ps1)) - a `*.json` in
+//!   (the task alerts) - a `*.json` in
 //!   `data/task-alerts`, which the extension leaves for each task that
 //!   ended and the step takes (and sends or drops). A file the extension
 //!   wrote before the overlay was restarted (Try) waits there: the first
@@ -40,7 +37,7 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::time::{Duration, Instant, SystemTime};
 
-/// How often the extras are looked at: Update-ChatqHeldKick's minute.
+/// How often the extras are looked at: the held kick's minute.
 pub const EVERY: Duration = Duration::from_secs(60);
 
 /// When the extras were last looked at, and the heads-ups' keys a step
@@ -92,15 +89,15 @@ impl Extras {
     }
 
     /// A step that answered: its keys weighed, not given to a step again,
-    /// as Update-ChatqUsageAlerts marks `$Ctx.UsageSeen`.
+    /// as the usage alerts mark `$Ctx.UsageSeen`.
     pub fn weighed(&mut self, keys: &[String]) {
         self.seen.extend(keys.iter().cloned());
     }
 }
 
-/// A VS Code task's alert waiting (Update-ChatqTaskAlerts): a `*.json` in
-/// data/task-alerts, which the extension writes whole - a `.tmp` is not one.
-/// Any error is none: the folder is not there until a task has ended.
+/// A VS Code task's alert waiting: a `*.json` in data/task-alerts, which the
+/// extension writes whole - a `.tmp` is not one. Any error is none: the folder
+/// is not there until a task has ended.
 fn task_waiting(dir: &Path) -> bool {
     std::fs::read_dir(dir).is_ok_and(|rd| {
         rd.flatten()
@@ -108,7 +105,7 @@ fn task_waiting(dir: &Path) -> bool {
     })
 }
 
-/// One window Update-ChatqUsageAlerts would weigh: its figure, and the
+/// One window the usage alerts would weigh: its figure, and the
 /// thresholds of `usage.at` it is at or past, ascending and never empty.
 pub struct Weighed {
     pub provider: String,
@@ -423,5 +420,29 @@ mod tests {
         assert_eq!(x.due(t0, None, &cfg, &p, 0, wall(), Zone::Local), None);
         assert!(!task_waiting(&p.task_alerts()));
         assert!(!task_waiting(&p.data().join("not-there")));
+    }
+
+    /// What a step has weighed is not given to a step again - so the step's
+    /// lock is not asked for - till the window is a new one.
+    #[test]
+    fn a_figure_that_stays_over_is_no_step_again_and_a_new_window_is() {
+        let p = paths("stays-over");
+        let mut x = Extras::default();
+        let t0 = Instant::now();
+        let now = 10_000_000_i64;
+        let cfg = json!({});
+        let z = Zone::Local;
+        let u = usage(91.0, now);
+        let keys = x
+            .due(t0, Some(&u), &cfg, &p, now, wall(), z)
+            .expect("a step");
+        x.weighed(&keys);
+        assert_eq!(x.due(t0 + EVERY, Some(&u), &cfg, &p, now, wall(), z), None);
+        let mut next = u.clone();
+        next[0]["windows"][0]["resetsAt"] = json!(18_000_000);
+        assert!(
+            x.due(t0 + EVERY * 2, Some(&next), &cfg, &p, now, wall(), z)
+                .is_some()
+        );
     }
 }

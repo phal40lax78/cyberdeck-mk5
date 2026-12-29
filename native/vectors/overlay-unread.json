@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the overlay's unread marks (Update-ChatOverlayUnread, Get-ChatOverlayProcessChain, Test-ChatOverlayInFront), the VS Code host files (Read-ChatHostFiles through Read-ChatOpenTabs, Read-ChatOpenWindows and Read-ChatReloadPending), and the cycle's Reloads and TabsAt blocks, cut from Invoke-ChatOverlayCycle's text; times are seconds after 2026-03-01T00:00:00Z, in Korea Standard Time",
   "cases": [
     {

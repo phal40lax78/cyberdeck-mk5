@@ -1,13 +1,13 @@
-//! `chatq -Every`'s series: [Add-ChatqRepeat](src/commands.ps1) ([add]), the
-//! next copy of a repeating job that has ended, over the schedule it is read
-//! by ([ConvertFrom-ChatqEvery] in [Every::parse], [Get-ChatqEveryNext] in
-//! [Every::next]). Vector: native/vectors/jobs-repeat.json.
+//! `chatq -Every`'s series: the next copy of a repeating job that has ended
+//! ([add]), over the schedule it is read by ([Every::parse], [Every::next]).
+//! Vector: native/vectors/jobs-repeat.json.
 //!
-//! What differs from PowerShell, on purpose (SPEC 8): a Codex chat the index
-//! does not hold is taken from the ended job's own record where PowerShell
-//! describes its transcript, and so are an Antigravity chat, or its folder,
-//! that agy's summaries do not give ([crate::agysums]) and the info of a Codex
-//! chat [codexinfo] leaves undecided.
+//! What differs from the PowerShell the vector was made with, on purpose
+//! (SPEC 8): a Codex chat the index does not hold is taken from the ended
+//! job's own record where that engine described its transcript, and so are an
+//! Antigravity chat, or its folder, that agy's summaries do not give
+//! ([crate::agysums]) and the info of a Codex chat [codexinfo] leaves
+//! undecided.
 
 use crate::autoscan::state::format_time;
 use crate::autoscan::{Env, row::row_by_id};
@@ -25,7 +25,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// `$script:ChatqDot`
+/// The dot between the parts of a line
 const DOT: char = '\u{00B7}';
 
 /// The states a job of a series still going is in.
@@ -51,9 +51,8 @@ pub struct Every {
 }
 
 impl Every {
-    /// [ConvertFrom-ChatqEvery](src/commands.ps1): `2h`, `90m` (15 minutes
-    /// or more), `daily 09:00`, `weekdays 09:00`, `mon,thu 09:00`,
-    /// case-blind. Err is the line it throws.
+    /// `2h`, `90m` (15 minutes or more), `daily 09:00`, `weekdays 09:00`,
+    /// `mon,thu 09:00`, case-blind. Err is the line the user is told.
     pub fn parse(text: &str) -> Result<Every, String> {
         static INTERVAL: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"^([0-9]{1,4})\s*(m|h)$").expect("the interval pattern is valid")
@@ -106,10 +105,9 @@ impl Every {
         })
     }
 
-    /// [Get-ChatqEveryNext](src/commands.ps1): the first time the schedule
-    /// falls after `after`, both on the local clock: an interval adds its
-    /// length, the others take the next listed day's time, so a clock change
-    /// moves nothing in the schedule.
+    /// The first time the schedule falls after `after`, both on the local
+    /// clock: an interval adds its length, the others take the next listed
+    /// day's time, so a clock change moves nothing in the schedule.
     pub fn next(&self, after: NaiveDateTime) -> NaiveDateTime {
         match &self.slots {
             Slots::Minutes(n) => after + Duration::minutes(*n),
@@ -132,8 +130,8 @@ fn cancelled(s: &str) -> bool {
     s.get(..9).is_some_and(|p| ieq(p, "cancelled"))
 }
 
-/// [Find-ChatqSavedPrompt](src/commands.ps1)'s text: the prompt saved under
-/// `name` in data/prompts.json, a blank one as if it were not there.
+/// A saved prompt's text: the prompt saved under `name` in data/prompts.json,
+/// a blank one as if it were not there.
 fn saved_prompt(p: &Paths, name: &str, env: &Env) -> Option<String> {
     let store = fsx::read_json(&p.prompts(), env.fl)?;
     store.as_object()?.iter().find_map(|(k, v)| {
@@ -174,8 +172,8 @@ fn own_row(p: &Paths, job: &Value, env: &Env) -> Option<NewRow> {
     })
 }
 
-/// [Get-ChatqJobInfo](src/commands.ps1), with the ended job's own record
-/// where Rust does not read what PowerShell would.
+/// The next copy's job info, with the ended job's own record where the chat's
+/// is not read.
 fn info(p: &Paths, row: &NewRow, job: &Value, env: &Env) -> Result<Info, String> {
     if let Some(read) = codexinfo::chat_info(p, row, env) {
         return read;
@@ -214,14 +212,14 @@ fn info(p: &Paths, row: &NewRow, job: &Value, env: &Env) -> Result<Info, String>
     })
 }
 
-/// [Add-ChatqRepeat](src/commands.ps1): `job`, as its file holds it, has
-/// ended for `why`. One with an `every` that is `done` or `failed` has its
-/// next copy queued: the same chat, the prompt as its file reads now (or the
-/// saved prompt its `use` names, while it is there), mode, model and config
-/// dir, for the schedule's next time after now, or after the job's own
-/// `notBefore` when that is later. None for a cancelled one, nor while a copy
-/// of the series is open. The ended job keeps the copy's id (`repeatNext`).
-/// What came of it is a line in jobs.log; it never fails the caller.
+/// `job`, as its file holds it, has ended for `why`. One with an `every` that
+/// is `done` or `failed` has its next copy queued: the same chat, the prompt
+/// as its file reads now (or the saved prompt its `use` names, while it is
+/// there), mode, model and config dir, for the schedule's next time after now,
+/// or after the job's own `notBefore` when that is later. None for a cancelled
+/// one, nor while a copy of the series is open. The ended job keeps the copy's
+/// id (`repeatNext`). What came of it is a line in jobs.log; it never fails
+/// the caller.
 pub fn add(p: &Paths, job: &Value, why: &str, env: &Env, now: Instant) {
     let every = text(job, "every");
     if every.is_empty() || !state_in(job, &["done", "failed"]) {
@@ -254,7 +252,7 @@ pub fn add(p: &Paths, job: &Value, why: &str, env: &Env, now: Instant) {
         text(job, "seq"),
         text(job, "title")
     );
-    // best effort, as Write-ChatqJobLog is
+    // best effort, as every jobs.log line is
     let _ = log::add_log_line_in(&p.log_dir(), "jobs.log", &line, now, env.zone);
 }
 
@@ -298,8 +296,7 @@ impl Owed {
     }
 }
 
-/// The ends a chatqd that died left noted. [Add-ChatqRepeatOwed]
-/// (src/commands.ps1) reads the same files.
+/// The ends a chatqd that died left noted, for the repeats still owed.
 pub fn owed(p: &Paths, fl: Flavour) -> Vec<Owed> {
     let mut left: Vec<Owed> = fs::read_dir(p.native_file(""))
         .into_iter()
@@ -419,8 +416,7 @@ fn queue_next(
 mod tests {
     use super::*;
 
-    /// tests/sections/watcher.ps1 "recurring jobs" holds PowerShell to the
-    /// same grammar.
+    /// The grammar `chatq -Every` takes.
     #[test]
     fn the_grammar_is_chatq_everys() {
         for (given, want) in [

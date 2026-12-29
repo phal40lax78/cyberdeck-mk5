@@ -1,5 +1,5 @@
-//! native/vectors/phone-status.json (tests/vectors/phone-status.ps1): the
-//! phone's Status as [Get-ChatqPhoneStatusReport](src/phone.ps1) words it,
+//! native/vectors/phone-status.json: the
+//! phone's Status as PowerShell worded it,
 //! made in the order chatqd's `status` has: the jobs read, those answered in
 //! their chat closed ([close_answered]) and read again, the usage
 //! ([Footer::status_usage]), the holds, [board::phone_status]. It lives here

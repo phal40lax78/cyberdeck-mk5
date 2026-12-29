@@ -283,7 +283,7 @@ pub fn panic_page(pager: Option<&Pager>, msg: &str, at: &str) -> Outcome {
 }
 
 /// The page when the fuse is blown: chatqd will not be started again for
-/// this version, the PowerShell watcher carries on.
+/// this version. Queued prompts are kept.
 pub fn fuse_page(pager: Option<&Pager>, version: &str) -> Outcome {
     let Some(pager) = pager else {
         return Outcome::NoChannel;
@@ -293,7 +293,7 @@ pub fn fuse_page(pager: Option<&Pager>, version: &str) -> Outcome {
             kind: "chatqd-fuse",
             title: "chatq: the native watcher gave up".into(),
             text: format!(
-                "The native watcher failed 3 times for {version} and will not be started again. The PowerShell watcher carries on."
+                "The native watcher failed 3 times for {version} and will not be started again. Queued prompts are kept. Run chatdoctor at the PC, or update chatq."
             ),
         },
         WAIT,
@@ -310,8 +310,24 @@ pub fn start_failed_page(pager: Option<&Pager>, version: &str) -> Outcome {
             kind: "chatqd-start",
             title: "chatq: the watcher did not restart".into(),
             text: format!(
-                "chatqd {version} could not be started again. The PowerShell watcher is started in its place."
+                "chatqd {version} could not be started again. Queued prompts are kept; run chatdoctor at the PC."
             ),
+        },
+        WAIT,
+    )
+}
+
+/// The page, tried once, when phone replies cannot be read: `text` says why
+/// and what mends it.
+pub fn blocked_page(pager: Option<&Pager>, text: &str) -> Outcome {
+    let Some(pager) = pager else {
+        return Outcome::NoChannel;
+    };
+    pager.page(
+        Page {
+            kind: "chatqd-blocked",
+            title: "chatq: phone replies cannot be read".into(),
+            text: text.into(),
         },
         WAIT,
     )

@@ -1,6 +1,6 @@
-//! The Env trait and SystemEnv (spec 3.5): everything Send-ChatqAlert asks
-//! of the machine that a test or a seam replaces, so the sender is one
-//! function over a scripted world. SystemEnv is the real one.
+//! The Env trait and SystemEnv (spec 3.5): everything the alert sender asks of
+//! the machine that a test or a seam replaces, so the sender is one function
+//! over a scripted world. SystemEnv is the real one.
 
 use crate::command::{self, CommandPlan};
 use crate::toast;
@@ -16,43 +16,43 @@ use std::time::Duration;
 pub trait Env {
     /// `Get-Date`, and `[DateTimeOffset]::UtcNow`
     fn now(&self) -> Instant;
-    /// [Get-ChatqNow](src/phone-extras.ps1): the clock seam's time, which
+    /// The clock seam's time, which
     /// quiet hours go by
     fn quiet_now(&self) -> Instant;
     /// The PC's wall clock
     fn zone(&self) -> Zone;
-    /// [Get-ChatqIdleSeconds](src/alerts.ps1); None when it cannot be told
+    /// Seconds since the last input; None when it cannot be told
     fn idle_seconds(&self) -> Option<f64>;
-    /// `New-ChatqRandomBytes`
+    /// Random bytes
     fn random(&self, buf: &mut [u8]);
     /// `Start-Sleep` between a channel's tries
     fn sleep(&self, d: Duration);
-    /// [Show-ChatqToast](src/alerts.ps1) after its seam
+    /// The toast, past its seam
     fn toast(&self, title: &str, text: &str) -> Result<(), String>;
-    /// The spawn of [Invoke-ChatqAlertCommand](src/alerts.ps1): the exit code
+    /// The spawn of The alert command: the exit code
     /// of a command that ran, or the words after `command: ` for one that
     /// did not (`stopped after N s`, or the system's message).
     fn run_command(&self, plan: &CommandPlan) -> Result<i32, String>;
-    /// [Test-ChatqWatcherAlive](src/alerts.ps1)
+    /// Whether a watcher runs
     fn watcher_alive(&self) -> bool;
-    /// [Start-ChatqWatcherProcess](src/watcher.ps1)
+    /// Starts the watcher
     fn start_watcher(&self);
-    /// `ChatqCharacterViewSeam`; None reads `data/overlay-ui.json`
+    /// The character view seam; None reads `data/overlay-ui.json`
     fn character_view(&self) -> Option<bool> {
         None
     }
-    /// `ChatqFooterSeam`: Some is the footer, whatever it is (None inside
+    /// The footer seam: Some is the footer, whatever it is (None inside
     /// Some is no footer); None reads the world
     fn footer(&self) -> Option<Option<String>> {
         None
     }
-    /// `$script:ChatqReplyServer` as the `ntfyBase` seam sets it: the down
+    /// The reply server as the `ntfyBase` seam sets it: the down
     /// topic's server when config names none (a loopback host, which the
     /// caller has checked); None is ntfy.sh
     fn reply_server(&self) -> Option<String> {
         None
     }
-    /// [Get-ChatqAskView](src/ask.ps1) of a needs input alert's own chat
+    /// The question's view of a needs input alert's own chat
     /// (D9): chatqd's reads it; None for a sender that has no such alert
     fn ask_view(&self, _job: &Value) -> Option<Value> {
         None

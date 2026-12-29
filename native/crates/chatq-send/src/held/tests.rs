@@ -1,4 +1,4 @@
-//! held.rs's unit tests, written from src/phone-extras.ps1: the hold's
+//! held.rs's unit tests: the hold's
 //! report lines and the summary's text (what a person reads, spec D11), and
 //! the claim's branches. The files themselves are the vector's
 //! (native/vectors/held-files.json).
@@ -26,6 +26,12 @@ struct Fix {
     paths: Paths,
     culture: Culture,
     now: Instant,
+}
+
+impl Drop for Fix {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.paths.root);
+    }
 }
 
 impl Fix {

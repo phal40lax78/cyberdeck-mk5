@@ -60,8 +60,8 @@ pub fn is_outcome(line: &Value) -> bool {
 
 /// What the exe's exit code says of an outcome (spec 4.4): 0 done, 1
 /// refused, 6 partly done. 64 is usage and belongs to the command line, not
-/// to an outcome; 3 is never used, rust-port-spec's stand-in reads it as
-/// "not mine". `changed` and `cancelled` exist only in-process; if one
+/// to an outcome; 3 is never used: it meant "not mine" to rust-port-spec's
+/// two-engine launcher, and stays free. `changed` and `cancelled` exist only in-process; if one
 /// reached a command line it would be a refusal.
 pub fn exit_code(outcome: &Value) -> i32 {
     match outcome.get("outcome").and_then(Value::as_str) {

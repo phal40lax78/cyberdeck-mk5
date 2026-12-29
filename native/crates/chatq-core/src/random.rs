@@ -1,13 +1,13 @@
-//! Random names: the letters [New-ChatqRandomName](src/phone.ps1) picks, and
-//! a byte source for the names of files.
+//! Random names: the pairing's letters, and a byte source for the names of
+//! files.
 
 use std::hash::{BuildHasher, RandomState};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const ABC: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
 
-/// [New-ChatqRandomName](src/phone.ps1) over the bytes it was given: one
-/// letter of `[a-z2-7]` per byte.
+/// A random name over the bytes it was given: one letter of `[a-z2-7]` per
+/// byte.
 pub fn random_name(random: &[u8]) -> String {
     random
         .iter()

@@ -2,7 +2,6 @@
 //! average since the window opened, there being no sample history. The
 //! window's start is not reported: it is the reset less the length the
 //! label names. Pure, so the heads-up can ask it as the gauges do.
-//! [Get-ChatqUsagePace](src/alerts.ps1) is the PowerShell twin of `out`.
 
 /// How long a 5h and a week window run, ms.
 pub const FIVE_MS: i64 = 5 * 3_600_000;

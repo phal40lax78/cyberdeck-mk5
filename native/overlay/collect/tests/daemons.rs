@@ -113,6 +113,7 @@ impl Chat {
             &live,
             &texts,
             &pass,
+            false,
             &seams,
             &env,
         );

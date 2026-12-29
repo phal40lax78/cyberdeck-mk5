@@ -1,10 +1,8 @@
-//! A run's stream state, as [Update-ChatqClaudeState](src/queue.ps1) and
-//! [Update-ChatqCodexState](src/queue.ps1) build it line by line into
-//! [New-ChatqRunState](src/queue.ps1)'s shape (SPEC 1.2, 2.9). Vector:
+//! A run's stream state, built line by line (SPEC 1.2, 2.9). Vector:
 //! native/vectors/stream-state.json.
 //!
-//! Both functions read a line with their PowerShell's ConvertFrom-Json and
-//! look into the result with PowerShell's own operators, so each piece is
+//! Each engine's update reads a line with its PowerShell's ConvertFrom-Json
+//! and looks into the result with PowerShell's own operators, so each piece is
 //! ported here as the PowerShell a [Flavour] names does it:
 //!
 //! - the JSON reader: the crate's one ConvertFrom-Json grammar, json.rs's
@@ -34,20 +32,17 @@ use regex::Regex;
 use serde_json::{Map, Number, Value};
 use std::sync::LazyLock;
 
-/// `$script:ChatqLimitRx` (src/queue.ps1): a synthetic turn's text that
-/// says a usage limit was hit. tests/rx_sync.rs holds it to queue.ps1.
+/// A synthetic turn's text that says a usage limit was hit.
 pub const LIMIT_RX: &str = "(?i)hit your (session |usage |weekly |opus |sonnet )?limit|usage limit reached|limit (will )?reset";
 
-/// `$script:ChatqOverloadRx` (src/queue.ps1): a synthetic turn's text that
-/// says the API was overloaded. tests/rx_sync.rs holds it to queue.ps1.
+/// A synthetic turn's text that says the API was overloaded.
 pub const OVERLOAD_RX: &str = r"(?i)API Error:\s*5\d\d|\boverloaded(_error)?\b";
 
 /// `$Line.Length -gt 1048576`: a longer line, in UTF-16 units, is skipped.
 const CAP: usize = 1_048_576;
 
-/// [New-ChatqRunState](src/queue.ps1)'s hashtable: what one run's stream
-/// has said so far, each field named for its PS key. [St::to_json] is how
-/// SPEC 3.8 carries it from chatqd to the post-run step.
+/// What one run's stream has said so far, each field named for its PS key.
+/// [St::to_json] is how SPEC 3.8 carries it from chatqd to the post-run step.
 #[derive(Clone, Debug, PartialEq)]
 pub struct St {
     /// `Init`: the stream's init line came (Claude's system init, Codex's
@@ -110,10 +105,9 @@ pub struct St {
     /// while Failed was still empty.
     pub failed: Option<String>,
     /// The agent_response fragments of agy steps not yet DONE, by step_index
-    /// ([agy_step_text]). Not a field of St in PS, which keeps them beside
-    /// it (`Get-ChatqAgyPending`), and not carried by [St::to_json]: St's 23
-    /// keys are what SPEC 3.8 carries, and a half-written step means nothing
-    /// once the run is over.
+    /// ([agy_step_text]). Not a field of St in PS, which keeps them beside it,
+    /// and not carried by [St::to_json]: St's 23 keys are what SPEC 3.8
+    /// carries, and a half-written step means nothing once the run is over.
     agy_steps: Vec<(String, String)>,
 }
 
@@ -124,7 +118,7 @@ impl Default for St {
 }
 
 impl St {
-    /// [New-ChatqRunState](src/queue.ps1): nothing seen yet.
+    /// Nothing seen yet.
     pub fn new() -> St {
         St {
             init: false,
@@ -154,9 +148,8 @@ impl St {
         }
     }
 
-    /// [Update-ChatqClaudeState](src/queue.ps1): one line of
-    /// `claude -p --output-format stream-json`, as the PowerShell `fl`
-    /// names reads it. A line the pre-filter drops or the JSON reader
+    /// One line of `claude -p --output-format stream-json`, as the PowerShell
+    /// `fl` names reads it. A line the pre-filter drops or the JSON reader
     /// refuses changes nothing.
     pub fn update_claude(&mut self, line: &str, fl: Flavour) {
         if over_cap(line) {
@@ -195,9 +188,8 @@ impl St {
         }
     }
 
-    /// [Update-ChatqCodexState](src/queue.ps1): one line of
-    /// `codex exec --json`, as the PowerShell `fl` names reads it. A line
-    /// the JSON reader refuses changes nothing.
+    /// One line of `codex exec --json`, as the PowerShell `fl` names reads it.
+    /// A line the JSON reader refuses changes nothing.
     pub fn update_codex(&mut self, line: &str, fl: Flavour) {
         if over_cap(line) {
             return;
@@ -239,11 +231,10 @@ impl St {
         }
     }
 
-    /// [Update-ChatqAgyState](src/queue.ps1): one line of
-    /// `agy -p --output-format stream-json`, as the PowerShell `fl` names
-    /// reads it. A line without `"event"`, or one the JSON reader refuses,
-    /// changes nothing. Only a DONE step counts, an agent_response's text
-    /// being the fragments of its lines joined ([agy_step_text]); `result`
+    /// One line of `agy -p --output-format stream-json`, as the PowerShell `fl`
+    /// names reads it. A line without `"event"`, or one the JSON reader
+    /// refuses, changes nothing. Only a DONE step counts, an agent_response's
+    /// text being the fragments of its lines joined ([agy_step_text]); `result`
     /// holds the line it came from, or None when the line has no `result`
     /// member.
     pub fn update_agy(&mut self, line: &str, fl: Flavour) {
@@ -390,14 +381,14 @@ impl St {
         hit.map(|(_, name)| name.clone())
     }
 
-    /// St as SPEC 3.8 carries it: New-ChatqRunState's 23 keys in its order,
-    /// each by its PS name. Booleans, counts, strings and lists are JSON
-    /// values; Session, Model, Mode, Version, Thread and Claude's LastText
-    /// are the JSON they were read as (a decimal's trailing zeros and an
-    /// integer past 2^64 do not survive); ToolIds is an object, its keys in
-    /// ordinal order; Result, Rate and Limit are the raw line each was set
-    /// from, which the post-run step reads back with ConvertFrom-Json
-    /// (taking `.rate_limit_info` for Rate and Limit), or null.
+    /// St as SPEC 3.8 carries it: its 23 keys in order, each by its PS name.
+    /// Booleans, counts, strings and lists are JSON values; Session, Model,
+    /// Mode, Version, Thread and Claude's LastText are the JSON they were read
+    /// as (a decimal's trailing zeros and an integer past 2^64 do not survive);
+    /// ToolIds is an object, its keys in ordinal order; Result, Rate and Limit
+    /// are the raw line each was set from, which the post-run step reads back
+    /// with ConvertFrom-Json (taking `.rate_limit_info` for Rate and Limit), or
+    /// null.
     pub fn to_json(&self) -> Value {
         let opt = |s: &Option<String>| s.clone().map_or(Value::Null, Value::String);
         let list = |v: &[String]| Value::Array(v.iter().cloned().map(Value::String).collect());
@@ -561,9 +552,9 @@ impl St {
     }
 }
 
-/// `Get-ChatField $o $name`: the member of an object by its case-blind name
-/// (a list, a string or a number has none), and a function's return, so a
-/// list value comes back unrolled: empty is null, one item is that item.
+/// The member of an object by its case-blind name (a list, a string or a number
+/// has none), as a PowerShell function returns it, so a list value comes back
+/// unrolled: empty is null, one item is that item.
 pub(crate) fn field(v: &PsVal, name: &str) -> PsVal {
     let PsVal::Obj(m) = v else {
         return PsVal::Null;
@@ -574,12 +565,12 @@ pub(crate) fn field(v: &PsVal, name: &str) -> PsVal {
     }
 }
 
-/// `Get-ChatqAgyStepText $Pending $U`: one agent_response step_update of
-/// agy's stream, into `pending` (step_index to the fragments so far). An
-/// ACTIVE line adds its text_delta, a DONE line adds its own and ends the
-/// step, whose whole text (empty for a thinking step that had none) is
-/// returned and forgotten; None for any other line. The step_index is
-/// matched as PS's hashtable keys do, ASCII case apart (it is a number).
+/// One agent_response step_update of agy's stream, into `pending` (step_index
+/// to the fragments so far). An ACTIVE line adds its text_delta, a DONE line
+/// adds its own and ends the step, whose whole text (empty for a thinking step
+/// that had none) is returned and forgotten; None for any other line. The
+/// step_index is matched as PS's hashtable keys do, ASCII case apart (it is a
+/// number).
 pub(crate) fn agy_step_text(
     pending: &mut Vec<(String, String)>,
     u: &PsVal,
@@ -795,7 +786,7 @@ fn culture_fold_eq(a: &str, b: &str) -> bool {
         && a.chars().zip(b.chars()).all(|(x, y)| fold(x) == fold(y))
 }
 
-/// Two ids as one key of New-ChatqRunState's `ToolIds = @{}`: case-blind,
+/// Two ids as one key of the state's `ToolIds = @{}`: case-blind,
 /// by the culture in 5.1 (soft hyphen and NUL do not count) and as
 /// `OrdinalIgnoreCase` in pwsh 7 ([json::fold_eq], probed to agree with
 /// its `@{}` on every pair above).

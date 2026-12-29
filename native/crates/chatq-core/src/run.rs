@@ -14,14 +14,12 @@ use serde_json::Value;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
-/// A run's deadline, zero for none: [$script:ChatqRunTimeoutSec](src/queue.ps1),
-/// which Invoke-ChatqRun hands Invoke-ChatqProcess. A run that goes quiet is
-/// said ([crate::timers::RUN_QUIET_MINUTES]), not ended; only the
-/// `runTimeout` seam gives one a deadline.
+/// A run's deadline, zero for none. A run that goes quiet is said
+/// ([crate::timers::RUN_QUIET_MINUTES]), not ended; only the `runTimeout` seam
+/// gives one a deadline.
 pub const RUN_TIMEOUT: Duration = Duration::ZERO;
 
-/// Everything a run is started with and nothing of it started:
-/// [New-ChatqRunLaunch](src/queue.ps1)'s object, made by
+/// Everything a run is started with and nothing of it started: made by
 /// [crate::runlaunch::launch].
 ///
 /// `out` is a refusal, the outcome the run ends with before any process:
@@ -35,8 +33,7 @@ pub struct Launch {
     pub out: Option<Value>,
     pub exe: String,
     pub args: Vec<String>,
-    /// [ConvertTo-ChatqArgLine](src/queue.ps1)'s line, what .NET puts in
-    /// `Arguments`
+    /// The argument line, what .NET puts in `Arguments`
     pub arg_line: String,
     /// The whole Windows command line: `"<exe>"`, then a space and
     /// `arg_line` when it is not empty
@@ -61,9 +58,9 @@ pub struct Launch {
     pub timeout: Duration,
 }
 
-/// A request the permit function has looked at ([Update-ChatqPermitRequests](src/permit.ps1)'s
-/// `Run.Seen[rid]`): when it was first read, and whether it is decided (sent,
-/// declined, or withdrawn). Held by chatqd's tick for the run's life.
+/// A request the permit function has looked at (`Run.Seen[rid]`): when it was
+/// first read, and whether it is decided (sent, declined, or withdrawn). Held
+/// by chatqd's tick for the run's life.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Seen {
     pub first: Instant,
@@ -90,9 +87,8 @@ pub struct Started {
     pub what: String,
 }
 
-/// [New-ChatqPermitRun](src/permit.ps1)'s run as the plan keeps it: what the
-/// permission gate and the close read, without the settings the launch has
-/// already used.
+/// The permit run as the plan keeps it: what the permission gate and the close
+/// read, without the settings the launch has already used.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PermitPlan {
     pub run_id: String,
@@ -126,9 +122,7 @@ pub struct KeptAct {
     pub beside: Option<String>,
 }
 
-/// What only post-run reads of the start: [Start-ChatqJobRun](src/watcher.ps1)'s
-/// `Ps` field by field. It never crosses to
-/// PowerShell.
+/// What only post-run reads of the start: the start's `Ps` field by field.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Kept {
     pub sends_continue: bool,
@@ -136,6 +130,9 @@ pub struct Kept {
     pub act: KeptAct,
     pub was_live: bool,
     pub stale: bool,
+    /// the prompt went into the open chat ([crate::livesend]): no run of the
+    /// chat's own was made
+    pub into: bool,
     /// the record the run's start wrote to data/run-state, as the handover
     /// left it
     pub run: Run,
@@ -146,19 +143,19 @@ pub struct Kept {
     /// the prompt as read, with no attachment footer
     pub prompt: String,
     pub carry: RunCarry,
-    /// `$was`: what the start overwrote, for a run that [Undo-ChatqJobStart]
+    /// `$was`: what the start overwrote, for a run that a start taken back
     /// puts back (a Codex thread VS Code's extension holds)
     pub was: Was,
 }
 
-/// A job that goes in: [Start-ChatqJobRun](src/watcher.ps1)'s plan, what
+/// A job that goes in: the start's plan, what
 /// [crate::runpre::plan] hands to the spawn and to post-run.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Plan {
     pub id: String,
     pub seq: String,
     pub title: String,
-    /// [Get-ChatqLane](src/watcher.ps1)
+    /// the job's lane
     pub lane: String,
     pub provider: Cli,
     /// the job as the pre-run saved it: running, its history written

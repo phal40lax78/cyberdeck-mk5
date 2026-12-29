@@ -1,5 +1,5 @@
-//! [Format-ChatTitle](src/core.ps1) once, for jobstore, the collector and
-//! the overlay alike.
+//! A chat's title cut to one line, once, for jobstore, the collector and the
+//! overlay alike.
 
 /// White space runs as one space, trimmed, cut at `width` UTF-16 units with
 /// `...` (half a pair at the cut is U+FFFD, as it is on its way to disk);

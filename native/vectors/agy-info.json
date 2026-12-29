@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What agy's own files say of an Antigravity chat: Get-ChatqJobInfo and Get-ChatqRowById (src/commands.ps1) over Get-AgySummaries (src/providers.ps1): {id, in, db, wal, last, transcript, step} -> {info: {error, cwd, mode, model}, row: {id, title, titled, group, whenMs} or null}; `step` names the answers Rust leaves to PowerShell",
   "cases": [
     {
@@ -623,11 +624,17 @@
         "wal": null,
         "last": "{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}",
         "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
-        "step": ["row"]
+        "step": []
       },
       "expect": {
         "info": {"error": null, "cwd": "C:\\work\\last", "mode": "default", "model": null},
-        "row": "step"
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "hello there",
+          "titled": "first message",
+          "group": "last",
+          "whenMs": 1792454400000
+        }
       }
     },
     {
@@ -642,11 +649,17 @@
         "wal": null,
         "last": "{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}",
         "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
-        "step": ["row"]
+        "step": []
       },
       "expect": {
         "info": {"error": null, "cwd": "C:\\work\\last", "mode": "default", "model": null},
-        "row": "step"
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "hello there",
+          "titled": "first message",
+          "group": "last",
+          "whenMs": 1792454400000
+        }
       }
     },
     {
@@ -841,11 +854,17 @@
         "wal": null,
         "last": null,
         "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
-        "step": ["row"]
+        "step": []
       },
       "expect": {
         "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
-        "row": "step"
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "hello there",
+          "titled": "first message",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
       }
     },
     {
@@ -860,11 +879,17 @@
         "wal": null,
         "last": null,
         "transcript": "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello there\\n</USER_REQUEST>\"}",
-        "step": ["row"]
+        "step": []
       },
       "expect": {
         "info": {"error": null, "cwd": "c:\\work\\app", "mode": "default", "model": null},
-        "row": "step"
+        "row": {
+          "id": "0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001",
+          "title": "hello there",
+          "titled": "first message",
+          "group": "app",
+          "whenMs": 1792400400123
+        }
       }
     },
     {

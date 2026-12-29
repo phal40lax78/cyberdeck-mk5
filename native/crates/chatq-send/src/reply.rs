@@ -1,11 +1,8 @@
 //! An alert that can be answered: its registry entry, its link and its
-//! sealed card, as [New-ChatqReplyAlert],
-//! [Get-ChatqReplyLink] and [Open-ChatqReplyWindow] in src/phone.ps1 make
-//! them. Vector: native/vectors/reply-register.json. The whole answer's half
-//! of the registration, [Update-ChatqReplyFull](src/phone-down.ps1), is
-//! [update_full]: it sends the answer (down.rs) first, its vector is
-//! native/vectors/send-down.json. [Get-ChatqPickTag],
-//! [New-ChatqRandomName] and the card's seal are seal.rs's.
+//! sealed card. Vector: native/vectors/reply-register.json. The whole
+//! answer's half of the registration is [update_full]: it sends the answer
+//! (down.rs) first, its vector is native/vectors/send-down.json. The pick
+//! tag, the random name and the card's seal are seal.rs's.
 //!
 //! The caller's clock, zone and random bytes are parameters, not an Env:
 //! the Env trait comes with the sender, which hands these over.
@@ -26,7 +23,7 @@ use serde_json::Value;
 use std::fs;
 
 /// How many characters of the chat's title the page's heading gets
-/// (Format-ChatTitle's 60), marked when cut.
+/// (60), marked when cut.
 const TITLE_CHARS: usize = 60;
 
 /// What the registry writes need to know of the moment: the data folder, the
@@ -39,7 +36,7 @@ pub struct Ctx<'a> {
     pub zone: Zone,
 }
 
-/// New-ChatqReplyAlert's parameters besides the reply config.
+/// A new alert's parameters besides the reply config.
 #[derive(Default)]
 pub struct NewReply<'a> {
     /// `-Event`
@@ -58,9 +55,9 @@ pub struct NewReply<'a> {
     pub status: Option<&'a str>,
 }
 
-/// What New-ChatqReplyAlert returns: `Aid`, `Link`, and the `UsageKind`,
+/// What a new alert returns: `Aid`, `Link`, and the `UsageKind`,
 /// `Card` (sealed) and `Status` kept with it, so a link made again after the
-/// whole answer went (Update-ChatqReplyFull) keeps its `w=`, `r=` and `s=`.
+/// whole answer went ([update_full]) keeps its `w=`, `r=` and `s=`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Registered {
     pub aid: String,
@@ -89,7 +86,7 @@ fn add_hours(now: Instant, hours: f64) -> Option<Instant> {
         .and_then(|d| now.checked_add_signed(d))
 }
 
-/// Get-ChatqReplyLink's parameters besides the config, the alert and the job.
+/// The reply link's parameters besides the config, the alert and the job.
 #[derive(Default)]
 pub struct LinkParts<'a> {
     /// `-UsageKind`: "soon" makes `w=1`
@@ -105,10 +102,10 @@ pub struct LinkParts<'a> {
     pub status: Option<&'a str>,
 }
 
-/// [Get-ChatqReplyLink](src/phone.ps1): the page, told which alert this is
+/// The page, told which alert this is
 /// and what it is about, as `page#v=2&a=...`: nothing secret, since the key
 /// is on the phone. `i=` is [pick_tag], left out where there is none. The
-/// title is limited to 60 characters; PowerShell's `-TitleChars` has no
+/// title is limited to 60 characters; a title width of the caller's own has no
 /// caller, Join's URL takes `c=` out of the finished link instead.
 pub fn link(
     rc: &ReplyConfig,
@@ -158,7 +155,7 @@ pub fn link(
     format!("{}#{}", rc.page, query.join("&"))
 }
 
-/// The entry New-ChatqReplyAlert builds for the registry, at `ctx.now`.
+/// The entry a new alert builds for the registry, at `ctx.now`.
 fn entry(ctx: &Ctx, hours: f64, r: &NewReply, usage: Option<&str>) -> Result<AlertEntry, String> {
     let job = job_of(r.job);
     // Get-Date's resolution is a tick
@@ -205,7 +202,7 @@ fn entry(ctx: &Ctx, hours: f64, r: &NewReply, usage: Option<&str>) -> Result<Ale
     Ok(e)
 }
 
-/// [New-ChatqReplyAlert](src/phone.ps1): one alert that can be answered, a
+/// One alert that can be answered, a
 /// fresh id in the registry with what it is about, and the link to put in
 /// it. Ok(None) when replies are off or no phone is paired; Err (as
 /// PowerShell's `$null`, D10: the sender logs why) when the registry cannot
@@ -256,7 +253,7 @@ pub fn new_alert(
     }))
 }
 
-/// [Open-ChatqReplyWindow](src/phone.ps1): an alert that can be answered
+/// An alert that can be answered
 /// went out, so the watcher listens until it expires, or longer when an
 /// earlier one is out longer still. Err when the state cannot be saved.
 pub fn open_window(ctx: &Ctx, rc: &ReplyConfig) -> Result<(), String> {
@@ -267,7 +264,7 @@ pub fn open_window(ctx: &Ctx, rc: &ReplyConfig) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-/// [Update-ChatqReplyFull](src/phone-down.ps1): Send-ChatqAlert's part once an
+/// The alert sender's part once an
 /// answerable alert is registered and before its push goes: the whole answer
 /// on the down topic ([down::send_reply_text]), then the alert's link made
 /// again with `f=1` when it went, so the page waits for it rather than
@@ -313,13 +310,29 @@ mod tests {
         Zone::Fixed(FixedOffset::east_opt(9 * 3600).unwrap())
     }
 
+    /// A data folder of one test, removed with it.
+    struct Root(Paths);
+
+    impl std::ops::Deref for Root {
+        type Target = Paths;
+        fn deref(&self) -> &Paths {
+            &self.0
+        }
+    }
+
+    impl Drop for Root {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0.root);
+        }
+    }
+
     /// A data folder of this test's own, emptied first.
-    fn paths(name: &str) -> Paths {
+    fn paths(name: &str) -> Root {
         let root =
             std::env::temp_dir().join(format!("chatq-send-reply-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("data")).unwrap();
-        Paths::new(root.to_str().unwrap())
+        Root(Paths::new(root.to_str().unwrap()))
     }
 
     fn config(more: Value) -> ReplyConfig {

@@ -1,16 +1,14 @@
 # Changelog
 
-## 1.6.48 — `cyberdeck` in place of `chatoverlay`, deletes you can undo, and permissions answered from the phone
+## 1.6.49 — one engine in Rust, on Windows and a Mac, and deletes that go to the Recycle Bin
 
-**`chatoverlay` is now `cyberdeck`**, with the same switches and no alias:
-change it in your own scripts, and reload every VS Code window after the
-update. On Windows a deleted chat goes to the Recycle Bin, except an
-Antigravity chat, and the Queue window no longer deletes chats at all. With a
-phone paired, a permission prompt of a Claude chat you run yourself can now be
-answered from it, **on by default**: `chatnotify -PermitChats off` turns it
-off. Alerts can reach the phone's browser with no other app, a closed overlay
-comes back from the Start menu, a chat gone quiet is marked, and far less
-starts PowerShell. This version carries no firmware for the desk device.
+**The PowerShell engine is gone**: the commands now need `chatq-cli`, so
+open a new terminal and reload every VS Code window after the update. A deleted
+chat of any AI goes to the Recycle Bin (the Trash on a Mac) and leaves that
+AI's history; none is deleted for good. A Mac runs the watcher and the overlay
+too, not yet tried by hand on one. A prompt for a Claude chat at work goes into
+it at once, a question Claude asks can be answered from the chat's card, the
+default character is Sparky, and the desk device has new firmware.
 
 ## 1.6.46 — A new GitHub home, cyberdeck-mk5
 

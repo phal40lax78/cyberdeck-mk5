@@ -1,14 +1,12 @@
 //! The Rust host's cut-off look and the reset ask (SPEC 3.10 "The look"):
-//! [Invoke-ChatOverlayCycle](src/overlay-data.ps1)'s look run by the pass
-//! ([crate::cycle]) on the cycle's own cadence ([Cadence],
-//! [Test-ChatOverlayLookDue](src/overlay-data.ps1)), its scan on a thread of
-//! its own ([super::lookscan]) whose result lands before the next pass. What
-//! stays here is what the PowerShell host keeps in its context around the
-//! look: the ask's timer ([AskTimer],
-//! [Update-ChatOverlayAskTimer](src/overlay-data.ps1)), the keys whose phone
-//! alert waits for you to be away ([AskPhone]), the ask the pass last made
-//! (for a bare `ask-go`, and the answer job's `args.ask`), the news held
-//! while a close by hand is on its way, and whether an answer is out.
+//! the overlay pass's look ([crate::cycle]) on the cycle's own cadence
+//! ([Cadence]), its scan on a thread of its own ([super::lookscan]) whose
+//! result lands before the next pass. What stays here is what the PowerShell
+//! host keeps in its context around the look: the ask's timer ([AskTimer], the
+//! keys whose phone alert waits for you to be away ([AskPhone]), the ask the
+//! pass last made (for a bare `ask-go`, and the answer job's `args.ask`), the
+//! news held while a close by hand is on its way, and whether an answer is
+//! out.
 
 use super::lookscan::Scanner;
 use crate::ask::Ask;
@@ -36,10 +34,10 @@ pub enum Due {
     Look,
 }
 
-/// [Test-ChatOverlayLookDue](src/overlay-data.ps1)'s state: `CutSig`,
-/// `CutAt` (None for MinValue) and `CutAgain`, ms on one clock the caller
-/// keeps to: the host's pass counts by [crate::types::Pass::mono_ms], the
-/// shadow's, pinned to PowerShell's `Get-Date`, by the wall's.
+/// The look's cadence state: `CutSig`, `CutAt` (None for MinValue) and
+/// `CutAgain`, ms on one clock the caller keeps to: the host's pass counts by
+/// [crate::types::Pass::mono_ms], the shadow's, pinned to PowerShell's
+/// `Get-Date`, by the wall's.
 #[derive(Clone, Debug, Default)]
 pub struct Cadence {
     sig: Option<String>,
@@ -93,10 +91,10 @@ pub fn cut_sig<'a>(live: impl Iterator<Item = (&'a str, &'a str)>, jobs_sig: &st
     format!("{}|{jobs_sig}", parts.join(","))
 }
 
-/// [Update-ChatOverlayAskTimer](src/overlay-data.ps1): config
-/// overlay.askAutoSeconds, the ask continued by itself that long after
-/// this host first had it as it is now (its keys, joined, compared with
-/// their case). None with no ask, no seconds, or a restart's chat in it.
+/// The ask's timer: config overlay.askAutoSeconds, the ask continued by itself
+/// that long after this host first had it as it is now (its keys, joined,
+/// compared with their case). None with no ask, no seconds, or a restart's
+/// chat in it.
 #[derive(Clone, Debug, Default)]
 pub struct AskTimer {
     due: Option<(String, i64)>,
@@ -135,7 +133,7 @@ pub(crate) fn keys_of(a: &Value) -> Option<(Vec<String>, i64)> {
 
 /// Whether anything the look serves is on, as the cycle's gate: config
 /// cutOff, the switch on ask or on, the crash continue, or a chat set to
-/// always in data/auto-continue.json (Test-ChatqAutoWanted).
+/// always in data/auto-continue.json (auto-continue wanted).
 /// `auto_want` is [crate::autostate::wanted] on the cached config.
 pub fn on(cfg: &Value, auto_want: bool) -> bool {
     let mode = to_ps_string(get(Some(cfg), "autoContinue"));
@@ -221,7 +219,7 @@ pub struct Look {
     pub ask_step: Value,
     /// a look's and an answer's news held while a close by hand is on its
     /// way, said once it is taken back - the PowerShell host says the ask
-    /// only once no close is (Update-ChatOverlayAsk after its pass)
+    /// only once no close is (after its pass)
     pub held_say: Vec<Map<String, Value>>,
     /// an answer's job ended, whether the ask had changed under it: for
     /// the loop to follow as the headless host follows `$ctx.AskAnswer`

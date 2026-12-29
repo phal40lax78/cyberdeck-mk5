@@ -1,10 +1,7 @@
-//! The auto-continue scan, in the core: [Invoke-ChatqAutoContinueScan](src/auto-continue.ps1)
-//! and the watcher's own entry to it, [Invoke-ChatqWatchAutoScan](src/auto-continue.ps1).
-//! The look at the transcripts for the chats a limit or a 529 cut off
-//! ([Get-ChatqCutOffChats](src/queue.ps1)), the checks of
-//! [Get-ChatqAutoState](src/auto-continue.ps1) for each, and for each that
-//! passes them all the marker, the job and the log line of
-//! [New-ChatqAutoJob](src/auto-continue.ps1).
+//! The auto-continue scan, in the core, and the watcher's own entry to it:
+//! the look at the transcripts for the chats a limit or a 529 cut off, the
+//! checks of each one's state, and for each that passes them all the marker,
+//! the job and the log line.
 //!
 //! The one copy of the auto scan: chatqd, which does not link the collector,
 //! runs it as [Source::Watcher]; the overlay collector (`lookstep`,
@@ -13,7 +10,7 @@
 //! the overlay's. The collector keeps what only the panel uses: its cut-off
 //! look with titles, the states of the rows, `put_continue` and the
 //! respawn.
-//! Vector: native/vectors/auto-scan.json (tests/vectors/auto-scan.ps1).
+//! Vector: native/vectors/auto-scan.json.
 
 pub mod conf;
 pub mod cutoff;
@@ -49,7 +46,7 @@ type Sink = Arc<dyn Fn(&str) + Send + Sync>;
 pub type Said = Arc<Mutex<HashSet<String>>>;
 
 /// Who scans: it decides the marker's `source` field and the words of the log
-/// line for a queued continue ([Write-ChatqAutoLog](src/auto-continue.ps1)).
+/// line for a queued continue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     /// the watcher's scan: `queued #N for <sid8> (scan)`
@@ -105,9 +102,9 @@ pub struct AutoEnv {
     pub config_dir: Option<String>,
     /// `$script:ChatqAliveSeam`: decides whether a registry entry is alive
     pub alive: Option<Alive>,
-    /// `Get-ChatProcessTable`
+    /// The process table.
     pub procs: Procs,
-    /// `Write-ChatqWatchLog`
+    /// The watcher's log line.
     pub log: Sink,
     /// called with the auto folder and a marker's key just before the
     /// exclusive create of it: where a test has another scan make the marker
@@ -158,7 +155,7 @@ impl AutoEnv {
 /// The hours of transcripts the watcher's scan looks back over.
 const WATCH_HOURS: i64 = 24;
 
-/// [Invoke-ChatqWatchAutoScan](src/auto-continue.ps1): the watcher's own
+/// The watcher's own
 /// scan. `cache` is `$W.CutCache`, kept between scans; `said` the lines
 /// already said. Never fails: an error is logged as `auto-continue: <msg>`.
 /// How many it queued.
@@ -187,7 +184,7 @@ fn try_watch_scan(
         return Ok(0);
     }
     let jobs = get_jobs(&act.paths.queue_dir(), act.fl, act.zone);
-    // `Get-ChatqLiveSessions $script:ChatClaudeHome -RegistryOnly`
+    // the live sessions of the Claude home, from the registry only
     let table: HashMap<u32, Proc> = (act.procs)()
         .ok_or_else(|| "the process table could not be read".to_string())?
         .into_iter()
@@ -400,6 +397,76 @@ mod tests {
         assert_eq!(r.scan(), 0);
         assert_eq!(r.log().len(), 1);
         assert_eq!(r.jobs().len(), 1);
+    }
+
+    #[test]
+    fn a_row_by_its_id_is_exact_in_any_case_and_never_fuzzy() {
+        let r = rig("row-by-id");
+        r.put(
+            &Path::new(&r.act.paths.data).join("chat-index.csv"),
+            "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\"\n\
+             \"codex\",\"x.jsonl\",\"1\",\"1\",\"abcd-ef01\",\"Parser\",\"auto\",\"g\",\"False\",\"\"\n",
+        );
+        let env = r.act.env();
+        let find = |id: &str| row::row_by_id(&r.act.paths, &env, id, "", "", "").map(|x| x.title);
+        assert_eq!(find("abcd-ef01").as_deref(), Some("Parser"));
+        assert_eq!(find("ABCD-EF01").as_deref(), Some("Parser"));
+        for near in ["abcd", "abcd-ef0", "abcd-ef012", "bcd-ef01", "Parser"] {
+            assert_eq!(find(near), None, "{near}");
+        }
+    }
+
+    #[test]
+    fn a_chat_a_new_job_made_is_found_by_its_id_and_takes_the_next_prompt() {
+        let r = rig("made-chat");
+        r.chat(10, 10);
+        let path = r
+            .root
+            .join("claude")
+            .join("projects")
+            .join("grp")
+            .join(format!("{SID1}.jsonl"));
+        let env = r.act.env();
+        let at = path.to_string_lossy();
+        let found = row::row_by_id(&r.act.paths, &env, SID1, "", &at, "").expect("the chat");
+        assert_eq!(found.title, "Fix the build");
+        let info = row::job_info(&found, &env).expect("its folder");
+        let next = crate::jobstore::NewJob {
+            row: &found,
+            info: &info,
+            kind: crate::jobstore::Kind::Prompt,
+            prompt: "now the tests",
+            rule: "picked",
+            no_links: false,
+            set: Vec::new(),
+            log_note: None,
+            home: None,
+            mode: None,
+            model: None,
+        };
+        let made = crate::jobstore::create_job(&r.act.paths, &next, r.act.fl, r.act.zone, r.now)
+            .expect("a job");
+        assert_eq!(made.job["sessionId"], SID1);
+        assert_eq!(made.job["path"], found.path.as_str());
+
+        // and a chat whose transcript is gone is refused
+        std::fs::remove_file(&path).expect("removed");
+        assert_eq!(
+            row::job_info(&found, &env).err().as_deref(),
+            Some("that chat's transcript is gone")
+        );
+    }
+
+    #[test]
+    fn a_job_with_no_session_does_not_break_the_scan() {
+        let mut r = rig("no-session");
+        r.on();
+        r.chat(10, 10);
+        r.put(
+            &r.act.paths.queue_dir().join("j0.json"),
+            r#"{"id":"j0","seq":1,"state":"queued","title":"T","kind":"prompt","provider":"claude","sessionId":null}"#,
+        );
+        assert_eq!(r.scan(), 1, "{:?}", r.log());
     }
 
     /// A continue nobody's scan queued - a prompt a run left at the limit, one

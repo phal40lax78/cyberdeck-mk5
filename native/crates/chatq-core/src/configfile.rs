@@ -1,7 +1,7 @@
 //! Writing data/config.json, for what chatq-core writes of it: the `push`
 //! block ([pushconf](crate::pushconf)) and the `reply` block of a pairing
 //! ([pairing](crate::pairing)). Under data/config.lock, as
-//! [Lock-ChatqConfig](src/alerts.ps1) holds it, the rest of the file as it
+//! every writer of config holds it, the rest of the file as it
 //! was.
 
 use crate::fsx;
@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use std::fmt;
 use std::time::Duration;
 
-/// A secret as [Protect-ChatqSecret](src/alerts.ps1) writes one.
+/// A secret as config.json holds one.
 pub fn protect(text: &str) -> Result<Value, String> {
     if cfg!(windows) {
         let hex = secret::protect(text).ok_or("the secret could not be protected")?;
@@ -87,14 +87,8 @@ pub fn change(
     if !change(&mut cfg).map_err(ChangeError::Edit)? {
         return Ok(());
     }
-    fsx::save_text(&path, &to_pretty(&Value::Object(cfg)))
-        .map_err(|e| ChangeError::Save(e.to_string()))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
-    }
-    Ok(())
+    fsx::save_private(&path, &to_pretty(&Value::Object(cfg)))
+        .map_err(|e| ChangeError::Save(e.to_string()))
 }
 
 #[cfg(test)]
@@ -129,5 +123,33 @@ mod tests {
         let no = change(&p, Flavour::Desktop, |_| Err("no".into()));
         assert_eq!(no, Err(ChangeError::Edit("no".into())));
         assert_eq!(go(), Ok(()));
+    }
+
+    #[test]
+    fn a_save_waits_for_the_lock_and_keeps_what_its_holder_wrote() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data/configfile_wait");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("data")).expect("a scratch data/");
+        let p = Paths::new(root.to_str().expect("a UTF-8 path"));
+        std::fs::write(p.config(), b"{}").expect("written");
+        let held = fsx::try_lock(&p.config().with_file_name("config.lock")).expect("the lock");
+        let path = p.config();
+        let holder = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(400));
+            std::fs::write(path, br#"{"theirs":1}"#).expect("written");
+            drop(held);
+        });
+        let got = change(&p, Flavour::Desktop, |c| {
+            c.insert("mine".into(), Value::from(2));
+            Ok(true)
+        });
+        holder.join().expect("the holder");
+        assert_eq!(got, Ok(()));
+        let cfg = fsx::read_json(&p.config(), Flavour::Desktop).expect("config.json");
+        assert_eq!(
+            (&cfg["theirs"], &cfg["mine"]),
+            (&Value::from(1), &Value::from(2))
+        );
     }
 }

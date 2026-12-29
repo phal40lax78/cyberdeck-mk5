@@ -8,11 +8,10 @@
 // header - plays the default skin's atlas for that mood, in one log line at
 // its first draw. The mood comes from the mood switch (mood.rs,
 // App::sync_mood). A pack's swap atlas (moods/swap.*, Skin::swap) is a
-// second sheet, decoded the first time a face switch plays it (Anim::swap)
-// and held beside the face's: it is let go where the face's is
-// (Anim::release, Anim::set_skin) and not at a mood switch, which is what
-// plays it. One that fails to decode is one log line and no swap for that
-// skin.
+// second sheet, decoded when a face switch plays it (Anim::swap) and held
+// beside the face's only while it plays (Anim::swap_over): a few tens of ms
+// at each switch, against its whole sheet in memory between them. One that
+// fails to decode is one log line and no swap for that skin.
 
 use std::cell::OnceCell;
 use std::time::Duration;
@@ -254,7 +253,7 @@ fn open(skin: &Skin, mood: Mood) -> (Sheet, Option<String>) {
 /// (Skin::face), the face's frame data, its one sheet - decoded when the
 /// mascot is first drawn (Anim::mascot) and let go with the Panel view
 /// (Anim::release), which never draws it - the skin's swap sheet beside it
-/// once a swap has played (Anim::swap), and the steps taken since that face
+/// while a swap plays (Anim::swap), and the steps taken since that face
 /// came on.
 pub struct Anim {
     skin: Skin,
@@ -267,8 +266,8 @@ pub struct Anim {
     /// default's stand-in for a failed sheet is that mood's
     opened_for: Mood,
     sheet: Option<Sheet>,
-    /// the skin's swap sheet, the second one held: decoded at the first
-    /// swap, let go with `sheet` by release and set_skin
+    /// the skin's swap sheet, the second one held: decoded as a swap
+    /// begins, let go as it ends (swap_over), and by release and set_skin
     swap: Option<Sheet>,
     /// the swap sheet failed to decode: the skin has none from then on
     swap_bad: bool,
@@ -345,6 +344,11 @@ impl Anim {
         self.swap = None;
     }
 
+    /// No swap is playing: its sheet let go, for the next one to decode.
+    pub fn swap_over(&mut self) {
+        self.swap = None;
+    }
+
     /// The skin on show.
     pub fn skin(&self) -> &Skin {
         &self.skin
@@ -409,8 +413,8 @@ impl Anim {
         self.sheet.as_ref().map_or(0, |s| s.bytes)
     }
 
-    /// What the decoded swap sheet holds, in bytes: none before the first
-    /// swap that played it, after a release, or for a skin with none.
+    /// What the decoded swap sheet holds, in bytes: none but while a swap
+    /// plays.
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn swap_bytes(&self) -> u64 {
         self.swap.as_ref().map_or(0, |s| s.bytes)
@@ -428,9 +432,10 @@ impl Anim {
     }
 
     /// The skin's swap atlas, decoded at the first call and held until
-    /// [Anim::release] or [Anim::set_skin]; None for a skin with none. A
-    /// sheet that fails to decode is one log line and, from then on, none:
-    /// the swap is hud::SWAP's scaling as for any pack without one.
+    /// [Anim::swap_over], [Anim::release] or [Anim::set_skin]; None for a
+    /// skin with none. A sheet that fails to decode is one log line and, from
+    /// then on, none: the swap is hud::SWAP's scaling as for any pack without
+    /// one.
     pub fn swap(&mut self) -> Option<Swap> {
         let a = self.skin.swap().filter(|_| !self.swap_bad)?;
         if self.swap.is_none() {
@@ -614,7 +619,7 @@ mod tests {
     }
 
     /// The default skin's idle: no sheet held until the mascot is drawn,
-    /// then one, 7,864,320 bytes, frame 0 at the start; stepped, a redraw
+    /// then one, 47,185,920 bytes, frame 0 at the start; stepped, a redraw
     /// keeps the frame; a mood switch starts the new sheet at frame 0 and
     /// still holds one; the same mood keeps its frame.
     #[test]
@@ -622,24 +627,24 @@ mod tests {
         let mut a = Anim::new(Skin::default(), Mood::Idle);
         assert_eq!(a.bytes(), 0, "nothing decoded before the first draw");
         assert!(a.animates());
-        assert_eq!(a.interval(), Duration::from_secs_f64(1.0 / 15.0));
-        assert_eq!(a.clip(), [0, 0, 320, 256]);
-        for _ in 0..7 {
+        assert_eq!(a.interval(), Duration::from_secs_f64(1.0 / 10.0));
+        assert_eq!(a.clip(), [0, 0, 480, 384]);
+        for _ in 0..9 {
             a.advance();
         }
-        assert_eq!(a.frame(), 7);
-        assert_eq!(a.clip(), [320, 256, 320, 256]);
+        assert_eq!(a.frame(), 9);
+        assert_eq!(a.clip(), [480, 384, 480, 384]);
         let m = a.mascot();
-        assert_eq!(a.bytes(), 1920 * 1024 * 4);
-        assert_eq!((m.w, m.h, m.clip), (160.0, 128.0, [320, 256, 320, 256]));
+        assert_eq!(a.bytes(), 3840 * 3072 * 4);
+        assert_eq!((m.w, m.h, m.clip), (160.0, 128.0, [480, 384, 480, 384]));
         assert_eq!(a.mascot().clip, m.clip, "a redraw keeps the frame");
         a.set_mood(Mood::Idle);
-        assert_eq!(a.frame(), 7, "the same mood keeps its frame");
-        assert_eq!(a.bytes(), 1920 * 1024 * 4, "and its sheet");
+        assert_eq!(a.frame(), 9, "the same mood keeps its frame");
+        assert_eq!(a.bytes(), 3840 * 3072 * 4, "and its sheet");
         a.set_mood(Mood::Ready);
         assert_eq!((a.frame(), a.bytes()), (0, 0), "the old sheet let go");
         assert_ne!(a.mascot().img, m.img);
-        assert_eq!(a.bytes(), 1920 * 1024 * 4);
+        assert_eq!(a.bytes(), 3840 * 2688 * 4);
     }
 
     /// The Panel view lets the sheet go and the next draw decodes it again,
@@ -654,7 +659,7 @@ mod tests {
             a.advance();
         }
         let m = a.mascot();
-        assert_eq!(a.bytes(), 1920 * 1024 * 4);
+        assert_eq!(a.bytes(), 3840 * 3072 * 4);
         a.release();
         assert_eq!(a.bytes(), 0);
         assert_eq!(
@@ -679,7 +684,7 @@ mod tests {
         assert_eq!(a.frame(), 1);
         assert!(a.set_mood(Mood::Idle));
         assert_eq!((a.frame(), a.bytes()), (0, 0));
-        assert_eq!(a.mascot().clip, [0, 0, 320, 256]);
+        assert_eq!(a.mascot().clip, [0, 0, 480, 384]);
     }
 
     /// A pack whose idle sheet has a good header and nothing after it:
@@ -707,7 +712,7 @@ mod tests {
             "{note}"
         );
         assert!(note.ends_with("; using default"), "{note}");
-        assert_eq!((idle.meta.frames, idle.size), (24, (160.0, 128.0)));
+        assert_eq!((idle.meta.frames, idle.size), (64, (160.0, 128.0)));
         let (ready, note) = open(&s, Mood::Ready);
         assert_eq!(note, None);
         assert_eq!(
@@ -721,11 +726,11 @@ mod tests {
             (a.animates(), a.interval()),
             (true, Duration::from_millis(100))
         );
-        assert_eq!(a.mascot().clip, [0, 0, 320, 256]);
-        assert_eq!(a.interval(), Duration::from_secs_f64(1.0 / 15.0));
+        assert_eq!(a.mascot().clip, [0, 0, 480, 384]);
+        assert_eq!(a.interval(), Duration::from_secs_f64(1.0 / 10.0));
         a.release();
-        assert_eq!(a.mascot().clip, [0, 0, 320, 256]);
-        assert_eq!(a.bytes(), 7_864_320);
+        assert_eq!(a.mascot().clip, [0, 0, 480, 384]);
+        assert_eq!(a.bytes(), 47_185_920);
         let _ = std::fs::remove_dir_all(&data);
     }
 
@@ -805,7 +810,7 @@ mod tests {
         assert!(!a.skin().gone(), "the built-in is never gone");
         assert_eq!(a.bytes(), 0, "set_skin decodes nothing");
         a.mascot();
-        assert_eq!(a.bytes(), 1920 * 1024 * 4, "the default's idle sheet");
+        assert_eq!(a.bytes(), 3840 * 3072 * 4, "the default's idle sheet");
         mini(&data, &[("idle", 10), ("ready", 10)]);
         a.advance();
         a.set_skin(skin::load_or_default(&data, "mini"));
@@ -984,14 +989,15 @@ mod tests {
         })
     }
 
-    /// The swap sheet is decoded when the first swap asks, not at the skin's
+    /// The swap sheet is decoded when a swap asks, not at the skin's
     /// load nor the face's first draw; it is a second sheet, counted apart
     /// from the face's, with the art box of its frames; a mood switch lets
     /// the face's sheet go and keeps the swap's (which is what plays it), the
-    /// new face at frame 0; a release and a skin change let both go and the
-    /// next swap decodes it again.
+    /// new face at frame 0; the swap's end lets its sheet go and keeps the
+    /// face's; a release and a skin change let both go; the next swap decodes
+    /// it again.
     #[test]
-    fn a_swap_sheet_is_decoded_on_first_use_and_let_go_with_the_face() {
+    fn a_swap_sheet_is_held_only_while_it_plays() {
         let data = scratch("swap-sheet");
         swap_pack(&data, &swap_sheet());
         let s = skin::load(&data, "mini").unwrap();
@@ -1025,6 +1031,9 @@ mod tests {
             (0, [0, 0, 8, 8]),
             "the new face starts at frame 0"
         );
+        a.swap_over();
+        assert_eq!((a.bytes(), a.swap_bytes()), (16 * 8 * 4, 0), "it is over");
+        assert!(a.swap().is_some());
         a.release();
         assert_eq!((a.bytes(), a.swap_bytes()), (0, 0));
         assert!(a.swap().is_some());
@@ -1040,8 +1049,10 @@ mod tests {
         a.set_skin(skin::load(&data, "mini").unwrap());
         assert_eq!((a.swap_len(), a.swap_bytes()), (None, 0));
         assert!(a.swap().is_none());
+        // the built-in's own
         let mut d = Anim::new(Skin::default(), Mood::Idle);
-        assert!(d.swap().is_none() && d.swap_len().is_none());
+        assert_eq!(d.swap_len(), Some(600), "18 frames at 30 a second");
+        assert!(d.swap().is_some());
         let _ = std::fs::remove_dir_all(&data);
     }
 
@@ -1083,10 +1094,10 @@ mod tests {
         assert!(s.notes.is_empty(), "{:?}", s.notes);
         let (sheet, note) = open(&s, Mood::Idle);
         assert_eq!(note, None);
-        assert_eq!(sheet.bytes, 7_864_320);
+        assert_eq!(sheet.bytes, 47_185_920);
         let mut a = Anim::new(s, Mood::Idle);
         assert!(a.animates());
-        assert_eq!(a.mascot().clip, [0, 0, 320, 256]);
+        assert_eq!(a.mascot().clip, [0, 0, 480, 384]);
         let _ = std::fs::remove_dir_all(&data);
     }
 

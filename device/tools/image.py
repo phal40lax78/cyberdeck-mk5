@@ -2,13 +2,17 @@
 
     python device/tools/image.py <firmware.bin> [<out folder>]
 
-<firmware.bin> is what `pio run -e esp32s3-175c` just built from this checkout:
-the plain build, never the -dev one, which could be tapped over the cable. The
-out folder is data/device-image by default, where tools/pack.ps1 looks. It gets
+<firmware.bin> is what `pio run -e esp32s3-175c` (the Character firmware) or
+`-e esp32s3-175c-panel` (the Panel one) just built from this checkout: a plain
+build, never a -dev one, which could be tapped over the cable. The out folder is
+data/device-image by default, where tools/pack.ps1 looks. It gets
 
     chatq-device.bin    the app, as an update sends it
-    chatq-device.json   fw, proto, size, sha256, and `tree`, the git tree of
-                        device/ it was built from
+    chatq-device.json   fw, ui, proto, size, sha256, and `tree`, the git tree
+                        of device/ it was built from
+
+or, for the Panel firmware, chatq-device-panel.bin and .json. Run it once for
+each of the two.
 
 pack.ps1 packs it only while HEAD's device/ is that tree, so a change to the
 firmware's source needs a new image, and nothing uncommitted may be in it.
@@ -59,17 +63,23 @@ def main():
     if b" reboot shot boot" in image:  # the `help` line of main.cpp
         sys.exit("image: this is the -dev build")
 
+    uis = [u for u in ("character", "panel") if f"chatq-ui={u}\0".encode() in image]
+    if len(uis) != 1:
+        sys.exit("image: it does not say which of the two firmwares it is")
+    name = "chatq-device" + ("-panel" if uis[0] == "panel" else "")
+
     out.mkdir(parents=True, exist_ok=True)
     facts = {
         "fw": fw,
+        "ui": uis[0],
         "proto": proto,
         "size": len(image),
         "sha256": hashlib.sha256(image).hexdigest(),
         "tree": git("rev-parse", "HEAD:device"),
     }
-    (out / "chatq-device.bin").write_bytes(image)
-    (out / "chatq-device.json").write_text(json.dumps(facts) + "\n", encoding="utf-8")
-    print(f"image: firmware {fw}, {len(image)} bytes, in {out}")
+    (out / f"{name}.bin").write_bytes(image)
+    (out / f"{name}.json").write_text(json.dumps(facts) + "\n", encoding="utf-8")
+    print(f"image: {uis[0]} firmware {fw}, {len(image)} bytes, {name}.bin in {out}")
 
 
 main()

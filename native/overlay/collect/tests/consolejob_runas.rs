@@ -1,5 +1,5 @@
-//! native/vectors/overlay-consolejob-runas.json
-//! (tests/vectors/overlay-consolejob-runas.ps1): the run-as chips of the Slint
+//! native/vectors/overlay-consolejob-runas.json:
+//! the run-as chips of the Slint
 //! console's details pane, mode and model, answered by the console itself
 //! ([chatq_overlay_collect::consolejob::answer]) against
 //! Invoke-ChatOverlayConsoleJob, under both flavours: the words, tone, done

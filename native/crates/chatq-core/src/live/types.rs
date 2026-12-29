@@ -1,8 +1,7 @@
 //! What the live-chat pieces share: the case-blind maps PowerShell's `@{}`
-//! is, a process as [Get-ChatProcessTable](src/overlay-data.ps1) lists it,
-//! and one `<home>/sessions/<pid>.json` as
-//! [Read-ChatqSessionRegistry](src/live-chats.ps1) makes it. Moved from the
-//! overlay collector's `types`, which re-exports each at its old path, so
+//! is, a process as the process table lists it, and one
+//! `<home>/sessions/<pid>.json` as the registry's read makes it. Moved from
+//! the overlay collector's `types`, which re-exports each at its old path, so
 //! chatqd can use them without the overlay's crates.
 
 use crate::json::to_ps_string;
@@ -162,7 +161,7 @@ impl<'de, V: DeserializeOwned> Deserialize<'de> for CiMap<V> {
     }
 }
 
-/// A process as [Get-ChatProcessTable](src/overlay-data.ps1) lists it.
+/// A process as the process table lists it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Proc {
@@ -178,8 +177,8 @@ pub struct Proc {
     pub created: Option<u64>,
 }
 
-/// One `<claudeHome>/sessions/<pid>.json`, as
-/// [Read-ChatqSessionRegistry](src/live-chats.ps1) makes it. Raw fields keep
+/// One `<claudeHome>/sessions/<pid>.json`, as the registry's read makes it.
+/// Raw fields keep
 /// the JSON value; the rest are `[string]` casts (`''` for none).
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

@@ -1,5 +1,5 @@
-//! One CLI process, to its end: [Invoke-ChatqProcess](src/queue.ps1) and SPEC
-//! 2.6. The prompt goes in on stdin and stdin is closed; stdout comes back as lines, split as `StreamReader` splits
+//! One CLI process, to its end (SPEC 2.6). The prompt goes in on stdin and
+//! stdin is closed; stdout comes back as lines, split as `StreamReader` splits
 //! them; stderr is spooled to a file and read back after the exit; the
 //! deadline is looked at every 5 s.
 //!
@@ -54,7 +54,7 @@ const HELPER_STACK: usize = 64 * 1024;
 /// What one read of stdout asks for.
 const READ: usize = 8192;
 
-/// One call of [run], as Invoke-ChatqProcess's parameters give it.
+/// One call of [run], its parameters.
 pub struct Spec<'a> {
     pub exe: &'a str,
     pub args: &'a [String],
@@ -562,7 +562,7 @@ pub fn write_stdin(mut stdin: PipeWriter, bytes: Vec<u8>, file: Option<&Path>) {
 
 /// A reader thread over `stdout`: each line, split as [LineReader] splits
 /// them, goes over the channel. The channel ends with the stream.
-pub(super) fn read_lines(mut stdout: PipeReader, fl: Flavour) -> Receiver<String> {
+pub(crate) fn read_lines(mut stdout: PipeReader, fl: Flavour) -> Receiver<String> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
         let mut reader = LineReader::new(fl);

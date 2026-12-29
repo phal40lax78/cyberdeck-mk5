@@ -1,6 +1,6 @@
-//! [Clear-ChatTombstones](src/chatrm.ps1): data/rewritten.txt remembers a
-//! chat that was deleted, because the window writes some of them back, and
-//! the next sync takes such a file again while it is still a stub.
+//! The tombstones: data/rewritten.txt remembers a chat that was deleted,
+//! because the window writes some of them back, and the next sync takes such a
+//! file again while it is still a stub.
 //!
 //! The file is read and written as bytes. Windows PowerShell 5.1's
 //! `Add-Content` wrote it in the ANSI code page and a line a build wrote so
@@ -9,14 +9,14 @@
 //! file has no mark, as 5.1 reads it), and what is kept goes back exactly as
 //! it lay, with the file's own byte-order mark or none.
 //!
-//! Only the roots of the providers this writer reads are known here (claude,
-//! codex, gemini, copilotcli): a line under any other root (VS Code Copilot's,
-//! Antigravity's) is kept for the shell's own sync to decide, where PowerShell
-//! would look into a Copilot chat's and drop an Antigravity one's.
+//! Only the roots a sync names are known here (claude, codex, gemini,
+//! copilotcli, Antigravity's two stores, and VS Code Copilot's where that is
+//! asked): a line under any other root is kept for a sync that reads it,
+//! where PowerShell would look into the chat.
 //! The ghost watch ([Start-ChatGhostWatch](src/shell.ps1)) is a shell's state
 //! and is no business of a sync in the console.
 
-use super::{claude, codex};
+use super::{claude, codex, copilot};
 use chatq_core::time::{Flavour, Instant, Zone, parse_text};
 use chrono::Duration;
 use std::fs;
@@ -87,10 +87,12 @@ enum Prov {
     /// gemini and copilotcli: no `IsEmpty`, so a file that is there ends its
     /// line
     NoStub,
+    /// VS Code's Copilot Chat
+    Copilot,
 }
 
 /// The text of `kept` as the file holds it: the mark if it had one, every
-/// line ended with a CRLF as Add-ChatTombstone writes them.
+/// line ended with a CRLF as the tombstone's writer ends them.
 fn render(kept: &[&[u8]], bom: bool) -> Vec<u8> {
     let mut out = Vec::new();
     if bom {
@@ -116,17 +118,19 @@ fn remove(path: &Path) {
     }
 }
 
-/// Clear-ChatTombstones: a line is dropped for no tab, a stamp that is no
+/// The tombstones cleared: a line is dropped for no tab, a stamp that is no
 /// time, an age over 7 days, or a file that has real content now; a stub
 /// under the claude or codex root is deleted, its line kept. `no_stub` is the
-/// gemini and copilotcli roots, under which no chat is a stub. Returns how
-/// many chats were taken back. The file is rewritten only when its lines
+/// gemini, copilotcli and Antigravity roots, under which no chat is a stub.
+/// Returns how many chats were taken back. The file is rewritten only when its lines
 /// changed, and deleted when none is left.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn clear(
     tomb: &Path,
     claude_root: &Path,
     codex_root: &Path,
-    no_stub: [&Path; 2],
+    no_stub: &[&Path],
+    copilot_root: Option<&Path>,
     now: Instant,
     zone: Zone,
     fl: Flavour,
@@ -140,7 +144,8 @@ pub(super) fn clear(
     let bom = bytes.starts_with(BOM);
     let body = if bom { &bytes[BOM.len()..] } else { &bytes[..] };
     let (claude_root, codex_root) = (claude_root.to_string_lossy(), codex_root.to_string_lossy());
-    let no_stub = no_stub.map(|r| r.to_string_lossy());
+    let no_stub: Vec<_> = no_stub.iter().map(|r| r.to_string_lossy()).collect();
+    let copilot_root = copilot_root.map(|r| r.to_string_lossy());
     let cutoff = zone.wall(now) - Duration::days(DAYS);
     let mut kept: Vec<&[u8]> = Vec::new();
     let mut took = 0;
@@ -168,6 +173,8 @@ pub(super) fn clear(
                 Some(Prov::Codex)
             } else if no_stub.iter().any(|r| under(path, r)) {
                 Some(Prov::NoStub)
+            } else if copilot_root.as_deref().is_some_and(|r| under(path, r)) {
+                Some(Prov::Copilot)
             } else {
                 None
             };
@@ -180,6 +187,7 @@ pub(super) fn clear(
                     Prov::Claude => claude::is_empty(p, len, fl),
                     Prov::Codex => codex::is_empty(p, len, fl),
                     Prov::NoStub => false,
+                    Prov::Copilot => copilot::is_empty(p, len, fl),
                 };
                 if stub {
                     remove(p);
@@ -220,7 +228,7 @@ fn same_path(a: &str, b: &str) -> bool {
     norm(a) == norm(b)
 }
 
-/// [Remove-ChatTombstone](src/chatrm.ps1): every line of the file that names
+/// One tombstone removed: every line of the file that names
 /// `path` goes, before a restored chat moves back, or a ghost watch in some
 /// open shell takes the file for a stub and deletes it. The other lines stay
 /// as they lay (read as bytes, with the file's own mark or none, each ended
@@ -301,10 +309,13 @@ mod tests {
             &sb.root.join("data").join("rewritten.txt"),
             &sb.claude.join("projects"),
             &sb.codex.join("sessions"),
-            [
+            &[
                 &sb.homes().gemini.join("tmp"),
                 &sb.homes().copilot.join("session-state"),
+                &sb.homes().gemini.join("antigravity-cli").join("brain"),
+                &sb.homes().gemini.join("antigravity").join("brain"),
             ],
+            None,
             now(),
             zone(),
             Flavour::Desktop,
@@ -407,29 +418,16 @@ mod tests {
             .join("chatSessions")
             .join("s.json");
         sb.put(&other, "{\"requests\":[]}");
-        // chatrm writes a line for an Antigravity chat it deleted through
-        // agy (1.6.8); it is kept as the Copilot one is
-        let agy = sb
-            .root
-            .join("antigravity-cli")
-            .join("brain")
-            .join("u")
-            .join(".system_generated")
-            .join("logs")
-            .join("transcript.jsonl");
-        sb.put(&agy, "{\"type\":\"USER_INPUT\"}");
         let mut ansi = line(1, Path::new(r"D:\x")).into_bytes();
         // a Korean name as code page 949 writes it: no UTF-8
         ansi.extend_from_slice(b"\\\xC7\xD1\xB1\xDB.jsonl");
         let mut bytes = line(1, &other).into_bytes();
         bytes.extend_from_slice(b"\r\n");
-        bytes.extend_from_slice(line(1, &agy).as_bytes());
-        bytes.extend_from_slice(b"\r\n");
         bytes.extend_from_slice(&ansi);
         bytes.extend_from_slice(b"\r\n");
         sb.put_bytes(&tomb(&sb), &bytes);
         assert_eq!(run(&sb), 0);
-        assert!(other.exists() && agy.exists());
+        assert!(other.exists());
         // nothing changed: the same bytes
         assert_eq!(std::fs::read(tomb(&sb)).expect("kept"), bytes);
     }
@@ -446,11 +444,26 @@ mod tests {
         // nothing a claude or codex stub test would call a chat: still left
         sb.put(&g, "{}\n");
         sb.put(&c, "{}\n");
+        // chatrm writes a line for an Antigravity chat it deleted through agy:
+        // one that is back ends it, in either store
+        let agy = ["antigravity-cli", "antigravity"].map(|store| {
+            let mut p = sb.homes().gemini.join(store).join("brain").join(ID);
+            p.extend([".system_generated", "logs", "transcript.jsonl"]);
+            sb.put(&p, "{}\n");
+            p
+        });
         let gone = gemini.join("session-b.jsonl");
-        let text = [line(1, &g), line(1, &c), line(1, &gone)].join("\r\n");
+        let text = [
+            line(1, &g),
+            line(1, &c),
+            line(1, &agy[0]),
+            line(1, &agy[1]),
+            line(1, &gone),
+        ]
+        .join("\r\n");
         sb.put(&tomb(&sb), &format!("{text}\r\n"));
         assert_eq!(run(&sb), 0);
-        assert!(g.exists() && c.exists());
+        assert!(g.exists() && c.exists() && agy.iter().all(|p| p.exists()));
         assert_eq!(
             std::fs::read_to_string(tomb(&sb)).expect("kept"),
             format!("{}\r\n", line(1, &gone))
@@ -529,5 +542,54 @@ mod tests {
         sb.put(&tomb(&sb), "junk\r\n");
         assert_eq!(run(&sb), 0);
         assert!(!tomb(&sb).exists());
+    }
+
+    #[test]
+    fn a_deleted_chat_is_off_the_board_for_2_minutes_or_till_it_is_brought_back() {
+        use chatq_core::culture::Culture;
+        use chatq_core::paths::Paths;
+        use chatq_core::phoneboard::{Build, Source, build};
+        let sb = Sandbox::new("tomb-board");
+        let p = Paths::new(&sb.root.to_string_lossy());
+        let chat = sb
+            .claude
+            .join("projects")
+            .join("slug")
+            .join(format!("{ID}.jsonl"));
+        let listed = || {
+            let out = build(Build {
+                paths: &p,
+                snap: serde_json::json!({ "rows": [{ "key": format!("s:{ID}"), "kind": "session",
+                    "chat": "idle", "status": "idle", "sessionId": ID, "title": "Parser",
+                    "project": "proj", "cwd": r"D:\work\proj" }], "recent": [] }),
+                source: Source::Overlay,
+                jobs: &[],
+                blocks: &[],
+                reserve: &[],
+                spare: &[],
+                slots: 1,
+                claude_home: &sb.claude,
+                user_home: &sb.root,
+                links: false,
+                alive: &|_| false,
+                now: now(),
+                fl: Flavour::Desktop,
+                zone: zone(),
+                culture: &Culture::invariant(),
+            })
+            .expect("a board");
+            out.body["open"].as_array().expect("open").len()
+        };
+        let deleted = |secs: i64| {
+            let at = stamp_in(now() - Duration::seconds(secs), zone());
+            sb.put(&tomb(&sb), &format!("{at}\t{}\r\n", chat.display()));
+        };
+        deleted(30);
+        assert_eq!(listed(), 0, "just deleted");
+        deleted(150);
+        assert_eq!(listed(), 1, "past 2 minutes");
+        deleted(30);
+        assert_eq!(forget(&tomb(&sb), &chat), 1);
+        assert_eq!(listed(), 1, "brought back");
     }
 }

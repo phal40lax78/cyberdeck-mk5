@@ -136,9 +136,11 @@ function Install-Payload([string]$Payload, [string]$Folder, [string]$V, [string]
     # VSIX that cannot give both is refused before anything is put
     $exe = Join-Path $binFrom 'chatq-overlay.exe'
     if (-not (Test-Path -LiteralPath $exe)) { throw "the VSIX has no chatq-overlay.exe in bin\$V\$Triple - was it packed without it?" }
+    $cli = Join-Path $binFrom 'chatq-cli.exe'
+    if (-not (Test-Path -LiteralPath $cli)) { throw "the VSIX has no chatq-cli.exe in bin\$V\$Triple - was it packed without it?" }
     $built = Join-Path $Payload 'build.json'
     if (-not (Test-Path -LiteralPath $built) -or -not ([IO.File]::ReadAllText($built) | ConvertFrom-Json).watcher) {
-        throw "the VSIX's build.json does not say its chatq-overlay.exe is the watcher too - Chat Manager's, or packed before it was one exe? Pack again"
+        throw "the VSIX's build.json does not say its chatq-overlay.exe is the watcher too - packed before it was one exe? Pack again"
     }
     $binTo = [IO.Path]::Combine($Folder, 'bin', $V, $Triple)
     Remove-SetAside $binTo
@@ -151,13 +153,50 @@ function Install-Payload([string]$Payload, [string]$Folder, [string]$V, [string]
     $curTo = [IO.Path]::Combine($Folder, 'bin', 'current', $Triple)
     Remove-SetAside $curTo
     foreach ($n in 'chatq-overlay.exe', 'chatqd.exe') { Install-File $exe (Join-Path $curTo $n) }
+    Install-File $cli (Join-Path $curTo 'chatq-cli.exe')
     $srcTo = Join-Path $Folder 'src'
+    Remove-SetAside $srcTo
+    Remove-SetAside $Folder
     foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $Payload 'src') -File | Sort-Object Name)) { Install-File $f.FullName (Join-Path $srcTo $f.Name) }
     Install-File (Join-Path $Payload $Loader) (Join-Path $Folder $Loader)
+    Remove-RetiredParts $Folder $Payload
     # a small file nothing runs, and data/ is the user's: copied, not set aside
     $dataTo = Join-Path $Folder 'data'
     $null = New-Item -ItemType Directory -Path $dataTo -Force
     Copy-Item -LiteralPath (Join-Path $Payload 'build.json') -Destination (Join-Path $dataTo 'build.json') -Force
+}
+
+function Remove-RetiredParts([string]$Folder, [string]$Payload) {
+    # src/ files of releases before that this build has none of, by name, as
+    # install.ps1 removes them: a PowerShell watcher from before is asked to
+    # stop and waited for first; while it runs they stay
+    $gone = @(@('agy-hub-run', 'agyhub', 'alerts', 'ask', 'ask-hook', 'auto-continue', 'chatrm', 'codex-appserver',
+            'codex-sidebar-run', 'commands', 'console', 'core', 'host-work', 'icon', 'live-chats', 'native-step',
+            'overlay', 'overlay-data', 'overlay-host', 'overlay-mac', 'overlay-step', 'overlay-windows', 'permit',
+            'phone', 'phone-board', 'phone-down', 'phone-extras', 'phone-setup', 'phone-setup-ops', 'providers',
+            'queue', 'watcher') | Where-Object {
+            (Test-Path -LiteralPath (Join-Path $Folder "src\$_.ps1")) -and -not (Test-Path -LiteralPath (Join-Path $Payload "src\$_.ps1")) })
+    if (-not $gone.Count) { return }
+    $old = {
+        $n = 0
+        try { $n = [int]([IO.File]::ReadAllText((Join-Path $Folder 'data\watcher.pid'))).Trim() } catch {}
+        # as install.ps1: a stale number is some terminal's by now, and the
+        # watcher is the one that holds watcher.lock
+        if ($n -le 0 -or $n -eq $PID) { return $false }
+        $p = Get-Process -Id $n -ErrorAction SilentlyContinue
+        if (-not ($p -and $p.ProcessName -match '^(powershell|pwsh)$')) { return $false }
+        $lock = Join-Path $Folder 'data\watcher.lock'
+        if (-not [IO.File]::Exists($lock)) { return $false }
+        try { [IO.File]::Open($lock, 'Open', 'ReadWrite', 'None').Dispose(); return $false } catch { return $true }
+    }
+    if (& $old) {
+        Write-Host '  asking the old PowerShell watcher to stop - after the job it is running, if any'
+        [IO.File]::WriteAllText((Join-Path $Folder 'data\stop'), 'stop')
+        $until = (Get-Date).AddMinutes(10)
+        while ((& $old) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 500 }
+        if (& $old) { Write-Host '  it is still running: the old files in src\ stay - install again later' -ForegroundColor Yellow; return }
+    }
+    foreach ($n in $gone) { Remove-Item -LiteralPath (Join-Path $Folder "src\$n.ps1") -Force -EA SilentlyContinue; Write-Host "  removed src\$n.ps1" }
 }
 
 function Remove-OldBins([string]$Folder, [string]$Keep, [string[]]$Running = @()) {
@@ -186,8 +225,8 @@ function Remove-OldBins([string]$Folder, [string]$Keep, [string[]]$Running = @()
 }
 
 function Get-RunningExes {
-    # name and path of every running chatq-overlay.exe and chatqd.exe
-    @(Get-CimInstance Win32_Process -Filter "Name='chatq-overlay.exe' OR Name='chatqd.exe'" -EA SilentlyContinue |
+    # name and path of every running chatq-overlay.exe, chatqd.exe and chatq-cli.exe
+    @(Get-CimInstance Win32_Process -Filter "Name='chatq-overlay.exe' OR Name='chatqd.exe' OR Name='chatq-cli.exe'" -EA SilentlyContinue |
         ForEach-Object { [pscustomobject]@{ Name = $_.Name; Path = $_.ExecutablePath } })
 }
 
@@ -268,7 +307,7 @@ if ($was -and [version]$v -lt [version]$was) { Write-Host "install: DOWNGRADE - 
 Install-Payload $payload $Folder $v $loaderName $target
 
 # 6. the folder's own chatinstall, then the overlay up
-& powershell -NoProfile -ExecutionPolicy Bypass -Command ". '$($there -replace "'", "''")'; chatinstall; if (-not (Test-ChatOverlayAlive)) { cyberdeck }"
+& powershell -NoProfile -ExecutionPolicy Bypass -Command ". '$($there -replace "'", "''")'; chatinstall; if (-not (Test-ChatqLockHeld (Get-ChatShellPaths).OverlayLock)) { cyberdeck }"
 # the files are in either way: a failure here is the restart's, said above
 if ($LASTEXITCODE) { Write-Host "install: chatinstall ended with exit $LASTEXITCODE - see above" -ForegroundColor Yellow }
 

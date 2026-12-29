@@ -1,9 +1,7 @@
 //! What more than one area of the pass uses: the records one area makes and
-//! another reads, the case-blind maps PowerShell's `@{}` is, the clock and
-//! the seams tests replace, and [Ctx], the caches
-//! [New-ChatOverlayContext](src/overlay-data.ps1) keeps between passes. Each
-//! field's doc names the PS property it holds. An area that needs more of a
-//! type here adds it in its own file and asks for the change.
+//! another reads, the case-blind maps, the clock and the seams tests
+//! replace, and [Ctx], the caches kept between passes. An area that needs
+//! more of a type here adds it in its own file and asks for the change.
 
 use crate::sys;
 use chatq_core::culture::Culture;
@@ -13,16 +11,16 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
-/// `$script:ChatOverlaySliceMs`: past this much of a pass, chats already
+/// Past this much of a pass, chats already
 /// read are not read again until the next one.
 pub const SLICE_MS: i64 = 250;
-/// `$script:ChatOverlayScanBudget`: what one transcript read takes at most.
+/// What one transcript read takes at most.
 pub const SCAN_BUDGET: u64 = 16 * 1024 * 1024;
-/// `$script:ChatOverlayPendingText`
+/// A row's words while a command runs.
 pub const PENDING_TEXT: &str = "command running";
-/// `$script:ChatqDot`
+/// The middle dot words are joined with.
 pub const DOT: char = '\u{00B7}';
-/// `$script:ChatqEllipsis`
+/// The ellipsis a cut-short string ends in.
 pub const ELLIPSIS: char = '\u{2026}';
 
 // ---------------------------------------------------------------- keys
@@ -33,7 +31,7 @@ pub use chatq_core::live::types::{CiMap, CiSet, Entry, Proc, fold};
 
 // ---------------------------------------------------------------- time
 
-/// [ConvertTo-ChatOverlayMs](src/overlay-data.ps1) of a local DateTime:
+/// A local DateTime as epoch ms:
 /// `[DateTimeOffset]::new($When).ToUnixTimeMilliseconds()`, the wall time
 /// taken at its zone's offset (the standard one in a repeated hour).
 pub fn ms_of_wall(wall: &NaiveDateTime, zone: Zone) -> i64 {
@@ -44,14 +42,14 @@ pub fn ms_of_wall(wall: &NaiveDateTime, zone: Zone) -> i64 {
 /// where chrono has no such instant; .NET throws past year 9999 already.
 pub use chatq_core::autoscan::cutoff::wall_of_ms;
 
-/// What a pass reads its words and stamps by: the PowerShell host's edition
-/// (its ConvertFrom-Json and date rules), its zone and culture, and the
-/// homes ([src/core.ps1](src/core.ps1)).
+/// What a pass reads its words and stamps by: the PowerShell edition whose
+/// ConvertFrom-Json and date rules its files go by, its zone and culture,
+/// and the homes.
 #[derive(Clone, Debug)]
 pub struct Env {
     pub fl: Flavour,
     pub zone: Zone,
-    /// `Get-Culture`, for [Format-ChatqProvider](src/watcher.ps1)'s ToTitleCase
+    /// `Get-Culture`, for the ToTitleCase of a provider's name
     pub culture: Culture,
     /// `$Ctx.ClaudeHome` / `$script:ChatClaudeHome`
     pub claude_home: PathBuf,
@@ -59,7 +57,7 @@ pub struct Env {
     pub codex_home: PathBuf,
     /// Copilot CLI's, which [crate::copilot_cli] reads
     pub copilot_home: PathBuf,
-    /// `$HOME`, which [Get-ChatqHomeDir](src/queue.ps1) uses whatever the
+    /// `$HOME`, which the home-folder lookup uses whatever the
     /// two above say
     pub user_home: PathBuf,
 }
@@ -103,15 +101,13 @@ impl Env {
 #[derive(Clone, Debug)]
 pub struct Pass {
     pub now: Instant,
-    /// `$now` as PowerShell holds it: local wall-clock time
+    /// `$now` as local wall-clock time
     pub wall: NaiveDateTime,
     /// ms on the monotonic clock since the process's first pass, which the
-    /// Rust host's look counts its minute by: a clock set back or forward
-    /// (or a DST step) does not move it. PowerShell's own cadence runs on
-    /// `Get-Date`, so the shadow's pass, pinned to it, keeps counting by
-    /// [Pass::wall].
+    /// host's look counts its minute by: a clock set back or forward
+    /// (or a DST step) does not move it.
     pub mono_ms: i64,
-    /// `$script:ChatOverlaySliceMs` (tests set -1 or a large one)
+    /// the pass's slice (tests set -1 or a large one)
     pub slice_ms: i64,
     /// a test's stopwatch reading in place of the real one
     pub fixed_elapsed: Option<i64>,
@@ -134,13 +130,13 @@ impl Pass {
         }
     }
 
-    /// `$sw.ElapsedMilliseconds`
+    /// How long the pass has run.
     pub fn elapsed_ms(&self) -> i64 {
         self.fixed_elapsed
             .unwrap_or_else(|| self.started.elapsed().as_millis() as i64)
     }
 
-    /// `$sw.ElapsedMilliseconds -gt $SliceMs`
+    /// Whether the pass is past its slice.
     pub fn past_slice(&self) -> bool {
         self.elapsed_ms() > self.slice_ms
     }
@@ -151,49 +147,42 @@ impl Pass {
 /// A seam's yes/no over one value.
 pub type Test<T> = Box<dyn Fn(&T) -> bool>;
 
-/// What tests replace: PowerShell's `$script:Chat*Seam` hooks, and the OS
-/// calls they stand for. [Seams::real] is the machine's own.
+/// What tests replace, and the OS calls it
+/// stands for. [Seams::real] is the machine's own.
 pub struct Seams {
-    /// `Get-Date`
+    /// the time now
     pub clock: Box<dyn Fn() -> Instant>,
-    /// the Toolhelp32 table ([Get-ChatProcessTable](src/overlay-data.ps1);
-    /// also what `Get-Process` answers, filtered); None when it failed.
-    /// `$script:ChatProcessTableSeam`
+    /// the Toolhelp32 process table; None when it failed
     pub procs: Box<dyn Fn() -> Option<Vec<Proc>>>,
-    /// [Get-ChatForegroundPid](src/overlay-data.ps1): 0 when unknown.
-    /// `$script:ChatForegroundSeam`
+    /// the pid of the window in front: 0 when unknown
     pub foreground: Box<dyn Fn() -> i32>,
-    /// `$script:ChatqAliveSeam`: when set, the whole of
-    /// [Test-ChatqSessionAlive](src/live-chats.ps1)
+    /// when set, the whole of the session liveness test
     pub alive: Option<Test<Entry>>,
-    /// `$script:ChatShellChildSeam`: shells under one pid, None for unknown
+    /// shells under one pid, None for unknown
     pub shell_child: Option<Box<dyn Fn(i32) -> Option<i32>>>,
-    /// `$script:ChatOverlayFolderSeam`
+    /// whether a folder is there
     pub folder: Option<Test<str>>,
-    /// `$script:ChatOverlayNetDriveSeam`, by upper-case drive letter
+    /// whether a drive is a network one, by upper-case letter
     pub net_drive: Option<Box<dyn Fn(char) -> bool>>,
-    /// `[Environment]::MachineName`
+    /// this machine's name
     pub machine: String,
-    /// `$script:ChatqIsWindows`
+    /// whether this is Windows
     pub is_windows: bool,
-    /// [Get-ChatMemoryCommit](src/overlay-data.ps1): `(Limit, Free)`, None
-    /// where Windows will not say. `$script:ChatMemorySeam`
+    /// the memory commit: `(Limit, Free)`, None
+    /// where Windows will not say
     pub commit: Box<dyn Fn() -> Option<(f64, f64)>>,
-    /// the processes [Get-ChatMemorySums](src/overlay-data.ps1) adds up:
+    /// the processes the memory sums add up:
     /// None off Windows, an error where the walk failed.
-    /// `$script:ChatMemoryProcsSeam`
     pub sums: Box<dyn Fn() -> Result<Option<Vec<crate::memory::ProcBytes>>, String>>,
     /// The host's own `header.sys` read ([crate::sysinfo]): physical memory
     /// and the disk under the data folder; None where memory cannot be read.
-    /// PowerShell has no such seam
     pub sys: SysSeam,
     /// VS Code's log folders, `<root>/<yyyyMMddTHHmmss>/main.log` in each
-    /// ([Get-ChatHostEndCause](src/host-work.ps1)): `$script:ChatHostLogRootsSeam`.
-    /// None is the machine's own, `%APPDATA%\Code\logs` and `Code - Insiders`
-    /// on Windows, and none elsewhere.
+    /// (why an extension host ended). None is the machine's own,
+    /// `%APPDATA%\Code\logs` and `Code - Insiders` on Windows, and none
+    /// elsewhere.
     pub code_logs: Option<Vec<PathBuf>>,
-    /// how the outbox's sender is started ([crate::outbox::kick]):
-    /// `$script:ChatqLiveSendSeam`
+    /// how the outbox's sender is started ([crate::outbox::kick])
     pub sender: std::sync::Arc<crate::respawn::SpawnFn>,
 }
 
@@ -240,7 +229,7 @@ pub struct SysRead {
 pub use chatq_core::tailscan::{PromptKind, TailRecords};
 
 /// One chat's `$Ctx.Text[$sid]`, kept by
-/// [Update-ChatOverlayText](src/overlay-data.ps1).
+/// [crate::text::update_text].
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TextEntry {
@@ -313,7 +302,7 @@ pub struct TextState {
 }
 
 /// One chat's background work, as
-/// [Update-ChatOverlayBackground](src/overlay-data.ps1) returns it per sid.
+/// the background read returns it per sid.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BgInfo {
@@ -346,7 +335,7 @@ pub struct JobView {
     pub first: String,
 }
 
-/// One tab [Read-ChatOpenTabs](src/overlay-data.ps1) lists.
+/// One tab [crate::tabs::read_open_tabs] lists.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct OpenTab {
@@ -393,7 +382,7 @@ pub struct OpenTab {
 }
 
 /// One workspace folder a VS Code window has open, chat or no chat:
-/// [Read-ChatOpenWindows](src/overlay-data.ps1)'s `@{ Window; Cwd }`. Kept
+/// `@{ Window; Cwd }`. Kept
 /// apart from [OpenTab]: it is no row, only a project's name.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OpenWindow {
@@ -403,7 +392,7 @@ pub struct OpenWindow {
     pub cwd: String,
 }
 
-/// One window's reload ask, as [Read-ChatReloadPending](src/chatrm.ps1)
+/// One window's reload ask, as [crate::reloads::read_reload_pending]
 /// gives it and `header.reload` carries it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
@@ -430,12 +419,12 @@ pub struct ReloadAsk {
 pub use chatq_core::autoscan::cutoff::{CutOff, RestartTask};
 pub use chatq_core::autoscan::state::AutoState;
 
-/// A row as the snapshot carries it: [Get-ChatOverlayRows](src/overlay-data.ps1)'s
-/// pscustomobject, its keys in their written order.
+/// A row as the snapshot carries it: a JSON object,
+/// its keys in their written order.
 pub type Row = Map<String, Value>;
 
 /// One of `recent` / `recentMore`, as
-/// [Update-ChatOverlayRecent](src/overlay-data.ps1) builds it. `kind`,
+/// the Recent list's update builds it. `kind`,
 /// `provider` and `status` are always `recent`, `claude`, `recent`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -458,7 +447,7 @@ pub struct RecentRow {
 
 // ---------------------------------------------------------------- Ctx
 
-/// [New-ChatOverlayContext](src/overlay-data.ps1)'s caches, one per area;
+/// The caches, one per area;
 /// each area's type is in its own file.
 #[derive(Default)]
 pub struct Ctx {
@@ -526,9 +515,9 @@ pub struct Ctx {
     /// `RestartScan`, `RestartCache` and the fields PowerShell keeps in the
     /// notes it reads ([crate::restarts])
     pub restart: crate::restarts::RestartState,
-    /// `Config`, as the shadow follows PowerShell's
+    /// `Config`, as the cycle keeps it
     pub config: crate::cycle::ConfigWatch,
-    /// `AutoMarkers`, `AutoEnded`, `AutoStates` and Get-ChatqAutoConfig's
+    /// `AutoMarkers`, `AutoEnded`, `AutoStates` and the auto config's
     /// cache: the native look's ([crate::autostate]), which only the shadow
     /// turns on
     pub auto: crate::autostate::AutoCtx,
@@ -541,7 +530,7 @@ pub struct Ctx {
     pub hostwork: crate::hostwork::State,
     /// `WantPhone`, `PhoneCfg`, `PhoneSeen`
     pub alerts: crate::alerts::State,
-    /// what was last sent to PowerShell's look-queue step, and the
+    /// the last look-queue step sent, and the
     /// `not queued` lines said ([crate::lookqueue])
     pub lookq: crate::lookqueue::Guard,
 }

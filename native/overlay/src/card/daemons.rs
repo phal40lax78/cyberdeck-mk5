@@ -219,6 +219,13 @@ pub fn draw(
     }
 }
 
+/// How tall the folded panel is with the gap under it: the room the talk of a
+/// chat with nothing running has instead, so every chat's card is as tall.
+pub fn folded_h(m: &dyn Measure, look: &Look, hud: bool) -> f64 {
+    let md = serde_json::json!({ "Daemons": { "List": [{ "Kind": "shell" }] } });
+    draw(&mut Draw::new(1.0), m, look, hud, &md, 0, false, 0.0).0
+}
+
 /// `text` on one line about `cy`, from `x`, or up to it when `right`.
 #[allow(clippy::too_many_arguments)]
 fn put(

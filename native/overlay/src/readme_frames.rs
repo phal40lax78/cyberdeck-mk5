@@ -151,6 +151,8 @@ fn frame_panel() {
             reply_sent: None,
             older: card::Older::More,
             compose: None,
+            ask: None,
+            answered: None,
         },
         &m,
     )

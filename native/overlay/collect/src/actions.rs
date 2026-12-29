@@ -1,16 +1,11 @@
 //! The panel's settings, the chip's reload answer, the crash and auto-continue
 //! switches, the answered-jobs close and the host's start, done by the host
 //! itself: the `startup`, `config`, `reload-answer`, `crash-on`/`crash-off`, `auto-on`/`auto-ask`/
-//! `auto-off`, `auto-notice` and `answered-jobs` ops of
-//! [Invoke-ChatOverlayActStep](src/overlay-host.ps1), as it carries them out
-//! with [Invoke-ChatOverlayPanelVerb](src/overlay-host.ps1),
-//! [Set-ChatOverlayCrashVerb](src/overlay-host.ps1),
-//! [Invoke-ChatOverlayAutoVerbs](src/auto-continue.ps1),
-//! [Show-ChatOverlayAutoNotice](src/auto-continue.ps1) and
-//! [Complete-ChatqJob](src/watcher.ps1). Each answers what the step does,
-//! `{done, say, request}` ([Acted]): the host says it again as it does a
-//! step's ([crate::host::act]). Vector: native/vectors/overlay-actions.json
-//! (tests/vectors/overlay-actions.ps1); runner: tests/actions.rs.
+//! `auto-off`, `auto-notice` and `answered-jobs` ops of the overlay host's act
+//! step, carried out here. "The step" below is the PowerShell one the vector
+//! froze. Each answers `{done, say, request}` ([Acted]): the host says it
+//! again as it does a step's ([crate::host::act]). Vector:
+//! native/vectors/overlay-actions.json; runner: tests/actions.rs.
 //!
 //! `auto-chip` (a `dont` takes a job, its prompt, log and attach folder
 //! away; a `continue` queues a job and starts the watcher) is
@@ -22,12 +17,12 @@
 //!   date or is no object is left as it is - the verb fails and is logged -
 //!   where the step would write `{}` over an unreadable one;
 //! - answered-jobs writes Update-only: a job file removed meanwhile stays
-//!   removed, where the step's Complete-ChatqJob writes it back;
+//!   removed, where the step's job completion writes it back;
 //! - an opacity that is `NaN` is refused (the step would write `NaN`);
 //! - the texts of a failure the PowerShell cast or ValidateSet throws are
 //!   close, not its own;
 //! - a failure's log line is written every time, not once in 5 minutes as
-//!   Write-ChatOverlayLog without -Always keeps it.
+//!   the step's log keeps a line not marked `always`.
 
 use crate::autostate::{AutoConfig, read_auto};
 use crate::config::{auto_continue, auto_continue_crash, parse_double, ps_int_round};
@@ -97,8 +92,8 @@ impl ActEnv {
     }
 }
 
-/// Where the host's log lines go: `always`, Write-ChatOverlayLog -Always's;
-/// `quiet`, the ones it keeps once in 5 minutes. chatq-core's, which the
+/// Where the host's log lines go: `always`, kept every time;
+/// `quiet`, the ones kept once in 5 minutes. chatq-core's, which the
 /// auto scan writes its lines to.
 pub use chatq_core::autoscan::Out;
 
@@ -110,7 +105,7 @@ fn find_ci<'a>(m: &'a Map<String, Value>, name: &str) -> Option<&'a Value> {
         .or_else(|| m.iter().find(|(k, _)| ieq(k, name)).map(|(_, v)| v))
 }
 
-/// Set-ChatqProp: the value set where the name is, in any case, else added.
+/// The value set where the name is, in any case, else added.
 fn set_ci(m: &mut Map<String, Value>, name: &str, v: Value) {
     let key = m
         .keys()
@@ -120,18 +115,18 @@ fn set_ci(m: &mut Map<String, Value>, name: &str, v: Value) {
     m.insert(key.unwrap_or_else(|| name.to_string()), v);
 }
 
-/// [Open-ChatqLock](src/queue.ps1) of data/`name`: `fsx::lock_for`'s 3 s.
+/// The lock of data/`name`: `fsx::lock_for`'s 3 s.
 fn lock(env: &ActEnv, name: &str) -> Result<File, String> {
     fsx::lock_for(&env.data(name), Duration::from_secs(3))
         .ok_or_else(|| format!("data/{name} is held by another process"))
 }
 
-/// Get-ChatqConfig, as a write may rest on it: an object, `{}` where the file
+/// config.json, as a write may rest on it: an object, `{}` where the file
 /// is missing or holds nothing. Err for what the step would put `{}` or a
 /// changed copy over: a file that will not read, was repaired or lossy, or is
 /// no object. A date string (a phone's `reply.pairedAt`) stays the string it
 /// was, as 5.1's step keeps it; pwsh 7's step would write it again in its own
-/// form, and every reader takes either (ConvertTo-ChatqDate).
+/// form, and every reader takes either.
 pub(crate) fn read_cfg(env: &ActEnv) -> Result<Map<String, Value>, String> {
     let p = env.paths.config();
     let Some((_, t)) = fsx::read_json_raw(&p, env.fl) else {
@@ -159,7 +154,7 @@ pub(crate) fn read_cfg(env: &ActEnv) -> Result<Map<String, Value>, String> {
     }
 }
 
-/// Lock-ChatqConfig, Get-ChatqConfig, `change`, Save-ChatqConfig. Public for
+/// config.json locked, read, `change`d and saved. Public for
 /// the desk device's ops (chatq-overlay's device/ops.rs).
 pub fn with_config(
     env: &ActEnv,
@@ -168,11 +163,12 @@ pub fn with_config(
     let _held = lock(env, "config.lock")?;
     let mut cfg = read_cfg(env)?;
     change(&mut cfg)?;
-    fsx::save_text(&env.paths.config(), &to_pretty(&Value::Object(cfg))).map_err(|e| e.to_string())
+    fsx::save_private(&env.paths.config(), &to_pretty(&Value::Object(cfg)))
+        .map_err(|e| e.to_string())
 }
 
-/// Update-ChatqAutoState: data/auto-continue.json read again under its lock,
-/// `change`d and written whole, as Save-ChatqAutoState writes it.
+/// data/auto-continue.json read again under its lock, `change`d and written
+/// whole.
 pub(crate) fn update_auto(
     env: &ActEnv,
     change: impl FnOnce(&mut AutoConfig),
@@ -219,7 +215,7 @@ fn acted(done: bool, say: Vec<Map<String, Value>>) -> Acted {
 
 /// `config <name> <value>`: a setting of the panel's box, clamped as the
 /// step clamps it and set in config.json's `overlay` section
-/// (Set-ChatOverlayConfig). Done: saved.
+/// (the chip's and the box's settings). Done: saved.
 pub fn config(env: &ActEnv, verb: &str, out: &mut Out) -> Result<Acted, String> {
     let w: Vec<&str> = verb.split(' ').collect();
     let name = w.get(1).copied().unwrap_or("");
@@ -285,7 +281,7 @@ pub fn config(env: &ActEnv, verb: &str, out: &mut Out) -> Result<Acted, String> 
 }
 
 /// `crash-on` or `crash-off`: config.json's autoContinueCrash set where it
-/// says otherwise (Set-ChatOverlayCrashVerb). Done: set.
+/// says otherwise. Done: set.
 pub fn crash(env: &ActEnv, verb: &str, out: &mut Out) -> Result<Acted, String> {
     let on = ieq(verb, "crash-on");
     let cfg = chatq_core::config::read_config(&env.paths.config(), env.fl);
@@ -313,7 +309,7 @@ pub fn crash(env: &ActEnv, verb: &str, out: &mut Out) -> Result<Acted, String> {
 }
 
 /// `reload-answer <pid>:<id> reload|later`: the window's ask answered
-/// (Write-ChatReloadAnswer), `reloads` the asks the panel has,
+/// (the reload answer's file), `reloads` the asks the panel has,
 /// `[{pid, id, window}]`. Done: answered.
 pub fn reload_answer(
     env: &ActEnv,
@@ -354,7 +350,7 @@ pub fn reload_answer(
         ));
         return Ok(acted(false, Vec::new()));
     }
-    // Save-ChatSignal: one compact object, no BOM, its failure let go
+    // the signal file: one compact object, no BOM, its failure let go
     let at = (env.now)().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     let body = json!({ "id": to_ps_string(get(Some(ask), "id")), "answer": answer, "at": at });
     let dir = env.data("reload-answer");
@@ -378,9 +374,8 @@ pub fn reload_answer(
     ))
 }
 
-/// The one-time notice (Show-ChatOverlayAutoNotice): said where the switch
-/// is on and it was not said before, and then marked said. A failure is
-/// logged; what was said stays.
+/// The one-time notice: said where the switch is on and it was not said
+/// before, and then marked said. A failure is logged; what was said stays.
 fn notice(env: &ActEnv, say: &mut Vec<Map<String, Value>>, out: &mut Out) {
     let r = (|| -> Result<(), String> {
         let st = read_auto(
@@ -404,8 +399,8 @@ fn notice(env: &ActEnv, say: &mut Vec<Map<String, Value>>, out: &mut Out) {
 }
 
 /// `auto-on`, `auto-ask` or `auto-off`, as written: config.json's
-/// autoContinue set (Set-ChatqAutoContinue; to on from another mode, its
-/// `since` is now), and, set on and not `closing`, the notice. Done: set.
+/// autoContinue set (to on from another mode, its `since` is now), and, set on
+/// and not `closing`, the notice. Done: set.
 pub fn auto_verb(env: &ActEnv, verb: &str, closing: bool, out: &mut Out) -> Result<Acted, String> {
     let value = match verb.get(..5) {
         Some(p) if ieq(p, "auto-") => &verb[5..],
@@ -418,7 +413,7 @@ pub fn auto_verb(env: &ActEnv, verb: &str, closing: bool, out: &mut Out) -> Resu
         let now = auto_continue(&Value::Object(m.clone()), env.fl)
             .ok_or_else(|| "Cannot convert the autoContinue value to a string.".to_string())?;
         // turned on now: only cut-offs from here on are continued; a
-        // failure of it is let go (Reset-ChatqAutoSince)
+        // failure of it is let go
         if ieq(value, "on") && now != "on" {
             let at = env.zone.wall((env.now)());
             let _ = update_auto(env, |s| s.since = Some(at));
@@ -451,8 +446,8 @@ pub fn auto_notice(env: &ActEnv, out: &mut Out) -> Result<Acted, String> {
 }
 
 /// `answered-jobs`: each id looked up again and, still `needs-input`,
-/// skipped (Complete-ChatqJob). Done: any skipped. Err where a job could not
-/// be written, after the rest were: the host asks for the ids again.
+/// skipped. Done: any skipped. Err where a job could not be written, after the
+/// rest were: the host asks for the ids again.
 pub fn answered(env: &ActEnv, ids: &[String], out: &mut Out) -> Result<Acted, String> {
     let mut done = false;
     let mut failed: Option<String> = None;
@@ -492,20 +487,25 @@ pub fn answered(env: &ActEnv, ids: &[String], out: &mut Out) -> Result<Acted, St
 
 // -------------------------------------------------- the reset ask, startup
 
-/// Whether any job in the store is `queued` (Get-ChatqJobs, state).
-fn queued_now(env: &ActEnv) -> bool {
-    get_jobs(&env.paths.queue_dir(), env.fl, env.zone)
+/// Whether any job in the store is `queued`. Err where the folder cannot be
+/// listed, which reads as no jobs.
+fn queued_now(env: &ActEnv) -> Result<bool, ()> {
+    if crate::host::act::queue_unlistable(env) {
+        return Err(());
+    }
+    Ok(get_jobs(&env.paths.queue_dir(), env.fl, env.zone)
         .iter()
-        .any(|j| ieq(&to_ps_string(get(Some(j), "state")), "queued"))
+        .any(|j| ieq(&to_ps_string(get(Some(j), "state")), "queued")))
 }
 
-/// `ask-watch`: [Wait-ChatOverlayAskWatcher](src/overlay-host.ps1) over a
-/// request that started nothing: Test-ChatqWatcherRequest every half second
-/// until `up` (a watcher holds the lock, or nothing is queued), or `failed`
-/// 10 s after the request - said in a balloon - or 12 s are over, `waiting`.
-/// A watcher that was up (`alive`) and is gone with a job queued is started
-/// again, once ([crate::respawn::start_process]), and its 10 s begin there.
-/// Done: always. request {watcher}.
+/// `ask-watch`: the wait for the watcher over a request that started nothing:
+/// the request checked every half second until `up` (a watcher holds the lock,
+/// or nothing is queued), or `failed` 10 s after the request - said in a
+/// balloon - or 12 s are over, `waiting`. A watcher that was up (`alive`) and
+/// is gone with a job queued is started again, once
+/// ([crate::respawn::start_process]), and its 10 s begin there. Done: always.
+/// request {watcher}. A jobs folder that cannot be listed says so and is
+/// `failed`: whether a job waits is not guessed.
 pub fn ask_watch(env: &ActEnv, alive: bool) -> Result<Acted, String> {
     let began = (env.now)();
     let mut at = began;
@@ -513,7 +513,21 @@ pub fn ask_watch(env: &ActEnv, alive: bool) -> Result<Acted, String> {
     let mut say = Vec::new();
     loop {
         let now = (env.now)();
-        let w = if crate::watch::alive(&env.paths.lock()) || !queued_now(env) {
+        let queued = if crate::watch::alive(&env.paths.lock()) {
+            Ok(false)
+        } else {
+            queued_now(env)
+        };
+        let Ok(queued) = queued else {
+            let t = "the queue folder cannot be listed - the watcher was not checked.";
+            say.push(balloon(t, Balloon::new(t).ms));
+            return Ok(Acted {
+                done: true,
+                say,
+                request: json!({ "watcher": "failed" }),
+            });
+        };
+        let w = if !queued {
             "up"
         } else if alive && !respawned {
             respawned = true;
@@ -526,7 +540,7 @@ pub fn ask_watch(env: &ActEnv, alive: bool) -> Result<Acted, String> {
             "failed"
         };
         if w == "failed" {
-            let t = "the watcher did not start - chatqrun -Foreground shows why";
+            let t = "the watcher did not start - data/logs/chatqd.log may say why";
             say.push(balloon(t, Balloon::new(t).ms));
         }
         if w != "waiting" || (env.now)() >= began + chrono::Duration::seconds(12) {
@@ -540,7 +554,7 @@ pub fn ask_watch(env: &ActEnv, alive: bool) -> Result<Acted, String> {
     }
 }
 
-/// Start-ChatqReplyStanding's gate: replies on, a topic and key, and
+/// The standing reply window's gate: replies on, a topic and key, and
 /// `reply.listen` always.
 fn standing_wanted(cfg: &Map<String, Value>) -> bool {
     // `$rp = if (...) { $Cfg.reply }`: a list of one is its item
@@ -553,10 +567,10 @@ fn standing_wanted(cfg: &Map<String, Value>) -> bool {
         && ieq(&to_ps_string(find_ci(rp, "listen")), "always")
 }
 
-/// [Start-ChatqReplyStanding](src/phone-down.ps1): replies.json marked as
-/// standing where the config wants it. A lock not had, a file that will not
-/// read and a save that fails are false, as its `catch`.
-fn reply_standing(env: &ActEnv, cfg: &Map<String, Value>) -> bool {
+/// The standing reply window: replies.json marked as standing where the config
+/// wants it. A lock not had, a file that will not read and a save that fails
+/// are false.
+pub fn reply_standing(env: &ActEnv, cfg: &Map<String, Value>) -> bool {
     if !standing_wanted(cfg) {
         return false;
     }
@@ -578,29 +592,31 @@ fn reply_standing(env: &ActEnv, cfg: &Map<String, Value>) -> bool {
     .is_ok()
 }
 
-/// The start is the step's only where PowerShell alone reads what it rests
-/// on: a config that will not read, and, where a standing is wanted, a
-/// replies.json or a reply.hours it reads its own way.
-pub fn startup_needs_step(env: &ActEnv) -> bool {
+/// Why the start does nothing: a config that will not read, or, where a
+/// standing is wanted, a replies.json or a reply.hours that will not. The
+/// host runs on with its defaults and writes neither.
+pub fn startup_unreadable(env: &ActEnv) -> Option<&'static str> {
     let Ok(cfg) = read_cfg(env) else {
-        return true;
+        return Some("config.json cannot be read - the overlay runs on its defaults.");
     };
     if !standing_wanted(&cfg) {
-        return false;
+        return None;
     }
     let file = replystate::read(&env.paths.replies(), env.fl, env.zone);
-    matches!(file, Err(replystate::Error::PsOnly(_)))
+    (matches!(file, Err(replystate::Error::PsOnly(_)))
         || matches!(
             replystate::reply_hours(&Value::Object(cfg)),
             Err(replystate::Error::PsOnly(_))
-        )
+        ))
+    .then_some("replies.json or reply.hours cannot be read - phone replies are not started.")
 }
 
 /// `startup`: the reply standing, the watcher asked for when it stands (its
-/// failure let go), and the switch's notice. Err where it is the step's.
+/// failure let go), and the switch's notice. Err where it cannot
+/// ([startup_unreadable]).
 pub fn startup(env: &ActEnv, out: &mut Out) -> Result<Acted, String> {
-    if startup_needs_step(env) {
-        return Err("the start is the step's".into());
+    if let Some(why) = startup_unreadable(env) {
+        return Err(why.into());
     }
     let standing = reply_standing(env, &read_cfg(env)?);
     if standing {
@@ -615,10 +631,9 @@ pub fn startup(env: &ActEnv, out: &mut Out) -> Result<Acted, String> {
     })
 }
 
-/// `ask-answer` leave (Complete-ChatqResetAsk): the chats of `ask` named by
-/// `keys` marked answered in data/auto (Save-ChatqAskAnswer, created
-/// new - one answered before is left as it is) and logged. None of `keys`
-/// in the ask, or no ask: stale, nothing done. A continue is
+/// `ask-answer` leave: the chats of `ask` named by `keys` marked answered in
+/// data/auto (created new - one answered before is left as it is) and logged.
+/// None of `keys` in the ask, or no ask: stale, nothing done. A continue is
 /// [crate::lookstep::ask_go]'s. Done: not stale. request {stale, queued,
 /// watcher}.
 pub fn ask_leave(

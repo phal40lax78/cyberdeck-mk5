@@ -1,18 +1,15 @@
-//! The whole of [Stop-ChatIdleProcess](src/live-chats.ps1): who holds a chat
-//! and, unless it only judges, ending what is a window's and idle, with
-//! [Test-ChatVsCodeOwned](src/live-chats.ps1) and
-//! [Get-ChatParentProcess](src/live-chats.ps1) (the parent comes from the
-//! Toolhelp table, not CIM: the table is already read, CIM costs 0.7 to
-//! 1.6 s). Moved out of the overlay collector's judge, which is now a wrapper
-//! over [stop] with `judge_only`. It differs from PowerShell on purpose in
-//! four places, each said where it sits: taskkill's own answer is read, "is
-//! it running" is a fresh snapshot, a failed snapshot is `Err`, and every
-//! compare PowerShell makes with `-eq` is case-blind.
+//! Who holds a chat and, unless it only judges, ending what is a window's and
+//! idle (the parent comes from the Toolhelp table, not CIM: the table is
+//! already read, CIM costs 0.7 to 1.6 s). Moved out of the overlay
+//! collector's judge, which is now a wrapper over [stop] with `judge_only`.
+//! Rules of its own, each said where it sits: taskkill's own answer is read,
+//! "is it running" is a fresh snapshot, a failed snapshot is `Err`, and every
+//! name compare is case-blind.
 //!
-//! Every seam of [StopSeams] is a Stop-ChatIdleProcess global
-//! (`ChatParentSeam`, `ChatqAliveSeam`, `ChatStopSeam`,
-//! `ChatGraceSleepSeam`) or a thing it calls (`Get-Process`, `taskkill`,
-//! `Write-ChatqWatchLog`, `Add-ChatIdleEnded`), so a test stands in for each.
+//! Every seam of [StopSeams] stands for a global or a thing the stop calls
+//! (the parent, the alive check, the stop, the grace sleep, the process
+//! lookup, `taskkill`, the watcher log, the idle-ended note), so a test
+//! stands in for each.
 
 use super::background::{
     background_tasks, entry_start, file_time, instant_of_filetime, min_wall, print_live, wall_of,
@@ -27,7 +24,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::path::Path;
 
-/// The process a chat's claude runs under: `Get-ChatParentProcess`'s
+/// The process a chat's claude runs under:
 /// `@{ Pid; Name; StartTime }`, the start as a FILETIME.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Parent {
@@ -36,7 +33,7 @@ pub struct Parent {
     pub start: Option<u64>,
 }
 
-/// Test-ChatVsCodeOwned: is this claude a VS Code window's? Its entrypoint
+/// Is this claude a VS Code window's? Its entrypoint
 /// is `claude-vscode` or none, and its parent a `Code` (or `Code - Insiders`)
 /// that started before it.
 // Deferred: DEFERRED.md "Auto-continue and a registry entry that names no entrypoint"
@@ -66,7 +63,7 @@ pub fn vscode_owned(
 
 /// The parent of `pid` as the table has it: its row's `parent`, then that
 /// pid's row for name and start (read from the process when the table did not).
-/// None where either row is missing, as Get-Process throws there.
+/// None where either row is missing.
 pub fn parent_of(pid: u32, table: &HashMap<u32, Proc>) -> Option<Parent> {
     let me = table.get(&pid)?;
     let up = table.get(&me.parent)?;
@@ -80,7 +77,7 @@ pub fn parent_of(pid: u32, table: &HashMap<u32, Proc>) -> Option<Parent> {
 /// What [stop] asks of one registry entry's process.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lookup {
-    /// no such process now: left out, as `Get-Process` finding none does
+    /// no such process now: left out
     pub gone: bool,
     pub child_start: Option<u64>,
     pub parent: Option<Parent>,
@@ -144,7 +141,7 @@ pub struct Judged {
     pub terminal: bool,
 }
 
-/// What Stop-ChatIdleProcess is asked: its parameters.
+/// What the stop is asked: its parameters.
 pub struct StopAsk<'a> {
     pub sid: &'a str,
     pub transcript: Option<&'a Path>,
@@ -153,7 +150,7 @@ pub struct StopAsk<'a> {
     pub judge_only: bool,
     pub grace_seconds: u32,
     pub host_pid: i32,
-    /// `-StartedBefore`, parsed by the caller
+    /// the started-before cutoff, parsed by the caller
     pub started_before: Option<Instant>,
 }
 
@@ -161,31 +158,31 @@ pub struct StopAsk<'a> {
 pub struct StopSeams<'a> {
     /// a fresh table per call; None gives `Err`
     pub procs: &'a mut dyn FnMut() -> Option<Vec<Proc>>,
-    /// `ChatParentSeam`; None is [lookup_in] over a fresh table
+    /// the parent's stand-in; None is [lookup_in] over a fresh table
     pub lookup: Option<&'a dyn Fn(&Entry) -> Lookup>,
-    /// `ChatqAliveSeam`, entry-level, handed to [is_session_alive]
+    /// the alive stand-in, entry-level, handed to [is_session_alive]
     pub alive_seam: Option<&'a dyn Fn(&Entry) -> bool>,
-    /// `Get-Process -Id`: is the pid in a fresh snapshot (an exited process
+    /// is the pid in a fresh snapshot (an exited process
     /// whose handle another still holds must read as gone)
     pub alive: &'a dyn Fn(i32) -> bool,
     /// `$env:COMPUTERNAME`
     pub machine: &'a str,
-    /// Read-ChatqSessionRegistry, fresh per call
+    /// the registry's read, fresh per call
     pub registry: &'a mut dyn FnMut(&Path) -> Vec<Entry>,
-    /// `ChatGraceSleepSeam`, else a real 250 ms sleep
+    /// the grace sleep, else a real 250 ms sleep
     pub sleep: &'a mut dyn FnMut(u32),
-    /// `ChatStopSeam`: `ended`, `other` or anything
+    /// the stop's stand-in: `ended`, `other` or anything
     pub stop: Option<&'a mut dyn FnMut(&Entry) -> String>,
     /// [kill_tree](super::procs::kill_tree)
     pub kill: &'a mut dyn FnMut(i32) -> bool,
     /// called just before each kill and each "left by itself": a caller
-    /// that falls back to PowerShell does so only while it has not run
+    /// that falls back does so only while it has not run
     pub before_end: &'a mut dyn FnMut(),
-    /// Write-ChatqWatchLog, which never fails
+    /// the watcher log's write, which never fails
     pub log: &'a mut dyn FnMut(&str),
-    /// Add-ChatIdleEnded, per host, with that host's start
+    /// the idle-ended note, per host, with that host's start
     pub note: &'a mut dyn FnMut(i32, Option<Instant>),
-    /// `$script:ChatqIsWindows`
+    /// is this Windows
     pub is_windows: bool,
 }
 
@@ -214,7 +211,7 @@ fn look(
     Ok(lookup_in(e, table.as_ref().expect("just taken")))
 }
 
-/// Get-ChatqEntryStart as an instant, for `-StartedBefore`'s compare: None
+/// The entry's start as an instant, for the started-before compare: None
 /// is `[datetime]::MinValue`, which no cutoff is before. The wall time
 /// [entry_start] gives is mapped back through the source it came from, so a
 /// DST change that repeats the hour cannot shift the instant.
@@ -249,7 +246,7 @@ fn entry_instant(
         .or_else(|| Some(zone.instant_of(&wall)))
 }
 
-/// Get-ChatqStillThere over a fresh table.
+/// [still_there] over a fresh table.
 fn there(
     ask: &StopAsk,
     s: &mut StopSeams,
@@ -276,7 +273,7 @@ fn there(
 /// The windows each stopped process was ended in, or left as its tab
 /// closed, noted once each: a side bar there may still show the chat with
 /// nothing under it, and a claude -p going into it then holds that window's
-/// reload (Get-ChatHostWork).
+/// reload.
 fn note_hosts(stopped: &[i32], host_of: &HashMap<i32, Parent>, s: &mut StopSeams) {
     let mut noted: Vec<i32> = Vec::new();
     for pid in stopped {
@@ -292,7 +289,7 @@ fn note_hosts(stopped: &[i32], host_of: &HashMap<i32, Parent>, s: &mut StopSeams
     }
 }
 
-/// Stop-ChatIdleProcess, step for step (SPEC 4.3). `live` is the registry
+/// The stop, step for step (SPEC 4.3). `live` is the registry
 /// already filtered to processes that are alive. `Err` where a process table
 /// could not be read: nothing has been ended by then unless the error came
 /// after a kill, which `before_end` has told the caller.
@@ -521,7 +518,7 @@ pub fn stop(
             kept = true;
             continue;
         }
-        // 10.10 taskkill's answer is not PowerShell's `ended` for a process
+        // 10.10 taskkill's answer: no `ended` for a process
         // that is still there: a false `ended` would let a tab open beside
         // a live claude
         (s.before_end)();

@@ -5,7 +5,7 @@
 //   --launch <data> [--open console]
 //   --relaunch <data> --pid <pid> [--open console]
 //
-// Exit codes: 0 a good start, or handed to PowerShell; 1 `--launch` started
+// Exit codes: 0 a good start; 1 `--launch` started
 // nothing; 4 the host did not start, and overlay.log says why; 5 the launcher
 // failed after the start; 64 bad usage.
 //
@@ -25,7 +25,7 @@ use crate::cmdline;
 
 const USAGE: i32 = 64;
 /// How long `--start` waits for the overlay to hold its lock, once the
-/// launcher is done: PowerShell may have been handed the start.
+/// launcher is done.
 const UP_WAIT: Duration = Duration::from_secs(10);
 
 /// What the command line gave.

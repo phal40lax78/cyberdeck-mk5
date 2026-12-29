@@ -1,15 +1,9 @@
-//! Unread chats: ports [Update-ChatOverlayUnread](src/overlay-data.ps1),
-//! [Get-ChatOverlayProcessChain](src/overlay-data.ps1),
-//! [Test-ChatOverlayInFront](src/overlay-data.ps1) and
-//! [Get-ChatForegroundPid](src/overlay-data.ps1) (through `Seams::foreground`,
-//! [crate::sys::front] for real). Vector: native/vectors/overlay-unread.json
-//! (kind `unread`).
+//! Unread chats: the dots, a chat's process chain and whether it is in front
+//! (the front pid through `Seams::foreground`, [crate::sys::front] for
+//! real). Vector: native/vectors/overlay-unread.json (kind `unread`).
 //!
-//! What the shadow cannot see: the panel's `opened` and `delete` verbs
-//! clear a dot in the PowerShell host's memory alone (the row menu's
-//! `archive`, `read` and `unread` are the Rust host's own, and clear or set
-//! one in its memory), and which pass sees a chat go idle, and what window
-//! is in front then, is a matter of timing.
+//! The panel's verbs that clear or set a dot (`opened`, `delete`, `archive`,
+//! `read`, `unread`) are the host's ([crate::host]), not this pass's.
 
 use crate::types::{CiMap, CiSet, Entry, OpenTab, Proc, Seams, fold};
 use chatq_core::json::ieq;
@@ -47,7 +41,7 @@ pub(crate) fn is_code(name: &str) -> bool {
     n.eq_ignore_ascii_case("code") || n.eq_ignore_ascii_case("code - insiders")
 }
 
-/// Get-ChatOverlayProcessChain: the entry's pid, then up to five parents.
+/// The entry's pid, then up to five parents.
 /// Kept in `chains` by the entry's pid key, except where the pid is 0 or
 /// less, the listing failed or the pid is not in it.
 pub fn process_chain(
@@ -105,7 +99,7 @@ pub fn process_chain(
     chain
 }
 
-/// Test-ChatOverlayInFront: whether `front` (0 for none known) is in the
+/// Whether `front` (0 for none known) is in the
 /// chain of any of a chat's entries, walked in their order.
 pub fn in_front(
     chains: &mut HashMap<String, Vec<i32>>,
@@ -122,14 +116,14 @@ pub fn in_front(
         .any(|e| process_chain(chains, e, procs, seams).contains(&front))
 }
 
-/// Update-ChatOverlayUnread over the pass's `$live` (alive entries with a
+/// The unread dots over the pass's `$live` (alive entries with a
 /// session id, interactive or of no kind) and `tabs`, the VS Code tabs
-/// Read-ChatOpenTabs lists. A chat with a listed tab is judged by that tab
+/// [crate::tabs::read_open_tabs] lists. A chat with a listed tab is judged by that tab
 /// alone - but by its program where the tab is shared, which is never known
 /// to be in front: it finished unseen unless its tab was in front, and its tab
 /// coming to the front clears its dot - a coming, not a staying, so a Mark
 /// unread on the tab in front holds. Some(line) where the process listing
-/// took over 250 ms: the line PowerShell writes to overlay.log.
+/// took over 250 ms: the line for overlay.log.
 pub fn update_unread(
     st: &mut UnreadState,
     live: &[Entry],
@@ -242,5 +236,87 @@ mod tests {
         assert!(is_code("Code\n"));
         assert!(!is_code("Code.exe"));
         assert!(!is_code("Codex"));
+    }
+}
+
+#[cfg(test)]
+mod hook_and_slow_tests {
+    use super::*;
+    use chatq_core::live::registry::is_claude_process;
+
+    fn p(pid: u32, parent: u32, name: &str) -> Proc {
+        Proc {
+            pid,
+            parent,
+            name: name.into(),
+            ..Proc::default()
+        }
+    }
+
+    fn entry(pid: i32) -> Entry {
+        Entry {
+            session_id: "s".into(),
+            pid,
+            status: "busy".into(),
+            ..Entry::default()
+        }
+    }
+
+    /// The question and permission hooks run as children of a claude: bash,
+    /// then chatqd. They change no chat's chain and are no claude.
+    #[test]
+    fn hook_children_leave_the_claudes_chain_and_are_no_claude() {
+        let base = vec![p(1, 0, "Code"), p(2, 1, "Code"), p(2001, 2, "claude")];
+        let kids = [
+            p(950, 2001, "bash"),
+            p(951, 950, "chatqd"),
+            p(952, 2001, "chatqd"),
+        ];
+        let chain = |table: Vec<Proc>| {
+            let seams = Seams {
+                procs: Box::new(move || Some(table.clone())),
+                ..Seams::real()
+            };
+            process_chain(
+                &mut HashMap::new(),
+                &entry(2001),
+                &mut PassProcs::default(),
+                &seams,
+            )
+        };
+        let without = chain(base.clone());
+        assert_eq!(without, [2001, 2, 1]);
+        assert_eq!(chain([base.clone(), kids.to_vec()].concat()), without);
+        assert!(is_claude_process(Some(&base[2]), None));
+        for k in &kids {
+            assert!(!is_claude_process(Some(k), None), "{}", k.name);
+        }
+    }
+
+    #[test]
+    fn a_slow_process_listing_is_said_in_quarter_seconds() {
+        let seams = Seams {
+            procs: Box::new(|| {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                Some(vec![p(71, 0, "claude")])
+            }),
+            foreground: Box::new(|| 71),
+            ..Seams::real()
+        };
+        let mut st = UnreadState::default();
+        let mut e = entry(71);
+        assert_eq!(update_unread(&mut st, &[e.clone()], &[], &seams), None);
+        e.status = "idle".into();
+        let line = update_unread(&mut st, &[e], &[], &seams).expect("a line");
+        let ms: i64 = line
+            .split_once("took over ")
+            .and_then(|(_, r)| r.split_once(" ms"))
+            .and_then(|(n, _)| n.parse().ok())
+            .unwrap_or_else(|| panic!("{line}"));
+        assert!(
+            line.starts_with("the unread check: listing the processes"),
+            "{line}"
+        );
+        assert!(ms >= 250 && ms % 250 == 0, "{line}");
     }
 }

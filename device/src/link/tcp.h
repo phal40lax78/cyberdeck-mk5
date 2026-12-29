@@ -28,6 +28,8 @@ struct View {
   uint32_t forgets;                 // `bye` `forgotten` heard
   int32_t rest;                     // minutes, from `cfg`; 10 before one, 0 is never
   char skin[33];                    // the pack to wear, from the last `cfg`, "" before one
+  bool hasLook;                     // a `cfg` of any session has brought the PC's theme
+  Look look;
   int receiving;                    // a pack or a firmware arriving, 0 to 100; -1 otherwise
   uint32_t snaps;                   // snapshots taken, all sessions: the last one's number
   uint32_t refusals;                // acts refused so far
@@ -84,6 +86,9 @@ void changed();
 void carrier();
 // The dev build's `wifi 0`: as with no network set, until `wifi 1` or a restart.
 void noWifi(bool on);
+// A new WiFi from a phone (sys/hotspot.h): while on, there is no link. Off, the
+// settings are read again.
+void hotspot(bool on);
 // for `stat`: the loop task owns the power chip and the file system
 void setBattery(int percent);  // below 0: none
 void setFsFree(uint32_t bytes);

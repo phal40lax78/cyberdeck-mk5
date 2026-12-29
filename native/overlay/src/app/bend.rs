@@ -668,8 +668,8 @@ mod tests {
 
     /// The speech box at the bottom, left of centre, bent for where it
     /// stands. The box plays its appear in 30 Hz steps from the wall
-    /// clock (App::motion_now): the clock stands still here, so the
-    /// picture is the first step's whatever the PC's load.
+    /// clock (App::motion_now): the clock stands still here, a second
+    /// in, so the picture is the whole line's whatever the PC's load.
     #[test]
     fn golden_hud_say_visor() {
         crate::ui::freeze_clock(Some(crate::ui::epoch_ms()));
@@ -680,6 +680,7 @@ mod tests {
             text: "The forge is cold again, and the smith wants an answer about the steel.".into(),
             ..Content::default()
         }));
+        a.say.turn -= 1000;
         let (x, y) = a.pos[PANEL];
         let r = Rect::new(x, y, a.sizes[PANEL].0, a.sizes[PANEL].1);
         let at = a.say_layout(r).expect("the box shows");

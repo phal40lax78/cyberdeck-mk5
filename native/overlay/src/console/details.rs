@@ -1,5 +1,5 @@
-// The details pane's lines (K41, K49, K50): what the WPF console's `Show-ChatConsoleDetails`
-// puts in the pane for the job picked, as a list of one-height lines the
+// The details pane's lines (K41, K49, K50): what the pane shows for the job
+// picked, as a list of one-height lines the
 // window can draw only those in view of. Pure: `build` takes the job as the
 // queue wrote it and what the worker read for it (the auto marker's note, the
 // attachments line), and gives the lines.
@@ -12,7 +12,7 @@
 //
 // Over the list the box has one line of its own, the [Head]: what the job is
 // and where it stands, and its bin, which cancels a run and removes any other
-// job. Requeue goes through the step
+// job. Requeue goes through the act
 // `console-job` (send.rs), and the choices of a waiting job are lines of this
 // list, a dropdown each: When, its place in the queue, then Mode and Model, or
 // a Codex job's Sandbox (K46). The text box and its buttons are not lines: a
@@ -133,11 +133,11 @@ pub enum Words {
 /// What the worker read for the job picked, which `build` has no files for.
 #[derive(Default)]
 pub struct Facts {
-    /// `Get-ChatqAutoJobNote`, "" for a job that is not an auto one
+    /// the note of an automatic job, "" for any other
     pub auto_note: String,
     /// the tip of Don't continue: not when the cut-off is queued again
     pub dont_tip: String,
-    /// `Format-ChatqAttachSummary`, "" for no files
+    /// the attached files said in one line, "" for none
     pub files: String,
     /// its names and their size, which the line draws apart
     pub file_names: String,
@@ -397,14 +397,14 @@ pub(super) fn btn(label: &str, id: String, tip: &str) -> Btn {
     }
 }
 
-/// A button of the step `console-job` (K42, K44, K45): its id is
+/// A button of the act `console-job` (K42, K44, K45): its id is
 /// `jobact:<what>:<job id>`.
 fn step_btn(label: &str, what: &str, id: &str, tip: &str) -> Btn {
     btn(label, format!("jobact:{what}:{id}"), tip)
 }
 
 /// Whether the job's prompt can be edited and saved: a waiting job whose
-/// prompt is words, not a continue (`Show-ChatConsoleDetails`).
+/// prompt is words, not a continue.
 pub fn editable(job: &Value) -> bool {
     state_in(job, &["queued"])
         && !is_continue(chatq_core::json::get(Some(job), "kind"))
@@ -492,12 +492,12 @@ fn chips_line(label: &str, btns: Vec<Btn>) -> Line {
     }
 }
 
-/// A waiting job's place in the queue ([Set-ChatqJobWhen](src/commands.ps1)),
-/// the first of its dropdowns: Now, Next in line and In turn, the one the job
-/// holds on. The file has one mark for Now and Next in line, so `asked`, Now
-/// picked in this window, tells them apart: a pick that sprang back to Next in
-/// line looked refused. A notBefore still ahead is a last row of its own, the
-/// one on, with no id: a press on it does nothing.
+/// A waiting job's place in the queue, the first of its dropdowns: Now, Next
+/// in line and In turn, the one the job holds on. The file has one mark for
+/// Now and Next in line, so `asked`, Now picked in this window, tells them
+/// apart: a pick that sprang back to Next in line looked refused. A notBefore
+/// still ahead is a last row of its own, the one on, with no id: a press on
+/// it does nothing.
 fn when<Tz: TimeZone>(job: &Value, asked: bool, now: NaiveDateTime, zone: &Tz) -> Line {
     let id = s(job, "id");
     let at = date(get(job, "notBefore"), zone).filter(|t| *t > now);
@@ -540,11 +540,11 @@ fn when<Tz: TimeZone>(job: &Value, asked: bool, now: NaiveDateTime, zone: &Tz) -
     chips_line("When", chips)
 }
 
-/// A waiting job's mode and model, as the choices under the prompt box set them
-/// for a new one ([Set-ChatqJobRunAs](src/commands.ps1)). One set by chatq that
-/// the chips do not list is a chip of its own, so the one in force is always
-/// filled. A Codex job's mode is its sandbox, its row Sandbox; its model is
-/// not offered, as under the prompt box.
+/// A waiting job's mode and model, as the choices under the prompt box set
+/// them for a new one. One set by chatq that the chips do not list is a chip
+/// of its own, so the one in force is always filled. A Codex job's mode is
+/// its sandbox, its row Sandbox; its model is not offered, as under the
+/// prompt box.
 fn run_as(job: &Value) -> Vec<Line> {
     let id = s(job, "id");
     let is_new = s(job, "kind").eq_ignore_ascii_case("new");
@@ -1377,7 +1377,7 @@ mod tests {
 
     /// K25 (D17): Watch while a Claude chat's job runs, Open once its chat
     /// has a transcript and it is not running; neither for a chat with no
-    /// session to open (`Show-ChatConsoleDetails`).
+    /// session to open.
     #[test]
     fn open_and_watch_are_offered_where_the_chat_can_be_opened() {
         const GUID: &str = "0a1b2c3d-4e5f-6789-abcd-ef0123456789";

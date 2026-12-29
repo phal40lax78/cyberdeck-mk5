@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "New-ChatqJob (src/commands.ps1) with files and links: Save-ChatqAttachSources and Add-ChatqAttachment (the staged files into the job's folder under a name nothing else in it has and with no space, moved or copied, taken back when one fails), Register-ChatqJob with Sync-ChatqAttachments and Get-ChatqPromptLinks (the files a prompt links to in data/queue/ brought in, the links pointed at them, the ones that could not be taken in listed, the empty folder removed, the jobs.log line's file count). input: prompt, kind, title, queue and stage (the files and folders before), files (the sources, names under the stage), move, noLinks, lock (names held open with no sharing); %Q%, %QF% and %S% in the text are the queue folder, the same with slashes, and the stage. expect: {err: {code, text} or null; files: [{name, length}] of the job's folder in order; missed: [path]; prompt: the prompt file's text; queue, stage: every path afterwards, a folder with a slash after it, a file as path=text; log: jobs.log's lines without their stamp}. Rust: attachsync and jobstore::create_job_with",
   "cases": [
     {

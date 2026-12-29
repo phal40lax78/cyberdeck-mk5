@@ -1,6 +1,6 @@
 //! `chatqd outbox`: the outbox's alerts sent to the capture seam, the toast
-//! only, so no service is reached; and what it leaves to the PowerShell
-//! sender, whose launch the seam records.
+//! only, so no service is reached; and what it leaves in the outbox, with no
+//! other sender started.
 
 use chatq_core::fsx;
 use chatq_core::paths::Paths;
@@ -28,6 +28,8 @@ fn rig(name: &str, config: &str) -> Rig {
     let paths = Paths::new(&dir.to_string_lossy());
     fs::create_dir_all(paths.outbox_dir()).unwrap();
     fs::write(paths.config(), config).unwrap();
+    let ver = env!("CARGO_PKG_VERSION");
+    fs::write(paths.loader(), format!("$script:ChatVersion = '{ver}'\r\n")).unwrap();
     let seams = dir.join("seams.json");
     let body = json!({"capture": capture, "spawn": true});
     fs::write(&seams, body.to_string()).unwrap();
@@ -55,6 +57,8 @@ impl Rig {
         let st = Command::new(env!("CARGO_BIN_EXE_chatqd"))
             .args(["outbox", "--root", &self.paths.root])
             .env("CHATQ_NATIVE_SEAMS", &self.seams)
+            // the chatqd a watcher would be started from
+            .env("CHATQ_CHATQD", env!("CARGO_BIN_EXE_chatqd"))
             .status()
             .unwrap();
         assert!(st.success(), "{st}");
@@ -108,52 +112,59 @@ fn a_second_sender_leaves_at_once() {
     assert!(r.records("toast").is_empty());
 }
 
-/// Each thing only PowerShell reads its way leaves the file and all after it,
-/// frees the lock and starts that sender once.
+/// A lone surrogate is used with U+FFFD in its place, in config.json or in an
+/// alert's file; a file that will not send holds back none after it, and its
+/// line in a log holds none of it.
 #[test]
-fn what_is_powershells_is_left_with_all_after_it() {
-    for (name, config, body) in [
-        ("config", r#"{"x":"\ud800"}"#, ALERT.to_string()),
+fn a_damaged_file_holds_back_no_other() {
+    for (name, config, body, sent, left) in [
+        ("config", r#"{"x":"\ud800"}"#, ALERT, 2, &[][..]),
+        ("file", "{}", r#"{"event":"done","text":"\ud800"}"#, 2, &[]),
         (
-            "file",
+            "priority",
             "{}",
-            r#"{"event":"done","text":"\ud800"}"#.to_string(),
+            r#"{"event":"done","text":"a","priority":"hush"}"#,
+            1,
+            &["a.json"],
         ),
+        ("garbled", "{}", "{ hush", 1, &[]),
     ] {
         let r = rig(name, config);
-        r.put("a.json", &body, 60);
+        r.put("a.json", body, 60);
         r.put("b.json", ALERT, 0);
         r.run();
-        assert_eq!(r.left(), ["a.json", "b.json"], "{name}");
-        assert!(r.records("toast").is_empty(), "{name}");
-        let spawns = r.records("spawn");
-        assert_eq!(spawns.len(), 1, "{name}: {spawns:?}");
-        assert_eq!(spawns[0]["engine"], "ps", "{name}");
-        assert!(
-            r.log("chatqd.log")
-                .contains("left to the PowerShell sender"),
-            "{name}: {}",
-            r.log("chatqd.log")
-        );
-        assert!(fsx::try_lock(&r.paths.outbox_lock()).is_ok(), "{name}");
+        assert_eq!(r.left(), left, "{name}");
+        assert_eq!(r.records("toast").len(), sent, "{name}");
+        let logs = r.log("outbox.log") + &r.log("chatqd.log");
+        assert!(!logs.contains("hush"), "{name}: {logs}");
     }
 }
 
-/// Replies on over a reply state only PowerShell reads is its sender's too,
-/// with an alert that would otherwise go.
+/// A config.json of no use keeps every alert, and watcher.log says so.
 #[test]
-fn a_reply_state_only_powershell_reads_leaves_the_alerts_to_it() {
+fn an_unusable_config_keeps_the_alerts_and_says_so() {
+    let r = rig("broken", "{ broken");
+    r.put("a.json", ALERT, 0);
+    r.run();
+    assert_eq!(r.left(), ["a.json"]);
+    assert!(r.records("toast").is_empty());
+    assert!(r.records("spawn").is_empty());
+    let said = r.log("watcher.log");
+    assert!(said.contains("config.json cannot be read"), "{said}");
+    assert!(fsx::try_lock(&r.paths.outbox_lock()).is_ok());
+}
+
+/// Replies on over a reply state, or a reply.hours, of no use still sends:
+/// an alert kept would age out unsent.
+#[test]
+fn an_unusable_reply_state_keeps_no_alert_back() {
     let paired = |hours: Value| {
         json!({"ntfy": {"topic": {"value": "t", "protected": false}}, "reply": {"on": true, "hours": hours,
             "topic": {"value": "r", "protected": false}, "key": {"value": "A".repeat(43), "protected": false}}})
         .to_string()
     };
     for (name, config, replies) in [
-        (
-            "replies",
-            paired(json!(12)),
-            Some(r#"{"lastId":"cut \ud83d"}"#),
-        ),
+        ("replies", paired(json!(12)), Some("[1]")),
         ("hours", paired(json!("0x10")), None),
     ] {
         let r = rig(name, &config);
@@ -162,35 +173,25 @@ fn a_reply_state_only_powershell_reads_leaves_the_alerts_to_it() {
         }
         r.put("a.json", ALERT, 0);
         r.run();
-        assert_eq!(r.left(), ["a.json"], "{name}");
-        assert!(r.records("ntfy").is_empty(), "{name}");
-        let spawns = r.records("spawn");
-        assert_eq!(spawns.len(), 1, "{name}: {spawns:?}");
-        assert_eq!(spawns[0]["engine"], "ps", "{name}");
-        assert!(
-            r.log("chatqd.log")
-                .contains("replies.json or reply.hours is PowerShell's to read"),
-            "{name}: {}",
-            r.log("chatqd.log")
-        );
+        assert!(r.left().is_empty(), "{name}: {}", r.log("chatqd.log"));
+        assert!(!r.records("ntfy").is_empty(), "{name}");
     }
 }
 
-/// The held summary is asked about before it is claimed: under a config only
-/// PowerShell reads its file is left as it was.
+/// The held summary is asked about before it is claimed: under a config of no
+/// use its file is left as it was.
 #[test]
-fn a_held_summary_under_an_unreadable_config_is_left_to_powershell() {
-    let r = rig("held", r#"{"x":"\ud800"}"#);
+fn a_held_summary_under_an_unreadable_config_is_left_as_it_was() {
+    let r = rig("held", "{ broken");
     let held = r#"{"at":"2026-10-15T04:00:00.0000000Z","event":"done","text":"it"}"#;
     fs::write(r.paths.held(), held).unwrap();
     r.run();
     assert_eq!(fs::read_to_string(r.paths.held()).unwrap(), held);
     assert!(r.records("toast").is_empty());
-    let spawns = r.records("spawn");
-    assert_eq!(spawns.len(), 1, "{spawns:?}");
+    assert!(r.records("spawn").is_empty());
     assert!(
         r.log("chatqd.log")
-            .contains("the held summary: left to the PowerShell sender"),
+            .contains("the held summary: not sent, and left in the outbox"),
         "{}",
         r.log("chatqd.log")
     );
@@ -235,8 +236,7 @@ fn a_waiting_question_goes_with_its_alert() {
             r.log("outbox.log")
         );
         assert!(
-            !r.log("chatqd.log")
-                .contains("left to the PowerShell sender"),
+            !r.log("chatqd.log").contains("left in the outbox"),
             "{name}: {}",
             r.log("chatqd.log")
         );
@@ -245,7 +245,7 @@ fn a_waiting_question_goes_with_its_alert() {
 
 /// An alert that opened a reply window wants a watcher to hear the answer:
 /// none runs here, so one is started.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn a_reply_window_starts_a_watcher() {
     let paired = json!({"ntfy": {"topic": {"value": "t", "protected": false}}, "reply": {"on": true, "topic": {"value": "r", "protected": false},

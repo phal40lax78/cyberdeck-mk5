@@ -1,10 +1,9 @@
 //! The providers as data: the names, environment variables, mode words and
-//! gauge letters the code used to repeat site by site. The PowerShell twin is
-//! [$script:ChatProviders](src/providers.ps1); both are held to
+//! gauge letters the code used to repeat site by site. Held to
 //! native/vectors/providers.json (tests/provider_vectors.rs).
 
 /// The CLI a run starts: its job's `provider`, which
-/// [Invoke-ChatqRun](src/queue.ps1) branches on.
+/// the run branches on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cli {
     /// `claude`, and any provider that is none of the others
@@ -151,7 +150,7 @@ impl Cli {
 #[derive(Debug)]
 pub struct HeldWhy {
     pub why: &'static str,
-    /// what a job waiting so says (Format-ChatqDeferWhy)
+    /// what a job waiting so says (its deferral's words)
     pub said: &'static str,
     /// what gave up after 24 h says
     pub gave_up: &'static str,
@@ -184,7 +183,7 @@ const AGY_MODES: &[(&str, &str)] = &[
     ("acceptEdits", "accept-edits"),
 ];
 
-/// `$script:ChatqCodexSandboxes`: the only words a Codex job's mode can be.
+/// The only words a Codex job's mode can be.
 const CODEX_MODES: &[(&str, &str)] = &[
     ("read-only", "read-only"),
     ("workspace-write", "workspace-write"),
@@ -198,7 +197,7 @@ const COPILOT_MODES: &[(&str, &str)] = &[
     ("bypassPermissions", "--allow-all-tools"),
 ];
 
-/// Every provider, in [$script:ChatProviders](src/providers.ps1)' order.
+/// Every provider, in the order native/vectors/providers.json lists them.
 pub const PROVIDERS: [Provider; 6] = [
     Provider {
         key: "claude",

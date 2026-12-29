@@ -25,6 +25,8 @@ constexpr const char* kNumKey[] = {"night", "rest", "carrier", "chime", "face"};
 constexpr int kNums = 5;
 int g_num[kNums] = {0, -1, kAuto, 0, kNever};
 char g_minFw[16] = {};
+cqlink::Look g_look{};
+bool g_haveLook = false;
 
 struct Locked {
   trace::Took took{"nvs"};
@@ -95,6 +97,9 @@ void begin() {
     }
     readText(p, "skin", g_skin, sizeof(g_skin));
     readText(p, "minfw", g_minFw, sizeof(g_minFw));
+    // one of another size is of another firmware
+    g_haveLook = p.isKey("look") && p.getBytesLength("look") == sizeof(g_look) &&
+                 p.getBytes("look", &g_look, sizeof(g_look)) == sizeof(g_look);
     p.end();
   }
 }
@@ -216,6 +221,23 @@ bool saveSkin(const char* id) {
   if (!p.begin(kSpace, false)) return false;
   const bool ok = writeText(p, "skin", id);
   if (ok) strlcpy(g_skin, id, sizeof(g_skin));
+  p.end();
+  return ok;
+}
+
+bool look(cqlink::Look& out) {
+  Locked l;
+  if (g_haveLook) out = g_look;
+  return g_haveLook;
+}
+
+bool saveLook(const cqlink::Look& look) {
+  Locked l;
+  if (g_haveLook && !memcmp(&look, &g_look, sizeof(look))) return true;
+  Preferences p;
+  if (!p.begin(kSpace, false)) return false;
+  const bool ok = p.putBytes("look", &look, sizeof(look)) == sizeof(look);
+  if (ok) g_look = look, g_haveLook = true;
   p.end();
   return ok;
 }

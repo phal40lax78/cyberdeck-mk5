@@ -1,40 +1,34 @@
-//! A run's stdout as [Invoke-ChatqProcess](src/queue.ps1) reads it - decoded,
-//! split as `StreamReader.ReadLine` splits - and as it lands in
-//! `data/logs/<jobId>.jsonl` (SPEC 2.3, 2.6). chatqd runs a CLI by
-//! these rules. Vector: native/vectors/jsonl.json.
+//! A run's stdout as it is read - decoded, split as `StreamReader.ReadLine`
+//! splits - and as it lands in `data/logs/<jobId>.jsonl` (SPEC 2.3, 2.6).
+//! chatqd runs a CLI by these rules. Vector: native/vectors/jsonl.json.
 
 use crate::paths::NEWLINE;
 use crate::time::Flavour;
 use crate::utf8::{BOM_WINDOW, Decoder, detect_bom};
 
-/// The longest stdout line, in UTF-16 code units, that
-/// [Update-ChatqClaudeState](src/queue.ps1) and
-/// [Update-ChatqCodexState](src/queue.ps1) parse:
-/// `if ($Line.Length -gt 1048576) { return }`.
+/// The longest stdout line, in UTF-16 code units, that the run state's
+/// parsers read: a longer one is skipped.
 pub const PARSE_LIMIT: usize = 1_048_576;
 
-/// Whether a line is past [PARSE_LIMIT], counted as
-/// [Update-ChatqClaudeState](src/queue.ps1)'s `$Line.Length` counts it
-/// (UTF-16 code units, after decoding): such a line is logged in full and
-/// never parsed (SPEC 2.6).
+/// Whether a line is past [PARSE_LIMIT], counted in UTF-16 code units, after
+/// decoding: such a line is logged in full and never parsed (SPEC 2.6).
 pub fn too_long(line: &str) -> bool {
     // a code unit is never more than its UTF-8 bytes
     line.len() > PARSE_LIMIT && line.encode_utf16().count() > PARSE_LIMIT
 }
 
-/// A line as [Invoke-ChatqProcess](src/queue.ps1)'s `$log.WriteLine($line)`
-/// puts it in the `.jsonl`: the line, then `Environment.NewLine` - CRLF on
-/// Windows, LF on macOS (SPEC 2.3). The writer is UTF-8 without a BOM, and a
-/// decoded line holds no lone surrogate, so these bytes are the file's.
+/// A line as it is put in the `.jsonl`: the line, then
+/// `Environment.NewLine` - CRLF on Windows, LF on macOS (SPEC 2.3). The
+/// writer is UTF-8 without a BOM, and a decoded line holds no lone surrogate,
+/// so these bytes are the file's.
 pub fn log_line(line: &str) -> String {
     format!("{line}{NEWLINE}")
 }
 
-/// stdout as [Invoke-ChatqProcess](src/queue.ps1)'s
-/// `StandardOutput.ReadLineAsync` hands it out: a `StreamReader` over UTF-8
-/// that detects a byte-order mark ([detect_bom]), decodes as `fl`'s .NET
-/// does, and splits at `\n`, `\r\n` and a lone `\r`, a `\r\n` cut across two
-/// reads included. A last line with no terminator still counts; an empty
+/// stdout as `StreamReader.ReadLineAsync` hands it out: a `StreamReader` over
+/// UTF-8 that detects a byte-order mark ([detect_bom]), decodes as `fl`'s
+/// .NET does, and splits at `\n`, `\r\n` and a lone `\r`, a `\r\n` cut across
+/// two reads included. A last line with no terminator still counts; an empty
 /// stream, or one that ends with a terminator, has no empty last line.
 #[derive(Debug)]
 pub struct LineReader {
@@ -49,7 +43,7 @@ pub struct LineReader {
 }
 
 impl LineReader {
-    /// [Invoke-ChatqProcess](src/queue.ps1)'s reader before stdout's first
+    /// The reader before stdout's first
     /// byte, decoding as `fl`'s .NET does.
     pub fn new(fl: Flavour) -> LineReader {
         LineReader {
@@ -63,8 +57,7 @@ impl LineReader {
     }
 
     /// The next bytes, as a pipe read hands them over: every line they end
-    /// goes onto `lines`, as [Invoke-ChatqProcess](src/queue.ps1)'s
-    /// `ReadLineAsync` would hand it out.
+    /// goes onto `lines`, as `ReadLineAsync` would hand it out.
     pub fn feed(&mut self, bytes: &[u8], lines: &mut Vec<String>) {
         if self.dec.is_some() {
             self.decode(bytes, lines);
@@ -76,9 +69,8 @@ impl LineReader {
         }
     }
 
-    /// stdout's end: what the decoder still held, then the last line, as
-    /// [Invoke-ChatqProcess](src/queue.ps1)'s last `ReadLineAsync` calls give
-    /// them.
+    /// stdout's end: what the decoder still held, then the last line, as the
+    /// last `ReadLineAsync` calls give them.
     pub fn finish(mut self, lines: &mut Vec<String>) {
         if self.dec.is_none() {
             self.begin(lines);

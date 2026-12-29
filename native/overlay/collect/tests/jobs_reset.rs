@@ -1,4 +1,4 @@
-//! native/vectors/jobs-reset.json (tests/vectors/jobs-reset.ps1): a finished
+//! native/vectors/jobs-reset.json: a finished
 //! job queued again ([chatq_overlay_collect::requeue::reset_job]) against
 //! Reset-ChatqJob over the job Find-ChatqJob -Exact finds, under both
 //! flavours: the result, Reset-ChatqJob's error, whether the prompt had

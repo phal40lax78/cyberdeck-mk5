@@ -2,15 +2,11 @@
 // console-slint-spec.md 4.1): data/chat-index.csv read on a worker thread each
 // time the file changes, the pool of it sorted once per version, and the
 // index brought up to date by [chatq_overlay_collect::index::sync] on a thread
-// of its own every 10 minutes (1.3.37). The reading is
-// the WPF console's `Update-ChatConsoleIndex`, `Start-ChatConsoleIndexRead`
-// and `Get-ChatConsoleChatItems`'s pool; the sync was the
-// step `console-index` (`Start-ChatConsoleIndexSync`), which
-// the WPF console still starts.
+// of its own every 10 minutes (1.3.37).
 //
 // Windows PowerShell's reading of the file is the one the rows follow
-// ([jobrow::index_rows] with `Flavour::Desktop`): the index is written by the
-// 5.1 loader, and its `When` strings are read as 5.1 reads them.
+// ([jobrow::index_rows] with `Flavour::Desktop`): its `When` strings are read
+// as 5.1 reads them.
 
 use std::path::Path;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -22,15 +18,14 @@ use chatq_overlay_collect::paths::OverlayPaths;
 use super::model::chat_list::PoolChat;
 
 /// How old the index file must be, and how long since the last sync was
-/// started, for a sync to start (`Update-ChatConsoleIndex`'s 10 minutes).
+/// started, for a sync to start: 10 minutes.
 pub const SYNC_AFTER: Duration = Duration::from_secs(600);
 
 /// .NET ticks (100 ns) at 1970-01-01.
 const UNIX_TICKS: u128 = 621_355_968_000_000_000;
 
-/// The index file's version, as [Get-ChatIndexStamp](src/core.ps1) says it:
-/// the time of its last write in .NET ticks and its length; None where there
-/// is no file.
+/// The index file's version: the time of its last write in .NET ticks and its
+/// length; None where there is no file.
 pub fn stamp(file: &Path) -> Option<String> {
     let m = std::fs::metadata(file).ok().filter(|m| m.is_file())?;
     let t = m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
@@ -42,10 +37,10 @@ pub fn file(paths: &OverlayPaths) -> std::path::PathBuf {
     paths.data().join("chat-index.csv")
 }
 
-/// The pool of an index: `Get-ChatConsoleChatItems`'s
-/// `$C.Pool` - the Claude and Codex chats not hidden, with a title that is not
-/// empty or "(empty)" - newest first, a chat with no date last. The sort is
-/// stable, as a list of equal dates is kept in the index's own order.
+/// The pool of an index: the Claude and Codex chats not hidden, with a title
+/// that is not empty or "(empty)" - newest first, a chat with no date last.
+/// The sort is stable, as a list of equal dates is kept in the index's own
+/// order.
 pub fn pool_of(rows: Vec<IndexRow>, fl: Flavour) -> Vec<PoolChat> {
     let mut pool: Vec<PoolChat> = rows
         .into_iter()
@@ -73,8 +68,8 @@ pub fn read(paths: &OverlayPaths) -> Vec<PoolChat> {
 }
 
 /// Whether the index file is old enough to bring up to date: written 10
-/// minutes ago or more, and none counts as old (`Update-ChatConsoleIndex`'s
-/// `catch { $true }`).
+/// minutes ago or more, and none, or a time that cannot be read, counts as
+/// old.
 pub fn is_old(file: &Path, now: SystemTime) -> bool {
     std::fs::metadata(file)
         .and_then(|m| m.modified())

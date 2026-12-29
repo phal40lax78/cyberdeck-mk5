@@ -1,10 +1,9 @@
-//! One pass: ports [Invoke-ChatOverlayCycle](src/overlay-data.ps1)'s order
-//! over the areas, with what lies outside the core (cut-offs, auto states,
-//! live usage, the reset ask) taken from the host's snapshot of the same
-//! moment, so a difference is the core's. The watcher's word is asked here
-//! ([crate::watch]); the host-work notes are written to the folder
-//! [crate::hostwork::State::dir] names, and the live alerts' candidates
-//! come out in [PassOut::alerts], sent by no one yet.
+//! One pass of the overlay: the order over the areas, with what lies outside
+//! the core (cut-offs, auto states, live usage, the reset ask) taken from the
+//! host's snapshot of the same moment, so a difference is the core's. The
+//! watcher's word is asked here ([crate::watch]); the host-work notes are
+//! written to the folder [crate::hostwork::State::dir] names, and the live
+//! alerts' candidates come out in [PassOut::alerts], sent by no one yet.
 //!
 //! Left out, as gaps.md section 3 says: the verbs and `commands`, usage's
 //! asks (its files are read: [crate::usage]), auto-continue (and the restart
@@ -53,7 +52,7 @@ pub struct PsInputs {
     /// ([PassOut::peek_rows]), to be compared with PowerShell's
     pub peek_cutoff: Option<Vec<CutOff>>,
     /// `header.ask` the Rust host's held one: dropped while Claude is at
-    /// its limit by this pass's usage, as Get-ChatqResetAsk's -Limited
+    /// its limit by this pass's usage, as the reset ask's -Limited
     /// drops it each pass ([crate::usage::claude_limited])
     pub ask_limited: bool,
     /// the pass runs the cut-off look itself ([crate::cutoff]): its rows,
@@ -83,6 +82,10 @@ pub struct PsInputs {
     /// ([crate::host::tokens]): the key is absent until a first sum is in,
     /// and a PowerShell host never has one
     pub tokens: Option<Value>,
+    /// background work read to its end in this pass, past the slice and the
+    /// 8 MB a pass: the board's scan ([crate::boardscan]), which has no next
+    /// pass. A host's is false
+    pub whole: bool,
 }
 
 /// The errors only PowerShell raises, by their lead: background work's,
@@ -247,6 +250,7 @@ impl PsInputs {
             look_errors: Vec::new(),
             ask_out: false,
             tokens: None,
+            whole: false,
         }
     }
 
@@ -364,12 +368,12 @@ pub struct PassOut {
     /// usage's `$cxBusy`: a Codex job running
     pub cx_busy: bool,
     /// the jobs found answered in the chat, for the host to close
-    /// (Close-ChatqAnsweredJobs, the `answered-jobs` step)
+    /// (the `answered-jobs` step)
     pub answered: Vec<String>,
     /// the live alerts the pass would send ([crate::alerts])
     pub alerts: Vec<crate::alerts::Candidate>,
     /// the cut-off look's `CutSig` ([crate::host::look::cut_sig]) and the
-    /// pass's Get-ChatqEta, for the Rust host's look
+    /// pass's ETA, for the Rust host's look
     pub cut_sig: String,
     pub eta: CiMap<String>,
     /// the cut-off rows the pass made its rows of, where it ran the look
@@ -672,12 +676,27 @@ fn native_ask(
         m.insert("deadline".into(), d.into());
     }
     // the N the watcher runs with, only where it is more than one: the words
-    // of a Continue say how they go (Get-ChatqSlots)
+    // of a Continue say how they go (the slots)
     let slots = crate::queue::slots(paths, env);
     if let (true, Some(m)) = (slots > 1, json.as_object_mut()) {
         m.insert("slots".into(), slots.into());
     }
     (json, Some(a))
+}
+
+/// The `why` of data/native/down.json, chatqd's line for a watcher that could
+/// not be started (removed once one holds), or of blocked.json, its line for
+/// phone replies it cannot read (removed once it reads them), as one line of
+/// plain text. None for a file that is not there, or is odd or unreadable.
+fn watcher_why(path: &std::path::Path, fl: chatq_core::time::Flavour) -> Option<String> {
+    let v = chatq_core::fsx::read_json(path, fl);
+    let why = get(v.as_ref(), "why")?.as_str()?;
+    let line: String = why
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(200)
+        .collect();
+    Some(line.trim().to_string()).filter(|l| !l.is_empty())
 }
 
 /// One pass at `pass`'s time, on the config [ConfigWatch] keeps in `ctx`
@@ -733,6 +752,7 @@ pub fn pass(
         &wr.alive,
         &ctx.text,
         pass,
+        ps.whole,
         seams,
         env,
     );
@@ -991,7 +1011,7 @@ pub fn pass(
         Vec::new()
     };
 
-    // 19. rows; Get-ChatAge reads the clock itself
+    // 19. rows; the chat's age reads the clock itself
     let ri = RowsIn {
         sessions: &wr.live,
         texts: &ctx.text,
@@ -1185,6 +1205,14 @@ pub fn pass(
         q.next.clone().map_or(Value::Null, Value::from),
     );
     header.insert("watcher".into(), watch.into());
+    // no watcher, and chatqd wrote why none could be started
+    if !watcher && let Some(why) = watcher_why(&paths.core.native_file("down.json"), env.fl) {
+        header.insert("watcherDown".into(), why.into());
+    }
+    // a watcher that runs and is kept from reading the phone
+    if watcher && let Some(why) = watcher_why(&paths.core.blocked(), env.fl) {
+        header.insert("watcherBlocked".into(), why.into());
+    }
     header.insert("error".into(), err.clone().map_or(Value::Null, Value::from));
     header.insert("notes".into(), json!([]));
     header.insert("memory".into(), memory.map_or(Value::Null, |m| m.to_json()));

@@ -1,19 +1,18 @@
-// `--index-sync`: the chat index's sync (Sync-ChatIndex, src/core.ps1) as a
-// command of this exe, for the shell, with no window: one JSON line on stdout
-// and an exit code.
+// `--index-sync`: the chat index's sync as a command of this exe, for chatqd,
+// with no window: one JSON line on stdout and an exit code.
 //
 //   --index-sync --format N --data DIR --claude-home DIR --codex-home DIR
 //                --gemini-home DIR --copilot-home DIR
 //                [--force] --provider NAME[,NAME]
 //
 // `--format N` comes first and the rest in any order. The folders are given,
-// never read from the environment: the shell's own are the ones meant. The
+// never read from the environment: the caller's own are the ones meant. The
 // line is {fresh, wrote, took, rows, saveError}, or {error} for a run that
 // did nothing.
 //
 // Exit codes: 0 done; 1 the index could not be saved; 3 another row format,
 // or a provider this exe does not read, said before anything is written; 64
-// bad usage. The shell then does the sync itself (Invoke-ChatIndexExe).
+// bad usage.
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -23,10 +22,11 @@ use chatq_core::time::Flavour;
 use chatq_overlay_collect::index::{Ask, Homes, Provider, sync_named};
 use serde_json::{Value, json};
 
-/// The rows this exe writes, as a number: `$script:ChatIndexFormat`
-/// (src/core.ps1) is the one the scripts write. Both go up with any change to
-/// a describer or to a row, else an exe older than the scripts would write
-/// rows they would not, with nothing to tell.
+/// The rows this exe writes, as a number: chatqd's `INDEX_FORMAT` is the one
+/// it asks for. Both go up with any change to
+/// a describer or to a row, else an exe older than its caller would write
+/// rows it would not, with nothing to tell. A provider the exe did not read
+/// before is no such change: an older exe refuses it by name.
 const FORMAT: &str = "1";
 
 const USAGE: &str = "usage: chatq-overlay --index-sync --format N --data <dir> --claude-home <dir> --codex-home <dir> --gemini-home <dir> --copilot-home <dir> [--force] --provider <name>[,<name>]";
@@ -107,6 +107,8 @@ fn parse(argv: &[OsString]) -> Result<Args, Stop> {
             codex: codex.ok_or(Stop::Usage)?,
             gemini: gemini.ok_or(Stop::Usage)?,
             copilot: copilot.ok_or(Stop::Usage)?,
+            // [Provider::parse] takes no copilot
+            code_user: PathBuf::new(),
         },
         ask,
     })
@@ -302,9 +304,9 @@ mod tests {
     fn a_refused_run_writes_nothing() {
         let root = scratch("indexcli", "refused");
         chat(&root);
-        let (answer, code) = run(&line(&root, &["--provider", "claude,antigravity"]));
+        let (answer, code) = run(&line(&root, &["--provider", "claude,copilot"]));
         assert_eq!(code, 3);
-        assert!(answer["error"].as_str().unwrap().contains("antigravity"));
+        assert!(answer["error"].as_str().unwrap().contains("'copilot'"));
         assert!(!root.join("data").exists());
     }
 

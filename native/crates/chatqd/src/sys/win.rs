@@ -1,6 +1,6 @@
 //! Windows: CreateProcessW, SetThreadExecutionState, the process probes.
 
-use super::{Kind, Piped};
+use super::Piped;
 use crate::http::{loopback, url_host};
 use chatq_core::time::Flavour;
 use std::fs::{File, OpenOptions};
@@ -9,8 +9,7 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
 use std::time::Duration;
 use windows::Win32::Foundation::{
-    CloseHandle, DUPLICATE_SAME_ACCESS, DuplicateHandle, FILETIME, GlobalFree, HANDLE, HGLOBAL,
-    WAIT_OBJECT_0,
+    CloseHandle, DUPLICATE_SAME_ACCESS, DuplicateHandle, GlobalFree, HANDLE, HGLOBAL, WAIT_OBJECT_0,
 };
 use windows::Win32::Networking::WinHttp::{
     WINHTTP_CURRENT_USER_IE_PROXY_CONFIG, WinHttpGetIEProxyConfigForCurrentUser,
@@ -23,7 +22,7 @@ use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY
 use windows::Win32::System::Threading::{
     CREATE_BREAKAWAY_FROM_JOB, CREATE_NEW_CONSOLE, CREATE_NO_WINDOW, CREATE_SUSPENDED,
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DeleteProcThreadAttributeList,
-    EXTENDED_STARTUPINFO_PRESENT, GetCurrentProcess, GetExitCodeProcess, GetProcessTimes,
+    EXTENDED_STARTUPINFO_PRESENT, GetCurrentProcess, GetExitCodeProcess,
     InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST, OpenProcess,
     PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
     PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -35,8 +34,6 @@ use windows::core::{BOOL, HSTRING, PCWSTR, PWSTR};
 
 const STILL_ACTIVE: u32 = 259;
 const ERROR_ACCESS_DENIED: i32 = 5;
-/// .NET ticks at 1601-01-01, the FILETIME epoch.
-const FILETIME_TICKS: i64 = 504_911_232_000_000_000;
 
 /// A GUI-subsystem process started with feedback shows the "app starting"
 /// cursor for 5 s unless it looks at its message queue once (SPEC 4.1).
@@ -162,12 +159,11 @@ fn create(
 
 /// Starts `cmdline` in `cwd`, suspended, and calls `before_run` with its pid
 /// before it runs a single instruction: a native launch writes pending.json
-/// there, so the child's ack (deleting it) can never come first. A PS watcher
-/// gets its own hidden console; chatqd needs none. `breakaway` asks to leave
+/// there, so the child's ack (deleting it) can never come first. It gets no
+/// console. `breakaway` asks to leave
 /// the caller's job object (a session's tree kill cannot reach what left it);
 /// a job that does not allow it refuses the launch with access denied.
 pub fn launch(
-    kind: Kind,
     exe: &str,
     args: &[String],
     cwd: &str,
@@ -179,7 +175,7 @@ pub fn launch(
     if breakaway {
         flags |= CREATE_BREAKAWAY_FROM_JOB;
     }
-    let pi = create(exe, args, cwd, flags, kind == Kind::Ps)?;
+    let pi = create(exe, args, cwd, flags, false)?;
     before_run(pi.dwProcessId);
     // SAFETY: the thread handle is the suspended main thread just created.
     let resumed = unsafe { ResumeThread(pi.hThread) } != u32::MAX;
@@ -199,12 +195,12 @@ pub fn launch(
     }
 }
 
-/// A helper step's process (SPEC 3.6), its handle kept for the exit code.
-/// Not in a job object, so it outlives chatqd as a PS watcher's run does.
+/// A child chatqd waits for, its handle kept for the exit code. Not in a job
+/// object, so it outlives chatqd.
 pub struct Waited(HANDLE);
 
-/// Starts a helper step: `exe args` in `cwd` with its own hidden console,
-/// the PS watcher's own window (SPEC 3.6 "Window"). Not [launch], whose
+/// Starts a child to be waited for (a run's `--cancel`): `exe args` in `cwd`
+/// with its own hidden console (SPEC 3.6 "Window"). Not [launch], whose
 /// suspend-and-ack belongs to watcher launches.
 pub fn spawn_waited(exe: &str, args: &[String], cwd: &str) -> io::Result<Waited> {
     let pi = create(exe, args, cwd, PROCESS_CREATION_FLAGS(0), true)?;
@@ -213,7 +209,7 @@ pub fn spawn_waited(exe: &str, args: &[String], cwd: &str) -> io::Result<Waited>
 }
 
 impl Waited {
-    /// Waits up to `timeout` for the step to end: its exit code as .NET's
+    /// Waits up to `timeout` for the child to end: its exit code as .NET's
     /// `ExitCode` reads it, or None while it still runs.
     pub fn wait(&mut self, timeout: Duration) -> Option<i32> {
         wait_on(self.0, timeout)
@@ -738,19 +734,6 @@ fn wildcard(pat: &str, s: &str) -> bool {
             }
         }
     }
-}
-
-/// chatqd's own start time as .NET UTC ticks: the creation FILETIME from
-/// `GetProcessTimes`, the source of .NET's `Process.StartTime` (SPEC 3.6).
-pub fn own_start_ticks() -> io::Result<i64> {
-    let mut times = [FILETIME::default(); 4];
-    let [created, exited, kernel, user] = &mut times;
-    // SAFETY: the pseudo handle needs no closing; all four are valid out
-    // pointers.
-    unsafe { GetProcessTimes(GetCurrentProcess(), created, exited, kernel, user) }
-        .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))?;
-    let ft = (u64::from(times[0].dwHighDateTime) << 32) | u64::from(times[0].dwLowDateTime);
-    Ok(FILETIME_TICKS + ft as i64)
 }
 
 /// chatqd's own peak working set in bytes, for the tests that bound what a

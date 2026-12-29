@@ -1,6 +1,5 @@
-//! The phone's answer turned into the answers Claude reads:
-//! [ConvertTo-ChatqAskAnswers](src/ask.ps1), with
-//! [Limit-ChatqText](src/phone-extras.ps1)'s surrogate rule. Vector:
+//! The phone's answer turned into the answers Claude reads, a cut text never
+//! splitting a surrogate pair. Vector:
 //! native/vectors/ask-hook.json.
 
 use super::questions::Question;
@@ -26,7 +25,7 @@ fn items(v: &Value) -> Vec<&Value> {
     }
 }
 
-/// [Limit-ChatqText](src/phone-extras.ps1): at most `max` UTF-16 units, never
+/// At most `max` UTF-16 units, never
 /// between the two halves of an emoji.
 fn limit(text: &str, max: usize) -> String {
     let u: Vec<u16> = text.encode_utf16().collect();
@@ -51,7 +50,7 @@ pub fn other_text(o: Option<&Value>) -> String {
     }
 }
 
-/// [ConvertTo-ChatqAskAnswers](src/ask.ps1). `a` is one array per question
+/// `a` is one array per question
 /// of the options chosen, by index; `o` one Other text per question. They
 /// are checked against `questions` and turned into the answers Claude
 /// reads, as the VS Code dialog writes them: per question the chosen labels

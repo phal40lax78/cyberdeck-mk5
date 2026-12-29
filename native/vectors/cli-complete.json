@@ -1,0 +1,3817 @@
+{
+  "frozen": "1.6.48",
+  "about": "Tab's rows of a chat's title, frozen (tests/vectors/oracle/complete.ps1), and chatq-cli's complete after them (native/overlay/cli/src/cmd/tab.rs): the input's index rows, stood in cwd with word typed, the switches queue, new, all and wide, the console width wide, the clock at now. titles: the completer's rows, each [value, text, tip]. cycle: the cycler's candidates, each [what goes on the line, the chat's id]. partial: whether Enter fills the match in.",
+  "cases": [
+    {
+      "name": "nothing typed",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'it\u2019\u2019s $done {now}'",
+            "it\u2019s $done {now}                         [claude now]    > what was asked first                 ",
+            "it\u2019s $done {now}\nclaude / C--Windows / now\n  > what was asked first"
+          ],
+          [
+            "'Parser rewrite'",
+            "Parser rewrite                           [2 chats 1h]    > port the parser and the lexer        ",
+            "Parser rewrite\nclaude / C--Windows / 1h\n2 chats share this title - you pick from a list\n  > port the parser\n  and the lexer\n  > second\n  ...\n  > then commit"
+          ],
+          [
+            "'Copilot panel chat'",
+            "Copilot panel chat                       [copilot 3h]    > what was asked first                 ",
+            "Copilot panel chat\ncopilot / Windows / 3h\n  > what was asked first"
+          ],
+          [
+            "'Codex parser'",
+            "Codex parser                             [codex 4h]      > what was asked first                 ",
+            "Codex parser\ncodex / Windows / 4h\n  > what was asked first"
+          ],
+          [
+            "'add the sparse parser'",
+            "add the sparse parser                    [claude 1d]     > xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+            "add the sparse parser\nclaude / C--Windows / 1d\n  > xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\n  ...\n  > what was asked first"
+          ],
+          [
+            "'Copilot CLI parser'",
+            "Copilot CLI parser                       [copilotcli 2d] > what was asked first                 ",
+            "Copilot CLI parser\ncopilotcli / Windows / 2d\n  > what was asked first"
+          ],
+          [
+            "'Tom''s notes'",
+            "Tom's notes                              [claude 1mo]   ",
+            "Tom's notes\nclaude / C--Windows / 1mo"
+          ],
+          [
+            "'\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9'",
+            "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9...  [claude 2y]     > \ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c...",
+            "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\nclaude / C--Windows / 2y\n  > \ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c..."
+          ]
+        ],
+        "cycle": [
+          ["'it\u2019\u2019s $done {now}'", "cccc3333-1111-4111-8111-111111111111"],
+          ["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"],
+          ["'Copilot panel chat'", "66660000-1111-4111-8111-111111111111"],
+          ["'Codex parser'", "55550000-1111-4111-8111-111111111111"],
+          ["'add the sparse parser'", "ffff6666-1111-4111-8111-111111111111"],
+          ["'Copilot CLI parser'", "44440000-1111-4111-8111-111111111111"],
+          ["'Tom''s notes'", "dddd4444-1111-4111-8111-111111111111"],
+          [
+            "'\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9'",
+            "eeee5555-1111-4111-8111-111111111111"
+          ]
+        ],
+        "partial": false
+      }
+    },
+    {
+      "name": "a prefix, two chats of one title",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Pars",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Parser rewrite'",
+            "Parser rewrite                           [2 chats 1h]    > port the parser and the lexer        ",
+            "Parser rewrite\nclaude / C--Windows / 1h\n2 chats share this title - you pick from a list\n  > port the parser\n  and the lexer\n  > second\n  ...\n  > then commit"
+          ]
+        ],
+        "cycle": [["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "a quote typed before it",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "'Pars",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Parser rewrite'",
+            "Parser rewrite                           [2 chats 1h]    > port the parser and the lexer        ",
+            "Parser rewrite\nclaude / C--Windows / 1h\n2 chats share this title - you pick from a list\n  > port the parser\n  and the lexer\n  > second\n  ...\n  > then commit"
+          ]
+        ],
+        "cycle": [["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "only in the middle",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "parser",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Parser rewrite'",
+            "Parser rewrite                           [2 chats 1h]    > port the parser and the lexer        ",
+            "Parser rewrite\nclaude / C--Windows / 1h\n2 chats share this title - you pick from a list\n  > port the parser\n  and the lexer\n  > second\n  ...\n  > then commit"
+          ]
+        ],
+        "cycle": [["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "no such title",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "zzz",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {"titles": [], "cycle": [], "partial": false}
+    },
+    {
+      "name": "typographic quote, dollar and braces",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "it",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'it\u2019\u2019s $done {now}'",
+            "it\u2019s $done {now}                         [claude now]    > what was asked first                 ",
+            "it\u2019s $done {now}\nclaude / C--Windows / now\n  > what was asked first"
+          ]
+        ],
+        "cycle": [["'it\u2019\u2019s $done {now}'", "cccc3333-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "an apostrophe",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Tom",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Tom''s notes'",
+            "Tom's notes                              [claude 1mo]   ",
+            "Tom's notes\nclaude / C--Windows / 1mo"
+          ]
+        ],
+        "cycle": [["'Tom''s notes'", "dddd4444-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "Korean, at 80",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "\ud55c",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 80,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9'",
+            "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c... [claude 2y]     > \ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00...",
+            "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\nclaude / C--Windows / 2y\n  > \ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c..."
+          ]
+        ],
+        "cycle": [
+          [
+            "'\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9'",
+            "eeee5555-1111-4111-8111-111111111111"
+          ]
+        ],
+        "partial": true
+      }
+    },
+    {
+      "name": "an id",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "bbbb",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "bbbb2222-1111-4111-8111-111111111111",
+            "parser REWRITE                           [claude 3d]     > what was asked first                 ",
+            "parser REWRITE\nclaude / C--Windows / 3d\n  > what was asked first"
+          ]
+        ],
+        "cycle": [["bbbb2222-1111-4111-8111-111111111111", "bbbb2222-1111-4111-8111-111111111111"]],
+        "partial": false
+      }
+    },
+    {
+      "name": "hex that is a title and no id",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "add",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'add the sparse parser'",
+            "add the sparse parser                    [claude 1d]     > xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+            "add the sparse parser\nclaude / C--Windows / 1d\n  > xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\n  ...\n  > what was asked first"
+          ]
+        ],
+        "cycle": [["'add the sparse parser'", "ffff6666-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "an id of another project",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "7777",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "77770000-1111-4111-8111-111111111111",
+            "Elsewhere parser                         [claude 2m]     > what was asked first                 ",
+            "Elsewhere parser\nclaude / D--other / 2m\n  > what was asked first"
+          ]
+        ],
+        "cycle": [],
+        "partial": false
+      }
+    },
+    {
+      "name": "all shows a subagent's",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Hidden",
+        "queue": false,
+        "new": false,
+        "all": true,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Hidden subagent'",
+            "Hidden subagent                          [claude 2h]     > what was asked first                 ",
+            "Hidden subagent\nclaude / C--Windows / 2h\n  > what was asked first"
+          ]
+        ],
+        "cycle": [],
+        "partial": false
+      }
+    },
+    {
+      "name": "without all it does not",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Hidden",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {"titles": [], "cycle": [], "partial": false}
+    },
+    {
+      "name": "every project",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Elsewhere",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": true,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Elsewhere parser'",
+            "Elsewhere parser                         [claude 2m]     > what was asked first                 ",
+            "Elsewhere parser\nclaude / D--other / 2m\n  > what was asked first"
+          ]
+        ],
+        "cycle": [],
+        "partial": false
+      }
+    },
+    {
+      "name": "another project alone is offered none here",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Elsewhere",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {"titles": [], "cycle": [], "partial": false}
+    },
+    {
+      "name": "a queue has no VS Code Copilot",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Copilot",
+        "queue": true,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Copilot CLI parser'",
+            "Copilot CLI parser                       [copilotcli 2d] > what was asked first                 ",
+            "Copilot CLI parser\ncopilotcli / Windows / 2d\n  > what was asked first"
+          ]
+        ],
+        "cycle": [["'Copilot CLI parser'", "44440000-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "chatrm has both",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Copilot",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Copilot panel chat'",
+            "Copilot panel chat                       [copilot 3h]    > what was asked first                 ",
+            "Copilot panel chat\ncopilot / Windows / 3h\n  > what was asked first"
+          ],
+          [
+            "'Copilot CLI parser'",
+            "Copilot CLI parser                       [copilotcli 2d] > what was asked first                 ",
+            "Copilot CLI parser\ncopilotcli / Windows / 2d\n  > what was asked first"
+          ]
+        ],
+        "cycle": [
+          ["'Copilot panel chat'", "66660000-1111-4111-8111-111111111111"],
+          ["'Copilot CLI parser'", "44440000-1111-4111-8111-111111111111"]
+        ],
+        "partial": true
+      }
+    },
+    {
+      "name": "a queue number is not a title",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "3",
+        "queue": true,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {"titles": [], "cycle": [], "partial": false}
+    },
+    {
+      "name": "a new chat has no title yet",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Pars",
+        "queue": true,
+        "new": true,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [],
+        "cycle": [["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "a narrow console",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Pars",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 40,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Parser rewrite'",
+            "Parser rewrite       [2 chats 1h]   ",
+            "Parser rewrite\nclaude / C--Windows / 1h\n2 chats share this title - you pick from a list\n  > port the parser\n  and the lexer\n  > second\n  ...\n  > then commit"
+          ]
+        ],
+        "cycle": [["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "a very narrow console",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Pars",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 10,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Parser rewrite'",
+            "Parse... [2 chats 1h]   ",
+            "Parser rewrite\nclaude / C--Windows / 1h\n2 chats share this title - you pick from a list\n  > port the parser\n  and the lexer\n  > second\n  ...\n  > then commit"
+          ]
+        ],
+        "cycle": [["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "a wide console",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "add",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 220,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'add the sparse parser'",
+            "add the sparse parser                        [claude 1d]     > xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                                 ",
+            "add the sparse parser\nclaude / C--Windows / 1d\n  > xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...\n  ...\n  > what was asked first"
+          ]
+        ],
+        "cycle": [["'add the sparse parser'", "ffff6666-1111-4111-8111-111111111111"]],
+        "partial": true
+      }
+    },
+    {
+      "name": "no index yet",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "Pars",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": []
+      },
+      "expect": {
+        "titles": [
+          [
+            "Pars",
+            "no index yet - run chatindex",
+            "No index yet - run chatindex once (~30s), or any chatfind"
+          ]
+        ],
+        "cycle": [],
+        "partial": false
+      }
+    },
+    {
+      "name": "a title typed whole",
+      "input": {
+        "cwd": "C:\\Windows",
+        "word": "parser rewrite",
+        "queue": false,
+        "new": false,
+        "all": false,
+        "wide": false,
+        "width": 100,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "rows": [
+          {
+            "provider": "claude",
+            "id": "aaaa1111-1111-4111-8111-111111111111",
+            "title": "Parser rewrite",
+            "when": "2026-10-15T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["port the parser\n  and the lexer", "second", "third"],
+            "last": ["now the tests", "then commit"]
+          },
+          {
+            "provider": "claude",
+            "id": "bbbb2222-1111-4111-8111-111111111111",
+            "title": "parser REWRITE",
+            "when": "2026-10-12T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "cccc3333-1111-4111-8111-111111111111",
+            "title": "it\u2019s $done {now}",
+            "when": "2026-10-15T14:29:30.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "dddd4444-1111-4111-8111-111111111111",
+            "title": "Tom's notes",
+            "when": "2026-09-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [],
+            "last": []
+          },
+          {
+            "provider": "claude",
+            "id": "eeee5555-1111-4111-8111-111111111111",
+            "title": "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9",
+            "when": "2024-01-01T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ],
+            "last": [
+              "\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9\ud55c\uae00 \uc81c\ubaa9"
+            ]
+          },
+          {
+            "provider": "claude",
+            "id": "ffff6666-1111-4111-8111-111111111111",
+            "title": "add the sparse parser",
+            "when": "2026-10-14T13:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": [
+              "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "99990000-1111-4111-8111-111111111111",
+            "title": "Hidden subagent",
+            "when": "2026-10-15T12:30:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": true,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "88880000-1111-4111-8111-111111111111",
+            "title": "(empty)",
+            "when": "2026-10-15T13:00:00.0000000+05:30",
+            "group": "C--Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "claude",
+            "id": "77770000-1111-4111-8111-111111111111",
+            "title": "Elsewhere parser",
+            "when": "2026-10-15T14:28:00.0000000+05:30",
+            "group": "D--other",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilot",
+            "id": "66660000-1111-4111-8111-111111111111",
+            "title": "Copilot panel chat",
+            "when": "2026-10-15T11:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "codex",
+            "id": "55550000-1111-4111-8111-111111111111",
+            "title": "Codex parser",
+            "when": "2026-10-15T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          },
+          {
+            "provider": "copilotcli",
+            "id": "44440000-1111-4111-8111-111111111111",
+            "title": "Copilot CLI parser",
+            "when": "2026-10-13T10:30:00.0000000+05:30",
+            "group": "Windows",
+            "cwd": "C:\\Windows",
+            "hidden": false,
+            "first": ["what was asked first"],
+            "last": ["what was asked first"]
+          }
+        ]
+      },
+      "expect": {
+        "titles": [
+          [
+            "'Parser rewrite'",
+            "Parser rewrite                           [2 chats 1h]    > port the parser and the lexer        ",
+            "Parser rewrite\nclaude / C--Windows / 1h\n2 chats share this title - you pick from a list\n  > port the parser\n  and the lexer\n  > second\n  ...\n  > then commit"
+          ]
+        ],
+        "cycle": [["'Parser rewrite'", "aaaa1111-1111-4111-8111-111111111111"]],
+        "partial": false
+      }
+    }
+  ]
+}

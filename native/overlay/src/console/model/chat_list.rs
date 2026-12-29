@@ -1,5 +1,4 @@
-// What the console's chat list shows: `Get-ChatConsoleChatList` of the WPF console
-// ported (the pure half of Get-ChatConsoleChatItems). Cut off first, then open
+// What the console's chat list shows. Cut off first, then open
 // in VS Code, then recent - each chat once, as the snapshot and the index have
 // it. The snapshot's own rows come first; with `overlay.cutOff` off the reset
 // ask's chats stand in for the rows it would have made (else Leave them and
@@ -7,10 +6,10 @@
 // up to 30 (50 when a search is typed) with those not listed above that the
 // search matches.
 //
-// PowerShell's ways are kept where they show: `-eq` and `-in` ignore case, so
-// do the keys of the `$seen` hashtable and of the per-chat text; a title is
-// cut in UTF-16 units; `[string]` of a null is ''. The recent row's age
-// ("claude · 3h") is Get-ChatAge's; it reads the clock itself in PowerShell,
+// The rules of the comparisons: they ignore case, and so do the keys of the
+// seen set and of the per-chat text; a title is cut in UTF-16 units; a null's
+// text is ''. The recent row's age
+// ("claude · 3h") is [age_word]'s; the clock is given to it,
 // here it is given one, and the vector stays 5 s from each of its thresholds.
 
 use super::select::lower;
@@ -76,7 +75,7 @@ pub struct Input<'a> {
     pub now_ms: i64,
 }
 
-/// Get-ChatAge (src/core.ps1) for `secs` since.
+/// The age word for `secs` since.
 pub fn age_word(secs: f64) -> String {
     if secs < 60.0 {
         return "now".into();
@@ -95,11 +94,8 @@ pub fn age_word(secs: f64) -> String {
     format!("{}{unit}", (secs / per).floor() as i64)
 }
 
-/// A reset ask's chat whose cwd is only slashes. The PowerShell's
-/// `Split-Path ... -Leaf` of the empty text left after `TrimEnd` fails to bind
-/// its path: that stops the whole list where a try or `$ErrorActionPreference`
-/// Stop is above it, and only leaves the folder name null where none is. The
-/// caller decides; the list is not made.
+/// A reset ask's chat whose cwd is only slashes: no folder name is left of
+/// it, and the list is not made. The caller decides what follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CwdWithoutFolder;
 
@@ -110,7 +106,7 @@ fn leaf(cwd: &str) -> Option<String> {
     (!t.is_empty()).then(|| t.rsplit(['\\', '/']).next().unwrap_or("").to_string())
 }
 
-/// Format-ChatOverlayCutOff (src/overlay-data.ps1) for a chat the ask holds.
+/// A cut-off's words for a chat the ask holds.
 fn cut_off_words(a: &Value, now_ms: i64, wall: Wall) -> String {
     let why = s(a, "why");
     if eq(&why, "overloaded") {
@@ -127,7 +123,7 @@ fn cut_off_words(a: &Value, now_ms: i64, wall: Wall) -> String {
     }
 }
 
-/// Get-ChatOverlayCutOffReset: when the limit resets, none for a 529 or a
+/// A cut-off's reset: when the limit resets, none for a 529 or a
 /// restart, which have none.
 fn cut_off_reset(a: &Value) -> Option<i64> {
     if is_in(&s(a, "why"), &["overloaded", "restart"]) {
@@ -246,7 +242,7 @@ pub fn chat_list(input: &Input, wall: Wall) -> Result<List, CwdWithoutFolder> {
             Some(a) => format!("{} {DOT} {a}", x.provider),
             None => x.provider.clone(),
         };
-        // the shape the panel's Recent rows have (Update-ChatOverlayRecent)
+        // the shape the panel's Recent rows have
         let row = json!({
             "key": format!("recent:{}", x.id), "kind": "recent", "provider": x.provider,
             "status": "recent", "rank": null, "project": "", "title": x.title,
@@ -315,7 +311,7 @@ mod tests {
                     provider: s(p, "provider"),
                     title: s(p, "title"),
                     path: s(p, "path"),
-                    // an age the PowerShell turned into a time before Get-ChatAge read the clock
+                    // an age turned into a time, the clock then read once
                     when_ms: p["ageSecs"]
                         .as_f64()
                         .map(|a| now_ms - (a * 1000.0).round() as i64),
@@ -342,8 +338,8 @@ mod tests {
         assert!(n >= 95, "cases: {n}");
     }
 
-    // Get-ChatAge's own thresholds, exact: the vector keeps 5 s from them
-    // because PowerShell reads the clock itself.
+    // The age word's own thresholds, exact: the vector keeps 5 s from them
+    // because the age it froze read the clock itself.
     #[test]
     fn the_age_words_change_at_their_thresholds() {
         let at = |s: f64| age_word(s);

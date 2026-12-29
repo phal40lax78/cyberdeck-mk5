@@ -109,6 +109,9 @@ fn world(name: &str) -> World {
         "message": {"content": [{"type": "tool_use", "id": "toolu_it", "name": "Bash",
             "input": {"command": "cargo build"}}]}});
     fs::write(&transcript, format!("{call}\n")).unwrap();
+    let ver = env!("CARGO_PKG_VERSION");
+    let loader = format!("$script:ChatVersion = '{ver}'\r\n");
+    fs::write(paths.loader(), loader).unwrap();
 
     let stdin = json!({
         "session_id": SID, "transcript_path": transcript, "cwd": cwd,
@@ -151,6 +154,8 @@ impl World {
             .env("CHATQ_ASK_WAIT_SECONDS", wait_secs.to_string())
             .env("CHATQ_ASK_STEP_MS", "50")
             .env("CHATQ_NATIVE_SEAMS", &seams_file)
+            // the chatqd a watcher would be started from
+            .env("CHATQ_CHATQD", BIN)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -387,6 +392,18 @@ fn the_switch_turned_off_ends_it() {
     w.ended(&rid, "off");
 }
 
+/// A hook entry left in a file the window could not change: with the switch
+/// off the hook prints nothing and ends well.
+#[test]
+fn an_entry_left_with_the_switch_off_stands_aside() {
+    let w = cli_world("off-left", "codex");
+    let mut c = config();
+    c["permit"]["chats"] = json!(false);
+    c["permit"]["chatsIn"] = json!(["codex"]);
+    fs::write(w.paths.config(), c.to_string()).unwrap();
+    silent(w.start_cli("codex", AWAY, 20));
+}
+
 /// The key is read again before an answer is taken, not only every 10 s.
 #[test]
 fn an_allow_that_comes_after_the_switch_went_off_is_not_taken() {
@@ -576,6 +593,8 @@ impl World {
             .env("CHATQ_ASK_WAIT_SECONDS", wait_secs.to_string())
             .env("CHATQ_ASK_STEP_MS", "50")
             .env("CHATQ_NATIVE_SEAMS", &seams_file)
+            // the chatqd a watcher would be started from
+            .env("CHATQ_CHATQD", BIN)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -745,9 +764,8 @@ fn a_copilot_that_is_gone_ends_it() {
     w.ended(&rid, "gone");
 }
 
-/// The line chatq writes into Codex's hooks.json
-/// ([Get-ChatqPermitCliEntry](src/permit.ps1)) reaches the hook through cmd
-/// and through Windows PowerShell, stdin and stdout with it.
+/// The line chatq writes into Codex's hooks.json (its Codex entry) reaches the
+/// hook through cmd and through Windows PowerShell, stdin and stdout with it.
 #[test]
 fn the_codex_command_runs_under_cmd_and_powershell() {
     let w = cli_world("codex shell", "codex");

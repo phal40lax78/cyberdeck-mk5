@@ -1,5 +1,5 @@
 //! What a run did, read back from its log: the entries of
-//! [Get-ChatqLogEntries](src/commands.ps1) - `init`, `denied`, `text` (the
+//! [entries] - `init`, `denied`, `text` (the
 //! reply), `tool`, `result` and `error` - in the order the log says them,
 //! from `data/logs/<id>.jsonl` (SPEC 2.3). The console's Log and Reply views
 //! show them (docs/console-slint-spec.md, K50). Vector:
@@ -19,7 +19,7 @@
 //!   A line that does not read is skipped.
 //!
 //! The entries come from `switch ($o.type)` over the value read, as
-//! [Update-ChatqClaudeState](src/queue.ps1) looks into one: the same
+//! the read of a Claude state line looks into one: the same
 //! member enumeration, `-eq`, truth and `[string]` of a value, from stream.rs.
 //! Where `FromMilliseconds` throws (a `duration_ms` that is no number, or
 //! out of a TimeSpan) the statement ends and `$t` is `$null`: the entry is
@@ -50,8 +50,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
-/// The console's `-MaxBytes 2MB`: how much of a log's end it reads
-/// ([Get-ChatqLogEntries](src/commands.ps1) as the console calls it).
+/// The console's `-MaxBytes 2MB`: how much of a log's end it reads.
 pub const CAP: u64 = 2 * 1024 * 1024;
 
 /// A line longer than this many bytes is passed over (`$n -gt 1MB`).
@@ -89,14 +88,14 @@ impl Kind {
     }
 }
 
-/// One `@{ Type; Text }` of [Get-ChatqLogEntries](src/commands.ps1).
+/// One `@{ Type; Text }` entry of a log.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
     pub kind: Kind,
     pub text: String,
 }
 
-/// [Get-ChatqLogEntries](src/commands.ps1) of the job `job_id`: its log in
+/// The entries of the job `job_id`: its log in
 /// `paths`' data/logs. Empty where the log is missing or cannot be opened.
 // Deferred: DEFERRED.md "Run reply streamed into the console"
 pub fn entries(paths: &Paths, job_id: &str, max_bytes: u64, fl: Flavour) -> Vec<Entry> {
@@ -115,7 +114,7 @@ pub fn entries_at(log: &Path, max_bytes: u64, fl: Flavour) -> Vec<Entry> {
     entries_of_lines(&kept_lines(&bytes, cut_first, fl), fl)
 }
 
-/// The file's tail as [Get-ChatqLogEntries](src/commands.ps1) reads it - the
+/// The file's tail as the entries are read from it - the
 /// whole file, or its last `max_bytes` - and whether the tail's first line
 /// is cut in two. None where the file is not there or not readable.
 fn read_tail(log: &Path, max_bytes: u64) -> Option<(Vec<u8>, bool)> {
@@ -162,7 +161,7 @@ fn kept_lines(bytes: &[u8], cut_first: bool, fl: Flavour) -> Vec<String> {
 }
 
 /// The entries of lines already read: the second half of
-/// [Get-ChatqLogEntries](src/commands.ps1).
+/// [entries].
 pub fn entries_of_lines(lines: &[String], fl: Flavour) -> Vec<Entry> {
     let mut out = Vec::new();
     // `$agyPending`: step_index to the fragments of an agy step not yet DONE
@@ -513,6 +512,21 @@ mod tests {
         let kept = kept_lines(bytes, true, Desktop);
         assert_eq!(kept, ["{\"type\":\"error\",\"message\":\"kept\"}"]);
         assert_eq!(kept_lines(bytes, false, Desktop).len(), 2);
+    }
+
+    #[test]
+    fn a_log_held_open_for_writing_is_still_read() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/core-joblog");
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("held.jsonl");
+        std::fs::write(&log, "{\"type\":\"error\",\"message\":\"kept\"}\n").unwrap();
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&log)
+            .unwrap();
+        assert_eq!(entries_at(&log, 0, Desktop).len(), 1);
+        drop(held);
     }
 
     #[test]

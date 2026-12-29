@@ -1,7 +1,6 @@
 //! What the ask hook reads of config.json besides the reply block's
-//! [crate::replyconfig::read]: the ask block ([Get-ChatqAskConfig](src/ask.ps1)),
-//! the mode ladder ([Get-ChatqModeRank](src/phone.ps1)) and `reply.maxMode`
-//! as [Get-ChatqReplyConfig](src/phone.ps1) reads it. Vector:
+//! [crate::replyconfig::read]: the ask block, the mode ladder and
+//! `reply.maxMode`. Vector:
 //! native/vectors/ask-hook.json.
 
 use crate::gates::unroll;
@@ -25,7 +24,7 @@ pub const LADDER: [&str; 7] = [
 /// `$script:ChatqKeepMode`: as a cap, no cap at all.
 pub const KEEP: &str = "keep";
 
-/// [Get-ChatqAskConfig](src/ask.ps1)'s answer, as far as the hook goes.
+/// The ask block, as far as the hook goes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AskConfig {
     /// `On`: `ask.on -ne $false`, so on unless switched off
@@ -60,7 +59,7 @@ fn is_false(v: &Value) -> bool {
     }
 }
 
-/// [Get-ChatqAskConfig](src/ask.ps1) of config.json's value `cfg`: the `ask`
+/// Read from config.json's value `cfg`: the `ask`
 /// block with its defaults, a list of one read as its item (as the `if`
 /// hands it on). A number is read as `-as [int]` reads it; one out of range,
 /// or one that does not read, is the default.
@@ -108,7 +107,7 @@ pub fn ask_config(cfg: &Value, fl: Flavour) -> AskConfig {
     }
 }
 
-/// [Get-ChatqModeRank](src/phone.ps1): where a Claude permission mode stands
+/// Where a Claude permission mode stands
 /// on the ladder, compared exactly. None is `default`, as a run with none
 /// goes; `keep` as a cap is above everything and so is a mode that is not on
 /// the ladder, though below it. Ordinal; PowerShell's `-ceq` is
@@ -125,7 +124,7 @@ pub fn mode_rank(mode: &str) -> i32 {
         .map_or(99, |i| i as i32)
 }
 
-/// `MaxMode` of [Get-ChatqReplyConfig](src/phone.ps1): the mode `reply.maxMode`
+/// The mode `reply.maxMode`
 /// names, trimmed, its case and spaces forgiven, as the ladder spells it. Unset
 /// or `keep` keeps the chat's own (`keep`); a word not on the ladder is the
 /// strictest step that still lets an edit through, `acceptEdits`.

@@ -1,12 +1,13 @@
-//! native/vectors/overlay-phone-extras.json
-//! (tests/vectors/overlay-phone-extras.ps1): the usage heads-ups, the VS
+//! native/vectors/overlay-phone-extras.json:
+//! the usage heads-ups, the VS
 //! Code tasks' alerts and the held summary's kick, as the PowerShell step does
 //! them and the host does them itself ([chatq_overlay_collect::phonesteps]).
 //!
 //! A case's files are made under a folder of its own in CARGO_TARGET_TMPDIR;
 //! the clock is pinned and the zone UTC. The senders are recorded by the env's
 //! seam. After the vectors, what differs on purpose: a task's file that reads
-//! only repaired is the step's ([chatq_overlay_collect::host::act::needs_step]).
+//! only repaired is read repaired, and a config that will not read sends
+//! nothing ([chatq_overlay_collect::host::act::refusal]).
 
 #![cfg(windows)]
 
@@ -15,7 +16,7 @@ mod common;
 use chatq_core::paths::Paths;
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_overlay_collect::actions::{ActEnv, Out};
-use chatq_overlay_collect::host::act::{Job, NativeOp, Run, needs_step};
+use chatq_overlay_collect::host::act::{NativeOp, refusal};
 use chatq_overlay_collect::phonesteps;
 use chrono::{FixedOffset, TimeZone, Utc};
 use common::{Case, Report, load};
@@ -60,6 +61,7 @@ fn env_of(root: &Path, fl: Flavour, starts: &Arc<Mutex<usize>>) -> ActEnv {
         Zone::Fixed(FixedOffset::east_opt(0).unwrap()),
     );
     e.now = Arc::new(pinned);
+    common::chatqd(root, pinned());
     e.respawn.env = Arc::new(|n| (n == "USERPROFILE").then(|| HOME.to_string()));
     let n = starts.clone();
     e.outbox.spawn = Arc::new(move |_, _| {
@@ -230,25 +232,56 @@ fn a_heads_up_whose_state_lock_is_held_is_not_sent() {
 }
 
 #[test]
-fn a_task_file_that_reads_only_repaired_is_the_steps() {
+fn a_repaired_task_file_is_read_and_only_a_bad_config_refuses() {
     let root = fresh("repaired");
     let starts = Arc::new(Mutex::new(0));
     let env = env_of(&root, Flavour::Desktop, &starts);
-    let job = Job {
-        op: "phone-extras".into(),
-        args: json!({}),
-        run: Run::Native(NativeOp::Extras),
-        follow: chatq_overlay_collect::host::act::Follow::Extras(Vec::new()),
-    };
-    let asks = || needs_step(NativeOp::Extras, &job, &env);
+    let asks = || refusal(NativeOp::Extras, &env).is_some();
     assert!(!asks());
     let file = root.join("data").join("task-alerts").join("a.json");
     put(&file, b"{\"kind\":\"task\",\"name\":\"a\xff\"}");
-    assert!(asks());
+    assert!(!asks());
     put(&file, b"{\"kind\":\"task\",\"name\":\"a\"}");
     assert!(!asks());
     put(&root.join("data").join("config.json"), b"[1, 2]");
     assert!(asks());
     // nothing was written by asking
     assert!(!root.join("data").join("outbox").exists() && file.exists());
+}
+
+#[test]
+fn a_new_window_at_90_percent_alerts_once_more_and_no_task_folder_is_nothing() {
+    let root = fresh("new-window");
+    let starts = Arc::new(Mutex::new(0));
+    let env = env_of(&root, Flavour::Desktop, &starts);
+    put(
+        &root.join("data").join("config.json"),
+        br#"{"ntfy":"made-up-topic"}"#,
+    );
+    let at = pinned().timestamp_millis();
+    let step = |resets: i64| {
+        let args = json!({ "claudeHome": "", "usage": [{ "provider": "Claude",
+            "stale": false, "at": at,
+            "windows": [{ "label": "5h", "percent": 90, "resetsAt": resets, "limited": false }] }] });
+        let mut said = Vec::new();
+        let mut always = |l: String| said.push(l);
+        let mut quiet = |l: String| panic!("{l}");
+        phonesteps::extras(
+            &env,
+            &args,
+            &mut Out {
+                always: &mut always,
+                quiet: &mut quiet,
+            },
+        )
+        .unwrap();
+        said.iter()
+            .filter(|l| l.starts_with("phone: usage heads-up handed to the outbox"))
+            .count()
+    };
+    // no data/task-alerts at all: each step above and below says nothing of it
+    assert!(!root.join("data").join("task-alerts").exists());
+    assert_eq!(step(at + 3_600_000), 1);
+    assert_eq!(step(at + 3_600_000), 0, "the same window");
+    assert_eq!(step(at + 7_200_000), 1, "a new window");
 }

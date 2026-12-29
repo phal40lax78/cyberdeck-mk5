@@ -210,4 +210,24 @@ mod tests {
         assert_eq!(r["inputRaw"], "");
         assert_eq!(r["tool"], "Bash");
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_sweep_keeps_the_call_of_a_request_still_waiting() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (d, now) = (dir("sweep-waits"), Utc::now());
+        let r = req("aaaaaaaaaa", now);
+        fsx::save_text(&request_file(&d, "aaaaaaaaaa"), &r.to_string()).unwrap();
+        let _held = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .share_mode(0)
+            .open(d.join("aaaaaaaaaa.lock"))
+            .unwrap();
+        sweep(&d, now, Flavour::Core, Zone::Local);
+        let kept = fsx::read_json(&request_file(&d, "aaaaaaaaaa"), Flavour::Core).unwrap();
+        assert_eq!(kept["state"], "open");
+        assert_eq!(kept["inputRaw"], r["inputRaw"]);
+    }
 }

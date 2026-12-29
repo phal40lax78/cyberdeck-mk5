@@ -1,7 +1,7 @@
 //! What `chatq -At 13:00` and `chatq -In 2h` mean, as
-//! [ConvertFrom-ChatqWhen](src/commands.ps1) reads them, over wall-clock
-//! times: the function adds to a local time and compares two, so a zone
-//! never enters. One port answers the console's When choice
+//! read over wall-clock times: the time is added to a local one and the two
+//! compared, so a zone never enters. One port answers the console's When
+//! choice
 //! (`ConvertFrom-ChatConsoleWhen` of the WPF console, overlay
 //! console::model::when) and the vector native/vectors/jobs-when.json.
 //!

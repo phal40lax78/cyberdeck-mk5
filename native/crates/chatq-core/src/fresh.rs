@@ -1,11 +1,11 @@
-//! [Show-ChatFresh](src/live-chats.ps1) `-Via button` and `-Via run`: show a
-//! chat up to date where it is open. [show_it] is the extension's Show it
+//! Show a chat up to date where it is open, by the button or at a run's end:
+//! [show_it] is the extension's Show it
 //! (judge, then end what is left); [after_run] is a queued run's end (judge
 //! only, then the reload request, `kind: "ran"`). [verdict_json] is
-//! [ConvertTo-ChatFreshVerdict](src/live-chats.ps1)'s one line. The judgement
+//! the verdict's one line. The judgement
 //! is [stop](crate::live::stop::stop), the busy check
 //! [chat_idle](crate::live::chatidle::chat_idle). Vector:
-//! native/vectors/show-fresh.json (tests/vectors/show-fresh.ps1).
+//! native/vectors/show-fresh.json.
 //!
 //! `-Via chip` is not here: the overlay collector's chip keeps it.
 //!
@@ -32,9 +32,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant as Mono};
 
-/// The first job [Get-ChatqJobs](src/queue.ps1) lists that is running and
+/// The first job, in the queue's listing, that is running and
 /// is this chat's: `state -eq 'running'` and `[string]sessionId -eq sid`.
-/// ([Show-ChatFresh](src/live-chats.ps1) holds the condition inline.)
 pub fn running_job(queue_dir: &Path, sid: &str, fl: Flavour, zone: Zone) -> Option<Value> {
     jobs::get_jobs(queue_dir, fl, zone).into_iter().find(|j| {
         eq_str(get(Some(j), "state"), "running")
@@ -60,7 +59,7 @@ impl Via {
     }
 }
 
-/// Show-ChatFresh's parameters. A field marked "run only" or "button only"
+/// The show's parameters. A field marked "run only" or "button only"
 /// is the other way's `$null`/default and is left as that.
 pub struct FreshAsk<'a> {
     /// [show_it] and [after_run] each set their own way in, whatever this says
@@ -75,7 +74,7 @@ pub struct FreshAsk<'a> {
     pub transcript: Option<&'a str>,
     /// run: `$recent`; button: 60
     pub seconds: i64,
-    /// run only: the caller's Test-ChatqUserAway
+    /// run only: whether the user is away
     pub away: Option<bool>,
     /// run only: the run was auto-continue's
     pub auto: bool,
@@ -119,7 +118,7 @@ pub struct FreshSeams<'a> {
     pub user_home: &'a Path,
 }
 
-/// `$codes` of Show-ChatFresh, the outcomes these two ways in give.
+/// The outcomes these two ways in give.
 fn exit_code(outcome: &str) -> i32 {
     match outcome {
         "ok" => 0,
@@ -146,7 +145,7 @@ pub fn show_it(
 }
 
 /// A queued run's end, `-Via run`. `live` is what
-/// [Get-ChatqLiveSessions](src/live-chats.ps1) answers at the run's end
+/// the live sessions read answers at the run's end
 /// (the caller's, not asked for here). It ends nothing. `Err` only where the process table cannot be
 /// read, before anything is written.
 pub fn after_run(
@@ -160,7 +159,7 @@ pub fn after_run(
     show_fresh(p, ask, Via::Run, Some(live), s, fl, zone)
 }
 
-/// [ConvertTo-ChatFreshVerdict](src/live-chats.ps1) under Windows PowerShell
+/// The verdict's line under Windows PowerShell
 /// 5.1: `{"busy":..,"oldProcess":"..","outcome":"..","hostPids":[..]}`, and
 /// `"judged":"only"` when only judged. Compressed, ASCII.
 pub fn verdict_json(f: &Fresh) -> String {
@@ -200,7 +199,7 @@ fn is_guid(sid: &str) -> bool {
         })
 }
 
-/// `Get-ChatqHomeDir 'claude' $ConfigDir`: the config dir, else
+/// The Claude home: the config dir, else
 /// `<user home>/.claude`. Never `CLAUDE_CONFIG_DIR`.
 fn claude_home(config_dir: &str, user_home: &Path) -> PathBuf {
     if config_dir.is_empty() {
@@ -224,7 +223,7 @@ impl Laps {
     }
 }
 
-/// `$done` of Show-ChatFresh: the result, and past the id and folder check
+/// The last step of the show: the result, and past the id and folder check
 /// the line in watcher.log. ASCII only: the id is checked, and no title goes
 /// in.
 struct Done<'a> {
@@ -282,7 +281,7 @@ impl Done<'_> {
     }
 }
 
-/// Show-ChatFresh, step for step. `live` is Some for a run: the
+/// The show, step for step. `live` is Some for a run: the
 /// caller's list.
 fn show_fresh(
     p: &Paths,
@@ -477,7 +476,7 @@ pub fn real_seams(paths: &Paths, env_home: &Path, user_home: &Path, fl: Flavour)
     }
 }
 
-/// When each of `pids` that runs started: Get-ChatIdleEndedHosts over
+/// When each of `pids` that runs started, as
 /// `Get-Process -Id`. A pid not running is left out; a start that cannot be
 /// read is None, and the note goes by its pid.
 fn host_starts(pids: &[i32]) -> HostStarts {

@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The files usage reads (native/overlay/collect/src/usage.rs), golden. path: Get-ChatqClaudeJsonPath of claudeHome, ~ standing for $HOME both ways. cache: Read-ChatqClaudeUsageCache of <data>\\c\\.claude.json written as text (bom: with a UTF-8 BOM; no text, no file), {windows: [{label, percent, resetsAt, severity}], at} or null. rollout: files written, then Read-ChatqCodexUsage of order, the rollouts newest first, the same answer. A file is {path, text | lines, bom, mtime}: @/x is <data>\\x, lines end with LF each, @pad:N is a padding record N characters long, mtime a UTC stamp. Korea Standard Time; a stamp with no zone is UTC to 5.1 and the zone's wall clock to pwsh 7. Times are UTC o; a throw is {error: true}.",
   "cases": [
     {

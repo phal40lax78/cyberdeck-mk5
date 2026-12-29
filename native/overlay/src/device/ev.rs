@@ -1,16 +1,18 @@
 // What happened to a chat, for the device's banners (docs/desk-device-spec.md
-// 6.4, `ev`): one new to the list by the panel's own rule (card::arrived), and
-// one deleted or archived, from the device or on the PC, once it has left the
-// list. A session's own: what it does not see, it does not tell later. The
+// 6.4, `ev`): one new to the list by the panel's own rule (card::arrived), one
+// that finished by the lines' (Look::finished), and one deleted or archived,
+// from the device or on the PC, whichever view is open there, once it has left
+// the list. A session's own: what it does not see, it does not tell later. The
 // overlay is another process, so its own come in a file, data/device-gone.json
-// (`tell`, written where it plays its own banner).
+// (`tell`, written as it sends the row away).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde_json::{Value, json};
 
 use super::snap;
+use crate::events::Look;
 use crate::{card, model};
 
 /// A tap whose chat is still listed after this long did nothing.
@@ -43,7 +45,11 @@ fn told(path: &Path) -> Vec<Value> {
 /// A banner's title: the chat's, its project's for none, as the overlay's
 /// (App::gone_start).
 pub fn title_of(row: &Value) -> String {
-    [model::s(row, "title"), model::s(row, "project")]
+    named(model::s(row, "title"), model::s(row, "project"))
+}
+
+fn named(title: String, project: String) -> String {
+    [title, project]
         .into_iter()
         .find(|t| !t.trim().is_empty())
         .unwrap_or_default()
@@ -72,6 +78,8 @@ pub struct Events {
     wait: Option<(String, i64)>,
     /// chats deleted or archived, each since its tap
     taps: Vec<(Ev, i64)>,
+    /// the last look's chats, each with its status
+    was: BTreeMap<String, String>,
     /// the overlay's last one taken; None before the first look
     heard: Option<i64>,
 }
@@ -114,10 +122,21 @@ impl Events {
         for (ev, at) in std::mem::take(&mut self.taps) {
             if keys.contains(&ev.key) {
                 self.taps.push((ev, at));
-            } else {
+            } else if self.was.contains_key(&ev.key) {
                 out.push(ev);
+            } // else a chat of the Recent or the console's list, never a row here
+        }
+        let look = Look::of(file);
+        for r in &look.rows {
+            if look.finished(self.was.get(&r.key).map(String::as_str), r) {
+                out.push(Ev {
+                    kind: "finished",
+                    key: r.key.clone(),
+                    title: named(r.title.clone(), r.project.clone()),
+                });
             }
         }
+        self.was = look.rows.into_iter().map(|r| (r.key, r.status)).collect();
         if let Some(known) = &self.known
             && let Some(key) = card::arrived(known, file)
         {
@@ -205,6 +224,37 @@ mod tests {
         );
         e.hear(&dir, 1400);
         assert!(e.step(&file(&[]), 1400).is_empty());
+    }
+
+    #[test]
+    fn one_deleted_off_another_list_is_not_told() {
+        let mut e = Events::default();
+        e.step(&file(&[("s:1", true)]), 0);
+        e.tapped(true, "r:2", "A Recent line", 1000);
+        assert!(e.step(&file(&[("s:1", true)]), 2000).is_empty());
+        assert!(e.step(&file(&[]), 3000).is_empty());
+    }
+
+    #[test]
+    fn a_chat_that_finishes_is_told_once() {
+        let mut e = Events::default();
+        let at = |status: &str, by_hand: bool| {
+            let mut f = file(&[("s:1", true)]);
+            f["rows"][0]["status"] = json!(status);
+            f["rows"][0]["stoppedByHand"] = json!(by_hand);
+            f
+        };
+        assert!(e.step(&at("idle", false), 0).is_empty(), "the start");
+        assert!(e.step(&at("busy", false), 1000).is_empty());
+        let got = e.step(&at("idle", false), 2000);
+        assert_eq!(got[0].title, "T s:1");
+        assert_eq!(said(got), [("finished", "s:1".to_string())]);
+        assert!(e.step(&at("idle", false), 3000).is_empty(), "once");
+        // stopped by hand, or not over: no finish
+        e.step(&at("busy", false), 4000);
+        assert!(e.step(&at("waiting", false), 5000).is_empty());
+        e.step(&at("busy", false), 6000);
+        assert!(e.step(&at("idle", true), 7000).is_empty());
     }
 
     #[test]

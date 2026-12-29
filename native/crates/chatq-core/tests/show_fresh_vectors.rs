@@ -1,8 +1,7 @@
-//! native/vectors/show-fresh.json (tests/vectors/show-fresh.ps1):
-//! [show_it] (`-Via button`) and [after_run] (`-Via run`) against
-//! Show-ChatFresh (src/live-chats.ps1), over a chat the case makes real: its
-//! registry, transcripts, index, queue and the recorded processes. The
-//! generator's head documents the schema; this follows it.
+//! native/vectors/show-fresh.json: [show_it] (`-Via button`) and [after_run]
+//! (`-Via run`) against PowerShell's frozen answers, over a chat the case
+//! makes real: its registry, transcripts, index, queue and the recorded
+//! processes.
 //!
 //! The processes are the recorded ones, as the generator
 //! records them: `procs` is the table, `alive(pid)` is

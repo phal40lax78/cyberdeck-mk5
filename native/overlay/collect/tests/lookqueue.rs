@@ -1,4 +1,4 @@
-//! native/vectors/overlay-lookqueue.json (tests/vectors/overlay-lookqueue.ps1):
+//! native/vectors/overlay-lookqueue.json:
 //! the `.shown` markers the ask's announce leaves, `Add-ChatqAskShown`,
 //! under both flavours.
 

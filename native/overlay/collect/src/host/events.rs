@@ -1,13 +1,11 @@
-//! The host's news for its panel, as the PowerShell headless host keeps it
-//! ([Add-ChatOverlayEvent](src/overlay-host.ps1)): each piece an event in
+//! The host's news for its panel: each piece an event in
 //! the snapshot's `events`, id `<host start ms>-<n>`, until the panel says
-//! it has seen it (overlay-ui.json's `seen`) or 10 minutes pass
-//! ([Update-ChatOverlayEvents](src/overlay-host.ps1)); in
+//! it has seen it (overlay-ui.json's `seen`) or 10 minutes pass; in
 //! overlay-events.json meanwhile, which the next host reads back
 //! (Read-ChatOverlayEvents (removed in 0.12.0)). Two kinds: `balloon`,
-//! what the tray would show ([Show-ChatOverlayBalloon](src/overlay-host.ps1),
-//! the memory and leak news among them, [show_memory]), and `said`, the
-//! panel's said marker ([Add-ChatOverlaySaid](src/overlay-host.ps1)).
+//! what the tray would show (the
+//! memory and leak news among them, [show_memory]), and `said`, the
+//! panel's said marker.
 //! Pinned by native/vectors/overlay-hostevents.json.
 //!
 //! The file is written as UTF-8 by serde, where 5.1's ConvertTo-Json
@@ -31,8 +29,7 @@ pub const KEEP_MS: i64 = 10 * 60 * 1000;
 /// Windows cuts a balloon's text past 255; PowerShell first, past this.
 const TEXT_MOST: usize = 250;
 
-/// One balloon, as [Show-ChatOverlayBalloon](src/overlay-host.ps1) takes
-/// it: its defaults `Mk.5`, 6000 ms, no icon, no kind.
+/// One balloon. Its defaults `Mk.5`, 6000 ms, no icon, no kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Balloon {
     pub text: String,
@@ -58,7 +55,7 @@ impl Balloon {
     }
 }
 
-/// A said marker: [Get-ChatOverlayOpenSay](src/overlay-host.ps1)'s Kind,
+/// A said marker: Kind,
 /// Text, Tone, and Keep, the seconds it stays.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Say {
@@ -128,7 +125,7 @@ impl Events {
         }));
     }
 
-    /// [Add-ChatOverlayEvent](src/overlay-host.ps1): the next id, `at`
+    /// Adds one event: the next id, `at`
     /// `now_ms`, `kind`, then `data` (given in sorted order); the file
     /// written, an error to `log`.
     fn add(
@@ -187,8 +184,7 @@ impl Events {
         self.add(kind, data, now_ms, log);
     }
 
-    /// [Show-ChatOverlayBalloon](src/overlay-host.ps1) on the headless
-    /// host: an event of kind balloon, its text cut past 250 and its empty
+    /// A balloon: an event of kind balloon, its text cut past 250 and its empty
     /// keys dropped; nothing for no text, nor for one not the close's while
     /// [Events::closing] - dropped, not held.
     pub fn balloon(&mut self, b: &Balloon, now_ms: i64, log: &mut dyn FnMut(String)) {
@@ -207,7 +203,7 @@ impl Events {
         self.add("balloon", data, now_ms, log);
     }
 
-    /// [Add-ChatOverlaySaid](src/overlay-host.ps1): an event of kind said,
+    /// An event of kind said,
     /// `about` the key of the row it is about.
     pub fn said(&mut self, s: &Say, about: &str, now_ms: i64, log: &mut dyn FnMut(String)) {
         let ms = i64::from(s.keep) * 1000;
@@ -238,7 +234,7 @@ impl Events {
         self.add("said", data, now_ms, log);
     }
 
-    /// [Update-ChatOverlayEvents](src/overlay-host.ps1), each pass: those
+    /// Each pass: those
     /// overlay-ui.json's `seen` names (each as `[string]` gives it, case-
     /// blind as a hashtable's keys) or 10 minutes old at `now_ms` dropped,
     /// and the file written again only when that dropped any.
@@ -270,7 +266,7 @@ impl Events {
     }
 }
 
-/// [Show-ChatOverlayMemory](src/overlay-host.ps1) after a pass: Windows'
+/// After a pass: Windows'
 /// memory gone low, or programs growing fast, said in one balloon - a
 /// second would cover the first before it is read. The news is the pass's
 /// (with its own 15 and 30 minutes between, [crate::memory],

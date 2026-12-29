@@ -1,6 +1,6 @@
 //! What the setup window's Save changes, against the PowerShell that wrote
-//! the answers: native/vectors/phone-setup.json, kind changeSet
-//! (tests/vectors/phone-setup.ps1). An input marked `declines` is one this
+//! the answers: native/vectors/phone-setup.json, kind changeSet.
+//! An input marked `declines` is one this
 //! side hands back to PowerShell.
 
 mod common;

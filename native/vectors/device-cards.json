@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The desk device's cards message (docs/desk-device-spec.md 8.3): the permit requests with their sent and job files, and the ask requests, in; the message out. What is no card (no sent.json, declined, a digest that differs, a job not running the run, answered, withdrawn, timed out, past until, a dead hook), btn from deviceKey true alone, part, the caps and the order.",
   "cases": [
     {
@@ -20,7 +21,13 @@
         ],
         "permit": [],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -80,7 +87,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -109,6 +122,7 @@
             "until": 1797422400000,
             "btn": true,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [
               {
@@ -157,7 +171,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -202,7 +222,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -246,7 +272,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -290,7 +322,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -334,7 +372,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -366,7 +410,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -411,7 +461,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -456,7 +512,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -501,7 +563,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -545,7 +613,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -589,7 +663,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -628,7 +708,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -672,7 +758,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -736,7 +828,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -800,7 +898,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -864,7 +968,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -928,7 +1038,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -992,7 +1108,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1056,7 +1178,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1120,7 +1248,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1184,7 +1318,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1248,7 +1388,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1312,7 +1458,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1376,7 +1528,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1440,7 +1598,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1504,7 +1668,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1568,7 +1738,13 @@
           }
         ],
         "ask": [],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1694,7 +1870,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -1738,6 +1920,7 @@
             "until": 1797422400000,
             "btn": true,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [
               {
@@ -1755,6 +1938,7 @@
             "until": 1797426000000,
             "btn": true,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [
               {
@@ -1803,7 +1987,13 @@
             "held": false
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -1842,7 +2032,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -1881,7 +2077,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -1920,7 +2122,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     },
@@ -1959,9 +2167,85 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
+    },
+    {
+      "name": "ask: when it was asked",
+      "input": {
+        "now": 1797415200000,
+        "jobs": [
+          {
+            "id": "20261216-101500-4f0c",
+            "job": {
+              "id": "20261216-101500-4f0c",
+              "seq": 12,
+              "title": "Fix the login redirect",
+              "cwd": "C:\\work\\web-app",
+              "state": "running",
+              "runId": "runrunrun2"
+            }
+          }
+        ],
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "req": {
+              "v": 1,
+              "rid": "uvwxyz2345",
+              "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+              "state": "open",
+              "lock": true,
+              "deviceKey": true,
+              "session": "4f0c2a11-1111-2222-3333-444455556666",
+              "until": "2026-12-16T12:00:00.0000000Z",
+              "questionsRaw": "[{\"header\":\"Branch\",\"question\":\"Which branch?\",\"multiSelect\":false,\"options\":[{\"label\":\"main\",\"description\":\"the default\"},{\"label\":\"release\"}]}]",
+              "at": "2026-12-16T09:30:00.0000000Z"
+            },
+            "held": true
+          }
+        ],
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
+      },
+      "expect": {
+        "t": "cards",
+        "permit": [],
+        "ask": [
+          {
+            "rid": "uvwxyz2345",
+            "qh": "qhqhqhqhqhqhqhqhqhqhqh",
+            "sid8": "4f0c2a11",
+            "until": 1797422400000,
+            "btn": true,
+            "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "why": "",
+            "q": [
+              {
+                "head": "Branch",
+                "text": "Which branch?",
+                "multi": false,
+                "o": [{"l": "main", "d": "the default"}, {"l": "release", "d": ""}]
+              }
+            ],
+            "at": 1797413400000
+          }
+        ]
+      }
     },
     {
       "name": "ask: no deviceKey",
@@ -1998,7 +2282,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -2011,6 +2301,7 @@
             "until": 1797422400000,
             "btn": false,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [
               {
@@ -2073,6 +2364,7 @@
             "until": 1797422400000,
             "btn": true,
             "chat": "",
+            "k": "",
             "why": "the answer was not sealed with this key",
             "q": [
               {
@@ -2121,7 +2413,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -2134,6 +2432,7 @@
             "until": 1797422400000,
             "btn": true,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [
               {
@@ -2187,7 +2486,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -2200,6 +2505,7 @@
             "until": 1797422400000,
             "btn": true,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [{"head": "", "text": "Name it?", "multi": false, "o": []}]
           }
@@ -2241,7 +2547,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -2254,6 +2566,7 @@
             "until": 1797422400000,
             "btn": false,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [
               {"head": "", "text": "q1", "multi": false, "o": [{"l": "a", "d": ""}]},
@@ -2300,7 +2613,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {
         "t": "cards",
@@ -2313,6 +2632,7 @@
             "until": 1797422400000,
             "btn": false,
             "chat": "Fix the login redirect",
+            "k": "s:4f0c2a11-1111-2222-3333-444455556666",
             "why": "",
             "q": [
               {
@@ -2366,7 +2686,13 @@
             "held": true
           }
         ],
-        "rows": [{"sessionId": "4f0c2a11-1111-2222-3333-444455556666", "title": "Fix the login redirect"}]
+        "rows": [
+          {
+            "key": "s:4f0c2a11-1111-2222-3333-444455556666",
+            "sessionId": "4f0c2a11-1111-2222-3333-444455556666",
+            "title": "Fix the login redirect"
+          }
+        ]
       },
       "expect": {"t": "cards", "permit": [], "ask": []}
     }

@@ -53,7 +53,7 @@ Windows no wider than a chat's tile, about 150 units:
   claude.ai in the browser, the Antigravity sidebar, another PC on the same
   account (the overlay notes when a window's percent rose, in
   `data/overlay.json`'s `header.usage[].spentAt`). Copilot's has no rows,
-  so it shows only when its usage was spent lately - collapsed too. On macOS and in `cyberdeck -Print` it
+  so it shows only when its usage was spent lately - collapsed too. In `cyberdeck -Print` it
   is a line each, `Claude  5h 41% · week 74% · Fable week 2%   22:22`,
   ending with when its figure is from; the window you wait on says when it
   resets - `5h 100% resets 13:00` - the latest reset of those at their
@@ -76,8 +76,8 @@ Windows no wider than a chat's tile, about 150 units:
   at - with no age, since the clock tells that. The tile is the row's
   **open**: under the pointer a ring lights round it ([Open a chat from
   its row](#the-overlay)), and the chip that rings it has **delete** as a
-  small bin. No row there shows what you typed; the card does. On macOS
-  and in `cyberdeck -Print` a row is its project and title by a dot in its
+  small bin. No row there shows what you typed; the card does. In
+  `cyberdeck -Print` a row is its project and title by a dot in its
   colour, its age in its words and its newest prompt under it - none with
   compact rows (`cyberdeck -Compact on`). A chat
   open in two windows is one row. A VS Code Claude tab with no process
@@ -174,8 +174,7 @@ Windows no wider than a chat's tile, about 150 units:
   `Recent` and `no chats open`: every notice is a line of its own in a
   strip over the panel's top edge - a glyph in its colour, a warning
   triangle for a warning, a ring with a cross for an error, a ring with
-  `i` for what is only said, an open padlock while the WPF panel is
-  unlocked (the native panel has no lock), then the first line of its
+  `i` for what is only said, then the first line of its
   words, cut with an ellipsis where the panel's width runs out. The strip
   has no box and no ground, and it is not the panel's: a notice coming or
   going never changes the panel's height, and the panel's right area is
@@ -184,7 +183,7 @@ Windows no wider than a chat's tile, about 150 units:
   busy wallpaper. Rest the pointer on a line and its card comes up
   beside it, as a chat's does, with a word in its colour - **MEMORY**,
   **LEAK**, **WATCHER**, **NEXT**, **ERROR**, **CONTINUE?**, **RELOAD?**,
-  **ALLOW?**, **OPENING**, **UNLOCKED** (WPF) - and the words in full, kept
+  **ALLOW?**, **OPENING** - and the words in full, kept
   up as they change. **ALLOW?** is a queued run that
   [asks for a permission](guide-alerts.md#approve-a-tool-call-from-the-phone);
   its **see it** opens the Queue window at that job, where it is answered.
@@ -192,11 +191,10 @@ Windows no wider than a chat's tile, about 150 units:
   chats](guide-alerts.md#in-a-chat-you-run-yourself) on, the Queue window
   also has **Your chats ask** rows, one per prompt that waits, with
   **Allow once** and **Deny**. The
-  strip's order is those, the notes, the limit's ask, each reload's ask, then what the chip said (and the WPF panel's unlocked
-  hint). It stands above the panel, a few units clear of its edge, and
+  strip's order is those, the notes, the limit's ask, each reload's ask, then what the chip said. It stands above the panel, a few units clear of its edge, and
   under it where the screen's top is too near; it is there in Panel view,
   folded or not, and Character view has its own notes. `cyberdeck
-  -Print` and the macOS panel keep their lines of words.
+  -Print` keeps its lines of words.
 - <a id="a-service-incident-badge"></a>**A service-incident badge.** On
   Windows the overlay host asks status.claude.com about every 2 minutes
   (status.openai.com too while Codex's home folder exists) and, when
@@ -217,9 +215,8 @@ Windows no wider than a chat's tile, about 150 units:
   minutes; a restart of the host takes the fresh readings back. The
   console has no badge yet and macOS none (FUTURE_WORK.md, DEFERRED.md
   "The service badge without the Rust host"). `cyberdeck -ServiceStatus
-  on|off` (Get-ChatqServiceStatus, `chatqlist`,
-  `chatdoctor`); the after-a-529 status check of the watcher is
-  unchanged.
+  on|off` ([qlist::service](../native/overlay/cli/src/cmd/qlist.rs),
+  `chatqlist`, `chatdoctor`).
 - **A chat state it does not know:** Claude Code writes down whether a chat
   works, waits or rests. If a later version uses another word for it, the
   chat counts as working, so nothing is sent into it by itself and its tab is
@@ -322,8 +319,7 @@ it with every VS Code window and never with a shell. All of them set
 only after `cyberdeck -AutoStart on` or `vscode`.
 
 **A close by hand holds until you next sign in,** on Windows. The menu's
-**Exit** (the native panel's × only without a tray icon, the WPF panel's
-always), the tray's **Quit** and `cyberdeck -Stop` keep it closed: a new shell
+**Exit** (the panel's × only without a tray icon), the tray's **Quit** and `cyberdeck -Stop` keep it closed: a new shell
 or VS Code window leaves it so. The panel goes at once, and the tray says
 `Closed until you next sign in. Cyberdeck Mk.5 in the Start menu brings it back sooner.`
 4 seconds before the icon goes too. In those 4 seconds `cyberdeck`, the
@@ -351,15 +347,13 @@ PC, or signing out and in, is a new sign-in. Where that cannot be read,
 and on macOS, nothing is kept and the close is the old one: until the
 next shell. An update's restart, and the one below, are not a close.
 
-**It keeps up with its code.** The overlay notes the script and every part
-in `src/` as it starts - each one's write time and size - and looks again
-once a minute. A `git pull` in a checkout, or files copied in by hand,
-which no `chatinstall` or extension update restarts it for, start it again
-on the new code once the files have stood still 5 seconds - as
-`chatinstall` restarts it, hidden or collapsed as it was. Not while the
-console has a step under way, the settings box is open, a slider or a drag has not come
-to rest, an open is under way, or a full screen holds it off: it waits for
-those to end.
+**It keeps up with its code.** The overlay looks once a minute at the version
+of the script beside it, and starts again on a newer one once that version
+has stood 5 seconds, as `chatinstall` restarts it, hidden or collapsed as
+it was. Not while the panel or the console is doing something, the settings
+box is open, a slider or a drag has not come to rest, an open is under way,
+or a full screen holds it off: it waits for those to end, 10 minutes at
+most.
 
 **A hide lasts until the overlay starts again.** The tray's Hide and the
 hotkey keep the panel away while the overlay runs. A fresh start - a
@@ -400,19 +394,15 @@ process each, not a program's sum, so more VS Code windows, chats or
 compilers are not a leak; one not running 10 minutes back is not
 counted. `overlay.leakGB` sets the amount; 0 turns it off.
 
-**It starts again when it holds too much.** The overlay's own memory
-climbs slowly over a day or two. After the heap compaction it runs every
-5 minutes, at 300 MB or more, 50 MB over the least it held from 30
-minutes in and an hour up, it restarts as it does for an update, once
-nothing is under way, and `overlay.log` says why. That is the
-PowerShell host's figure, macOS's; the Rust host, Windows's, holds far
-less, so its own limit is 100 MB unless `overlay.restartMB` is set, with
-the same 50 MB and the hour. Something under way holds the restart for
-10 minutes at most, in both. That forgets the unread
+**It starts again when it holds too much.** On Windows, at 100 MB or
+more (`overlay.restartMB`), 50 MB over the least it held from 30 minutes
+in and an hour up, the overlay restarts as it does for an update, once
+nothing is under way, and `overlay.log` says why. Something under way
+holds the restart for 10 minutes at most. That forgets the unread
 dots, a reset ask's phone alert still waiting for you to be away, and
 when the tray last spoke of memory. `overlay.restartMB` sets the figure;
-0 turns it off. The Rust host on a Mac does not restart for memory at all:
-no real Mac has been measured.
+0 turns it off. On a Mac it does not restart for memory at all: no real
+Mac has been measured.
 
 **It stays up when it cannot be updated.** When the overlay cannot save
 its snapshot for 20 seconds (a full drive, another program holding
@@ -422,8 +412,8 @@ Character view. It goes with the next snapshot.
 
 **It pages your phone when it, or the drive, is dying,** on Windows. A
 full drive stops everything that writes: the overlay cannot save its
-snapshot, and the phone alerts that go through a file and PowerShell fail
-with it, just when you need to know. A dying page uses neither. The host
+snapshot, and the phone alerts that go through a file fail
+with it, just when you need to know. A dying page uses no file. The host
 reads your ntfy topic or JOIN key and device from `config.json` (reading
 works on a full drive), and sends straight through `curl.exe`, 5 seconds
 at most per try; the overlay's own passes never wait for it, and a page
@@ -445,7 +435,7 @@ that failed is tried again, up to 5 times a minute apart. It pages when:
   the host stops. A panel with no window at all (hung before it made its
   first, or after its last went) is not caught;
 - chatqd panics, its native watcher fails 3 times and is given up on
-  (the PowerShell watcher carries on), or it will not start.
+  or it will not start.
 
 A stop, a close, a restart for an update and the memory restart page
 nothing. A dying page ignores quiet hours, being at the PC, `liveAlerts`
@@ -467,9 +457,7 @@ pages: what they do not catch").
 
 **It stays out of the way.** As a panel it never takes focus; only the
 queue's column beside it ([guide-console.md](guide-console.md)) and a card's
-message box take the keyboard. The WPF panel lets clicks
-go through it, all but its top strip, until it is unlocked (below); the
-native panel takes every click on it, so what is under it is reached by
+message box take the keyboard. The panel takes every click on it, so what is under it is reached by
 moving it, or hiding it. Along the top strip runs a bar, always there
 while the panel is, with the buttons at its right end. Hold the bar
 anywhere off its buttons
@@ -506,8 +494,7 @@ the window underneath.
 
 The bar's left end has a **grip**, six dots, and its tooltip reads `Grab to
 drag`. The buttons, left to right, ending in the queue's and × as on any
-window's caption (the WPF panel, still shipped, also has a minimize button
-and a × that closes):
+window's caption:
 - **collapse** (a chevron): folds the panel to how many chats wait, work or
   sit idle, with the usage gauges under it, and back. On Windows' native
   panel the counts are marks, three to a line: a shield for a permission
@@ -567,9 +554,8 @@ chip comes up over it, in a window of its own like the buttons, taking
 no focus, in neither Alt+Tab nor the taskbar: a ring lights round the
 tile in the accent's colour, its tooltip saying what a click does - open
 the chat, or **watch** its run while a queued prompt runs in it - and
-**delete**, the small bin always drawn at the tile's right end - faint
-where it can't delete - lit under the pointer (the PowerShell panel's; the
-Rust host's tile has no bin, it is swiped away: see Delete a chat from its row). Press a tile and move it a few pixels up or down to drag the panel, as
+a tile has no bin for **delete**: it is swiped away (see Delete a chat from
+its row). Press a tile and move it a few pixels up or down to drag the panel, as
 from the bar; let go without moving and it opens. A pointer sweeping
 across brings up nothing, and it shows once per visit to a row. The ring
 comes up on the very tile the pointer rested on, so the first click
@@ -582,16 +568,13 @@ line in the strip above the panel says on its card - and
 the chat's own card says too -
 `opening '<title>'`, then `now tracking '<title>'` for 5 s (its window
 left behind others too: that is no warning), or
-why not, in amber, for 20 s - held, a terminal's, no `code`, a crash of the
-open's own PowerShell (its exit code), no answer in 60 s. Under every
+why not, in amber, for 20 s - held, a terminal's, no `code`, no answer in 60 s. Under every
 row, no row moves as it comes and goes - a second click lands where the
 first did; at the screen's foot its coming takes a Recent line, or the
 last row, as any row past the room would. The tray says
 the same for all but a plain open. The open runs inside the overlay, so
 the chat's window is usually in front within a second, and the wheel
-stops once it is (the console's Open runs the same way). `CHATQ_OPEN=ps`, set
-before the overlay starts, runs it in a hidden PowerShell instead (much
-slower). Clicked, it:
+stops once it is (the console's Open runs the same way). Clicked, it:
 - asks the window that has the chat to open it in an editor tab of its
   own, or to bring forward the tab that already shows it
   ([the extension](guide-vscode.md#chats-open-in-vs-code-and-the-extension) does it). It
@@ -717,7 +700,8 @@ bubble with its tail at the row's middle. It says:
   game's breach screen: a slot each, with the model's two letters (`HK` Haiku,
   `SN` Sonnet, `OP` Opus, `FB` Fable, `AG` another, `WF` a workflow) or empty
   and dashed for a command, five and then `+N`. The rows take their room from
-  the talk, so the card stays as tall. Click its top line to fold it;
+  the talk, so the card stays as tall. With nothing running the talk has the
+  line's room too, so every chat's card is as tall. Click its top line to fold it;
   every card comes up with it folded. It only shows them: nothing here stops
   one;
 - then the chat as it went, oldest first, in the phone's message
@@ -739,8 +723,8 @@ bubble with its tail at the row's middle. It says:
   `▶ Working · 2:10`, how long the chat has been at it. Else it is under a
   word in its state's colour: **WAITS**
   and what it waits on - `Allow Bash` and the command, `Asks` and the
-  question, `Plan to approve` and the plan's first line - else the row's
-  words; **FINISHED**, or
+  question (not where the card shows the question itself, as below),
+  `Plan to approve` and the plan's first line - else the row's words; **FINISHED**, or
   **STOPPED** where you stopped it, and when; **QUEUED** and when it
   sends, these in one small faint line. A cut-off chat's has the cut mark
   in place of a word, then when it is back (`resets 13:00`) or, with no
@@ -853,12 +837,51 @@ What looks like a secret in a call's words, a question or a plan shows
 as `***`, as on [the phone's permission
 page](guide-alerts.md#approve-a-tool-call-from-the-phone) - and so does the word after
 `token`, `password`, `session` and the like, even in a question. Your
-prompt and Claude's words are as written. The card reads the end of the chat's
+prompt and Claude's words are as written, and so are the words and choices of
+[a question the card shows itself](#answer-a-question-from-its-card).
+The card reads the end of the chat's
 transcript as it comes up - the last 256 KB, or more while one line is
 longer, up to 4 MB - and again on the panel's 2 s pass only while it
 shows and the transcript grew. A Codex or Antigravity row's card shows its
 talk and calls the same way, read from the file its job names, but no todo
-list. macOS has no card.
+list.
+
+#### Answer a question from its card
+
+When Claude asks you a question (`AskUserQuestion`), the chat's card shows
+it, in both views. The question stands as Claude's words, and the choices
+stand in one bubble of yours under it.
+
+- **Tick.** Click a choice. Where a question takes one, another click moves
+  the tick, and a click on the ticked one clears it. Where it takes several,
+  each click ticks or clears. Several questions stand one under the other.
+- **Send.** Once every question has a tick, press the bubble and hold for
+  0.8 s. `Hold to send` stands over it and a gauge fills. Let go early, or
+  move off the bubble, and nothing is sent. A card that has just come up or
+  moved takes no press for 600 ms.
+- **Type another answer.** The box says `Or type another answer`. Enter or
+  the paper plane sends your words as the answer, 500 characters at most.
+  With several questions, tick the others first: the words answer the one
+  left. A message with files, or with a pick under **+**, is an ordinary
+  queued message, and so are words you began before the question came.
+- **Scroll.** Under a long talk the choices scroll with it, so the card is no
+  taller for a question. Scroll up for the question's own words.
+- **What you ticked** stays while the card is shut, until the question goes
+  or the overlay restarts.
+- **If it is not taken,** the card says why, and the tick or your words are
+  still there.
+
+It can be answered here for Claude in VS Code, with a phone paired and
+`chatnotify -Ask on`, while chatq's ask hook holds the question
+([the phone's answer](guide-alerts.md#answer-claudes-questions-from-the-phone)). The phone does not have to be at
+hand, and can still answer. Its tap after yours is told `already answered
+at the PC`.
+
+Otherwise the card only shows the question and says why. For Claude in a
+terminal and for Copilot CLI it says `Answer it in the terminal.` A question
+with no choices, as Copilot CLI may ask, is its words alone, with no reason
+said. Copilot Chat, Codex and Antigravity questions are not in the card. A
+permission is not answered here.
 
 **Delete a chat from its row.** In the Rust host's Panel view, swipe it
 away: press a tile or a Recent line anywhere and drag it sideways, either
@@ -942,8 +965,7 @@ time. A chat started this way is an
 ordinary Claude Code chat, listed and opened in tabs like any other. The
 console's and the phone's **+ New chat** still queue a `claude -p` job.
 
-The PowerShell panel and the console keep **delete**, the bin: beside
-the panel for a tile, at the row's right end in the console - `chatrm`
+The console keeps **delete**, the bin, at the row's right end - `chatrm`
 without the typing. The first
 click only asks: the bin turns red and **sure?** shows beside it for 4
 seconds, and a second click on it deletes the chat and what it leaves
@@ -1012,18 +1034,15 @@ as well, or there would be two writers. The click shows the terminal
 instead: its window comes forward and, in Windows Terminal, the chat's tab
 is picked by its title. Where two tabs have that title neither is picked.
 There is no window to show for a chat in VS Code's own terminal or in one
-run as administrator; the tray then says where the chat is. The WPF panel
-only ever says it.
+run as administrator; the tray then says where the chat is.
 
 What you pick on the Settings window's General and Skin pages is kept in
 `config.json`, like a setting made with `cyberdeck` (the skin pack in
 `data/overlay-state.json`); a collapsed panel stays collapsed across restarts.
 
-In the WPF panel **Ctrl+Alt+Shift+O** or the tray icon's menu unlocks the whole panel to drag,
-not just its bar and its tiles: it gets a red edge (blue in the light look) and an open padlock marker at its foot, whose card says how to lock it, and it locks itself again two
-minutes after the pointer leaves. The native panel has no lock: it takes
-the mouse always, a press on a tile or a Recent line opens it or swipes it
-away, a press on its frame, bar or empty space drags it, and in Character
+The panel takes the mouse always: a press on a tile or a Recent line opens it
+or swipes it away, a press on its frame, bar or empty space drags it, and in
+Character
 view the character is always draggable; **Ctrl+Alt+Shift+O**
 hides and shows it. The tray icon is the skin's face - the
 default skin's shard (a leaning cyan data shard with a yellow plate, on a base plate; the extension's icon too), or the
@@ -1131,8 +1150,7 @@ Text too faint to read on its background is made lighter or darker until it
 reads, and the state colours (waiting, busy, cut off and the rest) keep
 their hues. A theme whose colours cannot be read, one that is not a `.json`
 file among them, is drawn as the stock dark or light look, whichever it is.
-It does not reach Character view, which keeps its own look, and on macOS
-`vscode` draws dark.
+It does not reach Character view, which keeps its own look.
 
 **The desk device (Windows).** On the **Desk device** page, plug the device
 into the PC by USB, type the 6-digit code its screen shows, the WiFi's name
@@ -1173,8 +1191,13 @@ the page shows:
   it. Should it keep crashing in its first minute, the device goes back to the
   one before by itself, and the page says so. A device with firmware older
   than 0.2.0 needs this once over USB;
+- **Firmware**, **Character** or **Panel**: which of the overlay's two views the
+  device has, while it is connected over WiFi. Pick the other one and tap
+  Install on the device within 60 seconds. Its pairing and WiFi stay, and later
+  updates keep your choice. It shows once the device has firmware 0.5.0;
 - **Add WiFi**, with the **Pair again** icon beside it: on the device,
-  hold the character, then tap PAIR OR ADD WIFI for a code. The device
+  hold the character, then tap PAIR OR ADD WIFI for a code.
+  With no cable or no PC at hand, a [phone](#desk-device-phone) can add one. The device
   asks you to accept only after you press the button here. A swipe on it
   goes back. It adds a network and keeps the others, four at most: a fifth
   drops the oldest, and the same name again replaces its password. This
@@ -1191,8 +1214,8 @@ read the rest at the PC before you allow it. A swipe closes the page without
 an answer; a tap at the top of the main screen brings it back.
 
 The character on the device speaks its own lines, as in Character view,
-whichever view the PC is in. Tap it to go on to the next words, and once
-more to dismiss them. With nothing said, a tap on it opens its question
+whichever view the PC is in. Its words are typed out; a tap shows them all at
+once. Tap it to go on to the next words, and once more to dismiss them. With nothing said, a tap on it opens its question
 menu, the one a click opens in Character view. Tap a question, and tap the
 answer to hurry it. A swipe, BOOT or a tap on the character closes it, and
 so does a minute with no question picked. The device and the PC's character
@@ -1202,18 +1225,22 @@ device say why.
 
 <a id="using-the-desk-device"></a>
 **Using the desk device.** The main screen has the character in the middle,
-the usage nearest its limit at 10 o'clock, the alerts from 12 and up to five
-chats down the right, each with its sign and its clock. With more than five,
+the usage nearest its limit at 10 o'clock, the alerts from 12 and the
+chats down the right, each with its sign and its clock. With more than seven,
 drag the chats up or down.
 
 | To see | Do this |
 |---|---|
-| the chats' titles | pull left from the right half |
-| the alerts, each with its line | pull down from the top, or tap there |
-| every provider's usage and its reset | pull in from the gauge, or tap it; drag for the next one. **ASK** reads the usage again |
-| when a limit resets, on a dial of the day | tap its gauge on the usage page |
-| a chat's card, with its last messages | tap the chat |
+| the chats' clocks, larger | tap a chat; tap again to set them back |
+| the chats' titles | swipe left from the right half |
+| one provider's usage, larger, with its reset | tap the gauge; swipe along the rim for the next one, tap again to set it back |
+| every provider's usage at once, and the next reset | swipe in from the gauge; this reads the usage again. Swipe left to go back |
+| the alerts, one at a time with its text | pull down from the top, or tap the alert boxes. Swipe sideways for the next one, tap the middle one to open it, swipe up to go back |
+| a chat's card, with its last messages | tap the chat in the list of titles |
 | the settings, the battery and the WiFi | pull up from the bottom, or hold the character |
+
+The enlarged clocks and gauge shrink by themselves after 7 seconds. When a
+provider's usage window begins anew, a line at the lower left says so.
 
 To go back, swipe the page the way it came from, tap beside it or press BOOT.
 Most pages close by themselves after a minute with no touch; a permission, a
@@ -1236,9 +1263,9 @@ question and an ask stay.
     PC says; **Always on**, a clock in the dark screen's place; animations; the skin, when there is more than one.
   - **Alerts**: **Chime**, two notes when something asks for you, off until you
     choose how loud; mute for the phone alerts, where they are set up.
-  - **Connection**: WiFi, Bluetooth or both; pairing and WiFi; forgetting this
-    PC.
-  - **System**: **Restart**, **Power off**, and the firmware, the PC and the
+  - **Connection**: WiFi, Bluetooth or both; **Pair or add WiFi**, from the PC
+    or from a phone; forgetting this PC.
+  - **System**: **Reboot**, **Power off**, and the firmware, the PC and the
     free storage.
 
   The battery and the WiFi's strength are at the top. On USB power the battery
@@ -1250,7 +1277,8 @@ question and an ask stay.
 - **The screen dims** 30 seconds after the last touch and goes dark after the
   rest time, but not while a chat works or waits for you. With a time of your
   own under **Screen off** only your last touch counts. A permission, a
-  question, an ask to continue or one more waiting chat lights it.
+  question, an ask to continue, one more waiting chat or one that finishes
+  lights it. The character says which one finished.
 - **Always on** shows a dim clock where the screen would go dark: **Plugged
   in** only on USB power, **Always** on the battery too, which then lasts less
   long. It has the time, the next usage reset with the time left to it, and the
@@ -1268,9 +1296,9 @@ says why:
 
 | It says | What to do |
 |---|---|
-| NO WIFI SET | pair it, or press **Add WiFi** on the Desk device page. A paired device near the PC connects over Bluetooth meanwhile |
+| NO WIFI SET | pair it, or add one: **Add WiFi** on the Desk device page, or [a phone](#desk-device-phone). A paired device near the PC connects over Bluetooth meanwhile |
 | PC AWAY | the PC is off or asleep, the overlay is closed, or the network keeps the two apart, as guest networks do. On another network than the PC's, see [below](#desk-device-elsewhere) |
-| WIFI NOT FOUND, WIFI NOT ANSWERING, WIFI: ... | see that one of its networks is up and is 2.4 GHz; **Add WiFi** on the Desk device page gives it another, or a new password for one it has |
+| WIFI NOT FOUND, WIFI NOT ANSWERING, WIFI: ... | see that one of its networks is up and is 2.4 GHz; **Add WiFi** on the Desk device page gives it another, or a new password for one it has; so does [a phone](#desk-device-phone) |
 | OVERLAY NOT ANSWERING | the PC is reached, but the overlay's chat list has stopped. Restart the overlay |
 
 It keeps trying by itself, and over Bluetooth too where the PC has it: within
@@ -1278,6 +1306,25 @@ about a minute the box closes and the settings say **on Bluetooth**. Once the
 WiFi answers again it goes back to it. The page on the PC says the PC's side of it, and
 `data/logs/device.log` has both the connection's history and what the device
 tells of its own crashes.
+
+<a id="desk-device-phone"></a>
+**A new WiFi from a phone.** With no cable or no PC at hand, a phone can add
+a network to a device that is already paired. It needs firmware 0.5.0.
+
+1. On the device, hold the character, then tap **Pair or add WiFi**. It opens
+   a hotspot of its own and shows a QR code, with the code for the PC under it.
+   The chats stop meanwhile.
+2. Scan the code with the phone's camera and join. The page opens by itself,
+   or from the phone's **Sign in** notice. If neither comes, the device shows a
+   second code that opens it.
+3. Choose the network, type its password and press **Join**. The phone and the
+   device both say whether it worked, and if not, why.
+
+The device keeps the new network with the others, four at most, then goes back
+to the chats. The hotspot has a new password each time and closes after five
+minutes, or with a swipe. It adds a WiFi and nothing else: pairing needs the
+cable. The page is http, not https, so a full browser may warn; what you type
+goes over the hotspot's own encryption. Only 2.4 GHz networks can be joined.
 
 <a id="desk-device-elsewhere"></a>
 **The device in another place.** The device can sit on another network than
@@ -1292,7 +1339,8 @@ was connected this way between two real networks.
 
 1. At the PC, before the device leaves: **Add WiFi** with the other
    network's name and password. Skip this if both places use the same name
-   and password: the device joins either.
+   and password: the device joins either. Once it is there, [a phone](#desk-device-phone)
+   can add it too.
 2. On the PC, open the **Desk device** page and note the device's name at its
    head: `chatq-` and five characters.
 3. [Install Tailscale](https://tailscale.com/download) on the PC and on the
@@ -1364,11 +1412,12 @@ or the two clash. On 2026-12-25 the device's rows came to the PC from another
 network this way, both networks using the same address range; the session was
 up 20 s after the address was saved.
 
-**Demo mode** works in a checkout only. A console of its own lists triggers,
-a key each, on this overlay as it is, with your real settings and skin
-(`tools/overlay_scene.py --menu --live`); **P** there plays the promo scene
-(`design/skippy/demo/promo.json`), and Q or Ctrl+C ends it. From a console
-you can also make the character say anything and trigger what normally comes
+**Demo mode** (**Settings... > Skin**, Windows only) needs Python 3.8 or
+later, and asks
+to install it with winget when it is not there. A console of its own lists triggers,
+a key each, on this overlay as it is, with your real settings and skin;
+**P** there plays an example scene, and Q or Ctrl+C ends it. From a copy of
+the repo ([the manual](overlay-demo.md)) you can also make the character say anything and trigger what normally comes
 by itself - a gauge moving, usage running out, a chat finishing - without
 waiting for it: `py tools/overlay_scene.py --lines on --usage claude 5h 91`,
 then `--end`. Every key has a command too (`--trigger 3`, `--triggers`,
@@ -1391,12 +1440,12 @@ offers the page that describes the format
 already have is replaced only if you say Yes, and the old one is kept in
 `data\skins\.replaced\`; a folder you have been editing by hand (a `.git`,
 drafts, videos, a README) is never replaced. **Export pack**, the icon at a pack's right on the same page, saves
-that pack as a .zip to share or keep; **Default**'s
+that pack as a .zip to share or keep; **Sparky**'s, the built-in's,
 saves the built-in skin as a starter named after the file you give it, to
 import and then edit. **Remove pack**, the bin beside it, asks and then
 moves the pack to `data\skins\.replaced\`; to have it back, move its folder
 to `data\skins\` and take the time off its name. The character goes back to
-Default if it wore that pack. **Download**, the ringed arrow at
+Sparky if it wore that pack. **Download**, the ringed arrow at
 **Ferris**, a crab free to copy and change, fetches that pack from this
 project's GitHub (2.8 MB), checks it is the very file this version knows,
 and wears it; nothing is fetched before you press it, and from then on
@@ -1722,7 +1771,7 @@ the native panel ignores `-Unlock` and `-Lock`.
 
 **Character view.** In Character view, the native panel is not a
 panel of tiles but a HUD with no frame: the skin's character in the
-middle - the built-in skin's badge, or your pack's - with no tags round
+middle - the built-in skin's star, or your pack's - with no tags round
 it (AUTO, ASK, the notes and MUTE live in the panel, the tray and the
 notes) and the panel's bar of buttons along its top. To the right of the
 bars (or alone, with no gauges) stand status boxes, a square tile
@@ -1809,7 +1858,7 @@ character is moved with the bend but not bent, and Panel view and the menus
 are flat, and so is the hover card, which stands beside the row as it is
 drawn. A click lands on what is drawn.
 
-At start a red ring and loading bar stand at the bottom centre of the
+At start a red ring and loading bar stand low in the middle of the
 screen the overlay is on until the first data is in (1.5 s at least); a `BREACHING...` chip takes
 their place for a moment, then the HUD boots in. The HUD boots in on start and on show, a label that is new or changed
 decodes out of random glyphs, and a finished job or a new alert tag
@@ -1951,6 +2000,7 @@ of Claude, Codex, Antigravity and Copilot it is and wherever it runs:
 | `DELETED:` (red) | files a command removed, or a branch deleted on the remote |
 | `INSTALLED:` (red) | packages or programs, by name |
 | `OUTSIDE REPO:` (red) | a file it wrote outside its folder and that folder's repo, each once |
+| `NEW 5H WINDOW:` | a provider's 5 hour window began anew; `NEW WINDOW:` for one that has none (Copilot, Antigravity). In Panel view too, where it is the log's only line |
 
 Only what succeeded is there, and a command sent to the background only once
 it has ended. A Copilot chat with no row can be up to a
@@ -1973,7 +2023,8 @@ Panel view's row menu brings none.
 Rest the pointer on a quest row for its card, or on a tag for its
 chip and card, as on a tile. The character's lines float beside it in a box with a line
 to its mouth, `Name:` first in cyan and the words in a warm white (a
-warning's name in red); click the box to hurry it on. With no line
+warning's name in red), typed out letter by letter; a click shows them all at
+once, and the next one hurries the box on. With no line
 up, the box says the host's status, or asks about the chats the limit
 cut off with **Continue 2** and **Leave them** under it: click one, or
 click the box once and then press **1** or **2** (or the up and down
@@ -2017,8 +2068,7 @@ The built-in skin asks the first four plainly; a skin pack can write its
 own, with the user's own lines in them (docs/skin-pack.md, `dialog`).
 
 The token figures are summed from the Claude transcripts by the native
-host, so a PowerShell-hosted panel, and a host until its first sum is in,
-have none, and the character says so. A cost is Anthropic's list
+host, so a host until its first sum is in has none, and the character says so. A cost is Anthropic's list
 price for the same tokens: what they would cost on the API, a comparison
 and never your bill, since a plan is a flat fee. The prices are built in; to
 change one, or add a model the table lacks, put a `data/prices.json` in the
@@ -2117,8 +2167,7 @@ Antigravity job when the week is used up ([Antigravity
 chats](guide-find-delete.md#antigravity-chats)).
 
 **What it costs.** One process, `chatq-overlay.exe`, which starts itself
-again at 100 MB unless `overlay.restartMB` says otherwise (on macOS the
-PowerShell host takes 250 to 290 MB and 5% of a core).
+again at 100 MB on Windows unless `overlay.restartMB` says otherwise.
 It reads a file again only once that file has changed, and a transcript only from
 where it last stopped. The first look at a 20 MB chat reads the last 256 KB.
 
@@ -2131,24 +2180,16 @@ them at once; after editing the file by hand, `cyberdeck -Stop` and start it aga
 from that line, as `-Opacity` does; one out of range in the file is held
 to the range.
 
-**The panel and host in Rust.** On Windows the overlay is
-`chatq-overlay.exe` (native/SPEC.md 3.10 and 8): one
+**The panel and host in Rust.** On Windows and macOS the overlay is
+`chatq-overlay`, `chatq-overlay.exe` on Windows (native/SPEC.md 3.10 and 8): one
 process that collects the chats, carries out what you click and draws the
 panel in Rust and Slint, with the character's art in Character view
-(7.5 MiB for the built-in skin, up to 64 MiB for a pack, held only while
-that view shows it). It is the only overlay on Windows. What
-is still PowerShell: starting it where the exe cannot do that itself (a
-hidden `powershell.exe` then starts it and ends once it holds the lock: the
-exe is blocked or stale, a restart's exe is missing, or
-`CHATQ_ENGINE_LAUNCH=ps` is set), and the short steps it runs for the work not yet ported. The console and the
-Settings window are the exe's own. Measured
-on this PC, the console's process takes about 8 MB while it is open.
-`"host"` under
-`overlay` in `config.json` chooses on macOS
-([the Rust overlay on a Mac](#the-rust-overlay-on-a-mac)), where
-PowerShell's is the default; `"host"` and `"panel"` are ignored on Windows:
-`overlay.log` says so once a version where `ps` or `shadow` is set, or
-`CHATQ_RUST_HOST=0` is in the environment.
+(up to 45 MiB for the built-in skin and 64 MiB for a pack, and 17 MiB more
+while the built-in's burst between faces plays; held only while that view
+shows it). It is the only overlay there is. The console and the Settings
+window are the exe's own. Measured on this PC, the console's process takes
+about 8 MB while it is open ([the Rust overlay on a
+Mac](#the-rust-overlay-on-a-mac) says what differs there).
 
 The VS Code extension carries the exe once, with its licence notices, and
 puts it at `bin/<version>/x86_64-pc-windows-msvc/` beside `data/`, the
@@ -2158,11 +2199,12 @@ watcher when started by that name. Other versions' folders there are removed
 at the next update, keeping any an exe still runs from. A copy of each name
 also goes to `bin/current/x86_64-pc-windows-msvc/`, the one path a firewall
 rule for `chatqd.exe` needs; a copy a running process holds is set aside as
-`chatqd.old-<n>.exe` or `chatq-overlay.old-<n>.exe`. The exe is unsigned for
-now, so an antivirus or a firewall may stop it (see below); one that blocks
-the file takes the panel and the native watcher together, and the PowerShell
-watcher still runs the queue. The panel-only Chat Manager package carries no
-watcher.
+`chatqd.old-<n>.exe` or `chatq-overlay.old-<n>.exe`. The commands' program,
+`chatq-cli.exe`, is carried and placed the same way. The programs are not
+signed, so Windows, an antivirus or a firewall may stop them
+([Windows blocks the program](#windows-blocks-the-program)); one that blocks
+this file takes the panel and the watcher together, and there is no fallback.
+The panel-only Chat Manager package carries the watcher too.
 
 A git checkout has no `bin/` of its own, and the overlay does not start
 a cargo build of its own: it runs the exe staged at `bin/<version>/`. Build
@@ -2197,15 +2239,11 @@ always tries. A start that dies before it takes the lock is one line in
 done in 30 s, is given up and made again within a minute. The panel's notes
 say so until one works, and the host keeps running.
 
-`"hostCheck": true` (`cyberdeck -HostCheck on`) starts a PowerShell
-checker beside the host, about 130 MB while it runs, whose look the host
-compares with its own and logs to `data/logs/overlay-check.log`.
-
 **The Brain is on its way** for the native panel, and the panel does not
 load it yet. Skins it does load: a skin pack - the mascot's faces, lines and
 voice - goes in `data/skins/<id>/` and comes out by deleting that
 folder; its format is [docs/skin-pack.md](skin-pack.md), and
-`skins/default/` is the plain one built in. The Brain,
+`skins/default/` is Sparky, the one built in. The Brain,
 `chatq-brain.exe` in `data/brain/` ([native/brain/README.md](../native/brain/README.md)),
 asks Google's Gemini a few questions about a chat's last turns - did the
 assistant do more than asked, is a reply unread, is a prompt too thin -
@@ -2234,22 +2272,22 @@ Ask) on the Settings window's General page sets it.
 
 ```powershell
 cyberdeck -Rows 12              # up to 12 chats before "+N more"
-cyberdeck -Compact on           # no prompt lines (macOS, -Print)
+cyberdeck -Compact on           # no prompt lines (-Print)
 cyberdeck -ChipDelay 250        # the open chip and card after a 250 ms rest
 cyberdeck -Recent 10            # ten chats not open under the rest; 0 for none
 ```
 
 | key | default | |
 |---|---|---|
-| `width` | 380 | macOS: pixels at 100% scaling, 260–800; `cyberdeck -Width 460`. The Windows panel is as wide as a tile, whatever this says |
+| `width` | 380 | 260–800, `cyberdeck -Width 460`; kept from older versions. The panel is as wide as a tile, whatever this says |
 | `maxRows` | 8 | 1–30; the rest become `+3 more · 2 idle`, and so do the rows that would run past the screen's bottom from wherever the panel sits. The oldest idle chats go first, whichever folder they are in; each folder's newest stays longer than those, and a chat that needs you, is cut off, is at work or has finished unread stays longest. The panel's top or bottom edge (kept as you let go), the settings box or the slider on the Settings window's General page, or `cyberdeck -Rows 12` |
 | `opacity` | 0.94 | 0.3–1; the settings box's slider, the slider on the Settings window's General page (by 5 %), or `cyberdeck -Opacity 85`. In Character view it fades the gauge and quest windows, the tags and the bar, never the character |
 | `hudSize` | 150 | 50–200 (%); the **HUD size** slider on the Settings window's Skin page stops at 50, 100, 150 and 200. Scales Character view's HUD (card, speech box, gauges, quests, pickup log, QUEST COMPLETE, NEW QUEST and QUEST FAILED banners) against the monitor's scale; 150 is the game's size. Panel view, menus and chips are not scaled |
 | `characterSize` | 150 | 50–200 (%); **Character size** on the Skin page, the same four. Scales Character view's stage (the character and its tags), as `hudSize` does the HUD; the bar over it stays at the default size |
 | `animations` | `on` | `on`, `off` or `windows`; **Animations** on the Settings window's General page. Whether the native panel moves: `on` whatever Windows says, `off` never, `windows` as Windows' own Animation effects. The look switch's short fade plays either way |
 | `panelLines` | `off` | `on` or `off`; **Show lines in Panel view** on the Settings window's Skin page (General in a panel-only build, which has no Skin page). `on` shows your picked skin's line (in Panel view too, where the rest stays the built-in's) in a card beside the tile panel in Panel view, folded or not, every part of the line at once; a click on it puts it away. Character view is not changed, its quest list folded or not. Lines can name your chats |
-| `theme` | `vscode` | `vscode` follows VS Code's colour theme ("The VS Code theme", above; Windows); a theme already picked stays, and a word not known draws `dark`. `dark` is the cyber look: blue-black with cyan lines, project names and accent (a faint cyan under the pointer), warm white text, gold for what waits on you and warns, red for cut off and errors, mint green for work in Panel view (cyan in Character view), the chats' titles in a condensed face (Bahnschrift) in the console; `light` is the plain one and `system` follows the OS; `cyberdeck -Theme system` |
-| `prompts` | `true` | `false`: compact rows - on macOS and in `-Print` no prompt lines, one line a chat, good for screen sharing. The Windows panel's row is its tile alone either way. `cyberdeck -Compact on` |
+| `theme` | `vscode` | `vscode` follows VS Code's colour theme ("The VS Code theme", above); a theme already picked stays, and a word not known draws `dark`. `dark` is the cyber look: blue-black with cyan lines, project names and accent (a faint cyan under the pointer), warm white text, gold for what waits on you and warns, red for cut off and errors, mint green for work in Panel view (cyan in Character view), the chats' titles in a condensed face (Bahnschrift) in the console; `light` is the plain one and `system` follows the OS; `cyberdeck -Theme system` |
+| `prompts` | `true` | `false`: compact rows - in `-Print` no prompt lines, one line a chat, good for screen sharing. The panel's row is its tile alone either way. `cyberdeck -Compact on` |
 | `chipDelayMs` | 400 | 100–3000; how long the pointer rests on a row before its open chip and card come (the short card; it expands when the pointer moves onto it); `cyberdeck -ChipDelay 250` |
 | `recent` | 5 | 0–20; how many chats not open the Recent list shows, 0 for none - in the panel, `-Print` and the phone board alike; the panel's top or bottom edge stretched past the open chats (kept as you let go), the settings box (off, 5, 10) or the Settings window's General page, or `cyberdeck -Recent 10` |
 | `hotkey` | `Ctrl+Alt+Shift+O` | `cyberdeck -Hotkey Ctrl+Win+F9`; `none` for no key |
@@ -2257,26 +2295,22 @@ cyberdeck -Recent 10            # ten chats not open under the rest; 0 for none
 | `nextHotkey` | `Ctrl+Alt+Shift+U` | opens the next chat that needs you (**The next chat that needs you**, above); `cyberdeck -NextHotkey none` for no key. Held by another program, a balloon says so, and the clicks on a project's title and on the folded panel still work |
 | `cutOff` | `true` | `false`: no cut-off rows; the scan for them still runs while `autoContinue` asks, or auto-continue is on for anything, and stops with all off |
 | `autoStart` | `true` on Windows, `false` on macOS | with every new shell and VS Code window; `"vscode"`: with every VS Code window, never a shell; `cyberdeck -AutoStart on\|off\|vscode`, or **Chat Manager: Overlay: start by itself...** in VS Code's command palette |
-| `usageView` | `lines` | macOS and `-Print`: `bars` for a bar and reset countdown per window; `cyberdeck -UsageView bars`. The Windows panel draws a gauge, its figures on its card, whatever this says |
+| `usageView` | `lines` | `-Print`: `bars` for a bar and reset countdown per window; `cyberdeck -UsageView bars`. The panel draws a gauge, its figures on its card, whatever this says |
 | `liveUsage` | `true`, `false` on macOS | `cyberdeck -LiveUsage off` |
 | `copilotUsage` | `true` | `cyberdeck -CopilotUsage off`: no Copilot line, and `gh` never run for it |
 | `codexUsage` | `true` | `cyberdeck -CodexUsage off`: Codex's line only from its rollouts, and `codex app-server` never started for it |
 | `antigravityUsage` | `true` | `cyberdeck -AntigravityUsage off`: no Antigravity line, and `agy` never run for usage; a queued Antigravity job is then never held for a used-up week |
 | `serviceStatus` | `true` | Windows: the overlay asks status.claude.com (and status.openai.com with Codex installed) about every 2 minutes and shows a badge when a component Cyberdeck runs is not operational ([the badge](#a-service-incident-badge)). `cyberdeck -ServiceStatus off`: nothing is asked. Read from the file at start and whenever it changes, so the switch needs no restart |
-| `panel` | `native` | Ignored on Windows, where the panel is `chatq-overlay.exe` alone ([the panel and host in Rust](#the-overlay)); macOS has no choice either. `ps` in the file is logged once a version as ignored |
-| `host` | `rust` on Windows, `ps` elsewhere | Windows: always the Rust host, `chatq-overlay.exe --host`; `ps` and `shadow` in the file are ignored there, with one line in `data/logs/overlay.log` a version. macOS: `ps`, PowerShell's host, by default, or `rust`, to [try the Rust one](#the-rust-overlay-on-a-mac); anything else reads as the default |
-| `hostCheck` | `false` | With the Rust host: a PowerShell checker runs beside it (about 130 MB) and its look is compared with the host's, logged to `data/logs/overlay-check.log`. Read at start. `cyberdeck -HostCheck on` |
-| `stepPowerShell` | none | the full path to a `pwsh.exe` not on the PATH, for the host's one-minute PowerShell steps; without it, pwsh on the PATH or in its standard install, else Windows PowerShell 5.1 |
 | `usageSeconds` | 300 | how often usage is asked while a chat works - Codex's while Codex works (three times that while idle, and for Copilot and Antigravity); 60 at least |
 | `memoryWarn` | 95 | 0–99; the percent of Windows' commit limit in use at which the panel and the tray say memory runs short ([it says so](#the-overlay)); 0 for never (the status box's percent is still read, and shows above 85) |
 | `leakGB` | 2 | 0–64, parts of a GB too; how much one process grows in 10 minutes before the panel and the tray say it keeps growing, memory low or not ([it says so](#the-overlay)); 0 for never |
-| `restartMB` | 300 (macOS's PowerShell host; the Rust host's, Windows, is 100 unless set; none under the Rust host on a Mac) | 0–4096; the overlay's own private MB (after a compaction, for PowerShell's host) at which it starts again, given 50 MB over where the run settled and an hour up, and held 10 minutes at most by something under way ([it says so](#the-overlay)); 0 for never |
+| `restartMB` | 100 (Windows; a Mac does not restart for memory) | 0–4096; the overlay's own private MB at which it starts again, given 50 MB over where the run settled and an hour up, and held 10 minutes at most by something under way ([it says so](#the-overlay)); 0 for never |
 | `diskWarnGB` | 5 | 0–100000, parts of a GB too; the free space on the drive `data/` is on under which the host pages the phone that the disk is low (the Rust host, Windows; [it says so](#the-overlay)); 0 for never. Read from the file every 10 seconds; not in the snapshot or the settings windows |
 | `diskUrgentGB` | 1 | as `diskWarnGB`, for the urgent page: the drive is nearly full and the overlay's files cannot be saved; 0 for never |
 | `askAutoSeconds` | 0 | 0–3600; the cut-off ask left unanswered this many seconds continues the chats by itself ([When the limit is over](guide-queue.md#when-the-limit-is-over)); 0 for never |
 
 - **Claude, Codex, Antigravity and Copilot chats get live rows** while they
-  are open, in VS Code or in a terminal; on macOS Claude's alone do. What each
+  are open, in VS Code or in a terminal; on macOS Codex's and Antigravity's do not. What each
   tells differs:
   - *Codex* does not write down that it waits for your approval, so such a
     chat reads as working. In some Codex chats in VS Code the pickup log has
@@ -2294,51 +2328,44 @@ cyberdeck -Recent 10            # ten chats not open under the rest; 0 for none
 - **A full screen app or a presentation** hides it on Windows until it
   ends ([it steps aside](#the-overlay)); a game Windows does not report as
   full screen draws over it, as it does over anything.
-- **macOS** (untested): a floating panel and a `CQ` menu bar item, with no
-  hotkey, no bar of buttons, no stretching into Recent and no collapsed
-  view; the menu has
-  Unlock, Hide, Move, **Auto-continue cut-off chats** and Quit - and, at
-  its top while the overlay asks
-  about the chats the limit cut off, **Continue N cut-off chats** and
-  **Leave them**, with a notification once per ask; a cut-off row says what
-  auto-continue does with it - and `-Theme` (`vscode` draws dark there),
-  `-Opacity`, `-Rows`, `-Compact` and `-Refresh` apply there too; `-Width`
-  from its next start.
-  A row is a dot, its newest prompt under it, with no tile or clock. A
-  terminal's chat has `>_` before its title, and one a queued prompt
-  runs in a hollow play triangle; there is no Recent list,
-  no open chip, no card and no unread dot. Live usage
-  reads the login from the keychain there, and the first read by another
-  program asks for your password, so it stays off until
+- **macOS** (untested by hand): the same overlay,
+  [in Rust](#the-rust-overlay-on-a-mac), with no Settings window. Live
+  usage reads the login from the keychain there, and the first read by
+  another program asks for your password, so it stays off until
   `cyberdeck -LiveUsage on`.
-- **Linux:** `cyberdeck -Print`.
 
 #### The Rust overlay on a Mac
 
-Barely tested: it has started, drawn and quit on GitHub's Mac, and nobody
-has used it on one. No package carries it, so it is built from a
-checkout, with Rust, Apple's command line tools and both targets
+It is the only overlay on a Mac, and untested by hand on one: it has started,
+drawn and quit on GitHub's Mac, and nobody has used it. The VS Code extension
+carries `chatq-overlay` and `install.ps1` downloads it, both into
+`bin/<version>/universal-apple-darwin/`. A checkout builds its own, with
+Rust, Apple's command line tools and both targets
 (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`):
 
 ```sh
-sh native/stage-mac.sh
+sh native/stage-mac.sh --watcher
 ```
 
-That puts `chatq-overlay` in `bin/<version>/universal-apple-darwin/`. Then
-set `"host": "rust"` under `overlay` in `data/config.json` and run
-`cyberdeck -Stop`, then `cyberdeck`. Run the script again after an
-update. A copy that was downloaded, not built here, is quarantined by macOS:
-`xattr -d com.apple.quarantine <file>`.
+Without `--watcher` there is no `chatqd`, and nothing runs the queue. Run the
+script again after an update. A copy that was downloaded in a
+browser is quarantined by macOS: `xattr -d com.apple.quarantine <file>`.
 
-PowerShell's overlay is started instead, and `data/logs/overlay.log` says
-why, where the program is missing, is not executable, is another version's or
-does not start. That one stays PowerShell's, its own restarts included,
-until it is stopped and started again. Two ends leave **no overlay**: a panel
-that keeps exiting, and a host that ended unasked 3 times in 10 minutes. The
-log says so; `cyberdeck` tries again.
+A delete there puts the chat in the Trash or keeps it, as `chatrm` does.
+There is no Settings window: set things with `cyberdeck`'s
+switches or in `data/config.json`.
 
-To go back, remove `host` or set it to `ps`, then `cyberdeck -Stop` and
-`cyberdeck`.
+Where the program cannot be started there is **no overlay**: `cyberdeck`
+says why in one line, and `data/logs/overlay.log` has the same.
+
+- `The overlay's program is missing: <path>. Reinstall the extension, or run install.ps1 again.`
+- `<path> is not executable. Run: chmod 755 <path>`
+- `macOS did not run <path>. If it was downloaded in a browser, run: xattr -d com.apple.quarantine <path>`
+- `<path> is version A, this copy is B.`, and to reinstall
+- `The overlay did not start (<why>). See data/logs/overlay.log`
+
+A panel that keeps exiting, and a host that ended unasked 3 times in 10
+minutes, leave no overlay too. The log says so; `cyberdeck` tries again.
 
 It does not restart for memory, and there is no service badge.
 
@@ -2347,3 +2374,10 @@ With `-LiveUsage on`, macOS may ask whether `security` may use
 waits 2 minutes. After Deny, or with no answer, it does not ask again until
 you press refresh or turn live usage off and on. With `CLAUDE_CONFIG_DIR`
 naming a folder other than `~/.claude`, the Keychain is not read.
+
+## Windows blocks the program
+
+The programs are not signed. If Windows will not run one (an antivirus,
+AppLocker or Smart App Control), the commands say so and do nothing, and
+there is no fallback. `chatdoctor` names the file. Allow it in your security
+software, or stay on the version that works (`CHAT_MANAGER_VERSION`).

@@ -1,9 +1,9 @@
-//! native/vectors/run-state.json: [runstate] against src/chatrm.ps1's
-//! Write-ChatRunState (the file's text, byte for byte) and src/watcher.ps1's
-//! Get-ChatqAwayAtEnd, Set-ChatqJobDeferred, Undo-ChatqJobStart and
-//! Stop-ChatqCancelledStart, under both PowerShells. The write also saves
-//! the job's file in data/run-states and prunes it (`files`), and
-//! Read-ChatRunState reads it back by job or all (`read`).
+//! native/vectors/run-state.json: [runstate] against the frozen answers of
+//! both PowerShells: the run state's write (the file's text, byte for byte),
+//! the away-at-end check, a job deferred, a start undone and a cancelled
+//! start stopped. The write also saves
+//! the job's file in data/run-states and prunes it (`files`), and a read
+//! gives it back by job or all (`read`).
 //!
 //! The PowerShell side stands in for what each function calls (the job's
 //! completion, state move and save, the alert, the log lines), and the
@@ -143,7 +143,6 @@ fn write_case(p: &Paths, fl: Flavour, input: &Value) -> String {
         now: utc(input["now"].as_str().unwrap()),
         zone: zone(),
         job_path: join(&p.queue, &file),
-        read,
     };
     runstate::write(p, fl, job, phase, &run, &at)
 }
@@ -195,7 +194,7 @@ fn run_files(p: &Paths, fl: Flavour, input: &Value) -> Value {
     json!({ "files": files, "slot": text(&p.run_state()) })
 }
 
-/// `Read-ChatRunState` over a seeded folder, `-JobId` or none: the `id`s of
+/// The run states read over a seeded folder, one job's or all: the `id`s of
 /// what it gives, in its order.
 fn run_read(p: &Paths, fl: Flavour, input: &Value) -> Value {
     seed(p, input);

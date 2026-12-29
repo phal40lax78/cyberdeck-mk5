@@ -208,7 +208,7 @@
 // Two more seams, for the
 // index (K51): CHATQ_CONSOLE_NOSYNC stops the console's own sync of an old
 // index; CHATQ_CONSOLE_INDEX_SLOW=<ms> holds the index read back. And for
-// Open and Watch (K25): CHATQ_CONSOLE_OPEN=<file> takes the open's command line
+// Open and Watch (K25): CHATQ_CONSOLE_OPEN=<file> takes a line naming the open
 // instead of starting it (acts.rs; the native open too is not started),
 // CHATQ_CONSOLE_OPEN_EXIT=<n> its exit code.
 // And for the watcher a send or a job button asks for (send.rs):

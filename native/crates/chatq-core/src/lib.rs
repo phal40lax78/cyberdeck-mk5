@@ -1,16 +1,16 @@
-//! The contracts chatqd shares with the PowerShell side (SPEC section 2):
-//! every file in data/ is read and written here as the PS owner reads and
-//! writes it, so both engines can run against the same folder.
+//! The data/ contracts of chatqd, chatq-cli and the overlay (SPEC section 2):
+//! every file is read and written here in the form the files already on disk
+//! and their other readers expect.
 //!
 //! This crate holds every contract of SPEC 3.1, each pinned by a file
-//! in native/vectors/ that both engines are tested against
-//! (SPEC 6.1).
+//! in native/vectors/ (SPEC 6.1).
 
 #![deny(unsafe_code)]
 
 pub mod agysums;
 pub mod answered;
 pub mod argline;
+pub mod askchange;
 pub mod askhook;
 pub mod asklanded;
 pub mod askpending;
@@ -39,6 +39,7 @@ pub mod fresh;
 pub mod fsx;
 pub mod gates;
 pub mod handover;
+pub mod hubrun;
 pub mod idle;
 pub mod jobedit;
 pub mod joblog;
@@ -52,8 +53,10 @@ pub mod jsonraw;
 pub mod lane;
 pub mod launch;
 pub mod live;
+pub mod livesend;
 pub mod log;
 pub mod movedon;
+pub mod openwords;
 pub mod outbox;
 pub mod outcome;
 pub mod pace;
@@ -63,6 +66,7 @@ pub mod permit;
 pub mod permitbridge;
 pub mod permitcard;
 pub mod permitcli;
+pub mod permitclifile;
 pub mod permitgate;
 pub mod permithook;
 pub mod permitlive;
@@ -71,6 +75,7 @@ pub mod permittick;
 pub mod phoneboard;
 pub mod phonechange;
 pub mod phonejob;
+pub mod phonelist;
 pub mod phonesave;
 pub mod phonesetup;
 pub mod prelive;
@@ -102,6 +107,7 @@ pub mod runs;
 pub mod runstate;
 pub mod secret;
 pub mod setupchoices;
+pub mod sidebarrun;
 pub mod spare;
 pub mod state;
 pub mod step;

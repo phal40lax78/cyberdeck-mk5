@@ -335,7 +335,7 @@ fn export(data: &Path, id: &str, zip: Option<&Path>, ui: &mut dyn Ui) -> (Value,
         None => {
             let (title, name) = if id == skin::DEFAULT {
                 (
-                    "Export Default as a new pack".to_string(),
+                    "Export Sparky as a new pack".to_string(),
                     "my-pack.zip".to_string(),
                 )
             } else if let Some(p) = skin::scan(data).into_iter().find(|p| p.id == id) {
@@ -685,7 +685,7 @@ mod tests {
         assert_eq!(v["ok"], true);
         assert_eq!(v["id"], "default");
         assert_eq!(v["src"].as_str().unwrap().len(), 16);
-        assert_eq!(v["frames"], 168);
+        assert_eq!(v["frames"], 371);
         assert_eq!(v["bytes"], bytes.len());
         assert_eq!(v["moods"].as_array().unwrap().len(), 7);
         assert!(!data.join("default.cqs.tmp").exists());
@@ -990,7 +990,7 @@ mod tests {
         assert_eq!(
             ui.saved,
             vec![(
-                "Export Default as a new pack".to_string(),
+                "Export Sparky as a new pack".to_string(),
                 "my-pack.zip".to_string()
             )]
         );
@@ -998,7 +998,7 @@ mod tests {
         assert_eq!(v["from"], "default");
         assert_eq!(v["id"], "saved");
         assert_eq!(v["starter"], true);
-        assert_eq!(v["files"], 20);
+        assert_eq!(v["files"], 22);
         assert_eq!(v["zip"], s(&out));
 
         // a pack of the user's: its name and version in the picker

@@ -1,17 +1,15 @@
 <#
 Stages a release's native exe where the scripts look for it:
 R/bin/<version>/x86_64-pc-windows-msvc/ holds the one Windows exe under both
-its names - chatqd.exe, the native watcher (src/watcher.ps1
-Get-ChatqNativePath), and chatq-overlay.exe, the native panel
-(src/overlay.ps1 Get-ChatOverlayPanelExe), byte for byte the same file
-(native/overlay/src/main.rs) - and its THIRD-PARTY-NOTICES.html. Both names
-also go to R/bin/current/<target>/, the
+its names - chatqd.exe, the native watcher, and chatq-overlay.exe, the native
+panel, byte for byte the same file (native/overlay/src/main.rs) - and its
+THIRD-PARTY-NOTICES.html. Both names also go to R/bin/current/<target>/, the
 version-stable copy: chatqd's the launcher takes first when it says this
-version (src/watcher.ps1 Get-ChatqNativeStablePath), one path for every
-release, so one firewall rule by path lasts across them; the panel's the
-exe the token saver's hook runs (docs/maintenance-spec.md 4.6, 8.3), a
-path the plugin names that no release moves. native/SPEC.md 3.1, 4.2
-and 4.7; TESTING.md S55. Windows only: native/stage-mac.sh stages a Mac build.
+version, one path for every release, so one firewall rule by path lasts
+across them; the panel's the exe the token saver's hook runs
+(docs/maintenance-spec.md 4.6, 8.3), a path the plugin names that no release
+moves. native/SPEC.md 3.1, 4.2 and 4.7; TESTING.md S55. Windows only:
+native/stage-mac.sh stages a Mac build.
 
     powershell -NoProfile -File native\stage.ps1 [-Root <R>] [-TargetDir <dir>] [-NoBuild] [-NoOverlay] [-CargoAbout <exe>]
 
@@ -24,14 +22,15 @@ and 4.7; TESTING.md S55. Windows only: native/stage-mac.sh stages a Mac build.
   beside it, as in test.yml. -CargoAbout names the cargo-about exe: by default the
   checkout's data/tools/cargo-about/bin/cargo-about.exe, else the one on
   PATH. -NoBuild stages what -TargetDir already holds.
+- chatq-cli.exe (native/overlay/cli), the console program the chat*
+  commands run, is built with it, asked its version and staged the same way,
+  stable copy included; -NoOverlay builds and stages it too.
 - chatqd.exe is then a copy of chatq-overlay.exe beside it in -TargetDir,
   -NoBuild too: whatever an earlier build left at that name is replaced.
 - Each name is asked its version before anything is copied, through a
   process of its own and never &: it is a GUI-subsystem exe, which &
-  neither waits for nor reads (src/watcher.ps1
-  Invoke-ChatqNativePreflight). chatqd must say chatqd <v> <target>, the
-  panel chatq-overlay <v>; anything else stops the script with nothing
-  copied.
+  neither waits for nor reads. chatqd must say chatqd <v> <target>, the panel
+  chatq-overlay <v>; anything else stops the script with nothing copied.
 - A file already there with the same bytes is "already staged" and not
   copied again: the live watcher or overlay may be running it, and an exe
   in use cannot be overwritten. One in use that differs stops the script
@@ -94,8 +93,11 @@ $v = $m.Groups[1].Value
 
 $repo = Split-Path -Parent $PSScriptRoot
 $out = Join-Path (Join-Path $TargetDir $target) 'release'
-# what cargo builds: the one Windows exe, or with -NoOverlay native's chatqd
+# what cargo builds: the one Windows exe, or with -NoOverlay native's chatqd;
+# and in both cases chatq-cli (native/overlay/cli), the console program the
+# chat* commands run
 $built = if ($NoOverlay) { 'chatqd.exe' } else { 'chatq-overlay.exe' }
+$cli = 'chatq-cli.exe'
 
 function Invoke-StageCargo([string[]]$ArgList) {
     Write-Host "cargo $($ArgList -join ' ')"
@@ -133,11 +135,16 @@ if (-not $NoBuild) {
         }
         $configs = @('--config', 'native/.cargo/config.toml')
         if (-not $Fast) { $configs += '--config', $remap }
-        Invoke-StageCargo (@('build', '--release', '--locked', '--manifest-path', $manifest) + $configs + @('--target', $target, '-j', '4', '--target-dir', $TargetDir))
+        $packages = if ($NoOverlay) { @() } else { @('-p', 'chatq-overlay', '-p', 'chatq-cli') }
+        $how = $configs + @('--target', $target, '-j', '4', '--target-dir', $TargetDir)
+        Invoke-StageCargo (@('build', '--release', '--locked', '--manifest-path', $manifest) + $packages + $how)
+        if ($NoOverlay) { Invoke-StageCargo (@('build', '--release', '--locked', '--manifest-path', 'native/overlay/Cargo.toml', '-p', 'chatq-cli') + $how) }
         if (-not $Fast) {
-            $bytes = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes((Join-Path $out $built)))
-            foreach ($p in $HOME, $HOME.Replace('\', '/')) {
-                if ($bytes.IndexOf($p, [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "$built holds a path under $HOME, which names the user - see $remap" }
+            foreach ($exe in $built, $cli) {
+                $bytes = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes((Join-Path $out $exe)))
+                foreach ($p in $HOME, $HOME.Replace('\', '/')) {
+                    if ($bytes.IndexOf($p, [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "$exe holds a path under $HOME, which names the user - see $remap" }
+                }
             }
         }
         if (-not $NoOverlay) {
@@ -195,6 +202,10 @@ $q = Join-Path $out 'chatqd.exe'
 $a = Get-StageAnswer $q @('version', '--root', $Root)
 if ($a.Code -ne 0 -or $a.Said -cne "chatqd $v $target") { throw "$q is not chatqd $v (exit $($a.Code), said '$($a.Said)'; exit 2 means the scripts are another version) - build it again" }
 $files += $q
+$c = Join-Path $out $cli
+$a = Get-StageAnswer $c @('--version')
+if ($a.Code -ne 0 -or $a.Said -cne "chatq-cli $v") { throw "$c is not chatq-cli $v (exit $($a.Code), said '$($a.Said)') - build it again" }
+$files += $c
 if (-not $NoOverlay) {
     $o = Join-Path $out 'chatq-overlay.exe'
     $a = Get-StageAnswer $o @('--version')
@@ -273,7 +284,7 @@ function Copy-StageStable($State) {
 # already set aside, so the script stops with nothing changed
 $stables = @()
 try {
-    foreach ($src in @($q) + @(if (-not $NoOverlay) { $o })) { $stables += Set-StageAside $src }
+    foreach ($src in @($q, $c) + @(if (-not $NoOverlay) { $o })) { $stables += Set-StageAside $src }
 }
 catch {
     $no = $_
@@ -289,11 +300,14 @@ foreach ($f in $copy) {
     Write-Host "staged $dest"
 }
 $qTo = Join-Path $to 'chatqd.exe'
-if ($curNew -or $copy -contains $q) { Write-Host "staged chatqd $v at $cur and $qTo - allow $cur outbound in the firewall once: that rule lasts across releases, and without it each reply window falls to the PowerShell watcher (TESTING.md S59 step 8)" }
+if ($curNew -or $copy -contains $q) { Write-Host "staged chatqd $v at $cur and $qTo - allow $cur outbound in the firewall once: that rule lasts across releases, and without it a firewall that blocks chatqd stops the phone's replies (TESTING.md S59 step 8)" }
 else { Write-Host "chatqd $v was already staged at $cur and $qTo" }
+$cTo = Join-Path $to $cli
+if ($stables[1].New -or $copy -contains $c) { Write-Host "staged chatq-cli $v at $($stables[1].Cur) and $cTo" }
+else { Write-Host "chatq-cli $v was already staged at $($stables[1].Cur) and $cTo" }
 if (-not $NoOverlay) {
-    $oCur = $stables[1].Cur
+    $oCur = $stables[2].Cur
     $oTo = Join-Path $to 'chatq-overlay.exe'
-    if ($stables[1].New -or $copy -contains $o) { Write-Host "staged chatq-overlay $v at $oCur and $oTo - the token saver's hook runs $oCur" }
+    if ($stables[2].New -or $copy -contains $o) { Write-Host "staged chatq-overlay $v at $oCur and $oTo - the token saver's hook runs $oCur" }
     else { Write-Host "chatq-overlay $v was already staged at $oCur and $oTo" }
 }

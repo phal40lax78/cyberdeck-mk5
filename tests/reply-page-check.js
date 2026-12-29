@@ -944,8 +944,8 @@ async function checkPermitLogic() {
         acts(late).join() === 'status' && late.text === false && acts(none).join() === 'refuse,status' && none.text === true &&
         acts(late).concat(acts(none)).indexOf('permit') < 0);
     check('ACTS holds permit and refuse', P.ACTS.indexOf('permit') >= 0 && P.ACTS.indexOf('refuse') >= 0);
-    const ps1 = fs.readFileSync(path.join(root, 'src', 'phone.ps1'), 'latin1');
-    check('and each is an act the watcher has a case for (Invoke-ChatqReply)', P.ACTS.every((a) => ps1.indexOf("'" + a + "' {") >= 0), P.ACTS.filter((a) => ps1.indexOf("'" + a + "' {") < 0).join());
+    const routes = fs.readFileSync(path.join(root, 'native', 'crates', 'chatq-core', 'src', 'replyacts.rs'), 'utf8').split('#[cfg(test)]')[0];
+    check('and each is an act the watcher has a case for (replyacts::route)', P.ACTS.every((a) => routes.indexOf('"' + a + '"') >= 0), P.ACTS.filter((a) => routes.indexOf('"' + a + '"') < 0).join());
     const pv = P.permitView(Object.assign({}, card, { c: 'Parser rewrite ' + HANGUL }), { provider: 'claude' }, now);
     check('the card shown: #12 and the chat, Allow this once?, the call, the tool and folder, Claude\'s words, the time left, the fine print',
         pv.state === 'open' && pv.kicker === '#12 Parser rewrite ' + HANGUL && pv.head === 'Allow this once?' && pv.what === 'git push' &&

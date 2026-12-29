@@ -1,7 +1,5 @@
 //! Quiet hours' side of an alert: holding it, and the one summary of what was
-//! held, as [Test-ChatqHoldAlert],
-//! [Add-ChatqHeldAlert], [Get-ChatqHeldItems], [Get-ChatqHeldSummaryText] and
-//! [Send-ChatqHeldSummary] in src/phone-extras.ps1 do it. Vector:
+//! held. Vector:
 //! native/vectors/held-files.json (held.jsonl, the claim files and whether the
 //! retry clock was set: what PowerShell's watcher reads back); the summary's
 //! text and the hold's report lines are what a person reads, and the unit
@@ -9,8 +7,8 @@
 //!
 //! The sender's own state is parameters here, not an Env: the Env trait comes
 //! with the sender, which hands these over. `send` is what
-//! `Send-ChatqAlert 'summary' $text 1` is, and `sending` is
-//! `$script:ChatqSendingSummary`, which Send-ChatqAlert reads too so that the
+//! a `summary` alert at priority 1 is, and `sending` is
+//! the sending flag, which the sender reads too so that the
 //! summary's own send does not go looking for a summary.
 
 use crate::look::{DOT, limit_plain, one_line};
@@ -31,34 +29,34 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-/// Add-ChatqHeldAlert's cut of the text, without an ellipsis.
+/// A held alert's cut of the text, without an ellipsis.
 const TEXT_MAX: usize = 300;
 
 /// How many held alerts the file keeps, the oldest going.
 const KEEP: usize = 200;
 
 /// A `held-*.sending` claim older than this belongs to a sender that died
-/// ([Get-ChatqStaleSending](src/phone-extras.ps1)).
+/// ([stale_sending]).
 const STALE: TimeDelta = TimeDelta::minutes(10);
 
 /// The summary's length, whole lines only.
 const SUMMARY_MAX: usize = 700;
 
-/// `Open-ChatqLock`'s 3 s.
+/// How long to try for the lock.
 const LOCK_WAIT: Duration = Duration::from_secs(3);
 
-/// The words of [Send-ChatqAlert](src/alerts.ps1)'s `ChatqLastAlertError`
+/// The words of the last alert error
 /// that mean a summary was seen, not lost: at the PC it is the toast, and
 /// with no phone channel there is nowhere else for it to go.
 pub const AT_THE_PC: &str = "you are at the PC, so the phone was left alone";
 pub const NO_PHONE: &str = "no phone channel set up";
 
-/// The ellipsis (`$script:ChatqEllipsis`).
+/// The ellipsis.
 const ELLIPSIS: char = '\u{2026}';
 
 /// What the functions here need to know of the moment and the world: the data
-/// folder, `Get-Date`, `Get-ChatqNow` (the clock seam's time, which quiet
-/// hours go by), the edition whose JSON grammar reads held.jsonl, the zone
+/// folder, the time now, the clock seam's time (which quiet hours go by), the
+/// edition whose JSON grammar reads held.jsonl, the zone
 /// and culture a time is shown in, and the random bytes of a claim's name.
 pub struct Ctx<'a> {
     pub paths: &'a Paths,
@@ -70,7 +68,7 @@ pub struct Ctx<'a> {
     pub random: &'a dyn Fn(&mut [u8]),
 }
 
-/// What [Test-ChatqHoldAlert](src/phone-extras.ps1) decided.
+/// What [hold_alert] decided.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Hold {
     /// Not held: the alert goes on to the channels.
@@ -92,7 +90,7 @@ impl Hold {
         }
     }
 
-    /// `$script:ChatqLastAlertError`, set by a hold that was written.
+    /// The last alert error, set by a hold that was written.
     pub fn error(&self) -> Option<String> {
         match self {
             Hold::Held { until } => Some(format!("quiet hours - held until {until}")),
@@ -101,7 +99,7 @@ impl Hold {
     }
 }
 
-/// `Invoke-ChatqLocked`'s words for a lock that cannot be had.
+/// The words for a lock that cannot be had.
 fn lock(p: &Paths) -> Result<std::fs::File, String> {
     fsx::lock_for(&p.held_lock(), LOCK_WAIT)
         .ok_or_else(|| "data/held.lock is held by another process".to_string())
@@ -134,7 +132,7 @@ fn write_lines(path: &Path, lines: &[String]) -> io::Result<()> {
     fs::write(path, lines.join("\n") + "\n")
 }
 
-/// [Test-ChatqHoldAlert](src/phone-extras.ps1): is this alert held for quiet
+/// Is this alert held for quiet
 /// hours, and when it is, written down. Never for `loud`, or an event that
 /// always goes (summary, test, reply, pair), or an urgent one, or outside
 /// the window.
@@ -169,9 +167,9 @@ pub fn hold_alert(
     }
 }
 
-/// [Add-ChatqHeldAlert](src/phone-extras.ps1): one JSON line onto
+/// One JSON line onto
 /// data/held.jsonl under data/held.lock, 200 at most, the oldest going. False
-/// when it could not be written, and for anything PowerShell's `catch` takes:
+/// when it could not be written, and for any other failure:
 /// a seq that is no number, a lock that is not to be had.
 pub fn add_held(
     cx: &Ctx,
@@ -211,7 +209,7 @@ pub fn add_held(
     write().is_ok()
 }
 
-/// [Get-ChatqStaleSending](src/phone-extras.ps1): the `held-*.sending` files
+/// The `held-*.sending` files
 /// a sender claimed more than 10 minutes before `now` and never cleared,
 /// by name.
 pub fn stale_sending(p: &Paths, now: Instant) -> Vec<PathBuf> {
@@ -234,12 +232,12 @@ pub fn stale_sending(p: &Paths, now: Instant) -> Vec<PathBuf> {
     out
 }
 
-/// [Test-ChatqHeldWaiting](src/phone-extras.ps1) at `Get-Date`.
+/// Whether held alerts wait, at the time now.
 pub fn waiting(cx: &Ctx) -> bool {
     gates::held_waiting(cx.paths, SystemTime::from(cx.now))
 }
 
-/// [Get-ChatqHeldItems](src/phone-extras.ps1): the held alerts of a file,
+/// The held alerts of a file,
 /// oldest first. A blank line is skipped, and a line that is not JSON or has
 /// no truthy `event` too (it still takes a file-order number). Ordered by
 /// `at` as a UTC 'o' string, an `at` that does not read as '' (so first),
@@ -267,7 +265,7 @@ fn units(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
-/// [Get-ChatqHeldSummaryText](src/phone-extras.ps1): `held 00:00-07:00: 2
+/// The summary's text: `held 00:00-07:00: 2
 /// done, 1 needs input` (`held in quiet hours: ...` with quiet hours off),
 /// then one line per held alert, oldest first: its time, its event, the job's
 /// number and its text cut to 80, and ` (yesterday)` after a time more than
@@ -333,8 +331,8 @@ pub fn summary_text(
     text
 }
 
-/// What Send-ChatqAlert left for [held_summary] to read: its return value and
-/// `$script:ChatqLastAlertError`.
+/// What the send left for [held_summary] to read: its return value and
+/// the last alert error.
 pub struct Pushed {
     pub sent: bool,
     pub last_error: Option<String>,
@@ -378,7 +376,7 @@ fn claim(cx: &Ctx) -> Result<Option<PathBuf>, String> {
     Ok(Some(dest))
 }
 
-/// [Send-ChatqHeldSummary](src/phone-extras.ps1): what quiet hours held, as
+/// What quiet hours held, as
 /// one push, once they are over. The file is claimed (see [claim]), and the
 /// push goes outside the lock, as `summary` at priority 1 with `sending` set.
 /// Sent, or shown at the PC (or no phone to send to), the claim is deleted

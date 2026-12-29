@@ -1,10 +1,10 @@
 //! The tool root R and its data folder D, and every file in them chatqd names
-//! (SPEC 2.4, 4.5). Each name is the one the PS symbol in its comment joins.
+//! (SPEC 2.4, 4.5).
 
 use std::path::PathBuf;
 
-/// `Join-Path`'s separator: what the PS side writes into its own paths, and
-/// so into the launch command chatqd must reproduce (SPEC 2.7).
+/// `Join-Path`'s separator: what goes into the tool's own paths, and so into
+/// the launch command (SPEC 2.7).
 #[cfg(windows)]
 pub const SEP: char = '\\';
 #[cfg(not(windows))]
@@ -29,10 +29,9 @@ pub fn join(a: &str, b: &str) -> String {
     }
 }
 
-/// [Get-ChatqFolderKey](src/phone-board.ps1): one folder however it was
-/// written, `d:/x` and `D:\x\` alike. `GetFullPath` where it works (it
-/// throws on an empty path, which stays as it is), the trailing separators
-/// cut, lowercased.
+/// One key for a folder however it was written, `d:/x` and `D:\x\` alike.
+/// Made absolute where that works (an empty path stays as it is), the
+/// trailing separators cut, lowercased.
 pub fn folder_key(path: &str) -> String {
     let t = path.trim();
     let full = std::path::absolute(t)
@@ -43,13 +42,13 @@ pub fn folder_key(path: &str) -> String {
 
 #[derive(Clone, Debug)]
 pub struct Paths {
-    /// `$script:ChatRoot`, exactly as the launcher passed it.
+    /// the tool root, exactly as the launcher passed it
     pub root: String,
-    /// `$script:ChatqData`
+    /// D, R/data
     pub data: String,
-    /// `$script:ChatqLogDir`
+    /// D/logs
     pub logs: String,
-    /// `$script:ChatqQueueDir`
+    /// D/queue: the jobs and their prompts
     pub queue: String,
     /// D/native (SPEC 4.5)
     pub native: String,
@@ -71,12 +70,12 @@ impl Paths {
         PathBuf::from(join(&self.data, name))
     }
 
-    /// `$script:ChatTombPath`, the chats archived or deleted
+    /// the chats archived or deleted
     pub fn tombstones(&self) -> PathBuf {
         self.d("rewritten.txt")
     }
 
-    /// `$script:ChatConsoleStatePath`
+    /// the console's state
     pub fn console_state(&self) -> PathBuf {
         self.d("console-state.json")
     }
@@ -86,39 +85,38 @@ impl Paths {
         self.d("vscode-theme.json")
     }
 
-    /// `$script:ChatqLockPath`
+    /// the watcher's lock
     pub fn lock(&self) -> PathBuf {
         self.d("watcher.lock")
     }
-    /// `$script:ChatqPidPath`
+    /// the watcher's pid
     pub fn pid(&self) -> PathBuf {
         self.d("watcher.pid")
     }
-    /// `$script:ChatqStopPath`
+    /// asks the watcher to stop
     pub fn stop(&self) -> PathBuf {
         self.d("stop")
     }
-    /// `$script:ChatqRestartPath`
+    /// asks the watcher to restart
     pub fn restart(&self) -> PathBuf {
         self.d("restart")
     }
-    /// `$script:ChatqWakePath`
+    /// wakes the watcher
     pub fn wake(&self) -> PathBuf {
         self.d("wake")
     }
-    /// `$script:ChatqStatePath`
+    /// the watcher's state
     pub fn state(&self) -> PathBuf {
         self.d("state.json")
     }
-    /// `$script:ChatqBoardPath`
+    /// the queue's board
     pub fn board(&self) -> PathBuf {
         self.d("queue.md")
     }
-    /// `$script:ChatqConfigPath`
+    /// the tool's config
     pub fn config(&self) -> PathBuf {
         self.d("config.json")
     }
-    /// `$script:ChatOverlayPath` ([src/overlay-data.ps1](src/overlay-data.ps1)):
     /// the overlay's own file, read for the usage reserve
     pub fn overlay(&self) -> PathBuf {
         self.d("overlay.json")
@@ -127,59 +125,55 @@ impl Paths {
     pub fn overlay_cmd(&self) -> PathBuf {
         self.d("overlay-cmd")
     }
-    /// `$script:ChatOverlayUiPath` ([src/overlay-host.ps1](src/overlay-host.ps1)):
     /// what the panel last drew
     pub fn overlay_ui(&self) -> PathBuf {
         self.d("overlay-ui.json")
     }
-    /// `$script:ChatqReplyPath` ([src/phone.ps1](src/phone.ps1))
+    /// the phone replies' state
     pub fn replies(&self) -> PathBuf {
         self.d("replies.json")
     }
-    /// [Get-ChatqPromptsPath](src/commands.ps1): the saved prompts
+    /// the saved prompts
     pub fn prompts(&self) -> PathBuf {
         self.d("prompts.json")
     }
-    /// `$script:ChatqHeldPath` ([src/phone-extras.ps1](src/phone-extras.ps1))
+    /// the alerts held back
     pub fn held(&self) -> PathBuf {
         self.d("held.jsonl")
     }
-    /// `$script:ChatqHeldLockPath` ([src/phone-extras.ps1](src/phone-extras.ps1))
+    /// held while held.jsonl changes
     pub fn held_lock(&self) -> PathBuf {
         self.d("held.lock")
     }
-    /// `$script:ChatqUsageAlertPath` ([src/phone-extras.ps1](src/phone-extras.ps1)):
     /// the usage heads-ups already sent
     pub fn usage_alerts(&self) -> PathBuf {
         self.d("usage-alerts.json")
     }
-    /// `$script:ChatqUsageAlertLockPath` ([src/phone-extras.ps1](src/phone-extras.ps1))
+    /// held while usage-alerts.json changes
     pub fn usage_alerts_lock(&self) -> PathBuf {
         self.d("usage-alerts.lock")
     }
-    /// `$script:ChatqAutoPath` ([src/auto-continue.ps1](src/auto-continue.ps1))
+    /// auto-continue's state
     pub fn auto_state(&self) -> PathBuf {
         self.d("auto-continue.json")
     }
-    /// `$script:ChatqAutoLockPath` ([src/auto-continue.ps1](src/auto-continue.ps1)):
-    /// held while Update-ChatqAutoState reads, changes and saves the file
+    /// held while auto-continue's state is read, changed and saved
     pub fn auto_lock(&self) -> PathBuf {
         self.d("auto-continue.lock")
     }
-    /// `$script:ChatqOutboxDir` ([src/phone.ps1](src/phone.ps1))
+    /// the alerts on their way, one file each
     pub fn outbox_dir(&self) -> PathBuf {
         self.d("outbox")
     }
-    /// `$script:ChatqOutboxLockPath` ([src/phone.ps1](src/phone.ps1)): held
-    /// by the outbox's sender while it works
+    /// held by the outbox's sender while it works
     pub fn outbox_lock(&self) -> PathBuf {
         self.d("outbox.lock")
     }
-    /// `$script:ChatqTaskAlertDir` ([src/phone-extras.ps1](src/phone-extras.ps1))
+    /// the task alerts' notes
     pub fn task_alerts(&self) -> PathBuf {
         self.d("task-alerts")
     }
-    /// `$script:ChatqPermitDir` ([src/permit.ps1](src/permit.ps1))
+    /// the permit bridge's requests of a run
     pub fn permit_dir(&self) -> PathBuf {
         self.d("permit")
     }
@@ -187,14 +181,13 @@ impl Paths {
     pub fn permit_live_dir(&self) -> PathBuf {
         self.d("permit-live")
     }
-    /// `$script:ChatqAskDir` ([src/ask.ps1](src/ask.ps1))
+    /// the question hook's requests
     pub fn ask_dir(&self) -> PathBuf {
         self.d("ask")
     }
     pub fn queue_dir(&self) -> PathBuf {
         PathBuf::from(&self.queue)
     }
-    /// `Join-Path $script:ChatqRunSettingsDir "<id>.json"` (src/queue.ps1):
     /// the settings file a run without a permit writes for Ultracode
     pub fn run_settings_file(&self, id: &str) -> PathBuf {
         PathBuf::from(join(
@@ -232,29 +225,32 @@ impl Paths {
     pub fn fuse(&self) -> PathBuf {
         self.native_file("fuse.json")
     }
-    /// `D/native/step-<n>.in.json`: what helper step `n` is to do (SPEC 3.6)
+    /// `D/native/step-<n>.in.json`: a name a starting chatqd removes (SPEC 3.6)
     pub fn step_in(&self, n: u32) -> PathBuf {
         self.native_file(&format!("step-{n}.in.json"))
     }
-    /// `D/native/step-<n>.out.json`: what helper step `n` answered
+    /// `D/native/step-<n>.out.json`: the same, the answer's name
     pub fn step_out(&self, n: u32) -> PathBuf {
         self.native_file(&format!("step-{n}.out.json"))
     }
-    /// D/native/handoff.json: W and its caches for the PS watcher (SPEC 4.4)
+    /// D/native/down.json: why no watcher could be started, until one holds
+    /// the lock again
+    pub fn down(&self) -> PathBuf {
+        self.native_file("down.json")
+    }
+
+    /// D/native/blocked.json: the system refuses chatqd its connect, so
+    /// phone replies are not read; gone at the next poll that gets through
+    pub fn blocked(&self) -> PathBuf {
+        self.native_file("blocked.json")
+    }
+    /// D/native/handoff.json: W and its caches handed over (SPEC 4.4)
     pub fn handoff(&self) -> PathBuf {
         self.native_file("handoff.json")
     }
-    /// R/src/native-step.ps1, the helper steps' entry (SPEC 3.6)
-    pub fn native_step(&self) -> PathBuf {
-        PathBuf::from(join(&join(&self.root, "src"), "native-step.ps1"))
-    }
-    /// R/src/agy-hub-run.ps1, the bridge a hub run is started as in agy's place
-    pub fn agy_hub_run(&self) -> PathBuf {
-        PathBuf::from(join(&join(&self.root, "src"), "agy-hub-run.ps1"))
-    }
-    /// R/src/codex-sidebar-run.ps1, the bridge a Codex sidebar run is started as in codex's place
-    pub fn codex_sidebar_run(&self) -> PathBuf {
-        PathBuf::from(join(&join(&self.root, "src"), "codex-sidebar-run.ps1"))
+    /// R/data/agy-hub-sent, the notes of the hub runs that sent their prompt
+    pub fn agy_hub_sent_dir(&self) -> PathBuf {
+        PathBuf::from(join(&self.data, "agy-hub-sent"))
     }
     /// R/Chat-Session-Agent-Mk5.ps1, where `chatqd version` reads the
     /// loader's version
@@ -269,49 +265,39 @@ impl Paths {
     pub fn runs_lock(&self) -> PathBuf {
         self.d("runs.lock")
     }
-    /// `$script:ChatqReplyLockPath` ([src/phone.ps1](src/phone.ps1))
+    /// held while replies.json changes
     pub fn replies_lock(&self) -> PathBuf {
         self.d("replies.lock")
     }
-    /// `$script:ChatqSeqLockPath` ([src/queue.ps1](src/queue.ps1)): held
-    /// while a job takes its number and id
+    /// held while a job takes its number and id
     pub fn seq_lock(&self) -> PathBuf {
         self.d("job-numbers.lock")
     }
-    /// `$script:ChatqHeldTitlesPath` ([src/queue.ps1](src/queue.ps1)): the
-    /// neutral titles of phone-made chats Claude has not titled yet
+    /// the neutral titles of phone-made chats Claude has not titled yet
     pub fn held_titles(&self) -> PathBuf {
         self.d("held-titles.json")
     }
-    /// `$script:ChatqWorktreesPath` ([src/queue.ps1](src/queue.ps1)): one entry
-    /// for each worktree chatq made, which outlives its job
+    /// one entry for each worktree chatq made, which outlives its job
     pub fn worktrees(&self) -> PathBuf {
         self.d("worktrees.json")
     }
-    /// `data/worktrees.lock` ([Set-ChatqWorktreeEntry](src/queue.ps1)): held
-    /// while the registry is read, changed and written
+    /// held while the worktree registry is read, changed and written
     pub fn worktrees_lock(&self) -> PathBuf {
         self.d("worktrees.lock")
     }
-    /// `$script:ChatqAutoDir` ([src/queue.ps1](src/queue.ps1)): the markers
-    /// of the cut-offs auto-continue queued a job for
+    /// the markers of the cut-offs auto-continue queued a job for
     pub fn auto_dir(&self) -> PathBuf {
         self.d("auto")
     }
-    /// `$script:ChatRunStatePath` ([src/core.ps1](src/core.ps1)): the queued
-    /// run going on now, for the extension
-    /// ([Write-ChatRunState](src/chatrm.ps1))
+    /// the queued run going on now, for the extension
     pub fn run_state(&self) -> PathBuf {
         self.d("run-state")
     }
-    /// `$script:ChatRunStatesDir` ([src/core.ps1](src/core.ps1)): one
-    /// run-state file per job, `<jobId>.json`, beside the slot
+    /// one run-state file per job, `<jobId>.json`, beside the slot
     pub fn run_states_dir(&self) -> PathBuf {
         self.d("run-states")
     }
-    /// `$script:ChatRunAckDir` ([src/core.ps1](src/core.ps1)): a window's
-    /// answer to a handover, `<its extension host's pid>.json`
-    /// ([Read-ChatRunAck](src/chatrm.ps1))
+    /// a window's answer to a handover, `<its extension host's pid>.json`
     pub fn run_ack_dir(&self) -> PathBuf {
         self.d("run-ack")
     }
@@ -340,18 +326,6 @@ mod tests {
         assert_eq!(
             p.step_in(3),
             PathBuf::from(r"C:\Users\me\chatq\data\native\step-3.in.json")
-        );
-        assert_eq!(
-            p.native_step(),
-            PathBuf::from(r"C:\Users\me\chatq\src\native-step.ps1")
-        );
-        assert_eq!(
-            p.agy_hub_run(),
-            PathBuf::from(r"C:\Users\me\chatq\src\agy-hub-run.ps1")
-        );
-        assert_eq!(
-            p.codex_sidebar_run(),
-            PathBuf::from(r"C:\Users\me\chatq\src\codex-sidebar-run.ps1")
         );
     }
 

@@ -2077,9 +2077,16 @@ var ChatqBoard = (function () {
     }
     // ntfy's poll for one answer: the down topic, since a unix time, and
     // only messages titled did
-    function pollUrl(server, topic, since, did) {
-        return server + '/' + topic + '/json?poll=1&since=' + encodeURIComponent(String(since)) + '&title=' + encodeURIComponent(did);
+    // kept: of the relay's store alone, ntfy.sh not asked (tools/relay/worker.js)
+    function pollUrl(server, topic, since, did, kept) {
+        return server + '/' + topic + '/json?poll=1&since=' + encodeURIComponent(String(since)) + '&title=' + encodeURIComponent(did) + (kept ? '&kept=1' : '');
     }
+    // the first line of the store's own answer: without it, what answered is
+    // an older relay or none, and it was ntfy.sh that was asked
+    function keptAnswer(text) { return /^\{"event":"kept"\}(\n|$)/.test(String(text || '')); }
+    // a message the relay's store held, by its id: it is none of ntfy.sh's
+    // messages of the day
+    function isKept(id) { return /^keep[0-9a-f]{28}$/.test(String(id || '')); }
     // ntfy's NDJSON: the messages, oldest first, whatever else is dropped
     function parseFeed(text) {
         var out = [];
@@ -2874,7 +2881,7 @@ var ChatqBoard = (function () {
         ACTS: ACTS, ALERT_ACTS: ALERT_ACTS, FULL_EVENTS: FULL_EVENTS, MAX_INFLATE: MAX_INFLATE, MAX_ATTACH: MAX_ATTACH, PANEL: PANEL,
         idOk: idOk, handleOk: handleOk, newId: newId, downTopic: downTopic, subKey: subKey, fieldsFor: fieldsFor,
         buildComposePayload: buildComposePayload, sealCompose: sealCompose, compose: compose, composeBytes: composeBytes,
-        sameBytes: sameBytes, inflateRaw: inflateRaw, canInflate: canInflate, openDown: openDown, pollUrl: pollUrl, parseFeed: parseFeed,
+        sameBytes: sameBytes, inflateRaw: inflateRaw, canInflate: canInflate, openDown: openDown, pollUrl: pollUrl, keptAnswer: keptAnswer, isKept: isKept, parseFeed: parseFeed,
         attachmentCheck: attachmentCheck, inlineSpans: inlineSpans, mdBlocks: mdBlocks, answerModel: answerModel, bubbleModel: bubbleModel, answerText: answerText,
         hhmm: hhmm, ageText: ageText, sections: sections, projects: projects, olderRows: olderRows, rowSign: rowSign, turnOf: turnOf, needCount: needCount, rowView: rowView, whereText: whereText, norm: norm, filterRows: filterRows,
         chatOfJob: chatOfJob, chatActions: chatActions, chatTools: chatTools, stateLine: stateLine, stateMark: stateMark, modeText: modeText, listenText: listenText, listenShort: listenShort, tunnelUrl: tunnelUrl, tunnelFolderUrl: tunnelFolderUrl, rowDir: rowDir,
@@ -4175,15 +4182,18 @@ var ChatqBoard = (function () {
     // One look at the down topic for the answer titled did, sent since a
     // unix time: the newest one that opens, of a kind in prefer when there
     // is one. An attachment is fetched only from this server's /file/, and
-    // one past its 3 hours is gone. { payload, gone, nodecomp, err }.
+    // one past its 3 hours is gone. { payload, kept (the relay's store had
+    // it), gone, nodecomp, err }.
     // to: the pairing asked, when it may not be the screen's own any more
     // small: what is looked for never goes as an attachment, so none is read
-    async function lookDown(did, since, prefer, to, small) {
+    // store: the relay's store alone is asked; { noStore } where it has none
+    async function lookDown(did, since, prefer, to, small, store) {
         var topic = to ? await B.downTopic(to.key) : await topicOf();
         var ph = to || phone;
-        var r = await getText(B.pollUrl(ph.server, topic, since, did), 262144);
+        var r = await getText(B.pollUrl(ph.server, topic, since, did, store), 262144);
         if (!r.ok) return { err: r };
-        var msgs = B.parseFeed(r.text).reverse(), got = null, gone = false;
+        var noStore = !!store && !B.keptAnswer(r.text);
+        var msgs = B.parseFeed(r.text).reverse(), got = null, gotKept = false, gone = false;
         for (var i = 0; i < msgs.length; i++) {
             var m = msgs[i], body = m.message;
             if (m.attachment) {
@@ -4198,25 +4208,35 @@ var ChatqBoard = (function () {
             var o = await B.openDown(ph.key, body, did);
             if (o.why === 'nodecomp') return { nodecomp: true };
             if (!o.ok) continue;
-            if (!prefer || prefer.indexOf(o.payload.kind) >= 0) return { payload: o.payload };
-            if (!got) got = o.payload;
+            if (!prefer || prefer.indexOf(o.payload.kind) >= 0) return { payload: o.payload, kept: B.isKept(m.id), noStore: noStore };
+            if (!got) { got = o.payload; gotKept = B.isKept(m.id); }
         }
-        return { payload: got, gone: gone };
+        return { payload: got, kept: gotKept, gone: gone, noStore: noStore };
     }
 
     // Looks every 4 s until an answer or ms are up, as long as live() says
-    // the screen asking is still up; done(result) either way
+    // the screen asking is still up; done(result) either way. A relay's
+    // store is looked in every second, and ntfy.sh through it every 5 s: the
+    // PC falls back there, and it limits the addresses Workers call from.
     function waitDown(did, since, ms, prefer, first, live, done, to) {
-        var until = Date.now() + ms;
+        var until = Date.now() + ms, full = Date.now(), server = (to || phone).server;
+        var fast = function () { return !storeless[server] && P.hostOf(server) !== 'ntfy.sh'; };
         var tick = async function () {
             if (!live()) return;
-            var r = await lookDown(did, since, prefer, to);
+            // the last look asks everywhere, as a first one at once does
+            var store = first > 0 && fast() && Date.now() < until && Date.now() - full < FULL_MS;
+            if (!store) full = Date.now();
+            var r = await lookDown(did, since, prefer, to, false, store);
+            if (r.noStore) storeless[server] = true;
             if (!live()) return;
-            if (r.payload || r.nodecomp || Date.now() >= until) return done(r);
-            setTimeout(tick, POLL_MS);
+            if (r.payload || r.nodecomp || (!store && Date.now() >= until)) return done(r);
+            first = fast() ? STORE_MS : POLL_MS;
+            setTimeout(tick, first);
         };
-        setTimeout(tick, first);
+        setTimeout(tick, first && fast() ? STORE_MS : first);
     }
+    // the servers whose answer to a look in the store was not the store's
+    var storeless = {};
 
     // A compose act (the board, a chat, the queue) sealed and posted; then
     // the answer waited for under its id. keep: a failed send of the same
@@ -4427,7 +4447,7 @@ var ChatqBoard = (function () {
     // Refresh, after anything done here, and every 30 s while the page is in
     // view - for 10 minutes, then it waits for a tap: every answer is one of
     // ntfy.sh's 250 messages a day. Nothing opened is kept but here.
-    var POLL_MS = 4000, WAIT_MS = 45000, REFRESH_MS = 30000, REFRESH_FOR_MS = 600000;
+    var POLL_MS = 4000, STORE_MS = 1000, FULL_MS = 5000, WAIT_MS = 45000, REFRESH_MS = 30000, REFRESH_FOR_MS = 600000;
     var CDRAFT = 'chatq-cdraft:';
     // said: a refusal that sent the chat view back here, shown with the notes;
     // report: a Status answer is up, and stays until it is closed; did: how
@@ -4793,6 +4813,7 @@ var ChatqBoard = (function () {
         if (show !== 'all') return;
         var more = older.list ? +older.list.more || 0 : bd.b.more;
         if (more > 0) list.appendChild(el('p', 'bmore', '+' + more + ' older chats are not listed.'));
+        if (older.list && older.list.note) list.appendChild(el('p', 'bmore', older.list.note));
         // the rest of the PC's chats, Codex's too, one tap away
         if (!older.list && bd.b.compose) {
             var ob = el('button', 'linkish', older.asking ? 'Asking for older chats\u2026' : 'Older chats');
@@ -4816,7 +4837,7 @@ var ChatqBoard = (function () {
             older.asking = false;
             if (!live()) return;
             var p = res && res.payload;
-            if (p && p.kind === 'list') older.list = { chats: p.chats || [], more: p.more || 0 };
+            if (p && p.kind === 'list') older.list = { chats: p.chats || [], more: p.more || 0, note: p.note || '' };
             else if (!failed && mode === 'board') bShow('bad', p && p.say ? p.say : 'No list from the PC.', false);
             if (mode === 'board' && bd.b) drawRows();
         }, null, ['list']);
@@ -5352,6 +5373,7 @@ var ChatqBoard = (function () {
             if (cv && pl && pl.kind === 'reply' && typeof pl.from === 'number' && isFinite(pl.from) && pl.from >= 0) {
                 cv.earlier = { h: h, from: pl.from, top: pl.from === 0, state: pl.from === 0 ? 'top' : 'idle', say: '', loading: false, pages: [] };
                 drawEarlier(SURF.chat);
+                if (res.kept) aheadEarlier(SURF.chat);
             }
             settlePanel(id, res, null);
         }, null, ['reply', 'ack']);
@@ -5362,7 +5384,8 @@ var ChatqBoard = (function () {
     // alert's own id), from (the byte offset the next page ends at; -1 for the
     // alert page's first, which the PC places at the start of the alert's
     // turn), top, state, say, loading, pages (oldest first, each { cut,
-    // parts }) }. A page is drawn only if it ends below the last one's start;
+    // parts }), ahead (the next page, asked for before it is wanted: { res,
+    // failed, over } once it is over) }. A page is drawn only if it ends below the last one's start;
     // a failure leaves from alone, so trying again asks the same page.
     // The chat view and the alert page do it alike, each by its surface: the
     // ids of its talk and its line, the view holding it, the mode it is shown
@@ -5416,15 +5439,12 @@ var ChatqBoard = (function () {
         if (!B.canInflate()) { e.state = 'nodecomp'; return drawEarlier(s); }
         var my = st.gen, from = e.from;
         var live = function () { var c = s.st(); return c && c.gen === my && c.earlier === e && mode === s.mode; };
-        e.loading = true;
-        e.state = 'loading';
-        drawEarlier(s);
         // the words of the line are the page's own; a post that failed or a
         // seal that did not work ends the wait here, as no answer does
-        var say = function (kind) { if (kind === 'bad' && live()) { e.loading = false; e.state = 'noanswer'; drawEarlier(s); } };
-        await sendAct('earlier', { h: e.h, from: from }, say, live, function (res, sealed, failed) {
+        var take = function (res, failed) {
             if (!live()) return;
             e.loading = false;
+            e.ahead = null;
             var pl = res && res.payload;
             if (res && res.nodecomp) e.state = 'nodecomp';
             else if (failed || !pl) e.state = 'noanswer';
@@ -5435,10 +5455,42 @@ var ChatqBoard = (function () {
                 e.top = pl.top === true || pl.from === 0;
                 if (B.earlierModel(pl.parts).length) e.pages.unshift({ cut: typeof pl.cut === 'number' ? pl.cut : 0, parts: pl.parts });
                 e.state = e.top ? 'top' : B.earlierModel(pl.parts).length ? 'idle' : 'empty';
+                if (res.kept) aheadEarlier(s);
             }
             else e.state = 'noanswer';
             drawEarlier(s);
+        };
+        var a = e.ahead;
+        if (a && a.over) return take(a.res, a.failed);
+        e.loading = true;
+        e.state = 'loading';
+        drawEarlier(s);
+        // on its way already: drawn as it comes
+        if (a) { a.take = take; return; }
+        await sendEarlier(e, live, take);
+    }
+    async function sendEarlier(e, live, over) {
+        await sendAct('earlier', { h: e.h, from: e.from }, function (kind) { if (kind === 'bad') over(null, true); }, live, function (res, sealed, failed) {
+            // a post that failed was said by the words above
+            if (!failed) over(res, false);
         }, null, ['earlier', 'ack']);
+    }
+    // The next page asked for before anyone pulls, one at a time, so that the
+    // pull draws it at once. Only after an answer the relay's store held:
+    // through ntfy.sh each page is one of the day's whole answers. One that
+    // came to nothing is dropped, and the pull asks as ever.
+    function aheadEarlier(s) {
+        var st = s.st(), e = st && st.earlier;
+        if (!e || e.top || e.ahead) return;
+        var my = st.gen, a = e.ahead = { res: null, failed: false, over: false, take: null };
+        var live = function () { var c = s.st(); return c && c.gen === my && c.earlier === e && e.ahead === a && mode === s.mode; };
+        sendEarlier(e, live, function (res, failed) {
+            if (!live()) return;
+            if (a.take) return a.take(res, failed);
+            if (failed || !res || !res.payload || res.payload.kind !== 'earlier') { e.ahead = null; return; }
+            a.res = res;
+            a.over = true;
+        });
     }
 
     // --- the whole answer, above the box --------------------------------------------

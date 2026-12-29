@@ -1,10 +1,7 @@
-//! The cut-off look in Rust: [Get-ChatqCutOffChats](src/queue.ps1) and what it
-//! calls - [Get-ChatqLastTurn](src/queue.ps1), the claude `Describe` of
-//! [src/providers.ps1] for a title, [Get-ChatqCutKey](src/queue.ps1) - and
-//! the 12 h keep of [Invoke-ChatOverlayCycle](src/overlay-data.ps1). The
-//! Rust host's pass runs it where the shadow is told to ([crate::cycle::PsInputs::native_look]);
-//! the cadence is [crate::host::look::Cadence]'s. Vector:
-//! native/vectors/overlay-cutoff.json.
+//! The cut-off look in Rust: the last turn, the claude title, the cut key and
+//! the 12 h keep of the overlay pass. The Rust host's pass runs it where the
+//! shadow is told to ([crate::cycle::PsInputs::native_look]); the cadence is
+//! [crate::host::look::Cadence]'s. Vector: native/vectors/overlay-cutoff.json.
 //!
 //! A whole-number `timestamp` is no time, as in PowerShell. Not ported: a
 //! fractional one such as 1.5, which PowerShell parses as 5 January of the
@@ -54,7 +51,7 @@ pub struct CutState {
 
 // ---------------------------------------------------------------- last turn
 
-/// What [Get-ChatqLastTurn](src/queue.ps1) answers the scan needs: chatq-core's
+/// What the last-turn read answers the scan needs: chatq-core's
 /// one reader's ([chatq_core::transcript::last_turn]). `resets_at` is an
 /// instant there, where [CutOff] holds epoch ms.
 pub use chatq_core::transcript::Last;
@@ -62,25 +59,24 @@ pub use chatq_core::transcript::Last;
 // moved to chatq-core ([chatq_core::live::index]) with the index, which casts too
 pub(crate) use chatq_core::live::index::to_int;
 
-/// [Get-ChatqLastTurn](src/queue.ps1): the last record carrying a message,
-/// looked for in a 64 KB, a 256 KB and a 4 MB window from the end. None
-/// where there is none or the file will not open; Err where a value in the
-/// record cannot be cast (which PowerShell lets throw out of the scan).
-/// chatq-core's reader, which chatqd's post-run calls too.
+/// The last turn: the last record carrying a message, looked for in a 64 KB, a
+/// 256 KB and a 4 MB window from the end. None where there is none or the file
+/// will not open; Err where a value in the record cannot be cast (which
+/// PowerShell lets throw out of the scan). chatq-core's reader, which chatqd's
+/// post-run calls too.
 pub fn last_turn(path: &Path, env: &Env) -> Result<Option<Last>, String> {
     chatq_core::transcript::last_turn(path, env.fl, env.zone)
 }
 
 // ---------------------------------------------------------------- title
 
-/// [Get-ChatJsonString](src/core.ps1): the raw text of the last `"key":"`
-/// (either spacing) up to its closing quote. chatq-core's.
+/// The raw text of the last `"key":"` (either spacing) up to its closing
+/// quote. chatq-core's.
 pub use chatq_core::transcript::get_json_string;
 
-/// The claude `Describe`'s title ([src/providers.ps1]): the rename or
-/// the AI's title in the head or tail, else the panel's sidecar, else the
-/// first prompt, as [Format-ChatTitle](src/core.ps1) words it. None where
-/// the file will not read (the caller falls back to the id).
+/// The claude title: the rename or the AI's title in the head or tail, else
+/// the panel's sidecar, else the first prompt, worded as a chat's title is.
+/// None where the file will not read (the caller falls back to the id).
 /// Deferred: DEFERRED.md "The transcript readers' copies kept apart"
 pub fn describe_title(path: &Path, base: &str, env: &Env) -> Option<String> {
     const MARK: &str = "\"type\":\"user\"";
@@ -153,13 +149,13 @@ pub fn describe_title(path: &Path, base: &str, env: &Env) -> Option<String> {
 
 pub(crate) use chatq_core::autoscan::cutoff::ticks_of_instant;
 
-/// [Get-ChatqCutOffChats](src/queue.ps1) with no jobs: the chats the limit
-/// or a 529 stopped mid-task, among the transcripts touched in the last
-/// `hours` hours before the wall time `now`, newest first. `skip` the ids
-/// working now. A transcript is read again only once its length or time
-/// moved (`cache`); what fell out of the window is forgotten - but not when
-/// a read throws, which ends the scan with its message, the cache as it
-/// stood (the PowerShell throw leaves the same).
+/// The cut-off chats, with no jobs: the chats the limit or a 529 stopped
+/// mid-task, among the transcripts touched in the last `hours` hours before
+/// the wall time `now`, newest first. `skip` the ids working now. A transcript
+/// is read again only once its length or time moved (`cache`); what fell out
+/// of the window is forgotten - but not when a read throws, which ends the
+/// scan with its message, the cache as it stood (the PowerShell throw leaves
+/// the same).
 pub fn scan(
     env: &Env,
     now: NaiveDateTime,
@@ -235,16 +231,15 @@ pub fn keep(scan: &[CutOff], now: NaiveDateTime, env: &Env) -> Vec<CutOff> {
         .collect()
 }
 
-/// Step 12's cut-off look ([Test-ChatOverlayLookDue](src/overlay-data.ps1)
-/// and what the cycle does on its answer): `sig` and `on` as the cadence
-/// takes them, `working` the chats busy or waiting (left out of the scan),
-/// `wall` the pass's wall time, which the cadence counts a minute by, and
-/// `clock` the clock at the scan, which the 168 h reach is counted from.
-/// Off empties the scan and keeps the cache; a wait leaves both; a look
-/// replaces the scan, or - where a read throws - leaves it as it was and
-/// answers the `cut off: ` error. CutAgain is the restart look's: the cycle
-/// sets it through `st.cadence` where that look has a note waiting for VS
-/// Code's log ([crate::cycle]).
+/// Step 12's cut-off look (the cadence's answer and what the pass does on it):
+/// `sig` and `on` as the cadence takes them, `working` the chats busy or
+/// waiting (left out of the scan), `wall` the pass's wall time, which the
+/// cadence counts a minute by, and `clock` the clock at the scan, which the
+/// 168 h reach is counted from. Off empties the scan and keeps the cache; a
+/// wait leaves both; a look replaces the scan, or - where a read throws -
+/// leaves it as it was and answers the `cut off: ` error. CutAgain is the
+/// restart look's: the cycle sets it through `st.cadence` where that look has
+/// a note waiting for VS Code's log ([crate::cycle]).
 pub fn look(
     st: &mut CutState,
     sig: &str,
@@ -301,10 +296,9 @@ pub fn wall_ms(now: &NaiveDateTime) -> i64 {
     now.and_utc().timestamp_millis()
 }
 
-/// [Get-ChatqCutKey](src/queue.ps1): the chat and the limit record that
-/// stopped it, else the time standing in for the record's uuid; None where
-/// it would not make a file name. chatq-core's, which chatqd's auto scan
-/// names its markers by.
+/// The cut key: the chat and the limit record that stopped it, else the time
+/// standing in for the record's uuid; None where it would not make a file
+/// name. chatq-core's, which chatqd's auto scan names its markers by.
 pub use chatq_core::autoscan::cutoff::cut_key;
 
 #[cfg(test)]

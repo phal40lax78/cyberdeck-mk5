@@ -61,10 +61,9 @@ loading-screen.1 the BREACHING screen at start: placement, sequence
 hud-flatline.1 a 5 h window run out: the full screen, its menu, a pick
               and the 60 s close; the gauges after a usage ask
 host-supervisor.1 the real host in a throwaway root: killed three times
-              in 10 min it is not started again; the checker's give-up; no orphan
-host-supervisor.2 a failing look, a failing step: cargo Tier 0
-              (host::lookscan, host::act); a broken overlay-step.ps1
-              end to end stays by hand
+              in 10 min it is not started again; no orphan
+host-supervisor.2 a failing look, a failing act: cargo Tier 0
+              (host::lookscan, host::act)
 
 Stays by hand: how any of it looks (art, colours, curve, fade tear), the real
 tooltip (it needs a real pointer's enter), the real chord through
@@ -1336,49 +1335,27 @@ $sc['hud-flatline.1'] = @{ What = 'a 5 h window run out brings the full screen (
         Hand $id 'the menu picks (REBOOT AT RESET, ASK PER CHAT, JACK OUT, a click off it: the drive has no pointer for the full screen, flatlined.rs tests cover the pick) and that the setting after a pick shows in the Cut off row, words never cut, the look of the tears and the red pips, and a real usage change'
         $null = Stop-LiveOverlay $ov } }
 
-$sc['host-supervisor.1'] = @{ What = 'the real host in a throwaway root: the checker killed three times goes off for this run; the host killed three times in 10 min is not started again, by name it is; no orphan'; Run = {
+$sc['host-supervisor.1'] = @{ What = 'the real host in a throwaway root: the host killed three times in 10 min is not started again, by name it is; no orphan'; Run = {
         $id = 'host-supervisor.1'
         $sb = New-LiveSandbox 'host1'
         $exe = Get-LiveOverlayExe -Exe $script:Exe
         $log = Join-Path $sb.Data 'logs\overlay.log'
-        $chk = Join-Path $sb.Data 'logs\overlay-check.log'
         $starts = Join-Path $sb.Data 'native\host-starts.json'
-        # a loader of its own whose check host waits on its stdin, and a config asking for a check day
-        [IO.File]::WriteAllText((Join-Path $sb.Root 'Chat-Session-Agent-Mk5.ps1'), "function Start-ChatOverlayCheckHost { param([int]`$HostPid) [void][Console]::In.ReadToEnd() }`r`n")
-        [IO.File]::WriteAllText((Join-Path $sb.Data 'config.json'), '{"overlay":{"hostCheck":true}}')
         $count = { param($f, $pat) $t = Read-LiveFile $f; if ($t) { @([regex]::Matches($t, $pat)).Count } else { 0 } }
         $panels = { param($h) @(Get-CharKids $h.Id | Where-Object { $_.Name -eq 'chatq-overlay.exe' }) }
-        # the checker is the pid its last `check: started` line names (the steps run in powershell.exe too)
-        $checker = { $m = [regex]::Matches("" + (Read-LiveFile $chk), 'check: started (\d+)'); if ($m.Count) { [int]$m[$m.Count - 1].Groups[1].Value } else { 0 } }
         $mine = New-Object System.Collections.ArrayList
         $ver = ''
         try {
-            # ---- run 1: the checker killed three times
+            # ---- run 1
             $h = Start-CharHost $sb $exe
             $null = $mine.Add($h.Id)
-            $up = Wait-CharUntil { (& $count $chk 'check: started') -ge 1 -and @(& $panels $h).Count -eq 1 } 20000
+            $up = Wait-CharUntil { (& $count $log 'started \(') -ge 1 -and @(& $panels $h).Count -eq 1 } 20000
             $t = Read-LiveFile $log
             if ($t -match 'started \(([^,]+), rust\)') { $ver = $Matches[1] }
-            Check $id ($up -and $ver) "the Rust host starts on the throwaway root ($ver): its panel and one checker beside it"
-            Check $id ($t -match 'check: on' -and $t -match 'usage: no Claude login found') 'a check day, and no login in the sandbox home: the usage ask goes nowhere'
+            Check $id ($up -and $ver) "the Rust host starts on the throwaway root ($ver): its panel beside it"
+            $ok = Wait-CharUntil { (Read-LiveFile $log) -match 'usage: no Claude login found' } 15000
+            Check $id $ok 'no login in the sandbox home: the usage ask goes nowhere'
             foreach ($k in Get-CharKids $h.Id) { $null = $mine.Add($k.Id) }
-            foreach ($i in 1..3) {
-                $c = & $checker
-                if (-not $c -or -not (Test-CharAlive $c)) { Check $id $false "kill ${i}: no checker to kill"; break }
-                $null = $mine.Add($c)
-                Stop-Process -Id $c -Force
-                if ($i -lt 3) {
-                    $want = $i + 1
-                    $ok = Wait-CharUntil { (& $count $chk 'check: started') -ge $want } 15000
-                    Check $id $ok "checker kill ${i}: started again ($((& $count $chk 'check: started')) starts)"
-                } else {
-                    $ok = Wait-CharUntil { (& $count $chk 'keeps ending - off for this run') -ge 1 } 15000
-                    Check $id $ok 'checker kill 3: the checker keeps ending - off for this run (said once)'
-                }
-            }
-            Start-Sleep -Seconds 6
-            Check $id ((& $count $chk 'check: started') -eq 3 -and (& $count $chk 'off for this run') -eq 1) "off stays off: 3 starts and one off line after 6 s more ($((& $count $chk 'check: started')), $((& $count $chk 'off for this run')))"
-            Check $id (-not $h.HasExited -and -not (Test-CharAlive (& $checker)) -and @(& $panels $h).Count -eq 1) 'the host and its panel go on, no checker left'
             # ---- the host killed, three times in all
             $kids = @(& $panels $h)
             $h.Kill(); $null = $h.WaitForExit(5000)
@@ -1387,13 +1364,13 @@ $sc['host-supervisor.1'] = @{ What = 'the real host in a throwaway root: the che
             foreach ($run in 2..3) {
                 $h = Start-CharHost $sb $exe
                 $null = $mine.Add($h.Id)
-                $up = Wait-CharUntil { (& $count $log 'started \(') -ge $run -and @(& $panels $h).Count -eq 1 -and (Test-CharAlive (& $checker)) } 20000
-                Check $id $up "run $run starts (panel and checker up)"
-                $kids = @(& $panels $h) + @([pscustomobject]@{ Id = (& $checker); Name = 'checker' })
+                $up = Wait-CharUntil { (& $count $log 'started \(') -ge $run -and @(& $panels $h).Count -eq 1 } 20000
+                Check $id $up "run $run starts (panel up)"
+                $kids = @(& $panels $h)
                 foreach ($k in $kids) { $null = $mine.Add($k.Id) }
                 $h.Kill(); $null = $h.WaitForExit(5000)
                 $gone = Wait-CharUntil { -not (@($kids | Where-Object { Test-CharAlive $_.Id }).Count) } 10000
-                Check $id $gone "run $run killed: its panel and checker went with it (no orphan)"
+                Check $id $gone "run $run killed: its panel went with it (no orphan)"
             }
             $j = try { [IO.File]::ReadAllText($starts) | ConvertFrom-Json } catch { $null }
             Check $id ($j -and @($j.starts).Count -eq 3 -and @($j.starts | Where-Object { -not $_.clean }).Count -eq 3) 'host-starts.json holds three starts, none ended in order'
@@ -1410,31 +1387,30 @@ $sc['host-supervisor.1'] = @{ What = 'the real host in a throwaway root: the che
             Remove-Item -LiteralPath $starts -Force
             $h = Start-CharHost $sb $exe
             $null = $mine.Add($h.Id)
-            $up = Wait-CharUntil { (& $count $log 'started \(') -ge 4 -and @(& $panels $h).Count -eq 1 -and (Test-CharAlive (& $checker)) } 20000
-            Check $id ($up -and -not $h.HasExited) 'with host-starts.json gone the host starts and stays up, its panel and checker with it'
-            $kids = @(& $panels $h) + @([pscustomobject]@{ Id = (& $checker); Name = 'checker' })
+            $up = Wait-CharUntil { (& $count $log 'started \(') -ge 4 -and @(& $panels $h).Count -eq 1 } 20000
+            Check $id ($up -and -not $h.HasExited) 'with host-starts.json gone the host starts and stays up, its panel with it'
+            $kids = @(& $panels $h)
             foreach ($k in $kids) { $null = $mine.Add($k.Id) }
             # a stop in order: no strike, no orphan
             [IO.File]::AppendAllText((Join-Path $sb.Data 'overlay-cmd'), ([DateTime]::UtcNow.ToString('o') + " stop`n"))
             $ended = $h.WaitForExit(20000)
             Check $id ($ended -and $h.ExitCode -eq 0) "a stop verb ends it in order: exit $(if ($ended) { $h.ExitCode } else { 'still up' })"
             $gone = Wait-CharUntil { -not (@($kids | Where-Object { Test-CharAlive $_.Id }).Count) } 10000
-            Check $id $gone 'at the stop the panel and the checker are gone (no orphan)'
+            Check $id $gone 'at the stop the panel is gone (no orphan)'
             $j = try { [IO.File]::ReadAllText($starts) | ConvertFrom-Json } catch { $null }
             Check $id ($j -and @($j.starts).Count -eq 1 -and $j.starts[0].clean) 'the stop is kept as an end in order (clean) in host-starts.json'
             Check $id ((Read-LiveFile $log) -match 'stopped \(') 'overlay.log says the host stopped'
         } finally {
             foreach ($p in $mine) { if (Test-CharAlive $p) { Stop-Process -Id $p -Force -ErrorAction SilentlyContinue } }
         }
-        Hand $id 'a real day on live data beside the PowerShell checker (the agree lines of overlay-check.log, the hourly sample memory bounds over 20 h) and the real `cyberdeck -Stop` / `cyberdeck` by name; the vector parity checks are Tier 0 (tests/vectors.ps1 under both PowerShells, run by check.ps1''s native section)'
+        Hand $id 'a real day on live data (the hourly sample memory bounds over 20 h) and the real `cyberdeck -Stop` / `cyberdeck` by name; the vector parity checks are Tier 0 (tests/vectors.ps1 under both PowerShells, run by check.ps1''s native section)'
     } }
 
-$sc['host-supervisor.2'] = @{ What = 'a look that hangs or panics is given up, a step that fails is logged, the host runs on (cargo Tier 0, end to end by hand)'; Run = {
+$sc['host-supervisor.2'] = @{ What = 'a look that hangs or panics is given up, an act that fails is logged, the host runs on (cargo Tier 0)'; Run = {
         $id = 'host-supervisor.2'
-        # A source-text search proves nothing, so none is made. Both are a cargo Tier 0 matter: the look is the host's own code, no step.
+        # A source-text search proves nothing, so none is made. Both are a cargo Tier 0 matter: the look and the acts are the host's own code.
         Write-Host "TIER0 $id : a look past 30 s or one that panics is given up with its words: cargo test -p chatq-overlay-collect host::lookscan (a_scan_past_its_time_is_abandoned_with_its_words, a_scan_that_panicked_says_it_gave_no_answer)"
-        Write-Host "TIER0 $id : a step that fails, hangs or answers badly is logged and the next goes: cargo test -p chatq-overlay-collect host::act (an_answer_a_failure_a_hang_and_bad_json_each_end_and_the_next_goes, a_failure_is_logged_in_its_verbs_words_and_nothing_followed_up)"
-        Hand $id 'end to end: a broken src/overlay-step.ps1 in a scratch copy and an act that still needs a step (a live alert is one): its "helper step" line in overlay.log, once in 5 minutes, and the host still running'
+        Write-Host "TIER0 $id : an act that fails is logged: cargo test -p chatq-overlay-collect host::act (a_failure_is_logged_in_its_verbs_words_and_nothing_followed_up)"
     } }
 
 exit (Invoke-LiveScenarios -Script 'overlay-character' -Scenarios $sc -Only $Only -List:$List)

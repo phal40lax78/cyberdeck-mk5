@@ -421,3 +421,82 @@ function Restore-ChatConsoleDraft {
         }
     }
 }
+
+# --- the helpers the loopback takes beside them -------------------------------
+# src/ parts removed with the PowerShell engine: each body as it was at
+# cfb62ea7, under the part named above it.
+
+# src/live-chats.ps1
+function Get-ChatField {
+    # a property that may be missing, read without tripping StrictMode
+    param($Object, [string]$Name)
+    if ($null -eq $Object) { return $null }
+    if ($Object -is [System.Collections.IDictionary]) { return $Object[$Name] }
+    $p = $Object.PSObject.Properties[$Name]
+    if ($p) { return $p.Value }
+    return $null
+}
+
+# src/alerts.ps1
+function Set-ChatqProp {
+    # ConvertFrom-Json objects only take assignment to properties they have
+    param($Object, [string]$Name, $Value)
+    if ($Object.PSObject.Properties[$Name]) { $Object.$Name = $Value }
+    else { $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
+}
+
+# src/queue.ps1
+function New-ChatqDir {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { New-Item -ItemType Directory -Path $Path -Force | Out-Null }
+}
+
+# src/queue.ps1
+function Read-ChatqJson {
+    param([string]$Path)
+    for ($try = 1; $try -le 3; $try++) {
+        try {
+            if (-not (Test-Path -LiteralPath $Path)) { return $null }
+            return (Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json)
+        }
+        catch { Start-Sleep -Milliseconds 100 }
+    }
+    return $null
+}
+
+# src/queue.ps1
+function Save-ChatqText {
+    # UTF-8 without a BOM, written aside and swapped in, so a reader - the
+    # watcher, the board preview - never sees half a file. -Private, for a
+    # file that holds a key or a topic: off Windows the copy aside is made the
+    # owner's alone before a byte goes in (fsx::save_private, chatq-core)
+    param([string]$Path, [string]$Text, [switch]$Private)
+    New-ChatqDir (Split-Path $Path -Parent)
+    $tmp = "$Path.tmp"
+    $enc = New-Object System.Text.UTF8Encoding $false
+    for ($try = 1; $try -le 5; $try++) {
+        try {
+            if ($Private -and -not $script:ChatqIsWindows) {
+                if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
+                [System.IO.File]::Create($tmp).Dispose()
+                try { & chmod 600 $tmp } catch {}
+            }
+            [System.IO.File]::WriteAllText($tmp, $Text, $enc)
+            # [NullString]::Value, not $null: PowerShell hands $null to a .NET
+            # string parameter as "", and "" is not a legal backup path
+            if (Test-Path -LiteralPath $Path) { [System.IO.File]::Replace($tmp, $Path, [NullString]::Value) }
+            else { [System.IO.File]::Move($tmp, $Path) }
+            return
+        }
+        catch {
+            if ($try -eq 5) { throw }
+            Start-Sleep -Milliseconds (100 * $try)
+        }
+    }
+}
+
+# src/queue.ps1
+function Save-ChatqJson {
+    param([string]$Path, $Object, [switch]$Private)
+    Save-ChatqText $Path ($Object | ConvertTo-Json -Depth 8) -Private:$Private
+}

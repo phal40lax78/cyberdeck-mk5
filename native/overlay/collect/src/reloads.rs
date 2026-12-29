@@ -1,13 +1,10 @@
-//! Reload asks: ports [Read-ChatReloadPending](src/chatrm.ps1), the
-//! Reloads block of [Invoke-ChatOverlayCycle](src/overlay-data.ps1)
-//! (the 2 s read, ReloadAnswered's and ReloadSeen's 30 s), the header's
-//! `reload`, [Format-ChatOverlayReloadText](src/overlay-data.ps1) and the
-//! reload notes of [Get-ChatOverlayNotes](src/overlay-data.ps1). Vector:
+//! Reload asks: the pending reloads read from the host files, the Reloads
+//! block of the cycle (the 2 s read, ReloadAnswered's and ReloadSeen's
+//! 30 s), the header's `reload`, its text and the reload notes. Vector:
 //! native/vectors/overlay-unread.json (kinds `hostfiles` and `reloads`).
 //!
-//! ReloadAnswered is set only by the PowerShell panel's `reload-answer`
-//! verb, which the shadow never sees: an ask answered there still shows
-//! here for up to 30 s.
+//! ReloadAnswered is set by the host when its `reload-answer` verb has
+//! answered an ask.
 
 use crate::tabs::{HostFile, HostFilesCache, due, items, read_host_files};
 use crate::types::{CiMap, Pass, ReloadAsk, Seams};
@@ -36,13 +33,13 @@ pub struct ReloadState {
     pub would_remove: Vec<PathBuf>,
 }
 
-/// Read-ChatReloadPending's loop over the files read: one entry a window,
+/// The files read: one entry a window,
 /// its newest ask with an id, and how many it has.
 pub fn asks_of(files: &[HostFile]) -> Vec<ReloadAsk> {
     let mut out = Vec::new();
     for h in files {
         let r = Some(&h.data);
-        // `Get-ChatField $r 'asks' | Where-Object { $_ -and (Get-ChatField $_ 'id') }`
+        // the asks of this file that are there and have an id
         let asks: Vec<&Value> = match get(r, "asks") {
             None => Vec::new(),
             v => items(v),
@@ -67,7 +64,7 @@ pub fn asks_of(files: &[HostFile]) -> Vec<ReloadAsk> {
     out
 }
 
-/// Read-ChatReloadPending over `dir`: the asks, or what it throws; and the
+/// The pending reloads read from `dir`: the asks, or what it throws; and the
 /// files it would have removed.
 pub fn read_reload_pending(
     dir: &Path,
@@ -85,7 +82,7 @@ pub fn read_reload_pending(
 }
 
 /// The cycle's Reloads block at `now`, `read` standing for
-/// Read-ChatReloadPending when the 2 s are up: leaves the asks to show in
+/// [read_reload_pending] when the 2 s are up: leaves the asks to show in
 /// `st.shown`. Some(`reload-pending: <message>`) where the read failed,
 /// which the cycle logs (never `$err`).
 pub fn select_reloads(
@@ -177,7 +174,7 @@ pub fn reload_json_seen(asks: &[ReloadAsk], seen: &CiMap<NaiveDateTime>, zone: Z
     v
 }
 
-/// Format-ChatOverlayReloadText: `"<window> needs a reload[ - <say>]"`.
+/// A reload ask's text: `"<window> needs a reload[ - <say>]"`.
 pub fn reload_text(r: &ReloadAsk) -> String {
     let w = if r.window.is_empty() {
         "a VS Code window"
@@ -192,7 +189,7 @@ pub fn reload_text(r: &ReloadAsk) -> String {
     t
 }
 
-/// Get-ChatOverlayNotes' last part: one `{text, tone: warn, kind: reload}`
+/// The reload notes: one `{text, tone: warn, kind: reload}`
 /// a shown ask.
 pub fn reload_notes(asks: &[ReloadAsk]) -> Vec<Value> {
     asks.iter()
@@ -225,5 +222,21 @@ mod tests {
         // the map reads a key in any case, as ReloadSeen does
         seen.insert("7:R2", t);
         assert!(reload_json_seen(&[ask("r2")], &seen, zone)[0]["seenAt"].is_number());
+    }
+
+    /// No data/reload-pending at all: nothing asked, and nothing said of it.
+    #[test]
+    fn no_pending_folder_is_no_asks_and_no_error() {
+        let dir = std::env::temp_dir().join(format!("chatq-no-pending-{}", std::process::id()));
+        assert!(!dir.exists());
+        let mut st = ReloadState::default();
+        let t = NaiveDateTime::parse_from_str("2026-03-01 09:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
+        let log = select_reloads(&mut st, t, |files| {
+            let zone = Zone::Fixed(FixedOffset::east_opt(0).unwrap());
+            let seams = Seams::real();
+            read_reload_pending(&dir, files, t, Flavour::Core, zone, &seams)
+        });
+        assert_eq!(log, None);
+        assert!(st.shown.is_empty() && st.would_remove.is_empty());
     }
 }

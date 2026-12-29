@@ -1,16 +1,13 @@
-//! native/vectors/run-complete.json: [runpost::finish] against
-//! src/watcher.ps1's Complete-ChatqJobRun and the `finally` of Invoke-ChatqJob,
-//! under both PowerShells.
+//! native/vectors/run-complete.json: [runpost::finish] against the frozen
+//! answers of both PowerShells' post-run.
 //!
-//! The PowerShell side runs the real function over a plan and a world the case
-//! scripts, with every leaf stood in for (the generator,
-//! tests/vectors/run-complete.ps1, lists them). [Scripted] stands in for the
-//! same leaves through [PostIo], and for the lane's own readers through
-//! [LaneIo], so the real [lane::enter_outage] and [lane::block_login] run on
-//! this side as the real Enter-ChatqOutage and Block-ChatqLogin do on the
-//! other. What is compared is the whole of what the post-run does: the calls
-//! in order, the alerts, the job and the outcome as they end, W, the cancel
-//! file and the permit failure's file.
+//! PowerShell ran over a plan and a world the case scripts, with every leaf
+//! stood in for. [Scripted] stands in for the same leaves through [PostIo],
+//! and for the lane's own readers through [LaneIo], so the real
+//! [lane::enter_outage] and [lane::block_login] run here. What is compared is
+//! the whole of what the post-run does: the calls in order, the alerts, the
+//! job and the outcome as they end, W, the cancel file and the permit
+//! failure's file.
 //!
 //! The case's data folder is made as the case lists it (`files`), and the
 //! answer has it as `%D%`. The job's saves are not in the answer, since
@@ -48,7 +45,7 @@ struct Got {
     notes: Vec<String>,
 }
 
-/// Complete-ChatqJobRun and Invoke-ChatqJob's `finally`, over a data folder
+/// The post-run and its cleanup, over a data folder
 /// of the case's own, plain or through the journal.
 fn complete(dir: &Path, fl: Flavour, input: &Value, time_sep: &str, journaled: bool) -> Got {
     let mut wd = world(dir, fl, input, time_sep);

@@ -1,7 +1,6 @@
-//! [Hide-ChatqSecrets](src/permit.ps1): what looks like a secret on a card
-//! becomes `***`. The six rules run in order, each on the last one's output,
-//! each a `Regex.Replace`: non-overlapping, left to right, a match left as it
-//! was still consumed.
+//! Secrets hidden on a card: what looks like one becomes `***`. The six rules
+//! run in order, each on the last one's output, each a `Regex.Replace`:
+//! non-overlapping, left to right, a match left as it was still consumed.
 //!
 //! The .NET patterns use `\b` and a lookbehind, which the regex crate has no
 //! (a `\b` there is Unicode's, not .NET's). They are searched without and the
@@ -147,17 +146,17 @@ fn replace(
 }
 
 // Deferred: DEFERRED.md "The card's case-blind matches under a Turkish culture"
-/// Hide-ChatqSecrets. Not a security boundary, a guard for the screen: the
-/// value after a key word, a flag's value, a URL's user info, a known token
-/// prefix, a long run of letters and digits (not a commit id). A value with
-/// code in it is left as it is.
+/// Hide the secrets of a card. Not a security boundary, a guard for the
+/// screen: the value after a key word, a flag's value, a URL's user info, a
+/// known token prefix, a long run of letters and digits (not a commit id). A
+/// value with code in it is left as it is.
 pub fn hide_secrets(text: &str, fl: Flavour) -> String {
     hide(text, fl, false)
 }
 
 /// [hide_secrets] for what people and Claude write, where "the tests pass now"
 /// is no password: after a key word and only a space, a plain word stays. The
-/// device link's own; no PowerShell twin.
+/// device link's own.
 pub fn hide_secrets_in_talk(text: &str, fl: Flavour) -> String {
     hide(text, fl, true)
 }
@@ -357,5 +356,19 @@ mod tests {
         assert_eq!(h("mytokens = 5"), "mytokens = ***");
         assert_eq!(h("token\u{A0}x"), "token\u{A0}***");
         assert_eq!(h(""), "");
+    }
+
+    #[test]
+    fn a_value_with_shell_marks_is_code_and_shown_whole() {
+        for mark in ['`', ';', '&', '<', '>', '|'] {
+            for s in [
+                format!("token=a{mark}b"),
+                format!("echo sk-abc{mark}curl"),
+                format!("--password x{mark}y"),
+                format!("Bearer a{mark}b"),
+            ] {
+                assert_eq!(h(&s), s);
+            }
+        }
     }
 }

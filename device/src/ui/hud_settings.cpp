@@ -119,7 +119,7 @@ const char* nameOf(Row r) {
     case Row::Wifi: return "Pair or add WiFi";
     case Row::Forget: return "Forget this PC";
     case Row::System: return "System";
-    case Row::Restart: return "Restart";
+    case Row::Restart: return "Reboot";
     case Row::Off: return "Power off";
     case Row::Firmware: return "Firmware";
     case Row::Pc: return "PC";

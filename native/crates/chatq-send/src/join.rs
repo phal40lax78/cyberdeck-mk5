@@ -16,8 +16,7 @@ pub use chatq_core::uripart::{uri_part, uri_part_units};
 use serde_json::Value;
 use std::time::Duration;
 
-/// The spoken line's Korean words (`$script:ChatqSayKo`), by their code
-/// points as the PowerShell writes them.
+/// The spoken line's Korean words, by their code points.
 mod words {
     pub const NEEDS_INPUT: &str =
         "\u{C785}\u{B825}\u{C744} \u{AE30}\u{B2E4}\u{B9BD}\u{B2C8}\u{B2E4}";
@@ -35,7 +34,7 @@ mod words {
     pub const CHAT: &str = "\u{CC44}\u{D305}";
 }
 
-/// [Test-ChatqHangul](src/phone-extras.ps1): Hangul syllables, or its jamo.
+/// Hangul syllables, or its jamo.
 pub fn has_hangul(text: &str) -> bool {
     text.chars().any(|c| {
         matches!(c, '\u{AC00}'..='\u{D7A3}' | '\u{1100}'..='\u{11FF}' | '\u{3130}'..='\u{318F}')
@@ -51,7 +50,7 @@ fn is_language_code(s: &str) -> bool {
         && parts.all(|p| (2..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
-/// [Get-ChatqSayLanguage](src/phone-extras.ps1): `join.sayLanguage` for a
+/// `join.sayLanguage` for a
 /// spoken line about this title: `auto` (the default) is `ko` when the title
 /// holds Hangul, else `en`; another language code is sent as it is; a value
 /// that is no language code reads as `auto`.
@@ -71,7 +70,7 @@ pub fn say_language(cfg: &Value, title: &str) -> String {
     want
 }
 
-/// `$script:ChatqSayKo`'s `-match '^ko(-|$)'`: the language says it in
+/// `-match '^ko(-|$)'`: the language says it in
 /// Korean.
 fn is_korean(lang: &str) -> bool {
     lang.get(..2).is_some_and(|p| p.eq_ignore_ascii_case("ko"))
@@ -119,15 +118,14 @@ fn has_limit_reset(text: &str) -> bool {
         .any(|(i, m)| !low[..i].ends_with(is_word) && !low[i + m.len()..].starts_with(is_word))
 }
 
-/// What [Get-ChatqSayText](src/phone-extras.ps1) returns: `Say` and
-/// `Language`.
+/// The spoken line and its language.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Say {
     pub say: String,
     pub language: String,
 }
 
-/// [Get-ChatqSayText](src/phone-extras.ps1): the spoken line for one alert,
+/// The spoken line for one alert,
 /// or None for an event that has none. The title is the job's, 40 characters
 /// at most; Korean words for language `ko` (`ko-KR` too), English for any
 /// other. `text` is read for usage only, for its percent: the text Join gets,
@@ -210,7 +208,7 @@ pub fn say_text(
     })
 }
 
-/// [Get-ChatqJoinSay](src/phone-extras.ps1): the spoken line Send-ChatqJoin
+/// The spoken line a Join push
 /// adds, or None: only an event named in `join.say`, never the summary, a
 /// reply or the pairing push.
 pub fn join_say(
@@ -239,7 +237,7 @@ pub fn join_say(
     say_text(event, job, text, cfg, culture, fl)
 }
 
-/// `$script:ChatqJoinIcon`: the icon a Join push carries unless `join.icon`
+/// The icon a Join push carries unless `join.icon`
 /// says otherwise.
 pub const JOIN_ICON: &str = "https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/extension/icon.png?v=663fd86c";
 
@@ -248,9 +246,9 @@ const JOIN_BASE: &str = "https://joinjoaomgcd.appspot.com/_ah/api/messaging/v1/s
 /// The longest URL Join's push is sent as; past it [join_url] shrinks it.
 const URL_MAX: usize = 1900;
 
-/// [Get-ChatqJoinUrl](src/alerts.ps1)'s parameters: `-Key`, `-Device`,
-/// `-Title`, `-Text`, `-Priority`, `-Url` (`link`), `-NotificationId`,
-/// `-Icon`, `-DismissOnTouch`, `-Say` and `-Language`. An empty string is
+/// What the Join URL is made of: key, device,
+/// title, text, priority, `link`, notification id,
+/// icon, dismiss on touch, say and language. An empty string is
 /// what PowerShell's unset parameter is.
 #[derive(Clone, Copy, Default)]
 pub struct JoinUrl<'a> {
@@ -301,13 +299,13 @@ fn blank_c(link: &str) -> Option<String> {
     changed.then_some(out)
 }
 
-/// [Get-ChatqJoinUrl](src/alerts.ps1): Join's push is one GET. Hangul is nine
+/// The URL of a Join push: it is one GET. Hangul is nine
 /// bytes per syllable once escaped, so the URL is shrunk until it fits 1900
 /// characters, one change per round: the text to 85 % (banker's rounding, no
 /// emoji split, trimmed, then `…`) while it is over 20 UTF-16 units; then
 /// the spoken line; the icon; the chat's title in the reply link (its `c=`);
 /// then the URL goes as it is. The values are escaped as the edition's
-/// `ConvertTo-ChatqUriPart` escapes them.
+/// URI escaping does ([uri_part_units](chatq_core::uripart::uri_part_units)).
 pub fn join_url(p: &JoinUrl, fl: Flavour) -> String {
     let parts: Vec<&str> = p
         .device
@@ -392,9 +390,9 @@ pub fn join_url(p: &JoinUrl, fl: Flavour) -> String {
     }
 }
 
-/// What [Send-ChatqJoin](src/alerts.ps1) is given besides the config: its
-/// `-Title`, `-Text`, `-Priority`, the `-Reply`'s link (empty for none),
-/// `-Job`, `-Quick`, `-Event`, `-NoSay` and `-Tag` (empty for none).
+/// What a Join send is given besides the config: its
+/// title, text, priority, the reply's link (empty for none),
+/// job, `quick`, event, `no_say` and tag (empty for none).
 #[derive(Clone, Copy, Default)]
 pub struct JoinPush<'a> {
     pub title: &'a str,
@@ -408,7 +406,7 @@ pub struct JoinPush<'a> {
     pub tag: &'a str,
 }
 
-/// [Send-ChatqJoin](src/alerts.ps1) up to its request: the URL to GET, or
+/// A Join send up to its request: the URL to GET, or
 /// the error it returns when no key or device is set. The icon is
 /// `join.icon` when that property exists (even empty), else
 /// [JOIN_ICON]; the notification id is `chatq-` and the chat's first 12
@@ -468,7 +466,7 @@ pub fn push_url(
     ))
 }
 
-/// [Send-ChatqJoin](src/alerts.ps1) whole: None when it was sent, else what
+/// A Join send whole: None when it was sent, else what
 /// went wrong. The GET is tried 3 times (once with `quick`, 8 s instead of 20),
 /// `sleep` between, a failure of the request retried and the last returned. A
 /// reply whose JSON has a truthy `success` is sent; any other is
@@ -509,6 +507,22 @@ pub fn send_join(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `?v=` is the start of the icon's git blob hash, so a phone fetches a
+    /// changed one; pager.rs keeps a copy of the address.
+    #[test]
+    fn the_icons_address_ends_in_its_files_git_hash() {
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        let out = std::process::Command::new("git")
+            .arg("hash-object")
+            .arg(repo.join("extension/icon.png"))
+            .output()
+            .unwrap();
+        let hash = String::from_utf8(out.stdout).unwrap();
+        assert!(JOIN_ICON.ends_with(&format!("?v={}", &hash[..8])), "{hash}");
+        let pager = std::fs::read_to_string(repo.join("native/overlay/collect/src/pager.rs"));
+        assert!(pager.unwrap().contains(JOIN_ICON));
+    }
 
     fn units(s: &str) -> Vec<u16> {
         s.encode_utf16().collect()

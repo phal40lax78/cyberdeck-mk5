@@ -989,7 +989,7 @@ mod tests {
     }
 
     /// The default skin's crop: its `tray`, ready's frame 0 cut to
-    /// [80, 60, 160, 160], some of it solid. A pack whose ready sheet
+    /// [120, 72, 240, 240], some of it solid. A pack whose ready sheet
     /// passes the loader but does not decode gets the default's still in
     /// its place - the shard, its stills/tray.png, not that crop - in
     /// one note.
@@ -997,14 +997,14 @@ mod tests {
     fn the_default_crop_is_its_tray_and_its_still_stands_in_for_a_broken_one() {
         let d = Skin::default();
         let a = still(&d).unwrap();
-        assert_eq!((a.w, a.h), (160, 160));
+        assert_eq!((a.w, a.h), (240, 240));
         let r = d.atlas(Mood::Ready).unwrap();
         let sheet = anim::decode_straight(&r.png.bytes().unwrap(), &r.meta).unwrap();
         let s = sheet.as_bytes();
         let w = sheet.width() as usize;
-        assert_eq!(px(&a, 0, 0), at(s, w, 80, 60));
-        assert_eq!(px(&a, 159, 159), at(s, w, 239, 219));
-        assert!(a.rgba.chunks(4).any(|p| p[3] == 255), "some of it solid");
+        assert_eq!(px(&a, 0, 0), at(s, w, 120, 72));
+        assert_eq!(px(&a, 239, 239), at(s, w, 359, 311));
+        assert!(a.rgba.chunks(4).any(|p| p[3] > 240), "some of it solid");
 
         let data = scratch("broken");
         mini(&data, "", &sheet_png(16, 6)[..33]);
@@ -1034,11 +1034,11 @@ mod tests {
         };
         let d = Skin::default();
         let r = d.atlas(Mood::Ready).unwrap();
-        same(&r.png.bytes().unwrap(), &r.meta, [80, 60, 160, 160]);
+        same(&r.png.bytes().unwrap(), &r.meta, [120, 72, 240, 240]);
         let [fx, _, fw, _] = r.meta.clip(0);
         let (_, sheet_h) = r.meta.sheet();
         same(&r.png.bytes().unwrap(), &r.meta, [fx, sheet_h - 20, fw, 20]);
-        assert_eq!(still(&d).unwrap().rgba.len(), 160 * 160 * 4);
+        assert_eq!(still(&d).unwrap().rgba.len(), 240 * 240 * 4);
 
         let meta = skin::AtlasMeta {
             frames: 2,

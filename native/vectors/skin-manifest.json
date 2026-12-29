@@ -11,7 +11,7 @@
     {
       "name": "a minimal pack: skin.json, idle and ready",
       "input": {},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
     },
     {
       "name": "no ready: it falls back to idle",
@@ -20,7 +20,7 @@
         "alsoMoods": ["pleased"],
         "drop": ["moods/ready.json", "moods/ready.png"]
       },
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "pleased"], "faces": {"idle": "idle", "ready": "idle", "pleased": "pleased", "sad": "idle", "smug": "pleased", "angry": "idle", "scared": "idle"}, "linesDefault": true, "notes": []}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "pleased"], "faces": {"idle": "idle", "ready": "idle", "pleased": "pleased", "sad": "idle", "smug": "pleased", "angry": "idle", "scared": "idle"}, "linesDefault": true, "notes": []}
     },
     {
       "name": "seven moods, its own lines and moodmap",
@@ -42,12 +42,12 @@
     {
       "name": "22 frames on a 5 x 5 grid: the last row short",
       "input": {"files": {"moods/ready.json": {"frames": 22, "fps": 12, "w": 320, "h": 256, "cols": 5, "play": "pingpong"}, "moods/ready.png": {"png": [1600, 1280]}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
     },
     {
       "name": "25 frames on a 5 x 5 grid: full",
       "input": {"files": {"moods/idle.json": {"frames": 25, "fps": 15, "w": 320, "h": 256, "cols": 5}, "moods/idle.png": {"png": [1600, 1280]}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
     },
     {
       "name": "lines.json does not parse: the default lines in the pack's voice, one note",
@@ -67,7 +67,7 @@
     {
       "name": "an unknown mood in moods is skipped with one note",
       "input": {"edit": {"skin.json": {"moods": ["idle", "ready", "bored"]}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: unknown moods skipped: bored"]}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: unknown moods skipped: bored"]}
     },
     {
       "name": "unknown moods in skin.json and moodmap.json: one note for all",
@@ -75,32 +75,32 @@
         "edit": {"skin.json": {"moods": ["idle", "ready", "bored"], "fallback": {"sad": "idle", "sulky": "ready"}}},
         "files": {"moodmap.json": {"sections": {"events": "grumpy", "status": "ready"}, "phrases": [{"mood": "bored", "match": ["Meh"]}, {"mood": "angry", "match": ["Stop"]}]}}
       },
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: unknown moods skipped: bored, grumpy, sulky"]}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: unknown moods skipped: bored, grumpy, sulky"]}
     },
     {
       "name": "format 1.3, a newer minor: loads with one note",
       "input": {"edit": {"skin.json": {"format": "1.3"}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: format 1.3 is newer than 1.0; what it adds is skipped"]}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: format 1.3 is newer than 1.0; what it adds is skipped"]}
     },
     {
       "name": "format 1.0 as a string",
       "input": {"edit": {"skin.json": {"format": "1.0"}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
     },
     {
       "name": "a tray inside the frame",
       "input": {"edit": {"skin.json": {"tray": {"mood": "idle", "frame": 23, "crop": [80, 60, 160, 160]}}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
     },
     {
       "name": "a missing atlas is dropped and wears its fallback",
       "input": {"edit": {"skin.json": {"moods": ["idle", "ready", "sad", "smug"]}}, "alsoMoods": ["sad", "smug"], "drop": ["moods/smug.png"]},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready", "sad"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "sad", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: moods/smug.png: missing; smug wears ready"]}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready", "sad"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "sad", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: moods/smug.png: missing; smug wears ready"]}
     },
     {
       "name": "a broken frame file drops its mood",
       "input": {"edit": {"skin.json": {"moods": ["idle", "ready", "sad"]}}, "alsoMoods": ["sad"], "files": {"moods/sad.json": {"text": "{"}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: moods/sad.json: does not parse: EOF while parsing an object at line 1 column 1; sad wears idle"]}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": ["skin mini: moods/sad.json: does not parse: EOF while parsing an object at line 1 column 1; sad wears idle"]}
     },
     {
       "name": "format 2",
@@ -205,7 +205,7 @@
     {
       "name": "a sheet past the old 24 MiB budget: the sides' cap is the budget now",
       "input": {"files": {"moods/ready.json": {"frames": 84, "fps": 15, "w": 320, "h": 256, "cols": 12}, "moods/ready.png": {"png": [3840, 1792]}}},
-      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "OVERLAY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
+      "expect": {"ok": true, "id": "mini", "name": "Mini", "voice": "SPARKY", "moods": ["idle", "ready"], "faces": {"idle": "idle", "ready": "ready", "pleased": "ready", "sad": "idle", "smug": "ready", "angry": "ready", "scared": "ready"}, "linesDefault": true, "notes": []}
     },
     {
       "name": "a sheet wider than 4096",

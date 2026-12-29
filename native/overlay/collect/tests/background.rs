@@ -1,4 +1,4 @@
-//! native/vectors/overlay-background.json (tests/vectors/overlay-background.ps1):
+//! native/vectors/overlay-background.json:
 //! the background work an idle chat still has out, every case under both
 //! PowerShells' rules. Files go in a folder of the target dir per case.
 
@@ -406,4 +406,23 @@ fn overlay_background_vectors() {
         }
     }
     report.finish();
+}
+
+/// The real Toolhelp32 list: a count, not unknown, and quickly (the best of
+/// five, each past the cache: a busy PC spoils a look or two).
+#[cfg(windows)]
+#[test]
+fn the_real_process_list_counts_shells_quickly() {
+    let seams = Seams::real();
+    let mut cache = Default::default();
+    let pids = [std::process::id() as i32];
+    let now = chrono::Local::now().naive_local();
+    let mut best = std::time::Duration::MAX;
+    for n in 1..=5 {
+        let t = std::time::Instant::now();
+        let got = shell_child_count(&mut cache, &pids, now + Duration::minutes(n), &seams);
+        best = best.min(t.elapsed());
+        assert!(got.is_some());
+    }
+    assert!(best.as_millis() < 150, "{best:?}");
 }

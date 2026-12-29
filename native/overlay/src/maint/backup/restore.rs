@@ -675,6 +675,7 @@ fn run_restore(env: &Env, runner: &dyn Runner, stamp: &Stamp, list: &[Item], sin
                 // COPILOT_HOME moved has its lines left for the shell's sync
                 gemini: env.home.join(".gemini"),
                 copilot: env.home.join(".copilot"),
+                code_user: PathBuf::new(),
             },
             Flavour::Desktop,
         );

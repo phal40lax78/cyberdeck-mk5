@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "data/overlay.json as each PowerShell's ConvertTo-Json -Depth 6 -Compress writes the cycle's snapshot (by edition): what a reader takes from it - schema, version, rows' keys and titles, Recent's titles, the usage line, the events' ids and kinds, ui.spin, the ask's deadline - and every path whose value went past depth 6 and was written as its .NET name",
   "cases": [
     {

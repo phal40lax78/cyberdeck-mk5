@@ -700,6 +700,7 @@ pub fn world(dir: &Path, fl: Flavour, input: &Value, time_sep: &str) -> World {
             },
             was_live: truthy(input.get("wasLive")),
             stale: truthy(input.get("stale")),
+            into: false,
             run: Run {
                 host_pids: run["hostPids"]
                     .as_array()

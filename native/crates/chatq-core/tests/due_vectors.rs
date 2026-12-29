@@ -1,4 +1,4 @@
-//! native/vectors/due.json (tests/vectors/due.ps1): [gates::due_time],
+//! native/vectors/due.json: [gates::due_time],
 //! [gates::lane] and [gates::rescan_due] against Get-ChatqDueTime and
 //! Update-ChatqBlock's skip rule, in a zone of a fixed offset. A case's
 //! `reserve` is `$W.reserve[lane].Until`, the usage reserve's hold.

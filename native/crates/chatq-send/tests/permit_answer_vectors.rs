@@ -1,5 +1,5 @@
 //! native/vectors/permit-answer.json: [chatq_send::answer::permit] against
-//! src/permit.ps1's Test-ChatqPermitAnswer, under both PowerShells. A payload
+//! both PowerShells' frozen answers. A payload
 //! that does not read says so with .NET's exception text in PowerShell, which
 //! the vector cuts at "could not be read"; so does this runner.
 

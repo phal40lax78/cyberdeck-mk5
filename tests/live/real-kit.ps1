@@ -139,8 +139,8 @@ function New-RealSandbox {
 
 function Set-RealSeams {
     <#
-    Writes the CHATQ_NATIVE_SEAMS file (native/crates/chatqd/src/seams.rs;
-    native-step.ps1 for the steps): capture + spawn on (launches and alerts are
+    Writes the CHATQ_NATIVE_SEAMS file (native/crates/chatqd/src/seams.rs):
+    capture + spawn on (launches and alerts are
     recorded under Capture, never started or sent), plus the named extras:
     -NtfyBase (loopback only), -Clock (seconds from now or a stamp),
     -IdleSeconds, -Alive, -ConnectForbidden, -Panic, -Extra (a hashtable of any
@@ -353,7 +353,7 @@ function Invoke-RealCmd {
 function Invoke-RealPs {
     <#
     Runs PowerShell $Command in a child that has loaded the sandbox's copy of
-    the tool (so chatq, Invoke-ChatqJob, ... exist and its data/ is the
+    the tool (so chatq, chatrm, ... exist and its data/ is the
     sandbox's), with the in-process seams of Get-RealSeamPrelude set (-NoSeams
     leaves them out). The command is written to <Out>\<Name>.ps1 and run with -File;
     -Pwsh uses pwsh 7 instead of Windows PowerShell 5.1. $Env: child-only variables
@@ -446,8 +446,7 @@ function Stop-RealFakeNtfy {
 
 function Get-RealVsCodeCli {
     <#
-    Where VS Code's code CLI is, as Find-ChatCodeCommand (src/live-chats.ps1)
-    looks: the bin\code.cmd beside a running Code.exe, code on PATH, then the
+    Where VS Code's code CLI is: the bin\code.cmd beside a running Code.exe, code on PATH, then the
     user and system install places. Only detects: it starts nothing and runs no
     code --version. Returns @{ Found; Path; From; Version; Running } - Version
     from the install's resources\app\package.json when readable, Running the

@@ -1,10 +1,9 @@
-//! The watcher word: ports `$Ctx.Watcher` in [Invoke-ChatOverlayCycle](src/overlay-data.ps1),
-//! [Test-ChatqWatcherAlive](src/alerts.ps1) asked again once 10 s have
-//! passed since the last ask, and the header's `watcher` made from it.
+//! The watcher word: the lock asked again once 10 s have passed since the
+//! last ask, and the header's `watcher` made from it.
 //!
-//! The 10 s are on the monotonic clock, where PowerShell's are on the wall
-//! clock (`$now - $Ctx.WatcherAt`): a clock set back does not hold the word
-//! for as long as it went back. A deliberate difference (SPEC 3.10).
+//! The 10 s are on the monotonic clock, not the wall clock: a clock set back
+//! does not hold the word for as long as it went back. A deliberate
+//! difference (SPEC 3.10).
 
 use chatq_core::fsx::lock_held;
 use std::path::Path;
@@ -35,7 +34,7 @@ impl Word {
     }
 }
 
-/// Test-ChatqWatcherAlive: whether data/watcher.lock is held
+/// Whether data/watcher.lock is held
 /// ([chatq_core::fsx::lock_held]).
 pub fn alive(lock: &Path) -> bool {
     lock_held(lock)

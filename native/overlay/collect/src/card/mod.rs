@@ -2,19 +2,19 @@
 //! step's `card <key>`. Each piece is pinned by the `overlay-card` vector
 //! (native/vectors/overlay-card.json):
 //!
-//! | PowerShell | here |
+//! | what | here |
 //! |---|---|
-//! | Hide-ChatqSecrets (src/permit.ps1) | [secrets::hide_secrets], chatq-core's `redact` |
-//! | Get-ChatqPermitExcerpt | [excerpt::permit_excerpt], chatq-core's `permitcard` (vector permit-excerpt) |
-//! | Get-ChatqExcerpt, Limit-ChatqText | [words::excerpt], [words::limit_text] |
-//! | Get-ChatOverlayCardWhole | [words::whole] |
-//! | Format-ChatOverlayCardTime | [words::card_time] |
-//! | Get-ChatOverlayJsonText, Get-ChatOverlayToolArg | [words::json_text], [words::tool_arg] |
-//! | Format-ChatOverlayCardArg, the `$name` scriptblock | [words::card_arg], [words::tool_name] |
-//! | Get-ChatOverlayCardStamp, Get-ChatOverlayCardPrompt | [words::card_stamp], [words::card_prompt] |
-//! | Read-ChatOverlayCardTail | [tail::read_card_tail] |
-//! | Get-ChatOverlayCardSource | [source::card_source] |
-//! | Get-ChatOverlayCardModel | [model::card_model] |
+//! | secrets hidden | [secrets::hide_secrets], chatq-core's `redact` |
+//! | the permission excerpt | [excerpt::permit_excerpt] (vector permit-excerpt) |
+//! | the excerpt and the text limit | [words::excerpt], [words::limit_text] |
+//! | a reply whole | [words::whole] |
+//! | the card's time | [words::card_time] |
+//! | a JSON string's text, a tool's argument | [words::json_text], [words::tool_arg] |
+//! | a tool call's words and a tool's name | [words::card_arg], [words::tool_name] |
+//! | a line's stamp and prompt | [words::card_stamp], [words::card_prompt] |
+//! | the transcript's tail | [tail::read_card_tail] |
+//! | the card's source | [source::card_source] |
+//! | the card's model | [model::card_model] |
 //! | the panel verb's `card` arm | [answer_cached], [card_text] |
 //! | the step's read lane, last asked wins | [worker::Worker] |
 //! | `.Length`, `Substring`, counted `IndexOf` | [units] |

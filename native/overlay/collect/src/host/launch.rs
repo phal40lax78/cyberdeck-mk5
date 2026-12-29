@@ -1,18 +1,14 @@
 //! The overlay's launcher: a short process of this exe that starts the host
-//! and watches it until it holds `overlay.lock` or ends, as
-//! [Watch-ChatOverlayRustStart](src/overlay.ps1) does from a hidden
-//! PowerShell. A process of its own at a restart too, not the ending host:
-//! the watchdog's host still holds the lock and has a stuck thread, so
-//! something must outlive it, and the next version's exe may lack the verb
-//! or be blocked, which the old one can see and hand over.
+//! and watches it until it holds `overlay.lock` or ends. A process of its own
+//! at a restart too, not the ending host: the watchdog's host still holds the
+//! lock and has a stuck thread, so something must outlive it, and the next
+//! version's exe may lack the verb or be blocked, which the old one can see
+//! and hand over.
 //!
-//! Nothing started yet: hand over to PowerShell. Something started and
-//! died: log it here. On a Mac, where PowerShell has a host of its own, one
-//! that died or hung before it took the lock has that one started in its
-//! place, so an opted-in Mac is not left with no overlay.
+//! Nothing to start, or something started that died: a line in overlay.log.
+//! There is no other host.
 
-use super::{HostLog, close, life};
-use crate::config::{Plat, overlay_config};
+use super::{HostLog, close};
 use crate::paths::{OverlayPaths, user_home};
 use crate::sys::spawn;
 use crate::usage_fetch::proc::cli_version;
@@ -33,15 +29,14 @@ pub const STEP: Duration = Duration::from_millis(100);
 /// How long a restart waits for the ending host to go.
 pub const PID_WAIT: Duration = Duration::from_secs(10);
 
-/// A good start, or handed over to PowerShell.
+/// A good start.
 pub const DONE: i32 = 0;
-/// `--launch` started nothing: Start-ChatOverlayLauncher starts it the old
-/// way, which logs Windows' own words.
+/// `--launch` started nothing.
 pub const NOT_SPAWNED: i32 = 1;
 /// The host did not start, and the line is in overlay.log. Not 1, which a
 /// killed process returns too.
 pub const NOT_STARTED: i32 = 4;
-/// The launcher failed after it had started the host: PowerShell must not
+/// The launcher failed after it had started the host: the shell must not
 /// start a second one.
 pub const BROKE: i32 = 5;
 
@@ -61,12 +56,9 @@ pub fn exe_path(p: &Paths, version: &str) -> PathBuf {
     ))
 }
 
-/// [Get-ChatOverlayPanelExe](src/overlay.ps1) for a restart: the version the
-/// loader on disk says, its exe there. None where either is not: PowerShell
-/// has a version of its own to fall back on, and says what is missing. On
-/// Unix it needs its exec bit too; on a Mac it must also say that version to
-/// `--version`, and on one that no longer asks for this host it is None as
-/// well, and PowerShell starts its own.
+/// The exe for a restart: the version the loader on disk says, its exe there.
+/// None where either is not. On Unix it needs its exec bit too; on a Mac it
+/// must also say that version to `--version`.
 pub fn wanted(paths: &OverlayPaths) -> Option<PathBuf> {
     wanted_on(paths, cfg!(target_os = "macos"), &|exe| {
         cli_version(exe, true)
@@ -80,9 +72,6 @@ fn wanted_on(
     mac: bool,
     says: &dyn Fn(&Path) -> Option<String>,
 ) -> Option<PathBuf> {
-    if mac && !opted_in(paths) {
-        return None;
-    }
     let version = read_loader_version(&paths.script())?;
     let exe = exe_path(&paths.core, &version);
     // a Mac's exe may be put there by hand, and the host one of another
@@ -91,18 +80,7 @@ fn wanted_on(
     ok.then_some(exe)
 }
 
-/// A Mac's `overlay.host` is `rust`. An unreadable config is no.
-fn opted_in(paths: &OverlayPaths) -> bool {
-    let mac = Plat {
-        windows: false,
-        mac: true,
-    };
-    fsx::read_json(&paths.core.config(), Flavour::Core)
-        .and_then(|cfg| overlay_config(&cfg, mac, Flavour::Core))
-        .is_some_and(|c| c.host == "rust")
-}
-
-/// [Get-ChatOverlayRustArgs](src/overlay.ps1) as words.
+/// The host's args as words.
 pub fn host_words(data: &str, open: bool) -> Vec<String> {
     let mut w = vec!["--host".to_string(), data.trim_end_matches('\\').into()];
     if open {
@@ -138,7 +116,7 @@ impl Started for spawn::Kept {
 }
 
 /// Whether host-starts.json has a start of `pid`. Each pid is compared as
-/// text, as PowerShell does; [life::Starts::read] would drop the whole list
+/// text, as PowerShell does; [super::life::Starts::read] would drop the whole list
 /// for one bad field.
 fn counted(starts: &Path, pid: u32) -> bool {
     let v = fsx::read_json(starts, Flavour::Desktop);
@@ -152,11 +130,10 @@ fn counted(starts: &Path, pid: u32) -> bool {
         .any(|r| to_ps_string(json::get(Some(r), "pid")) == pid)
 }
 
-/// [Wait-ChatOverlayRustStart](src/overlay.ps1): None where the start is
-/// good, else why not. Good: the lock is held (by it, or by a host already
-/// running), it exited 0, or it exited otherwise after writing its start to
-/// host-starts.json, which its own count has. One that takes no lock within
-/// `limit` is killed.
+/// The wait for the start: None where the start is good, else why not. Good:
+/// the lock is held (by it, or by a host already running), it exited 0, or it
+/// exited otherwise after writing its start to host-starts.json, which its own
+/// count has. One that takes no lock within `limit` is killed.
 pub fn wait(
     c: &mut dyn Started,
     held: &dyn Fn() -> bool,
@@ -185,14 +162,9 @@ pub fn wait(
     Some(format!("it took no lock in {s} s"))
 }
 
-/// The line [Watch-ChatOverlayRustStart](src/overlay.ps1) logs.
+/// The line logged for a start that failed.
 pub fn failed_line(why: &str) -> String {
     format!("the Rust host did not start ({why}) - cyberdeck tries again")
-}
-
-/// The same where PowerShell's overlay follows at once, a Mac's.
-fn instead_line(why: &str) -> String {
-    format!("the Rust host did not start ({why}) - PowerShell's overlay is started instead")
 }
 
 /// The host started from `exe`, hidden, in your home folder. Without
@@ -208,38 +180,16 @@ fn start(exe: &Path, data: &str, open: bool) -> io::Result<spawn::Kept> {
 }
 
 /// The watch of a host already started: nothing past here may send the
-/// caller back to the old way, a panic included.
-fn watch(paths: &OverlayPaths, child: &mut dyn Started, open: bool) -> i32 {
-    watch_on(paths, child, cfg!(target_os = "macos"), &|| {
-        life::relaunch_ps_forced(paths, open)
-    })
-}
-
-/// [watch] with the system named. On a `mac` a host that did not start -
-/// gone by now, [wait] having ended one that hung - has `fallback` start
-/// PowerShell's, unless someone holds the lock. The exit stays
-/// [NOT_STARTED]: PowerShell must not start one as well.
-fn watch_on(
-    paths: &OverlayPaths,
-    child: &mut dyn Started,
-    mac: bool,
-    fallback: &dyn Fn() -> io::Result<()>,
-) -> i32 {
+/// caller back to the old way, a panic included. A host that did not start is
+/// gone by now, [wait] having ended one that hung: it is a line in
+/// overlay.log, and no other is started.
+fn watch(paths: &OverlayPaths, child: &mut dyn Started) -> i32 {
     catch_unwind(AssertUnwindSafe(|| {
         let held = || fsx::lock_held(&paths.lock());
         match wait(child, &held, &paths.host_starts(), WATCH) {
             None => DONE,
             Some(why) => {
-                let log = HostLog::new(paths.overlay_log());
-                let instead = mac && !held();
-                log.line(&if instead {
-                    instead_line(&why)
-                } else {
-                    failed_line(&why)
-                });
-                if instead && let Err(e) = fallback() {
-                    log.line(&format!("the next overlay did not start: {e}"));
-                }
+                HostLog::new(paths.overlay_log()).line(&failed_line(&why));
                 NOT_STARTED
             }
         }
@@ -247,15 +197,10 @@ fn watch_on(
     .unwrap_or(BROKE)
 }
 
-/// The restart through PowerShell, where this exe cannot do it.
-fn hand_over(paths: &OverlayPaths, open: bool) -> i32 {
-    match life::relaunch_ps(paths, open) {
-        Ok(()) => DONE,
-        Err(e) => {
-            HostLog::new(paths.overlay_log()).line(&format!("the next overlay did not start: {e}"));
-            NOT_STARTED
-        }
-    }
+/// A start this exe cannot make: a line in overlay.log, and no other host.
+fn not_started(paths: &OverlayPaths, why: &str) -> i32 {
+    HostLog::new(paths.overlay_log()).line(&format!("the next overlay did not start: {why}"));
+    NOT_STARTED
 }
 
 /// `--launch`: starts this exe as the host and watches it. The shell picked
@@ -264,7 +209,7 @@ pub fn launch(data: &str, open: bool) -> i32 {
     let paths = OverlayPaths::from_data(data);
     let child = std::env::current_exe().and_then(|exe| start(&exe, data, open));
     match child {
-        Ok(mut child) => watch(&paths, &mut child, open),
+        Ok(mut child) => watch(&paths, &mut child),
         Err(_) => NOT_SPAWNED,
     }
 }
@@ -280,19 +225,25 @@ pub fn relaunch(data: &str, pid: u32, open: bool) -> i32 {
 /// The exe of the version the loader names, started and watched.
 fn start_wanted(paths: &OverlayPaths, data: &str, open: bool) -> i32 {
     let Some(exe) = wanted(paths) else {
-        return hand_over(paths, open);
+        let why = match read_loader_version(&paths.script()) {
+            Some(v) => format!(
+                "{} is missing or cannot run",
+                exe_path(&paths.core, &v).display()
+            ),
+            None => "the version in Chat-Session-Agent-Mk5.ps1 cannot be read".into(),
+        };
+        return not_started(paths, &why);
     };
     match start(&exe, data, open) {
-        Ok(mut child) => watch(paths, &mut child, open),
-        // PowerShell tries once more, and logs Windows' own words
-        Err(_) => hand_over(paths, open),
+        Ok(mut child) => watch(paths, &mut child),
+        Err(e) => not_started(paths, &format!("{}: {e}", exe.display())),
     }
 }
 
 /// `--start` with none running: a start asked for by name, as
-/// [cyberdeck](src/overlay.ps1) makes one. It always tries, so the count of
-/// unclean starts goes first (Clear-ChatOverlayHostFuse), and so does a
-/// close by hand, which a start that fails should not leave.
+/// `cyberdeck` makes one. It always tries, so the count of unclean starts goes
+/// first (the fuse cleared), and so does a close by hand, which a start that
+/// fails should not leave.
 pub fn by_name(data: &str) -> i32 {
     let paths = OverlayPaths::from_data(data);
     let _ = std::fs::remove_file(paths.host_starts());
@@ -364,65 +315,32 @@ mod tests {
         }
         let d = dir("collect-launch-broke");
         let paths = OverlayPaths::from_data(&d.join("data").to_string_lossy());
-        assert_eq!(watch(&paths, &mut Bad, false), BROKE);
+        assert_eq!(watch(&paths, &mut Bad), BROKE);
     }
 
     #[test]
-    fn a_macs_host_that_did_not_start_has_powershells_started() {
-        let d = dir("collect-launch-fallback");
+    fn a_host_that_did_not_start_is_a_line_and_no_other_is_started() {
+        let d = dir("collect-launch-failed");
         let paths = OverlayPaths::from_data(&d.join("data").to_string_lossy());
         std::fs::create_dir_all(paths.data()).unwrap();
-        let started = std::cell::Cell::new(0);
-        let ps = || {
-            started.set(started.get() + 1);
-            Ok(())
-        };
         let exited = |code| Fake {
             look: Look::Exited(code),
             killed: 0,
         };
-        // not on Windows, which has no other host
-        assert_eq!(watch_on(&paths, &mut exited(2), false, &ps), NOT_STARTED);
-        assert_eq!(started.get(), 0);
-        assert_eq!(watch_on(&paths, &mut exited(2), true, &ps), NOT_STARTED);
-        assert_eq!(started.get(), 1);
-        // a good start is not doubled
-        assert_eq!(watch_on(&paths, &mut exited(0), true, &ps), DONE);
-        assert_eq!(started.get(), 1);
-        let none = || Err(io::Error::other("no pwsh"));
-        assert_eq!(watch_on(&paths, &mut exited(2), true, &none), NOT_STARTED);
+        assert_eq!(watch(&paths, &mut exited(0)), DONE);
+        assert_eq!(watch(&paths, &mut exited(2)), NOT_STARTED);
         let log = std::fs::read_to_string(paths.overlay_log()).unwrap();
-        let lines: Vec<&str> = log.lines().collect();
-        assert!(lines[0].ends_with("- cyberdeck tries again"), "{log}");
+        assert_eq!(log.lines().count(), 1, "{log}");
         assert!(
-            lines[1].ends_with(
-                "(it exited (2) before it took the lock) - PowerShell's overlay is started instead"
-            ),
-            "{log}"
-        );
-        assert!(
-            lines[3].ends_with("the next overlay did not start: no pwsh"),
+            log.ends_with("(it exited (2) before it took the lock) - cyberdeck tries again\n"),
             "{log}"
         );
     }
 
     #[test]
-    fn only_overlay_host_rust_opts_a_mac_in_and_the_exe_is_this_systems() {
-        let d = dir("collect-launch-optin");
+    fn the_exe_is_this_systems() {
+        let d = dir("collect-launch-leaf");
         let paths = OverlayPaths::from_data(&d.join("data").to_string_lossy());
-        std::fs::create_dir_all(paths.data()).unwrap();
-        assert!(!opted_in(&paths), "no config");
-        for (text, want) in [
-            (r#"{"overlay":{"host":"rust"}}"#, true),
-            (r#"{"overlay":{"host":"RUST"}}"#, true),
-            (r#"{"overlay":{"host":"ps"}}"#, false),
-            (r#"{"overlay":{"host":"shadow"}}"#, false),
-            (r#"{"overlay":{}}"#, false),
-            ("{", false),
-        ] {
-            std::fs::write(paths.core.config(), text).unwrap();
-            assert_eq!(opted_in(&paths), want, "{text}");
-        }
         let at = exe_path(&paths.core, "2.0.0");
         assert_eq!(at.file_name().unwrap(), LEAF);
         assert_eq!(at.parent().unwrap().file_name().unwrap(), TARGET);
@@ -434,7 +352,8 @@ mod tests {
         let paths = OverlayPaths::from_data(&d.join("data").to_string_lossy());
         std::fs::create_dir_all(paths.data()).unwrap();
         std::fs::write(paths.script(), "$script:ChatVersion = '2.0.0'\n").unwrap();
-        std::fs::write(paths.core.config(), r#"{"overlay":{"host":"rust"}}"#).unwrap();
+        // a `ps` in the file asks for a host that is gone
+        std::fs::write(paths.core.config(), r#"{"overlay":{"host":"ps"}}"#).unwrap();
         let at = exe_path(&paths.core, "2.0.0");
         std::fs::create_dir_all(at.parent().unwrap()).unwrap();
         std::fs::write(&at, "").unwrap();
@@ -474,6 +393,29 @@ mod tests {
             .to_ascii_lowercase();
         assert!(env.contains("\nsystemroot="), "{env}");
         assert!(!env.contains("\npsmodulepath="), "{env}");
+    }
+
+    #[test]
+    fn a_start_with_no_exe_of_the_loaders_version_is_a_line_and_nothing_else() {
+        let d = dir("collect-launch-no-exe");
+        let data = d.join("data").to_string_lossy().into_owned();
+        let paths = OverlayPaths::from_data(&data);
+        std::fs::create_dir_all(paths.data()).unwrap();
+        std::fs::write(paths.script(), "$script:ChatVersion = '2.0.0'\n").unwrap();
+        assert_eq!(start_wanted(&paths, &data, false), NOT_STARTED);
+        let log = std::fs::read_to_string(paths.overlay_log()).unwrap();
+        assert!(
+            log.contains("  the next overlay did not start: ")
+                && log.ends_with(" is missing or cannot run\n"),
+            "{log}"
+        );
+        std::fs::remove_file(paths.script()).unwrap();
+        assert_eq!(start_wanted(&paths, &data, false), NOT_STARTED);
+        let log = std::fs::read_to_string(paths.overlay_log()).unwrap();
+        assert!(
+            log.ends_with("the version in Chat-Session-Agent-Mk5.ps1 cannot be read\n"),
+            "{log}"
+        );
     }
 
     #[cfg(windows)]
@@ -552,34 +494,21 @@ mod tests {
         format!("[ \"$1\" = --version ] && exec echo 'chatq-overlay {version}'\nexit {code}")
     }
 
-    /// A Mac root asking for this host, its step PowerShell a stand-in that
-    /// writes what it was told of CHATQ_ENGINE_LAUNCH to `ps.txt`.
+    /// A Mac root whose loader says 2.0.0.
     #[cfg(target_os = "macos")]
-    fn mac_root(name: &str) -> (PathBuf, String, OverlayPaths) {
+    fn mac_root(name: &str) -> (String, OverlayPaths) {
         let d = std::path::absolute(dir(name)).unwrap();
         let data = d.join("data").to_string_lossy().into_owned();
         let paths = OverlayPaths::from_data(&data);
         std::fs::create_dir_all(paths.data()).unwrap();
         std::fs::write(paths.script(), "$script:ChatVersion = '2.0.0'\n").unwrap();
-        let ps = d.join("pwsh-stand-in");
-        script(
-            &ps,
-            &format!(
-                "echo \"$CHATQ_ENGINE_LAUNCH\" > '{}'",
-                d.join("ps.txt").display()
-            ),
-        );
-        let cfg = serde_json::json!({
-            "overlay": { "host": "rust", "stepPowerShell": ps.to_string_lossy() }
-        });
-        std::fs::write(paths.core.config(), cfg.to_string()).unwrap();
-        (d, data, paths)
+        (data, paths)
     }
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn a_macs_relaunch_waits_then_hands_a_dead_start_to_powershell() {
-        let (d, data, paths) = mac_root("collect-launch-mac");
+    fn a_macs_relaunch_waits_and_a_dead_start_starts_nothing_else() {
+        let (data, paths) = mac_root("collect-launch-mac");
         script(&exe_path(&paths.core, "2.0.0"), &says("2.0.0", 2));
         assert_eq!(wanted(&paths), Some(exe_path(&paths.core, "2.0.0")));
         let ending = spawn::launch_kept("/bin/sleep", &["2".into()], "/", &[]).unwrap();
@@ -588,28 +517,18 @@ mod tests {
             ending.code().is_some(),
             "the next host was started while the last still ran"
         );
-        let until = Instant::now() + WATCH;
-        let said = loop {
-            let said = std::fs::read_to_string(d.join("ps.txt")).unwrap_or_default();
-            if said.ends_with('\n') {
-                break said;
-            }
-            assert!(Instant::now() < until, "PowerShell was not started");
-            std::thread::sleep(STEP);
-        };
-        assert_eq!(said, "ps\n");
         let log = std::fs::read_to_string(paths.overlay_log()).unwrap();
         assert!(
-            log.contains("(it exited (2) before it took the lock) - PowerShell's overlay"),
+            log.ends_with("(it exited (2) before it took the lock) - cyberdeck tries again\n"),
             "{log}"
         );
     }
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn a_mac_wants_no_exe_without_the_exec_bit_or_the_opt_in() {
+    fn a_mac_wants_no_exe_without_the_exec_bit_or_its_version() {
         use std::os::unix::fs::PermissionsExt;
-        let (_, _, paths) = mac_root("collect-launch-mac-wanted");
+        let (_, paths) = mac_root("collect-launch-mac-wanted");
         let at = exe_path(&paths.core, "2.0.0");
         script(&at, &says("1.9.9", 0));
         assert_eq!(wanted(&paths), None);
@@ -618,7 +537,8 @@ mod tests {
         std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o644)).unwrap();
         assert_eq!(wanted(&paths), None);
         std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o755)).unwrap();
-        std::fs::write(paths.core.config(), r#"{"overlay":{"host":"ps"}}"#).unwrap();
+        assert_eq!(wanted(&paths), Some(at.clone()));
+        script(&at, &says("1.0.0", 2));
         assert_eq!(wanted(&paths), None);
     }
 }

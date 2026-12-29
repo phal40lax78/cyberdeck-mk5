@@ -1,14 +1,13 @@
 //! native/vectors/reply-state.json through [replystate::use_state]: each
 //! case's data/replies.json read under replies.lock, changed and saved at
-//! the case's now, as Use-ChatqReplyState (src/phone.ps1) does, and the
+//! the case's now, and the
 //! saved file, or the throw, checked against both PowerShells' answers.
-//! A file chatqd refuses to write back (`repair`, SPEC 2.2) must be left
-//! alone; its read and save are then checked one step lower.
+//! A file that needs repair (`repair`, SPEC 2.2) is used, U+FFFD where a byte
+//! did not decode, and saved as any other.
 
 mod common;
 
 use chatq_core::fsx;
-use chatq_core::json::parse_tolerant_in;
 use chatq_core::paths::Paths;
 use chatq_core::replystate::{self, AlertEntry, DownKind, Error, ReplyState};
 use chatq_core::time::{Flavour, Instant, Zone, stamp_utc};
@@ -88,7 +87,7 @@ fn file_bytes(f: &Value) -> Option<Vec<u8>> {
     }
 }
 
-/// ConvertTo-NvReplyStateEntry: an alert as New-ChatqReplyAlert builds it.
+/// An alert's entry in replies.json, as a new alert makes it.
 fn entry(e: &Value) -> AlertEntry {
     let text = |k: &str| e.get(k).and_then(Value::as_str).map(str::to_string);
     let time = |k: &str| e.get(k).and_then(Value::as_str).map(utc);
@@ -173,8 +172,8 @@ fn answer(input: &Value, saved: &Value, now: Instant, went: Option<bool>) -> Val
                 e.sort_by(|a, b| ordinal(a.0, b.0));
                 Value::Object(e.into_iter().map(|(k, v)| (k.clone(), v.clone())).collect())
             }
-            // Open-ChatqReplyWindow's clock is the real one: the generator
-            // writes a since a minute before it as this
+            // The reply window's clock was the real one: the generator
+            // wrote a since a minute before it as this
             ("since", v) if v.as_i64() == Some(now.timestamp() - 60) => json!("now-60"),
             _ => v.clone(),
         };
@@ -213,7 +212,7 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     let change = &input["change"];
 
     if change["op"] == "downSentRead" {
-        // Get-ChatqDownSent: the read alone, None where it cannot read
+        // The day's down messages sent: the read alone, None where it cannot read
         let sent = replystate::read(&p.replies(), fl, zone)
             .ok()
             .and_then(|s| s.down_sent(change["aid"].as_str().unwrap()).cloned())
@@ -224,38 +223,11 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     let r = replystate::use_state(&p, hours, now, fl, zone, |s| apply(s, change, now, hours));
     drop(held);
     let after = fs::read(p.replies()).ok();
-    if input["repair"] == true && !matches!(r, Err(Error::PsOnly(_))) {
-        return report.fail(
-            case,
-            fl,
-            format!("a file that needed repair, not left to PowerShell: {r:?}"),
-        );
-    }
-
     let got = match r {
         Ok(went) => match serde_json::from_slice(after.as_deref().unwrap_or_default()) {
             Ok(saved) => answer(input, &saved, now, went),
             Err(e) => return report.fail(case, fl, format!("the saved file: {e}")),
         },
-        Err(Error::PsOnly(why)) if input["repair"] == true => {
-            if after != before {
-                return report.fail(case, fl, "a file left to PowerShell was changed");
-            }
-            report.pass();
-            // what chatqd's read makes of it, saved
-            let v = parse_tolerant_in(before.as_deref().unwrap(), fl)
-                .value
-                .expect(&why);
-            let mut s = match ReplyState::from_json(&v, fl, zone) {
-                Ok(s) => s,
-                Err(e) => return report.fail(case, fl, format!("the repaired read: {e}")),
-            };
-            apply(&mut s, change, now, hours);
-            match s.to_json(hours, now) {
-                Ok(saved) => answer(input, &saved, now, None),
-                Err(e) => return report.fail(case, fl, format!("the repaired save: {e}")),
-            }
-        }
         Err(e @ (Error::PsOnly(_) | Error::Io(_))) => return report.fail(case, fl, e),
         Err(e) => {
             let threw = match e {

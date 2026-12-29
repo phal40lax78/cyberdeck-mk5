@@ -1,16 +1,12 @@
-// The words the panel and its tray put on a usage window's reset, ported
-// from the PowerShell host's so a Rust panel says them as the WPF one does:
-// Format-ChatOverlayReset, Format-ChatOverlayResetAt (with
-// Format-ChatqClockTime, src/phone-extras.ps1), Get-ChatOverlayResetWindow
-// and Format-ChatOverlayTooltip, all in src/overlay-data.ps1. Times are the
-// snapshot's epoch ms; `wall` turns one into the wall-clock time of the zone
-// the words are said in, as PowerShell's take Get-Date's local time
-// (local_wall for the panel's own). Where PowerShell subtracts two local
-// times, so do these: across a DST change the countdown is the clocks'
-// difference, not the time between.
+// The words the panel and its tray put on a usage window's reset: the reset,
+// the reset as a clock time, the reset window and the tray tooltip. Times are
+// the snapshot's epoch ms; `wall` turns one into the wall-clock time of the
+// zone the words are said in (local_wall for the panel's own). Two local
+// times are subtracted as they stand: across a DST change the countdown is the
+// clocks' difference, not the time between.
 //
 // native/vectors/overlay-clock.json pins them, each case at an instant in a
-// named zone (tests/vectors/overlay-clock.ps1); the tests below read it,
+// named zone; the tests below read it,
 // the zone's rules from Windows, the system's own zone left alone.
 //
 // The panel's usage line and cards say them (panel.rs, card.rs), and the
@@ -28,7 +24,7 @@ pub fn local_wall(ms: i64) -> NaiveDateTime {
     Zone::Local.wall(DateTime::<Utc>::from_timestamp_millis(ms).unwrap_or_default())
 }
 
-/// PowerShell's truth of a value: what `if ($x)` takes.
+/// The truth of a value as the snapshot's rules take it.
 pub(crate) fn truthy(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => false,
@@ -66,7 +62,7 @@ pub(crate) fn text(v: Option<&Value>) -> String {
     }
 }
 
-/// Format-ChatqClockTime: 13:00 on the same date, Tue 13:00 any other.
+/// 13:00 on the same date, Tue 13:00 any other.
 pub(crate) fn clock_time(at: NaiveDateTime, now: NaiveDateTime) -> String {
     let fmt = if at.date() == now.date() {
         "%H:%M"
@@ -76,7 +72,7 @@ pub(crate) fn clock_time(at: NaiveDateTime, now: NaiveDateTime) -> String {
     at.format(fmt).to_string()
 }
 
-/// Format-ChatOverlayReset: when a usage window resets - a countdown inside
+/// When a usage window resets - a countdown inside
 /// a day, the weekday and time after, 'reset' once it is past; '' for none.
 /// The dialog's usage report says it (talk::reset_phrase).
 pub fn reset(resets_at: Option<i64>, now_ms: i64, wall: Wall) -> String {
@@ -101,7 +97,7 @@ pub fn reset(resets_at: Option<i64>, now_ms: i64, wall: Wall) -> String {
     format!("{}s", s.ceil() as i64)
 }
 
-/// Format-ChatOverlayResetAt: a reset still ahead as a clock time, with the
+/// A reset still ahead as a clock time, with the
 /// day when it is not today; '' for none, or one past.
 pub fn reset_at(resets_at: Option<i64>, now_ms: i64, wall: Wall) -> String {
     let Some(at) = resets_at.filter(|&a| a != 0) else {
@@ -114,7 +110,7 @@ pub fn reset_at(resets_at: Option<i64>, now_ms: i64, wall: Wall) -> String {
     clock_time(at, now)
 }
 
-/// Format-ChatOverlayAskAt: when the reset ask's limit was over, as a clock
+/// When the reset ask's limit was over, as a clock
 /// time with the day when it is not today; '' for none. No check that it
 /// has passed: the ask is about a reset that has.
 pub fn ask_at(at: Option<i64>, now_ms: i64, wall: Wall) -> String {
@@ -124,7 +120,7 @@ pub fn ask_at(at: Option<i64>, now_ms: i64, wall: Wall) -> String {
     clock_time(wall(at), wall(now_ms))
 }
 
-/// Get-ChatOverlayResetWindow: the label of the one usage window whose
+/// The label of the one usage window whose
 /// reset a usage line shows - of those at their limit with a reset ahead,
 /// the latest; else 5h while its reset is ahead; else none. By the
 /// instant, not the wall clock.
@@ -150,7 +146,7 @@ pub fn reset_window(windows: &[Value], now_ms: i64) -> Option<String> {
         .map(|_| "5h".to_string())
 }
 
-/// Format-ChatOverlayTooltip: the tray icon's tooltip, cut to the 127
+/// The tray icon's tooltip, cut to the 127
 /// UTF-16 units Windows keeps.
 pub fn tooltip(snap: &Value, now_ms: i64, wall: Wall) -> String {
     let none = Value::Null;

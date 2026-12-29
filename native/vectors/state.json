@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "data/state.json across a handoff: Save-ChatqWatchState (src/watcher.ps1) writes pid, version, startedAt, heartbeat, current, runs, slots, next, blocked, outage, authAlerted, handoff, listening in that order, and Restore-ChatqWatchState reads it back only after a handoff: a limit already over, or an outage with no since, is dropped. Save cases: the file (pid as PID; blocked, outage and authAlerted sorted) and its restore; restore cases: the text state.rs writes (for a set of runs and N too: current is the one the state names when a run has it, else the last run, else null), or one by hand, and what the restore makes of it. w cases: the w of a helper step with null and false pairs, through changes the watcher makes (a set, a clear, the -Now wake): the pairs ConvertTo-ChatqStepW writes after them, and the file. Rust: state::WatchState::to_json, restore_in, from_w, to_w, the set_* and clear_* methods",
   "cases": [
     {

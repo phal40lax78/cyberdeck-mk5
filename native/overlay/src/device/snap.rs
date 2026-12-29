@@ -30,7 +30,7 @@ pub const RELOAD_TEXT: usize = 120;
 pub const WINDOW: usize = 40;
 pub const NOTES: usize = 3;
 pub const NOTE: usize = 60;
-pub const PROVIDERS: usize = 3;
+pub const PROVIDERS: usize = 6;
 pub const WINDOWS: usize = 3;
 /// A usage window's label ("5h", "week") and the words of an enumeration the
 /// file carries (kind, status, tone, state): the spec caps neither, and a text

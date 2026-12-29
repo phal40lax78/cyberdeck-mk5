@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The seal chatq-send puts on what the phone reads: Protect-ChatqDownMessage with its bytes given (-Deflated) or deflated by the function (compared by what opens, since no two deflaters agree), Protect-ChatqPermitCard, Get-ChatqDownTopic, Get-ChatqPickTag (an aid with one final line feed passes, as .NET's $ lets it), New-ChatqRandomName over fixed bytes, Expand-ChatqBytes over bytes .NET deflated (made under 5.1 and under pwsh 7.7) and ConvertTo-ChatqUriPart, whose answer is by edition for !*'() (5.1 keeps them) and for half of a surrogate pair (5.1 throws on some and writes a ? for each lone half, else U+FFFD; pwsh 7 writes U+FFFD). input.d is the phone's key D in hex, iv and random hex, units a text as UTF-16 code units.",
   "cases": [
     {

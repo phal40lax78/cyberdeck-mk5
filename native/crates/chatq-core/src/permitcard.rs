@@ -1,14 +1,13 @@
 //! What the phone and the desk device are shown of a permission request.
 //!
-//! [permit_excerpt] is [Get-ChatqPermitExcerpt](src/permit.ps1), for the
-//! phone's card and the desk device's (docs/desk-device-spec.md 8.3): the
-//! command, an edit's path and line counts, a write's size and start, a URL,
-//! else the input as compact JSON, with secrets hidden. Pinned by the
-//! `permit-excerpt` vector (native/vectors/permit-excerpt.json).
+//! [permit_excerpt] is for the phone's card and the desk device's
+//! (docs/desk-device-spec.md 8.3): the command, an edit's path and line
+//! counts, a write's size and start, a URL, else the input as compact JSON,
+//! with secrets hidden. Pinned by the `permit-excerpt` vector
+//! (native/vectors/permit-excerpt.json).
 //!
-//! [card_json] is New-ChatqPermitCardJson, the card's plaintext, and
-//! [push_text] Get-ChatqPermitPushText, the words of the push. Pinned by the
-//! `permit-card` vector (native/vectors/permit-card.json).
+//! [card_json] is the card's plaintext, and [push_text] the words of the
+//! push. Pinned by the `permit-card` vector (native/vectors/permit-card.json).
 
 use crate::culture::Culture;
 use crate::jobs::ps_int;
@@ -35,7 +34,7 @@ const CARD_MAX: usize = 600;
 
 /// `@{ What; Detail; Hidden }`. `hidden`: `what` is not the whole call - it was
 /// redacted or cut, or the call writes text it leaves out. A detail cut or
-/// redacted does not set it, as in PowerShell.
+/// redacted does not set it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Excerpt {
     pub what: String,
@@ -54,8 +53,7 @@ fn units(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-/// Get-ChatqPermitCut: at most `max` UTF-16 units, no character split, and
-/// then an ellipsis.
+/// At most `max` UTF-16 units, no character split, and then an ellipsis.
 fn cut(text: &str, max: usize) -> String {
     let u: Vec<u16> = text.encode_utf16().collect();
     if u.len() <= max {
@@ -139,7 +137,7 @@ fn size(bytes: usize) -> String {
 }
 
 /// `input` is `inputRaw` parsed, None where it did not parse. `network` is
-/// Test-ChatOverlayNetworkPath: such a path is never looked at.
+/// a network path: such a path is never looked at.
 pub fn permit_excerpt(
     tool: &str,
     input: Option<&Value>,
@@ -307,14 +305,14 @@ fn leaf(cwd: &str) -> &str {
     name
 }
 
-/// New-ChatqPermitCardJson: the tool, what (`w`), Claude's own description
+/// The card's plaintext: the tool, what (`w`), Claude's own description
 /// (`d`), the folder, the chat's title, the job's number, the digest the
 /// answer must name (`h`), the deadline in epoch ms (`u`), and `x` = 1 when
 /// `w` is not the whole call - redacted or cut. The call is what there is to
 /// judge, so it gives way last: `w` down to 120 first, then Claude's words
 /// and the chat's title to a few, then `w` again - a Hangul command keeps its
 /// start that way. `r` is the labels' letters ([crate::risk]), where there is
-/// one, added once the rest is cut; New-ChatqPermitCardJson sends none.
+/// one, added once the rest is cut.
 pub fn card_json(
     tool: &str,
     excerpt: &Excerpt,
@@ -379,7 +377,7 @@ pub fn card_json(
     }
 }
 
-/// Get-ChatqPermitPushText: the chat and the kind of call, never the command:
+/// The chat and the kind of call, never the command:
 /// Join logs its GETs, and an ntfy alert topic may be read by others.
 /// A chat the user runs (`job.live`, [crate::permitlive]) has no queue
 /// number: its title alone names it.
@@ -507,5 +505,18 @@ mod tests {
             is_shown("Bash", json!({"command": "ls ".repeat(300)})),
             "x says so"
         );
+    }
+
+    #[test]
+    fn an_apply_patch_push_says_an_edit() {
+        let job = json!({"title": "t", "seq": 1});
+        let say = push_text(
+            "apply_patch",
+            &job,
+            chrono::Utc::now(),
+            Zone::Local,
+            &Culture::invariant(),
+        );
+        assert!(say.contains("#1 asks to edit a file"), "{say}");
     }
 }

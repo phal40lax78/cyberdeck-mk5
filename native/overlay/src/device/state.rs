@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 
 use super::addr::kept_ip;
 use super::frame::End;
+use super::update::Ui;
 
 const WRITE_EVERY: Duration = Duration::from_secs(1);
 
@@ -45,6 +46,9 @@ impl LinkState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DeviceInfo {
     pub fw: String,
+    /// which of the two firmwares; None where the device does not say (before
+    /// 0.5.0)
+    pub ui: Option<Ui>,
     pub proto: i64,
     pub free: i64,
     pub battery: Option<i64>,
@@ -209,6 +213,7 @@ impl State {
         }
         let info = DeviceInfo {
             fw: super::snap::cut(fw, 32),
+            ui: stat.get("ui").and_then(Value::as_str).and_then(Ui::of),
             proto: 1,
             free: stat
                 .get("free")
@@ -264,6 +269,7 @@ impl State {
             "link": link,
             "device": {
                 "fw": self.info.fw,
+                "ui": self.info.ui.map_or("", Ui::word),
                 "proto": self.info.proto,
                 "free": self.info.free,
                 "battery": self.info.battery,
@@ -351,7 +357,7 @@ mod tests {
             json!({"v": 1, "at": "2026-12-22T10:00:05Z", "pid": 1234,
               "link": {"state": "up", "carrier": "wifi", "since": "2026-12-22T10:00:00Z",
                        "ip": "192.168.0.31", "bt": "", "rssi": -52},
-              "device": {"fw": "0.1.0", "proto": 1, "free": 17301504, "battery": null,
+              "device": {"fw": "0.1.0", "ui": "", "proto": 1, "free": 17301504, "battery": null,
                          "packs": [{"id": "default", "src": "9f2c0a7e41b3d5c8"}]},
               "work": {"what": "", "id": "", "sent": 0, "total": 0, "say": ""},
               "why": ""})
@@ -432,6 +438,12 @@ mod tests {
         let mut ok = good();
         ok["fw"] = json!("x".repeat(32));
         assert_eq!(s.stat(&ok), Ok(()));
+        // a device that names its firmware, and one that names none known
+        for (ui, kept) in [("panel", "panel"), ("character", "character"), ("x", "")] {
+            ok["ui"] = json!(ui);
+            assert_eq!(s.stat(&ok), Ok(()));
+            assert_eq!(s.to_value(1, Utc::now())["device"]["ui"], kept);
+        }
         // nothing a refused stat said was kept
         let mut fresh = State::new(String::new(), String::new(), "wifi");
         let mut bad = good();

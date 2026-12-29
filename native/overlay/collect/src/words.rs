@@ -1,24 +1,11 @@
-//! The rows' words, each function named for the PowerShell one it ports:
-//! [Get-ChatOverlayStateWords](src/overlay-data.ps1),
-//! [Get-ChatOverlayStateText](src/overlay-data.ps1),
-//! [Get-ChatAge](src/core.ps1), [Format-ChatTitle](src/core.ps1),
-//! [Get-ChatOverlayWhere](src/overlay-data.ps1),
-//! [Format-ChatOverlayBackground](src/overlay-data.ps1),
-//! [Format-ChatOverlayCutOff](src/overlay-data.ps1),
-//! [Format-ChatOverlayResetAt](src/overlay-data.ps1),
-//! [Get-ChatOverlayCutOffReset](src/overlay-data.ps1),
-//! [Format-ChatOverlayDeferral](src/overlay-data.ps1) with
-//! [Format-ChatqDeferWhy](src/alerts.ps1),
-//! [Format-ChatRestartCause](src/host-work.ps1),
-//! [Get-ChatOverlayRowClock](src/overlay-data.ps1), and the `Split-Path
-//! -Leaf` and 240-unit prompt cut of
-//! [Get-ChatOverlayRows](src/overlay-data.ps1).
+//! The rows' words: a row's state words and text, ages, titles, where it
+//! runs, its background work, a cut-off's words and reset, a deferral, a
+//! restart's cause, the row clock, and the folder's leaf and 240-unit prompt
+//! cut.
 //!
-//! PowerShell's ways are kept: `-eq`, `-in`, `-match` and `switch` ignore
-//! case, lengths are UTF-16 units, wall-clock times are compared as the
-//! local DateTimes PowerShell holds, and day and month names are the
-//! invariant culture's. Pinned by native/vectors/overlay-rows.json
-//! (tests/vectors/overlay-rows.ps1).
+//! The rules of the comparisons: they ignore case, lengths are UTF-16 units,
+//! wall-clock times are compared as local DateTimes, and day and month names
+//! are the invariant culture's. Pinned by native/vectors/overlay-rows.json.
 
 use crate::types::{AutoState, BgInfo, CutOff, DOT, ELLIPSIS, Env, Row, wall_of_ms};
 use chatq_core::board;
@@ -38,7 +25,7 @@ pub fn ps_int(v: Option<&Value>) -> i32 {
     ps_int64(v).map_or(0, |n| n.clamp(i32::MIN as i64, i32::MAX as i64) as i32)
 }
 
-/// `[int64]$x` of a JSON value: None where PowerShell's cast throws.
+/// `[int64]$x` of a JSON value: None where the cast fails.
 pub fn ps_int64(v: Option<&Value>) -> Option<i64> {
     match v? {
         Value::Null => Some(0),
@@ -62,7 +49,7 @@ fn round_f64(f: f64) -> Option<i64> {
     (r.is_finite() && r >= i64::MIN as f64 && r < i64::MAX as f64).then_some(r as i64)
 }
 
-/// [ConvertTo-ChatOverlayMs](src/overlay-data.ps1) of a value that is no
+/// Epoch ms of a value that is no
 /// DateTime (a registry stamp): `$null` and `''` give None, else
 /// `[int64]$When`, None where that throws.
 pub fn overlay_ms(v: Option<&Value>) -> Option<i64> {
@@ -103,7 +90,7 @@ fn cut_units(s: &str, n: usize) -> String {
 
 // ---------------------------------------------------------------- text
 
-/// [Format-ChatTitle](src/core.ps1), chatq-core's one copy.
+/// A chat's title as one line, chatq-core's one copy.
 pub use chatq_core::title::format_title;
 
 /// A row's prompt: past 240 UTF-16 units, the first 239 and an ellipsis,
@@ -117,7 +104,7 @@ pub fn cap_prompt(text: &str) -> String {
 }
 
 /// `Split-Path ($cwd.TrimEnd('\', '/')) -Leaf`, '' for no cwd. Probed
-/// under both editions (tests/vectors/overlay-rows.ps1): a drive alone
+/// under both editions: a drive alone
 /// (`C:\` trimmed to `C:`) gives `C:\`, its root taken as the drive's
 /// current location; a UNC share's root gives '' on 5.1, the share on 7;
 /// a drive-relative `Q:foo` stays whole. Not ported: what a drive that
@@ -150,7 +137,7 @@ pub fn project_leaf(cwd: &str, fl: Flavour) -> String {
     }
 }
 
-/// [Get-ChatOverlayWhere](src/overlay-data.ps1): `vscode`, `run` for an
+/// Where a chat runs: `vscode`, `run` for an
 /// SDK entrypoint (case-sensitive: `-cin`), `terminal`, or '' for none.
 pub fn where_of(entrypoint: &str) -> &'static str {
     if entrypoint.is_empty() {
@@ -164,7 +151,7 @@ pub fn where_of(entrypoint: &str) -> &'static str {
     }
 }
 
-/// [Format-ChatOverlayBackground](src/overlay-data.ps1)
+/// A chat's background work in words.
 pub fn background_words(b: &BgInfo) -> String {
     let n = b.count;
     if n <= 0 {
@@ -215,7 +202,7 @@ pub fn model_words(id: &str) -> String {
     name
 }
 
-/// [Format-ChatRestartCause](src/host-work.ps1)
+/// A restart's cause in words.
 pub fn restart_cause(cause: &str) -> &'static str {
     if ieq(cause, "oom") {
         "VS Code ran out of memory"
@@ -227,14 +214,14 @@ pub fn restart_cause(cause: &str) -> &'static str {
 }
 
 /// What a Continue said it did, for the console's status and the reset ask:
-/// [Format-ChatqContinueSay](src/commands.ps1) ported. How many it queued,
-/// that they go ahead of the prompts waiting and one at a time (the watcher
-/// runs one job, then the next), and how many already had one. A restart's
+/// How many it queued, that they go ahead of the prompts waiting and one at a
+/// time (the watcher runs one job, then the next), and how many already had
+/// one. A restart's
 /// chats have no limit to wait for, so their words leave that part out.
 /// `queued` continues made, `had` chats that had one already; `restart`:
 /// every one of them is a chat a window's restart cut off. A count below 1
-/// queues none; any `had` but 0 is said, a negative one too, as PowerShell
-/// reads it as true. The host says them to the Slint console
+/// queues none; any `had` but 0 is said, a negative one too.
+/// The host says them to the Slint console
 /// (`say`), whose model shows the same words. `slots` is the N the watcher
 /// runs with: the continues are one per chat, so "one at a time" is
 /// [board::go_words] of them (the same words at 1).
@@ -264,7 +251,7 @@ pub fn continue_say(queued: i64, had: i64, restart: bool, slots: u32) -> String 
 
 // ---------------------------------------------------------------- times
 
-/// [Get-ChatAge](src/core.ps1) of an age in ms: `now`, `Nm`, `Nh`, `Nd`,
+/// An age in ms: `now`, `Nm`, `Nh`, `Nd`,
 /// `Nmo`, `Ny`, floored.
 pub fn chat_age(ms: i64) -> String {
     let s = ms / 1000;
@@ -283,13 +270,13 @@ pub fn chat_age(ms: i64) -> String {
     }
 }
 
-/// Get-ChatAge of `when` at `now`: a difference of local wall-clock times,
+/// [chat_age] of `when` at `now`: a difference of local wall-clock times,
 /// as `[datetime]::Now - $When` is, so an hour off across a DST change.
 pub fn chat_age_at(when: NaiveDateTime, now: NaiveDateTime) -> String {
     chat_age((now - when).num_milliseconds())
 }
 
-/// [Format-ChatqClockTime](src/phone-extras.ps1): `13:00` on `now`'s
+/// `13:00` on `now`'s
 /// date, `Tue 13:00` on any other, invariant.
 pub fn clock_time(at: NaiveDateTime, now: NaiveDateTime) -> String {
     let fmt = if at.date() == now.date() {
@@ -300,7 +287,7 @@ pub fn clock_time(at: NaiveDateTime, now: NaiveDateTime) -> String {
     at.format(fmt).to_string()
 }
 
-/// [Format-ChatOverlayWhen](src/overlay-data.ps1): `14:05` today, `Fri
+/// `14:05` today, `Fri
 /// 14:05` under six days back (or ahead), `Oct 5` before, invariant.
 pub fn overlay_when(at: NaiveDateTime, now: NaiveDateTime) -> String {
     let fmt = if at.date() == now.date() {
@@ -313,7 +300,7 @@ pub fn overlay_when(at: NaiveDateTime, now: NaiveDateTime) -> String {
     at.format(fmt).to_string()
 }
 
-/// [Format-ChatOverlayResetAt](src/overlay-data.ps1): a reset still ahead
+/// A reset still ahead
 /// of `now` as a clock time, '' for none (0 is none) or one past.
 pub fn reset_at(resets_at: Option<i64>, now: Instant, zone: Zone) -> String {
     let Some(ms) = resets_at.filter(|&m| m != 0) else {
@@ -329,7 +316,7 @@ pub fn reset_at(resets_at: Option<i64>, now: Instant, zone: Zone) -> String {
     clock_time(at, n)
 }
 
-/// [Format-ChatOverlayCutOff](src/overlay-data.ps1): what a cut-off chat
+/// What a cut-off chat
 /// waits on; `auto`'s words first.
 pub fn cut_off_words(c: &CutOff, auto: Option<&AutoState>, now: Instant, zone: Zone) -> String {
     if let Some(a) = auto.filter(|a| !a.words.is_empty()) {
@@ -348,7 +335,7 @@ pub fn cut_off_words(c: &CutOff, auto: Option<&AutoState>, now: Instant, zone: Z
     "cut off - limit over".into()
 }
 
-/// [Get-ChatOverlayCutOffReset](src/overlay-data.ps1): the reset's ms, a
+/// A cut-off's reset in ms, a
 /// past one too; None for a 529 or a restart.
 pub fn cut_off_reset(c: &CutOff) -> Option<i64> {
     if ieq(&c.why, "overloaded") || ieq(&c.why, "restart") {
@@ -357,7 +344,7 @@ pub fn cut_off_reset(c: &CutOff) -> Option<i64> {
     c.resets_at
 }
 
-/// [Get-ChatOverlayRows](src/overlay-data.ps1)'s `$stopOf`: what stopped a
+/// What stopped a
 /// cut-off - its `Why` as it is (a limit's, `overloaded`), but for a
 /// restart what ended the window's chats: `oom` or `crash` as the cause
 /// has it, else `restart`.
@@ -371,14 +358,14 @@ pub fn stop_of(c: &CutOff) -> String {
     "restart".into()
 }
 
-/// [Format-ChatqDeferWhy](src/alerts.ps1): a background command (since
+/// Why a job is deferred: a background command (since
 /// when), you in the chat's tab and so on; None for busy and auto-continue's
 /// hold ([WhyHeld::shown]).
 pub fn defer_why(job: &Value, now: Instant, env: &Env) -> Option<String> {
     WhyHeld::of_defer(job, now, env.fl, env.zone).shown()
 }
 
-/// [Format-ChatOverlayDeferral](src/overlay-data.ps1): a queued job's
+/// A queued job's
 /// wait while its hold (`deferUntil`) is still ahead of `now`.
 pub fn deferral(job: &Value, now: Instant, env: &Env) -> Option<String> {
     if !job.is_object() || !ieq(&text(get(Some(job), "state")), "queued") {
@@ -398,7 +385,7 @@ fn eta_sends() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"(?i)^(\d|[A-Z][a-z]{2} \d)").expect("the eta pattern"))
 }
 
-/// [Get-ChatOverlayStateWords](src/overlay-data.ps1): a row's state, and
+/// A row's state, and
 /// a job it carries as a badge (`#1 sends 17:10 · idle`); a cut-off row's
 /// detail alone.
 pub fn state_words(row: &Row) -> String {
@@ -453,9 +440,9 @@ pub fn state_words(row: &Row) -> String {
     format!("{badge}{what}")
 }
 
-/// [Get-ChatOverlayStateText](src/overlay-data.ps1): the state words and,
+/// The state words and,
 /// but for a cut-off or a queued row, the age of its since at `age_now`
-/// (PowerShell's own `[datetime]::Now`, not the pass's).
+/// (the wall clock, not the pass's).
 pub fn state_text(row: &Row, age_now: Instant, zone: Zone) -> String {
     let words = state_words(row);
     let status = text(field(row, "status"));
@@ -472,7 +459,7 @@ pub fn state_text(row: &Row, age_now: Instant, zone: Zone) -> String {
     words
 }
 
-/// [Get-ChatOverlayRowClock](src/overlay-data.ps1): what a row's clock
+/// What a row's clock
 /// counts, the panel's to draw (`model.rs::row_clock` there).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RowClock {
@@ -484,7 +471,7 @@ pub struct RowClock {
     pub hold: bool,
 }
 
-/// Get-ChatOverlayRowClock of a row.
+/// The row clock of a row.
 pub fn row_clock(row: &Row) -> RowClock {
     let st = text(field(row, "status"));
     let ms = |k: &str| {

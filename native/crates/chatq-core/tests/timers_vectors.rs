@@ -1,6 +1,6 @@
-//! native/vectors/timers.json (tests/vectors/timers.ps1): the watcher loop's
+//! native/vectors/timers.json: the watcher loop's
 //! timers in [chatq_core::timers], replayed pass by pass on the same scripted
-//! clock PowerShell ran [Invoke-ChatqWatchLoop](src/watcher.ps1) on. This
+//! clock PowerShell ran its watch loop on. This
 //! runner is the loop's branch order; the timers themselves are the library's.
 //! Chatqd's own loop answers the same way. The rows with
 //! `kind` `inrun` are the run's tick instead ([in_run]): the same timers on
@@ -56,7 +56,7 @@ struct Ask {
     at: Instant,
 }
 
-/// The run's tick (`$onTick` of Invoke-ChatqJobProcess), tick by tick: the
+/// The run's tick , tick by tick: the
 /// heartbeat, the permission function while the plan has a permit run, the
 /// reply poll (every 5 s while a request is open, else every 30 s or 10 after
 /// the phone asked for the board), the answers waiting, then the end by data/stop
@@ -164,7 +164,7 @@ fn answer(input: &Value, fl: Flavour) -> Value {
         })
         .collect();
 
-    // Restore-ChatqWatchState, then Repair-ChatqInterrupted, before pass 1
+    // The state restored, then the interrupted jobs repaired, before pass 1
     let before = ["repair"];
     let mut out: Vec<Value> = Vec::new();
     let mut after: Vec<&str> = Vec::new();

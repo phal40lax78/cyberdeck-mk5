@@ -1,6 +1,5 @@
 //! The look's two writes to the job store, done by the host itself: the
-//! `look-queue` op of [Invoke-ChatOverlayActStep](src/overlay-host.ps1),
-//! [Invoke-ChatOverlayLookQueue](src/overlay-host.ps1). [crate::lookqueue]
+//! `look-queue` op of the host's act step. [crate::lookqueue]
 //! picks the candidates; this decides again, as the step did, from what is on
 //! disk and in `args` - `procs` (the processes the host found), `crash` (the
 //! restart rows) and `auto` (the cut-off rows) - so that one vector
@@ -10,21 +9,16 @@
 //! ([ask_continue]) and the reset ask's, from the panel, the tray, the menu
 //! or its timer ([ask_go]).
 //!
-//! The crash continue is [crash_continue]
-//! ([Invoke-ChatqCrashContinue](src/overlay-data.ps1)). The auto scan is
-//! [overlay_auto] ([Update-ChatOverlayAuto](src/auto-continue.ps1) with
-//! its scan), which runs [auto_scan]
-//! ([Invoke-ChatqAutoContinueScan](src/auto-continue.ps1)) and
-//! [new_auto_job] ([New-ChatqAutoJob](src/auto-continue.ps1)); the first
-//! continue it queued is said by [announce]
-//! ([Show-ChatOverlayAutoQueued](src/auto-continue.ps1)).
+//! The crash continue is [crash_continue] The auto scan is [overlay_auto] (the
+//! auto pass with its scan), which runs [auto_scan] and [new_auto_job]; the
+//! first continue it queued is said by [announce].
 //!
 //! What differs from the step, on purpose:
 //! - the claude home is the caller's [Env], not `args.claudeHome`;
 //! - an `Err` is what the step throws outside its own try: a pid in `procs`
 //!   or in the registry that does not cast. Nothing was written then.
 //!   The step's `crash continue: <msg>` line, for a throw out of
-//!   Invoke-ChatqCrashContinue, has no Rust twin: that function catches all.
+//!   the crash continue, has no Rust twin: that function catches all.
 
 use crate::actions::{ActEnv, Out, ask_watch, balloon, update_auto};
 use crate::autostate::{AutoCtx, PassIn, held_for_ask, read_auto, wanted};
@@ -60,7 +54,7 @@ const FILETIME_UNIX: u64 = 116_444_736_000_000_000;
 static TIMEISH: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^(?:\d|[A-Z][a-z]{2} )").expect("a time"));
 
-/// What the step asks the watcher with, [Request-ChatqWatcher](src/commands.ps1)
+/// What the step asks the watcher with (the watcher request's
 /// `-Wake`: Err is what it throws. The host's is [crate::jobrow::request_watcher].
 pub type Watcher<'a> = &'a dyn Fn(&str) -> Result<(), String>;
 
@@ -96,13 +90,13 @@ fn cast_error(v: Option<&Value>) -> String {
     )
 }
 
-/// `ConvertTo-ChatqDate` of a field of the step's args: an ISO stamp.
+/// A date field of the step's args: an ISO stamp.
 fn date(act: &ActEnv, v: Option<&Value>) -> Option<Instant> {
     parse_stamp_in(v?.as_str()?, act.fl, act.zone)
 }
 
-/// `$Ctx.Config.autoContinueCrash`, [Get-ChatqAutoContinueCrash](src/queue.ps1)
-/// of config.json: off where it cannot be read.
+/// `$Ctx.Config.autoContinueCrash`, `autoContinueCrash` of config.json: off
+/// where it cannot be read.
 fn crash_on(act: &ActEnv) -> bool {
     let cfg = chatq_core::config::read_config(&act.paths.config(), act.fl);
     crate::config::auto_continue_crash(&cfg, act.fl).unwrap_or(false)
@@ -110,7 +104,7 @@ fn crash_on(act: &ActEnv) -> bool {
 
 /// What the step reads of the machine: `args.procs` as the table the live
 /// chats are found in, the registry kept to the chats alive, the open jobs,
-/// the cut-offs answered (their old markers pruned, as Read-ChatqAskState
+/// the cut-offs answered (their old markers pruned, as the answers' read
 /// does).
 fn inputs(act: &ActEnv, env: &Env, args: &Value) -> Result<Inputs, String> {
     let now = (act.now)();
@@ -177,10 +171,9 @@ fn auto_dir(act: &ActEnv) -> PathBuf {
     PathBuf::from(join(&act.paths.data, "auto"))
 }
 
-/// [ConvertFrom-ChatOverlayStepCutOff](src/overlay-host.ps1): one row as
-/// ask::step_row sends it. A restart (`why` exactly) has its mid - a bool
-/// since the step fix, where `[bool]"False"` read as true - host pid, cause
-/// and tasks.
+/// One row as ask::step_row sends it. A restart (`why` exactly) has its mid -
+/// a bool since the step fix, where `[bool]"False"` read as true - host pid,
+/// cause and tasks.
 fn cut_off_row(act: &ActEnv, r: &Value) -> Row {
     let s = |name: &str| to_ps_string(get(Some(r), name));
     let at = date(act, get(Some(r), "at"));
@@ -215,8 +208,8 @@ fn cut_off_row(act: &ActEnv, r: &Value) -> Row {
     Row { cut, at, resets }
 }
 
-/// [Get-ChatqAskExtra](src/auto-continue.ps1) of the rows and their keys:
-/// the chat and the reset, and `why` for a restart.
+/// The answer's extra for the rows and their keys: the chat and the reset, and
+/// `why` for a restart.
 fn ask_extra(rows: &[&Row], keys: &[String]) -> CiMap<Map<String, Value>> {
     let mut out = CiMap::new();
     for (r, k) in rows.iter().zip(keys) {
@@ -234,12 +227,12 @@ fn ask_extra(rows: &[&Row], keys: &[String]) -> CiMap<Map<String, Value>> {
     out
 }
 
-/// [Invoke-ChatqCrashContinue](src/overlay-data.ps1): each chat a VS Code
-/// restart cut off - every restart row, whatever took the window - with no
-/// job queued or running, not answered, not set to never and not open where
-/// its own claude continues it, is continued ([continue_chats], `why`
-/// restart), the watcher asked, and the chat marked answered with source
-/// crash. Returns the keys continued. Never fails: a throw is logged.
+/// The crash continue: each chat a VS Code restart cut off - every restart
+/// row, whatever took the window - with no job queued or running, not
+/// answered, not set to never and not open where its own claude continues it,
+/// is continued ([continue_chats], `why` restart), the watcher asked, and the
+/// chat marked answered with source crash. Returns the keys continued. Never
+/// fails: a throw is logged.
 fn crash_continue(
     act: &ActEnv,
     env: &Env,
@@ -361,15 +354,13 @@ fn try_crash_continue(
     Ok(out)
 }
 
-/// The console's Continue (the WPF console's `Invoke-ChatConsoleContinue` and
-/// `Save-ChatConsoleAskAnswer`): `items` (ask::step_row's
-/// rows, a restart's as the collector's row of it) continued
-/// ([continue_chats]), the watcher poked once if any got a job, and the
-/// chats of `ask` (ask::Ask::to_step_json, null with none) that got a job or
-/// had one marked answered - `continue`, source `console`, the new jobs'
-/// numbers. A chat that failed stays unanswered. Done always. request
-/// {stale: false, queued, had, fails, watcher}: the counts and failures the
-/// host says in the console ([crate::words::continue_say]).
+/// The console's Continue: `items` (ask::step_row's rows, a restart's as the
+/// collector's row of it) continued ([continue_chats]), the watcher poked once
+/// if any got a job, and the chats of `ask` (ask::Ask::to_step_json, null with
+/// none) that got a job or had one marked answered - `continue`, source
+/// `console`, the new jobs' numbers. A chat that failed stays unanswered. Done
+/// always. request {stale: false, queued, had, fails, watcher}: the counts and
+/// failures the host says in the console ([crate::words::continue_say]).
 pub fn ask_continue(
     act: &ActEnv,
     env: &Env,
@@ -440,16 +431,14 @@ pub fn ask_continue(
 }
 
 /// The panel's and the timer's Continue, the `ask-answer` step's `continue`
-/// ([Invoke-ChatOverlayActStep](src/overlay-host.ps1),
-/// [Complete-ChatqResetAsk](src/overlay-data.ps1)): the chats of `ask`
-/// (ask::Ask::to_step_json, null with none) named by `keys` continued
-/// ([continue_chats]), the watcher asked once if any got a job, each chat
-/// with a job marked answered - one that had one already with every seq it
-/// has waiting or running - the words said, and the watcher asked for watched
-/// ([ask_watch]). None of `keys` in the ask: stale, nothing done. Done: not
-/// stale. request {stale, queued, watcher}. Not [ask_continue], whose chats
-/// are the console's and which follows no watcher of its own. Vector:
-/// native/vectors/overlay-ask-answer.json.
+/// (the host's act step): the chats of `ask` (ask::Ask::to_step_json, null
+/// with none) named by `keys` continued ([continue_chats]), the watcher asked
+/// once if any got a job, each chat with a job marked answered - one that had
+/// one already with every seq it has waiting or running - the words said, and
+/// the watcher asked for watched ([ask_watch]). None of `keys` in the ask:
+/// stale, nothing done. Done: not stale. request {stale, queued, watcher}. Not
+/// [ask_continue], whose chats are the console's and which follows no watcher
+/// of its own. Vector: native/vectors/overlay-ask-answer.json.
 ///
 /// One difference from the step, on purpose: where the watcher cannot be
 /// asked (its wake file not written) the step logs that, and marks and says
@@ -466,7 +455,7 @@ pub fn ask_go(
 ) -> Acted {
     let auto = auto_dir(act);
     // the step reads the answers before it looks at the ask, and that read
-    // prunes (Read-ChatqAskState): on a stale answer too
+    // prunes (the old markers): on a stale answer too
     marks::prune(&auto, (act.now)());
     let (rows, aks): (Vec<Row>, Vec<String>) = list(ask, "items")
         .into_iter()
@@ -612,11 +601,11 @@ pub fn ask_go(
 }
 
 // ------------------------------------------------------------ the auto scan
-/// [Format-ChatqAutoTitle](src/auto-continue.ps1), `$sid.Substring(0, 8)`:
-/// the words of the scan's log line. The scan itself, [Invoke-ChatqAutoContinueScan]
-/// with [New-ChatqAutoJob], is chatq-core's ([chatq_core::autoscan]), which
-/// chatqd runs as `Source::Watcher`; here it runs as `Source::Overlay`, whose
-/// words and `source` field are the overlay's.
+/// A chat's title as the auto log cuts it, `$sid.Substring(0, 8)`: the words
+/// of the scan's log line. The scan itself and the job it makes are
+/// chatq-core's ([chatq_core::autoscan]), which chatqd runs as
+/// `Source::Watcher`; here it runs as `Source::Overlay`, whose words and
+/// `source` field are the overlay's.
 pub use chatq_core::autoscan::scan::{auto_title, sid8};
 
 /// What the scan reads the machine by, from this step's: its paths, clock,
@@ -640,10 +629,9 @@ fn auto_env(act: &ActEnv, env: &Env) -> AutoEnv {
     }
 }
 
-/// [Invoke-ChatqAutoContinueScan](src/auto-continue.ps1) over `rows`, `every`
-/// the jobs there are, as the overlay: [chatq_core::autoscan::scan::auto_scan]
-/// with `Source::Overlay`. The jobs queued; an Err half way is logged, not
-/// thrown.
+/// The auto scan over `rows`, `every` the jobs there are, as the overlay:
+/// [chatq_core::autoscan::scan::auto_scan] with `Source::Overlay`. The jobs
+/// queued; an Err half way is logged, not thrown.
 fn auto_scan(
     act: &ActEnv,
     env: &Env,
@@ -668,7 +656,7 @@ fn auto_scan(
     )
 }
 
-/// Where `Get-ChatqJobs` puts a continue in `views` (the jobs queued,
+/// Where the jobs' order puts a continue in `views` (the jobs queued,
 /// running or needing input): behind the jobs put first, the continues and the
 /// restarts' prompts, ahead of every other prompt - so that this pass's
 /// "sends" agree with the watcher's.
@@ -690,12 +678,11 @@ fn put_continue(views: &mut Vec<JobView>, job: Value) {
     );
 }
 
-/// [Update-ChatOverlayAuto](src/auto-continue.ps1) with `-Scan` over `rows`,
-/// in the step's look: nothing happens where the mode wants nothing (no
-/// switch on, no chat set to always); else the scan, each job it queued put
-/// in `views` ([put_continue]) and kept in `queued` (`$Ctx.AutoQueued`), the
-/// watcher poked once, and the config read again. Whether it queued anything.
-/// An Err leaves `queued` as it was.
+/// The auto pass with its scan over `rows`, in the step's look: nothing
+/// happens where the mode wants nothing (no switch on, no chat set to always);
+/// else the scan, each job it queued put in `views` ([put_continue]) and kept
+/// in `queued` (`$Ctx.AutoQueued`), the watcher poked once, and the config
+/// read again. Whether it queued anything. An Err leaves `queued` as it was.
 #[allow(clippy::too_many_arguments)]
 fn overlay_auto(
     act: &ActEnv,
@@ -728,9 +715,8 @@ fn overlay_auto(
 }
 
 /// What [look_queue] does once the scan queued something: the queue's times
-/// worked out again over `views` ([Get-ChatqBlocks](src/alerts.ps1),
-/// Get-ChatqEta), and the states of the cut-offs by chat from them
-/// ([Update-ChatOverlayAutoStates](src/auto-continue.ps1)).
+/// worked out again over `views` (the blocks and the ETA), and the states of
+/// the cut-offs by chat from them.
 fn auto_states(
     act: &ActEnv,
     env: &Env,
@@ -770,10 +756,10 @@ fn auto_states(
     Ok(ctx.states)
 }
 
-/// [Show-ChatOverlayAutoQueued](src/auto-continue.ps1): the first continue
-/// the scan queued is said in a balloon - when it goes, from its state in
-/// `states` - with where to take it back, unless that was said before; then
-/// the state is marked told. A failure is logged; what was said stays.
+/// The first continue the scan queued is said in a balloon - when it goes,
+/// from its state in `states` - with where to take it back, unless that was
+/// said before; then the state is marked told. A failure is logged; what was
+/// said stays.
 fn announce(
     act: &ActEnv,
     queued: &[Value],
@@ -1254,7 +1240,7 @@ mod tests {
             said(&got),
             [
                 "queued 1 continue ahead of the prompts waiting; Lost chat: not found",
-                "the watcher did not start - chatqrun -Foreground shows why",
+                "the watcher did not start - data/logs/chatqd.log may say why",
             ]
         );
         let seq = r.jobs()[0]["seq"].as_i64().expect("seq");
@@ -2084,5 +2070,34 @@ mod tests {
             None
         );
         assert!(hold_until(SID1, Some(now), &[entry(SID1, "claude-vscode", "")], now).is_some());
+    }
+
+    /// A panel retries a 529 by itself: its chat waits till 5 minutes past
+    /// the 529, not past now.
+    #[test]
+    fn a_529_chat_open_in_a_panel_is_held_5_minutes_past_the_529() {
+        let r = rig("auto-529-panel");
+        auto_on(&r);
+        r.chat(SID1, "Fix the build");
+        let began = (r.now - Duration::hours(1)).timestamp_millis();
+        r.put(
+            "../claude/sessions/4100.json",
+            &format!("{{\"pid\":4100,\"sessionId\":\"{SID1}\",\"status\":\"idle\",\"kind\":\"interactive\",\"entrypoint\":\"claude-vscode\",\"startedAt\":{began}}}"),
+        );
+        let procs = json!([{ "pid": 4100, "parent": 1, "name": "claude",
+            "start": stamp_utc(r.now - Duration::hours(1)) }]);
+        let at = r.now - Duration::minutes(3);
+        let mut row = limit_row(&r, SID1, "Fix the build", "u-1");
+        row["why"] = json!("overloaded");
+        row["at"] = json!(stamp_utc(at));
+        row["resetsAt"] = Value::Null;
+        let (got, _, _) = r.run(&json!({ "procs": procs, "auto": [row] }), false);
+        assert_eq!(request(&got), (true, 0, 1));
+        let jobs = r.jobs();
+        assert_eq!(jobs[0]["deferWhy"], "vscode");
+        assert_eq!(
+            jobs[0]["deferUntil"],
+            json!(stamp_utc(at + Duration::minutes(5)))
+        );
     }
 }

@@ -3,19 +3,26 @@
 //! Windows can lint it (`cargo clippy --target aarch64-apple-darwin`, with
 //! that target added); only the native-macos CI leg builds and runs it.
 
-use super::{Kind, Piped};
+use super::Piped;
+use super::proxy::{self, Entry, Picked, ProxyKind};
+use crate::http::{loopback, url_host};
 use chatq_core::time::Flavour;
+use core_foundation::array::{CFArray, CFArrayRef};
+use core_foundation::base::{CFEqual, CFType, TCFType, kCFAllocatorDefault};
+use core_foundation::dictionary::{CFDictionary, CFDictionaryGetValue, CFDictionaryRef};
+use core_foundation::number::CFNumber;
+use core_foundation::string::{CFString, CFStringRef};
+use core_foundation::url::{CFURL, CFURLCreateWithString, CFURLRef};
 use std::fs::{self, File};
-use std::io;
+use std::io::{self, Write};
 use std::os::fd::OwnedFd;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::ptr;
+use std::sync::Once;
 use std::thread;
 use std::time::{Duration, Instant};
-
-/// .NET ticks at 1970-01-01.
-const UNIX_TICKS: i64 = 621_355_968_000_000_000;
 
 /// No message queue on Unix.
 pub fn peek_message() {}
@@ -63,13 +70,12 @@ pub fn is_chatqd(pid: u32) -> bool {
 }
 
 /// `nohup <exe> <args…> > D/logs/watcher.out 2> D/logs/watcher.err`, as
-/// [Start-ChatqWatcherProcess](src/watcher.ps1) starts one. Unlike Windows,
+/// a watcher is started. Unlike Windows,
 /// the child is already running when its pid is known, so a fast ack can
 /// come before pending.json does. In a session of its own, so Ctrl+C in the
 /// terminal that started it does not reach it.
 // Deferred: DEFERRED.md "The Mac's process groups, never run in a terminal"
 pub fn launch(
-    _kind: Kind,
     exe: &str,
     args: &[String],
     cwd: &str,
@@ -101,7 +107,7 @@ pub fn launch(
 }
 
 /// SPEC 2.7: a session of this process's own, so a terminal's Ctrl+C does not
-/// reach a watcher PowerShell started with nohup alone. Refused to a group
+/// reach a watcher started with nohup alone. Refused to a group
 /// leader, as to one [launch] already gave a session, which changes nothing.
 // Deferred: DEFERRED.md "The Mac's process groups, never run in a terminal"
 pub fn own_session() {
@@ -109,10 +115,11 @@ pub fn own_session() {
     unsafe { libc::setsid() };
 }
 
-/// A helper step's process (SPEC 3.6).
+/// A child chatqd waits for.
 pub struct Waited(Child);
 
-/// Starts a helper step: `exe args` in `cwd`, stdio on null. Not [launch],
+/// Starts a child to be waited for (a run's `--cancel`): `exe args` in `cwd`,
+/// stdio on null. Not [launch],
 /// which truncates D/logs/watcher.out and .err for watcher launches only.
 pub fn spawn_waited(exe: &str, args: &[String], cwd: &str) -> io::Result<Waited> {
     Command::new(exe)
@@ -126,7 +133,7 @@ pub fn spawn_waited(exe: &str, args: &[String], cwd: &str) -> io::Result<Waited>
 }
 
 impl Waited {
-    /// Waits up to `timeout` for the step to end: its exit code as .NET's
+    /// Waits up to `timeout` for the child to end: its exit code as .NET's
     /// `ExitCode` reads it (128 + the signal for a killed one), or None
     /// while it still runs.
     pub fn wait(&mut self, timeout: Duration) -> Option<i32> {
@@ -293,32 +300,120 @@ fn children(pid: libc::pid_t) -> Vec<libc::pid_t> {
     buf.into_iter().take_while(|&p| p > 0).collect()
 }
 
-/// chatqd's own start time as .NET UTC ticks: `proc_pidinfo`'s start, the
-/// source of .NET's `Process.StartTime` (SPEC 3.6).
-pub fn own_start_ticks() -> io::Result<i64> {
-    // SAFETY: proc_bsdinfo is plain integers and bytes, so all-zero is valid.
-    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
-    let size = size_of::<libc::proc_bsdinfo>() as libc::c_int;
-    // SAFETY: info is a writable buffer of exactly size bytes.
-    let n = unsafe {
-        libc::proc_pidinfo(
-            std::process::id() as libc::c_int,
-            libc::PROC_PIDTBSDINFO,
-            0,
-            (&raw mut info).cast(),
-            size,
-        )
-    };
-    if n != size {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(UNIX_TICKS + info.pbi_start_tvsec as i64 * 10_000_000 + info.pbi_start_tvusec as i64 * 10)
+#[link(name = "CFNetwork", kind = "framework")]
+unsafe extern "C" {
+    fn CFNetworkCopySystemProxySettings() -> CFDictionaryRef;
+    fn CFNetworkCopyProxiesForURL(url: CFURLRef, settings: CFDictionaryRef) -> CFArrayRef;
+    static kCFProxyTypeKey: CFStringRef;
+    static kCFProxyHostNameKey: CFStringRef;
+    static kCFProxyPortNumberKey: CFStringRef;
+    static kCFProxyTypeHTTP: CFStringRef;
+    static kCFProxyTypeHTTPS: CFStringRef;
+    static kCFProxyTypeAutoConfigurationURL: CFStringRef;
+    static kCFProxyTypeAutoConfigurationJavaScript: CFStringRef;
 }
 
-/// The system proxy: not read on macOS yet, so the poll goes direct.
+/// The system proxy for `url` (the origin alone), as .NET's `MacProxy` finds
+/// it: CFNetwork's list for the URL under the system's settings, its
+/// exceptions list included, then [proxy::pick]. A loopback host goes
+/// direct, as on Windows. The answer is `http://host:port`. A PAC script is
+/// not run: said once on stderr (a launched watcher's data/logs/watcher.err),
+/// and the request goes direct. `HTTPS_PROXY`, which pwsh puts first, is not
+/// read.
 // Deferred: DEFERRED.md "chatqd's listening on a Mac"
-pub fn system_proxy(_url: &str) -> Option<String> {
-    None
+pub fn system_proxy(url: &str) -> Option<String> {
+    if loopback(url_host(url)) {
+        return None;
+    }
+    match proxy::pick(&proxies(url)) {
+        Picked::Proxy(p) => Some(p),
+        Picked::Script => {
+            static SAID: Once = Once::new();
+            SAID.call_once(|| {
+                let _ = writeln!(
+                    io::stderr(),
+                    "the system proxy is a PAC script, which chatqd does not run: going direct"
+                );
+            });
+            None
+        }
+        Picked::Direct => None,
+    }
+}
+
+/// CFNetwork's proxies for `url`, in the order to try them; none when a call
+/// gives NULL. What a `Copy` or `Create` call returns is released here, by the
+/// wrapper's drop; what is read out of the list is borrowed from it.
+fn proxies(url: &str) -> Vec<Entry> {
+    // SAFETY: no arguments; the dictionary is ours to release, or NULL.
+    let settings = unsafe { CFNetworkCopySystemProxySettings() };
+    if settings.is_null() {
+        return Vec::new();
+    }
+    // SAFETY: not NULL, and owned by the Create rule.
+    let settings: CFDictionary = unsafe { TCFType::wrap_under_create_rule(settings) };
+    let text = CFString::new(url);
+    // SAFETY: text lives over the call; NULL for a string that is no URL.
+    let url = unsafe {
+        CFURLCreateWithString(kCFAllocatorDefault, text.as_concrete_TypeRef(), ptr::null())
+    };
+    if url.is_null() {
+        return Vec::new();
+    }
+    // SAFETY: not NULL, and owned by the Create rule.
+    let url = unsafe { CFURL::wrap_under_create_rule(url) };
+    // SAFETY: both arguments are live objects of the types asked for.
+    let list = unsafe {
+        CFNetworkCopyProxiesForURL(url.as_concrete_TypeRef(), settings.as_concrete_TypeRef())
+    };
+    if list.is_null() {
+        return Vec::new();
+    }
+    // SAFETY: not NULL, and owned by the Create rule.
+    let list: CFArray = unsafe { TCFType::wrap_under_create_rule(list) };
+    list.get_all_values()
+        .into_iter()
+        .filter(|d| !d.is_null())
+        // SAFETY: CFNetwork's list holds dictionaries, alive as long as it.
+        .map(|d| unsafe { entry(d.cast()) })
+        .collect()
+}
+
+/// One dictionary of CFNetwork's list.
+///
+/// # Safety
+/// `d` is a live CFDictionary of CFNetwork's proxy keys.
+unsafe fn entry(d: CFDictionaryRef) -> Entry {
+    let value = |key: CFStringRef| {
+        // SAFETY: d is live (the caller) and key is one of CFNetwork's.
+        let v = unsafe { CFDictionaryGetValue(d, key.cast()) };
+        // SAFETY: a value borrowed from d, retained by the wrapper.
+        (!v.is_null()).then(|| unsafe { CFType::wrap_under_get_rule(v) })
+    };
+    // SAFETY: the constants are CFNetwork's own strings, only read.
+    unsafe {
+        let is = |v: &CFType, name: CFStringRef| CFEqual(v.as_CFTypeRef(), name.cast()) != 0;
+        let kind = match value(kCFProxyTypeKey) {
+            Some(t) if is(&t, kCFProxyTypeHTTP) => ProxyKind::Http,
+            Some(t) if is(&t, kCFProxyTypeHTTPS) => ProxyKind::Https,
+            Some(t)
+                if is(&t, kCFProxyTypeAutoConfigurationURL)
+                    || is(&t, kCFProxyTypeAutoConfigurationJavaScript) =>
+            {
+                ProxyKind::Script
+            }
+            _ => ProxyKind::Other,
+        };
+        Entry {
+            kind,
+            host: value(kCFProxyHostNameKey)
+                .and_then(|v| v.downcast::<CFString>())
+                .map(|s| s.to_string()),
+            port: value(kCFProxyPortNumberKey)
+                .and_then(|v| v.downcast::<CFNumber>())
+                .and_then(|n| n.to_i64()),
+        }
+    }
 }
 
 /// chatqd's own peak resident set in bytes, for the tests that bound what a

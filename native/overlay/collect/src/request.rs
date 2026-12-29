@@ -1,12 +1,11 @@
-//! The open and watch requests the chip's native open writes. PowerShell
-//! twins in [src/chatrm.ps1]: Write-ChatOpenRequest, Write-ChatWatchRequest
-//! and Read-ChatRunState; [run_hosts] is one of the two conditions
-//! Show-ChatFresh ([src/live-chats.ps1]) holds inline, [running_job] (now
-//! chatq_core::fresh's, re-exported here) the other.
+//! The open and watch requests the chip's native open writes, and the read of
+//! a run's state; [run_hosts] is one of the two conditions of showing a chat
+//! fresh, [running_job] (now chatq_core::fresh's, re-exported here) the
+//! other.
 //!
 //! Both requests go to data/open-request through [save_request], which
-//! carries the few written just before them. The keys run in the order
-//! PowerShell writes them (`serde_json` keeps it, `preserve_order`).
+//! carries the few written just before them. The keys run in the order they
+//! are written (`serde_json` keeps it, `preserve_order`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,11 +17,11 @@ use serde_json::{Map, Value, json};
 use crate::judge::Old;
 use crate::remove::store::{guid, save_request};
 
-/// [Show-ChatFresh](src/live-chats.ps1)'s running-job condition, ported in
+/// The running-job condition of showing a chat fresh, ported in
 /// chatq_core::fresh with the rest of it.
 pub use chatq_core::fresh::running_job;
 
-/// What [write_open] is given: Write-ChatOpenRequest's parameters. `busy`
+/// What [write_open] is given. `busy`
 /// is not one: the chip leaves it null, it judges nothing.
 pub struct Open<'a> {
     pub sid: &'a str,
@@ -45,7 +44,7 @@ fn home_of(h: &str) -> Value {
     if h.is_empty() { Value::Null } else { json!(h) }
 }
 
-/// [Write-ChatOpenRequest](src/chatrm.ps1): show this chat in the window
+/// The open request: show this chat in the window
 /// that has it. `file` only with a transcript. The request's id, which the
 /// chip waits for a window to answer ([crate::resume]).
 pub fn write_open(
@@ -115,7 +114,7 @@ pub struct Watch<'a> {
     pub host_pids: &'a [i32],
 }
 
-/// [Write-ChatWatchRequest](src/chatrm.ps1): the open request's file and
+/// The watch request: the open request's file and
 /// targeting, for the live view of the run a queued prompt is going into.
 pub fn write_watch(path: &Path, lock: &Path, r: &Watch, now: Instant, zone: Zone, fl: Flavour) {
     let mut req = Map::new();
@@ -132,7 +131,7 @@ pub fn write_watch(path: &Path, lock: &Path, r: &Watch, now: Instant, zone: Zone
     save_request(path, lock, req, now, zone, fl);
 }
 
-/// [Read-ChatRunState](src/chatrm.ps1): data/run-state as the watcher last
+/// data/run-state as the watcher last
 /// wrote it, or None. One read, no retry: a file mid-write is None, as it
 /// is there. The BOMs are trimmed as `TrimStart([char]0xFEFF)` trims them,
 /// all of them.
@@ -145,7 +144,7 @@ pub fn read_run_state(path: &Path, fl: Flavour) -> Option<Value> {
     ps_return(parse_tolerant_in(body, fl).value, fl)
 }
 
-/// [Read-ChatRunState](src/chatrm.ps1) `-JobId`: the job's own file,
+/// [read_run_state] for one job (`job_id`): the job's own file,
 /// `data/run-states/<jobId>.json`, else the slot `data/run-state` if it names
 /// that job (case-blind). A text that is no object is no run-state.
 /// Deferred: DEFERRED.md "The legacy run-state slot".
@@ -169,7 +168,7 @@ fn as_int(v: &Value) -> Option<i32> {
     }
 }
 
-/// The windows a run's handover asked, from Show-ChatFresh's chip branch:
+/// The windows a run's handover asked, by the chip's rule:
 /// `hostPids` of the run state, zeros dropped, only while it is `job_id`'s
 /// and in phase `handover` or `running` (both case-blind). Otherwise none.
 pub fn run_hosts(rs: Option<&Value>, job_id: &str) -> Vec<i32> {

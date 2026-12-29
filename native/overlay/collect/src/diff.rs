@@ -126,7 +126,7 @@ pub const LOOK_HOLD: u32 = 32;
 /// Usage's files are looked at every 30 s by each side at its own phase,
 /// up to 15 passes apart, and PowerShell's snapshot is saved a pass or two
 /// after its read: 20 passes, 40 s. (A new rollout is listed every 5
-/// minutes, which no hold covers: FUTURE_WORK.md.) The watcher's word is
+/// minutes, which no hold covers.) The watcher's word is
 /// asked every 10 s by each side at its own phase ([crate::watch]): 10
 /// passes, 20 s.
 pub const HOLDS: &[(&str, u32)] = &[
@@ -769,21 +769,6 @@ pub fn cut_rows(ps: &Value, peek: &[Row]) -> Vec<FieldDiff> {
     out
 }
 
-/// [cut_rows] for a check day: `rust`'s own snapshot's cut-off rows in the
-/// place of the peek look's, against the checker's (`ps`).
-pub(crate) fn cut_rows_of(ps: &Value, rust: &Value) -> Vec<FieldDiff> {
-    let own: Vec<Row> = rust
-        .get("rows")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
-        .iter()
-        .filter(|r| is_cut(r))
-        .filter_map(|r| r.as_object().cloned())
-        .collect();
-    cut_rows(ps, &own)
-}
-
 // ---------------------------------------------------------------- persistence
 
 /// The differences seen pass after pass: one is reported once it has held
@@ -1397,23 +1382,5 @@ mod tests {
         let one = json!({ "rows": [ps["rows"][0].clone()] });
         assert_eq!(paths(&cut_rows(&one, &late)), ["cut[c:a].since"]);
         assert!(cut_rows(&json!({}), &[]).is_empty());
-    }
-
-    #[test]
-    fn a_check_days_cut_rows_are_the_hosts_own_rows() {
-        let ps = json!({ "rows": [
-            { "key": "c:a", "status": "cutoff", "since": 1000, "stop": "limit", "title": "A" },
-            { "key": "s:b", "status": "cutoff", "since": 2000, "title": "B" },
-        ] });
-        let rust = json!({ "rows": [
-            { "key": "c:a", "status": "cutoff", "since": 1000, "stop": "limit", "title": "A2" },
-            { "key": "s:d", "status": "idle", "title": "D" },
-        ] });
-        let own: Vec<Row> = vec![rust["rows"][0].as_object().unwrap().clone()];
-        assert_eq!(cut_rows_of(&ps, &rust), cut_rows(&ps, &own));
-        assert_eq!(
-            paths(&cut_rows_of(&ps, &rust)),
-            ["cut[c:a].title", "cut[s:b]"]
-        );
     }
 }

@@ -1,10 +1,10 @@
-// What the console's When choice means: `ConvertFrom-ChatConsoleWhen` of the WPF console
-// ported, less its At branch (D27 of docs/console-slint-spec.md): this console
+// What the console's When choice means, less the WPF console's At branch
+// (D27 of docs/console-slint-spec.md): this console
 // has no At choice, so 'at' reads as In, as any unknown chip does. A draft the
 // WPF console saved with at opens as In with its text kept, so Send refuses it
 // ("is not a time - 90m, 2h or 1d") until changed and never sends early. The
 // console's own half is small: next and turn hold no time, in hands the field
-// to [ConvertFrom-ChatqWhen](src/commands.ps1) and turns its refusal into a
+// to chatq-core's parser and turns its refusal into a
 // sentence. That function is chatq-core's when::convert_from_when (one port,
 // answering this vector and jobs-when.json): its rules, and which forms of
 // .NET's TryParse it reads, are written there. Its -At path stays for chatq.

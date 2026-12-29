@@ -3,22 +3,73 @@
 //! a lock, raises a window or touches another process. [procs] lists the
 //! processes, [front]
 //! names the window in front and lets the host's console come forward,
-//! [mem] reads Windows' memory, [spawn] starts a PowerShell step (SPEC 3.9)
-//! and waits for it, or ends it past its time, [trash] fills the Recycle
-//! Bin; the small ones every area may need are here.
+//! [mem] reads Windows' memory, [spawn] starts the processes the host
+//! launches (SPEC 3.9), [trash] fills the Recycle
+//! Bin and the Mac's Trash, [bin] reads whether the bin would keep a file; the small ones every area may need are here.
 
 #![allow(unsafe_code)]
 
+#[cfg(windows)]
+pub mod bin;
 pub mod front;
 pub mod http;
 pub mod mem;
 pub mod procs;
 pub mod spawn;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub mod trash;
 
-/// `[Environment]::MachineName`: the NetBIOS name ([Test-ChatqSessionAlive](src/live-chats.ps1)'s
-/// pidDomain test).
+/// `from` renamed to `to`, where nothing is at `to`: what is there is never
+/// written over.
+#[cfg(windows)]
+pub fn rename_new(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    use windows::Win32::Storage::FileSystem::{MOVE_FILE_FLAGS, MoveFileExW};
+    use windows::core::PCWSTR;
+    // past MAX_PATH only a verbatim path is taken
+    let wide = |p: &std::path::Path| -> std::io::Result<Vec<u16>> {
+        use std::os::windows::ffi::OsStrExt;
+        let full = std::path::absolute(p)?;
+        let s = full.to_string_lossy();
+        let long = if s.starts_with(r"\\?\") {
+            None
+        } else if let Some(share) = s.strip_prefix(r"\\") {
+            Some(format!(r"\\?\UNC\{share}"))
+        } else {
+            Some(format!(r"\\?\{s}"))
+        };
+        let os = long.map_or_else(|| full.clone().into_os_string(), Into::into);
+        Ok(os.encode_wide().chain([0]).collect())
+    };
+    let (a, b) = (wide(from)?, wide(to)?);
+    // SAFETY: both are NUL-ended and live past the call. No flag: a `to`
+    // that is there fails it.
+    unsafe { MoveFileExW(PCWSTR(a.as_ptr()), PCWSTR(b.as_ptr()), MOVE_FILE_FLAGS(0)) }
+        .map_err(|_| std::io::Error::last_os_error())
+}
+
+#[cfg(target_os = "macos")]
+pub fn rename_new(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let c = |p: &std::path::Path| std::ffi::CString::new(p.as_os_str().as_bytes());
+    let (a, b) = (c(from)?, c(to)?);
+    // SAFETY: both are NUL-ended and live past the call.
+    match unsafe { libc::renamex_np(a.as_ptr(), b.as_ptr(), libc::RENAME_EXCL) } {
+        0 => Ok(()),
+        _ => Err(std::io::Error::last_os_error()),
+    }
+}
+
+/// Elsewhere a look, then the rename: there is no chat app there to race.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn rename_new(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    if std::fs::symlink_metadata(to).is_ok() {
+        return Err(std::io::ErrorKind::AlreadyExists.into());
+    }
+    std::fs::rename(from, to)
+}
+
+/// `[Environment]::MachineName`: the NetBIOS name (a session's pidDomain
+/// test).
 #[cfg(windows)]
 pub fn machine_name() -> String {
     use windows::Win32::System::WindowsProgramming::GetComputerNameW;
@@ -55,7 +106,7 @@ pub fn machine_name() -> String {
 }
 
 /// `[System.IO.DriveInfo]::new($letter).DriveType -eq 'Network'`
-/// ([Test-ChatOverlayNetworkPath](src/overlay-data.ps1)).
+/// (the Recent list's network-path test).
 #[cfg(windows)]
 pub fn is_network_drive(letter: char) -> bool {
     use windows::Win32::Storage::FileSystem::GetDriveTypeW;
@@ -78,11 +129,10 @@ pub fn is_network_drive(_letter: char) -> bool {
 }
 
 /// chatq-core's, which chatqd asks too: the console leaves a folder on any
-/// other drive to the step.
+/// other drive alone.
 pub use chatq_core::fsx::is_fixed_drive;
 
-/// [chatq_core::idle::seconds], which a PowerShell step is fed so that it
-/// compiles nothing. Off Windows None: the Mac overlay keeps no idle time.
+/// [chatq_core::idle::seconds]. Off Windows None: the Mac overlay keeps no idle time.
 #[cfg(windows)]
 pub fn idle_seconds() -> Option<f64> {
     chatq_core::idle::seconds(chatq_core::time::Flavour::Desktop)
@@ -175,9 +225,9 @@ pub fn own_threads() -> Option<u32> {
 }
 
 /// `[System.IO.File]::GetLastWriteTimeUtc($f).Ticks` where the file is
-/// there, else 0, as [Get-ChatOverlayCredStamp](src/overlay-data.ps1) has
-/// it: through the file's attributes, as .NET reads them, so the file
-/// itself is never opened - the usage asks' look at `.credentials.json`.
+/// there, else 0: through the file's attributes, as .NET reads them, so the
+/// file itself is never opened - the usage asks' look at
+/// `.credentials.json`.
 #[cfg(windows)]
 pub fn write_ticks(path: &std::path::Path) -> i64 {
     use std::os::windows::ffi::OsStrExt;
@@ -219,7 +269,7 @@ pub fn write_ticks(path: &std::path::Path) -> i64 {
 }
 
 /// `[CultureInfo]::CurrentCulture`'s block for a native watcher's launch
-/// ([Get-ChatqWatcherLaunch](src/watcher.ps1)): the user's locale as Windows
+/// (a native watcher's launch): the user's locale as Windows
 /// has it, with the user's own overrides - the name, the time separator, the
 /// digit group separator and the group sizes. Its sizes are .NET's
 /// `ConvertWin32GroupString` of the locale's grouping (`3;0` is `[3]`,
@@ -306,7 +356,7 @@ pub fn group_sizes(win32: &str) -> Vec<u32> {
 }
 
 /// Is there a live process at `pid`? One we may not open is there
-/// ([Test-ChatqNativeAlive](src/watcher.ps1)).
+/// (a native process's liveness test).
 #[cfg(windows)]
 pub fn alive(pid: u32) -> bool {
     use windows::Win32::Foundation::CloseHandle;
@@ -340,8 +390,7 @@ pub fn alive(_pid: u32) -> bool {
 }
 
 /// Is the live process at `pid` a chatqd? By its image's file name, so a
-/// reused pid is not taken for one ([Test-ChatqNativeAlive](src/watcher.ps1)
-/// -Chatqd).
+/// reused pid is not taken for one.
 #[cfg(windows)]
 pub fn is_chatqd(pid: u32) -> bool {
     use windows::Win32::Foundation::CloseHandle;

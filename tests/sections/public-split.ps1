@@ -15,8 +15,8 @@ $psPub = Join-Path $sb 'public'
 [System.IO.File]::WriteAllText((Join-Path $psSeed '.gitignore'), "data/`n", $utf8)
 # what older syncs left there and this one takes away
 $null = New-Item -ItemType Directory -Path (Join-Path $psSeed 'docs') -Force
-[System.IO.File]::WriteAllText((Join-Path $psSeed 'docs\overlay-demo.md'), "old`n", $utf8)
-& git -C $psSeed add .gitignore docs/overlay-demo.md
+[System.IO.File]::WriteAllText((Join-Path $psSeed 'docs\testing-by-hand.md'), "old`n", $utf8)
+& git -C $psSeed add .gitignore docs/testing-by-hand.md
 & git -C $psSeed -c user.email=sync@example.invalid -c user.name=sync -c commit.gpgsign=false commit -q -m 'seed'
 & git -C $psSeed push -q $psBare HEAD:main
 # the sync's commit-tree runs in this repo: an identity, and no signing a
@@ -32,10 +32,10 @@ try {
 & git clone -q $psBare $psPub
 $psHead = @(& git -C $root ls-tree -r --name-only HEAD)
 $psGot = @(& git -C $psPub ls-files)
-$psWant = @($psHead | Where-Object { $_ -in 'install.ps1', 'Chat-Session-Agent-Mk5.ps1', 'README.md', 'CHANGELOG.md', 'LICENSE', 'docs/reply.html', 'docs/sw.js', 'docs/app.webmanifest', 'docs/hero.png', 'docs/skin-pack.md', 'SECURITY.md', 'CONTRIBUTING.md', '.github/workflows/build.yml' -or $_ -like 'src/*.ps1' -or $_ -like 'docs/demo-*' -or $_ -like 'docs/icon-*.png' -or $_ -like 'docs/guide-*.md' -or $_ -like '.github/ISSUE_TEMPLATE/*' -or ($_ -match '^(native|extension|device|skins|tests|tools)/' -and $_ -notmatch '(^|/)SPEC\.md$|-spec\.md$|^tests/.*\.md$') })
+$psWant = @($psHead | Where-Object { $_ -in 'install.ps1', 'Chat-Session-Agent-Mk5.ps1', 'README.md', 'CHANGELOG.md', 'LICENSE', 'docs/reply.html', 'docs/sw.js', 'docs/app.webmanifest', 'docs/hero.png', 'docs/skin-pack.md', 'docs/overlay-demo.md', 'SECURITY.md', 'CONTRIBUTING.md', '.github/workflows/build.yml' -or $_ -like 'src/*.ps1' -or $_ -like 'docs/demo-*' -or $_ -like 'docs/icon-*.png' -or $_ -like 'docs/guide-*.md' -or $_ -like '.github/ISSUE_TEMPLATE/*' -or ($_ -match '^(native|extension|device|skins|tests|tools)/' -and $_ -notmatch '(^|/)SPEC\.md$|-spec\.md$|^tests/.*\.md$') })
 $psMissing = @($psWant | Where-Object { $_ -notin $psGot })
-$psPrivate = @($psGot | Where-Object { $_ -match '(^|/)SPEC\.md$|-spec\.md$|^tests/.*\.md$' -or ($_ -like '.github/*' -and $_ -notlike '.github/ISSUE_TEMPLATE/*' -and $_ -ne '.github/workflows/build.yml') -or $_ -like '.vscode/*' -or $_ -in 'docs/overlay-demo.md', 'DEFERRED.md', 'FUTURE_WORK.md', 'TESTING.md', 'CLAUDE.md', 'docs/testing-by-hand.md' })
-Check 'the public repo gets the installer, the loader, every src/ file, the reply page and its app files, the pictures, the guides, the skin-pack format, the READMEs, the community files and the whole source, keeps its .gitignore, and gets no demo manual (the one it had goes), test notes, spec, planning doc or workflow but build.yml' (
+$psPrivate = @($psGot | Where-Object { $_ -match '(^|/)SPEC\.md$|-spec\.md$|^tests/.*\.md$' -or ($_ -like '.github/*' -and $_ -notlike '.github/ISSUE_TEMPLATE/*' -and $_ -ne '.github/workflows/build.yml') -or $_ -like '.vscode/*' -or $_ -in 'DEFERRED.md', 'FUTURE_WORK.md', 'TESTING.md', 'CLAUDE.md', 'docs/testing-by-hand.md' })
+Check 'the public repo gets the installer, the loader, every src/ file, the reply page and its app files, the pictures, the guides, the skin-pack format, the demo manual, the READMEs, the community files and the whole source, keeps its .gitignore, and gets no by-hand steps (the ones it had go), test notes, spec, planning doc or workflow but build.yml' (
     -not $psMissing.Count -and $psWant.Count -gt 500 -and -not $psPrivate.Count -and $psGot -contains '.gitignore') "missing $($psMissing -join ', ') / private $($psPrivate -join ', ') / said $($psSaid -join ' / ')"
 # the full changelog stays private: the public one is headings and first
 # paragraphs, HEAD's newest version and the milestones build.js names, no
@@ -69,6 +69,36 @@ $psSubject = @(& git -C $psPub log --format=%s)
 $psLeft = @(& git -C $root for-each-ref --format='%(refname)' refs/sync-public/)
 Check 'one commit on the seed, a second run pushes nothing, and its ref is gone' (
     $psSubject.Count -eq 2 -and $psSubject[1] -eq 'seed' -and ($psAgain -join ' ') -match 'already current' -and -not $psLeft.Count) "subjects $($psSubject -join ' | ') / again $($psAgain -join ' / ') / left $($psLeft -join ', ')"
+
+# -Candidate: the same public files to the test repo's main (here a bare repo
+# of the sandbox's own), no release; -NativeTree says the tree hash native/
+# has there, which the Mac part's build.json must name. The refusals are tried
+# with local paths only, so a broken guard could reach no real remote.
+$pcBare = Join-Path $sb 'mac-test.git'
+& git -c init.defaultBranch=main init -q --bare $pcBare
+& git -C $psSeed push -q $pcBare HEAD:main
+$prWas = $ErrorActionPreference
+foreach ($psK in $psEnv.Keys) { Set-Item "Env:$psK" $psEnv[$psK] }
+try {
+    try { $pcSaid = @(& $psPwsh -NoProfile -File $psSync -Candidate -Url $pcBare | ForEach-Object { "$_" }) } catch { $pcSaid = @("threw: $_") }
+    try { $pcTree = @(& $psPwsh -NoProfile -File $psSync -NativeTree -Url $pcBare | ForEach-Object { "$_" }) } catch { $pcTree = @("threw: $_") }
+    $ErrorActionPreference = 'Continue'
+    $pcNo = @(foreach ($pcArgs in @('-Candidate', '-Url', (Join-Path $sb 'no-such\cyberdeck-mk5.git')), @('-Candidate', '-Url', (Join-Path $sb 'no-such\Cyberdeck-MK5\')),
+            @('-Candidate', '-Release', '-Url', (Join-Path $sb 'no-such\x.git')), @('-NativeTree', '-Candidate', '-Url', (Join-Path $sb 'no-such\x.git'))) {
+            $pcErr = @(& $psPwsh -NoProfile -File $psSync @pcArgs 2>&1 | ForEach-Object { "$_" }) -join ' '
+            "$LASTEXITCODE $pcErr"
+        })
+    $ErrorActionPreference = $prWas
+} finally { $ErrorActionPreference = $prWas; foreach ($psK in $psEnv.Keys) { Remove-Item "Env:$psK" -EA SilentlyContinue } }
+$pcNative = (@(& git -C $pcBare rev-parse main:native) -join '').Trim()
+$pcOwn = (@(& git -C $root rev-parse HEAD:native) -join '').Trim()
+Check '-Candidate pushes the public files to the given repo''s main, one commit, and says there is no release' (
+    ($pcSaid -join ' ') -match "candidate on .*native/ $pcNative`: no release" -and (@(& git -C $pcBare log --format=%s main)).Count -eq 2 -and
+    (@(& git -C $pcBare rev-parse 'main^{tree}') -join '') -eq (@(& git -C $psPub rev-parse 'HEAD^{tree}') -join '')) "said $($pcSaid -join ' / ')"
+Check '-NativeTree prints the tree native/ has among the public files, not the private repo''s, and pushes nothing' (
+    $pcTree.Count -eq 1 -and $pcTree[0] -eq $pcNative -and $pcNative -match '^[0-9a-f]{40}$' -and $pcNative -ne $pcOwn) "said $($pcTree -join ' / '), pushed $pcNative, own $pcOwn"
+Check '-Candidate never takes the public repo, under any spelling, nor -Release; -NativeTree takes no other switch' (
+    $pcNo.Count -eq 4 -and $pcNo[0] -match '^1 .*never to' -and $pcNo[1] -match '^1 .*never to' -and $pcNo[2] -match '^1 .*makes no release' -and $pcNo[3] -match '^1 .*pushes nothing') ($pcNo -join ' // ')
 
 # -Ref: an older commit's files and title go public, not HEAD's. The script
 # finds its repo from its own place, so a fixture repo of its own gets a copy
@@ -176,6 +206,78 @@ $prGot = Export-VsixBin (Join-Path $prV 'good.vsix') '1.0.1' $prPanel $prPanelFi
 $prNone = Export-VsixBin (Join-Path $prV 'good.vsix') '9.9.9' (Join-Path $prV 'panel-none') $prPanelFiles
 Check 'the exe and notices come out of the VSIX itself, and none of another version''s' (
     $prGot -eq 2 -and [System.IO.File]::ReadAllText((Join-Path $prPanel 'chatq-overlay.exe'), $utf8) -eq 'exe from the vsix' -and (Test-Path -LiteralPath (Join-Path $prPanel 'THIRD-PARTY-NOTICES.html')) -and $prNone -eq 0) "got $prGot / none $prNone"
+
+# The Mac part of a release (tools/publish.ps1): out of the VSIX with its
+# build.json, and the zip a release carries checked before anything is pushed
+$pmTree = 'b' * 40
+$pmExe = New-Object byte[] 256
+foreach ($pmW in @(@(0, 3405691582), @(4, 2), @(8, 16777223), @(16, 128), @(20, 32), @(28, 16777228), @(36, 160), @(40, 32))) {
+    foreach ($pmI in 0..3) { $pmExe[$pmW[0] + $pmI] = [byte](([long]$pmW[1] -shr (24 - 8 * $pmI)) -band 255) }
+}
+$pmSha = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($pmExe)) -replace '-').ToLowerInvariant()
+function New-PmVsix([string]$Path, $Mac, [byte[]]$Exe) {
+    Remove-Item -LiteralPath $Path -Force -EA SilentlyContinue
+    $zf = [System.IO.Compression.ZipFile]::Open($Path, 'Create')
+    try {
+        $put = { param($n, [byte[]]$b) $s = $zf.CreateEntry($n).Open(); $s.Write($b, 0, $b.Length); $s.Dispose() }
+        $stamp = [ordered]@{ version = '1.0.1'; commit = $prC2; dirty = $false }
+        if ($Mac) { $stamp.mac = $Mac }
+        & $put 'extension/payload/build.json' $utf8.GetBytes(($stamp | ConvertTo-Json))
+        if ($Exe) {
+            & $put 'extension/payload/bin/1.0.1/universal-apple-darwin/chatq-overlay' $Exe
+            & $put 'extension/payload/bin/1.0.1/universal-apple-darwin/chatq-cli' $Exe
+            & $put 'extension/payload/bin/1.0.1/universal-apple-darwin/THIRD-PARTY-NOTICES.html' $utf8.GetBytes('n')
+        }
+    } finally { $zf.Dispose() }
+}
+$pmMac = [ordered]@{ version = '1.0.1'; tree = $pmTree; sha256 = $pmSha; cliSha256 = $pmSha }
+New-PmVsix (Join-Path $prV 'mac.vsix') $pmMac $pmExe
+New-PmVsix (Join-Path $prV 'nomac.vsix') $null $null
+New-PmVsix (Join-Path $prV 'noexe.vsix') $pmMac $null
+$pm = & {
+    . (Join-Path (Join-Path $root 'tools') 'publish.ps1')
+    $r = @{}
+    $dir = Join-Path $prV 'macout'
+    $r.export = Export-VsixMac (Join-Path $prV 'mac.vsix') $dir
+    $r.noMac = Export-VsixMac (Join-Path $prV 'nomac.vsix') (Join-Path $prV 'macout-none')
+    $r.noExe = Export-VsixMac (Join-Path $prV 'noexe.vsix') (Join-Path $prV 'macout-noexe')
+    $r.part = Test-MacPart $dir '1.0.1' $pmTree
+    $r.ver = Test-MacPart $dir '1.0.2' $pmTree
+    $r.tree = Test-MacPart $dir '1.0.1' ('c' * 40)
+    $r.noTree = Test-MacPart $dir '1.0.1' $null
+    $dl = Join-Path $prV 'dl'
+    $null = New-Item -ItemType Directory -Path $dl -Force
+    $zip = Join-Path $dl 'chatq-overlay-1.0.1-universal-apple-darwin.zip'
+    $r.noZip = Test-MacAsset $dl '1.0.1' $pmTree (Join-Path $prV 'un')
+    Compress-Archive -Path (Join-Path $dir '*') -DestinationPath $zip
+    $r.noSum = Test-MacAsset $dl '1.0.1' $pmTree (Join-Path $prV 'un')
+    [IO.File]::WriteAllText((Join-Path $dl 'SHA256SUMS'), "$((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant())  chatq-overlay-1.0.1-universal-apple-darwin.zip`n")
+    $r.asset = Test-MacAsset $dl '1.0.1' $pmTree (Join-Path $prV 'un')
+    $r.assetTree = Test-MacAsset $dl '1.0.1' ('c' * 40) (Join-Path $prV 'un')
+    # a changed exe under its old build.json, then one slice alone
+    $pmOne = [byte[]]$pmExe.Clone(); $pmOne[7] = 1
+    [IO.File]::WriteAllBytes((Join-Path $dir 'chatq-overlay'), $pmOne)
+    $r.sha = Test-MacPart $dir '1.0.1' $pmTree
+    [IO.File]::WriteAllText((Join-Path $dir 'build.json'), ('{"version":"1.0.1","tree":"' + $pmTree + '","sha256":"' + (Get-FileHash -LiteralPath (Join-Path $dir 'chatq-overlay') -Algorithm SHA256).Hash.ToLowerInvariant() + '","cliSha256":"' + $pmSha + '"}'))
+    $r.slice = Test-MacPart $dir '1.0.1' $pmTree
+    # the console program changed under its own hash
+    [IO.File]::WriteAllBytes((Join-Path $dir 'chatq-overlay'), $pmExe)
+    [IO.File]::WriteAllText((Join-Path $dir 'build.json'), ('{"version":"1.0.1","tree":"' + $pmTree + '","sha256":"' + $pmSha + '","cliSha256":"' + $pmSha + '"}'))
+    [IO.File]::WriteAllBytes((Join-Path $dir 'chatq-cli'), $pmOne)
+    $r.cli = Test-MacPart $dir '1.0.1' $pmTree
+    $r.needsNew = Test-NeedsMac $root 'HEAD'
+    $r.needsOld = Test-NeedsMac $prFix $prC1
+    $r.native = Get-NativeTree $root 'HEAD'
+    $r
+}
+Check 'the Mac part comes out of the VSIX with its build.json; a VSIX with none, or a stamp naming one it does not hold, gives none' (
+    -not $pm.export -and -not $pm.part -and $pm.noMac -match 'no Mac part' -and $pm.noExe -match 'holds no chatq-overlay') "export '$($pm.export)' part '$($pm.part)' / '$($pm.noMac)' / '$($pm.noExe)'"
+Check 'a Mac part of another version, another native/ (or none to compare), a changed exe or one slice alone is refused' (
+    $pm.cli -match "chatq-cli's sha256" -and $pm.ver -match 'version 1.0.1, not 1.0.2' -and $pm.tree -match 'was built from native/' -and $pm.noTree -match 'was built from native/' -and $pm.sha -match 'sha256' -and $pm.slice -match 'not universal') "$($pm.ver) / $($pm.tree) / $($pm.noTree) / $($pm.sha) / $($pm.slice)"
+Check 'a release''s files are taken only with the Mac zip, listed in SHA256SUMS, built from the native/ released' (
+    $pm.noZip -match 'has no chatq-overlay-1.0.1-universal' -and $pm.noSum -match 'SHA256SUMS' -and -not $pm.asset -and $pm.assetTree -match 'was built from native/') "$($pm.noZip) / $($pm.noSum) / '$($pm.asset)' / $($pm.assetTree)"
+Check 'a commit whose build.js knows the Mac needs the Mac part, an older one does not; Get-NativeTree says the public tree' (
+    $pm.needsNew -eq $true -and $pm.needsOld -eq $false -and $pm.native -eq $pcNative) "new $($pm.needsNew) old $($pm.needsOld) tree $($pm.native)"
 
 # tools/publish.ps1's checks, dot-sourced (it then does nothing): what it
 # refuses before anything is tagged or pushed. No network: the Marketplace is

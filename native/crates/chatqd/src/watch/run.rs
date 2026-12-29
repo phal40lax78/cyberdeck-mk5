@@ -1,18 +1,16 @@
-//! One job's run, from the loop to its end: [Invoke-ChatqPick](src/watcher.ps1)
-//! over [Start-ChatqJobRun](src/watcher.ps1), [Invoke-ChatqJobProcess](src/watcher.ps1)
-//! and [Complete-ChatqJobRun](src/watcher.ps1), native.
+//! One job's run, from the loop to its end: the pick, the start, the process
+//! and the completion.
 //!
 //! A run is a [Cell]: [start] gives it, with
 //! the pre-run done and the process spawned, [Cell::line] and [Cell::tick]
-//! move it on, [Cell::finish] ends it. [run_job] is those four in the PowerShell order
-//! over a [RunIo] (the host for its steps, the pre-run's [PreIo], the
-//! post-run's [PostIo]) and a spawn closure; the single-run tests call it.
-//! The loop holds the cells ([Host::start_run])
-//! for every job the lane lets through. The order of its
-//! steps and each failure row are tested with a Host stub, scripted
-//! Ios and a scripted [RunProc]; the panic, `by_stop` and the cancel file
-//! with `fake-cli` under the real process; the tick against the `inrun` rows
-//! of native/vectors/timers.json.
+//! move it on, [Cell::finish] ends it. [run_job] is those four in order over a
+//! [RunIo] (the host for its steps, the pre-run's [PreIo], the post-run's
+//! [PostIo]) and a spawn closure; the single-run tests call it. The loop holds
+//! the cells ([Host::start_run]) for every job the lane lets through. The
+//! order of its steps and each failure row are tested with a Host stub,
+//! scripted Ios and a scripted [RunProc]; the panic, `by_stop` and the cancel
+//! file with `fake-cli` under the real process; the tick against the `inrun`
+//! rows of native/vectors/timers.json.
 
 use super::looping::{Host, pick_failed, send_about, sendable, text_of};
 use super::permittick::PermitAsk;
@@ -33,7 +31,7 @@ use chatq_core::permitgate;
 use chatq_core::permittick::TickRun;
 use chatq_core::probe::{Proc, Stopped};
 use chatq_core::run::{Launch, Open, PermitPlan, Plan, Seen};
-use chatq_core::runenv::{Cli, block, child_env};
+use chatq_core::runenv::{Cli, System, block, child_env};
 use chatq_core::runlive;
 use chatq_core::runpost;
 use chatq_core::runpost::PostIo;
@@ -96,8 +94,10 @@ pub trait RunProc {
     fn took(&self, line: &Line);
     /// stops the writes and the sends of the reader: before the kill
     fn cut(&self);
-    /// ends the process and its tree ([sys::kill_tree])
-    fn kill(&self);
+    /// ends the process and its tree ([sys::kill_tree]). Some where the
+    /// cancel of a hub or sidebar run failed, in words for the log: no
+    /// argument, prompt or token is in them.
+    fn kill(&self) -> Option<String>;
     /// the exit wait, the stderr wait and the reader's join
     fn wait(&mut self) -> Waited;
     /// what [RunGuard] kills the tree with
@@ -162,26 +162,46 @@ pub struct LiveProc {
     spool: PathBuf,
     stdin: PathBuf,
     fl: Flavour,
-    /// a hub run's bridge: its exe and args with `-Cancel`, run after the kill
+    /// a hub or sidebar run: its exe and args with `--cancel`, run after the
+    /// kill
     hub_cancel: Option<(String, Vec<String>)>,
 }
 
-/// How long [LiveProc::kill] waits for the bridge's `-Cancel` (the hub call's
+/// How long [LiveProc::kill] waits for the run's `--cancel` (the hub call's
 /// own limit is 10 s)
 const HUB_CANCEL_WAIT: Duration = Duration::from_secs(15);
 
-/// `agy-hub-run.ps1 ... -Cancel` for a launch that is a hub run's bridge, or
-/// `codex-sidebar-run.ps1 ... -Cancel` for a Codex sidebar run's, which takes
-/// its prompt's queue item back
-/// ([New-ChatqRunLaunch](src/queue.ps1)'s `-File <script>` of it), else None.
+/// Runs a run's `--cancel` and waits up to `wait`; Some says what failed. It
+/// starts in the exe's own folder: the run's may be gone by now, and an empty
+/// folder fails the start on Windows.
+fn send_cancel(exe: &str, args: &[String], wait: Duration) -> Option<String> {
+    let dir = Path::new(exe)
+        .parent()
+        .and_then(Path::to_str)
+        .filter(|d| !d.is_empty())
+        .unwrap_or(".");
+    let Ok(mut c) = sys::spawn_waited(exe, args, dir) else {
+        return Some("did not start".into());
+    };
+    match c.wait(wait) {
+        Some(0) => None,
+        Some(code) => Some(format!("ended {code}")),
+        None => Some(format!("has not ended after {} s", wait.as_secs())),
+    }
+}
+
+/// `hub-run ... --cancel` for a launch that is a hub run, or `sidebar-run ...
+/// --cancel` for a Codex sidebar run, which takes its prompt's queue item
+/// back ([launch](chatq_core::runlaunch) builds both lines), else None.
 fn hub_cancel_of(l: &Launch) -> Option<(String, Vec<String>)> {
-    let f = l.args.iter().position(|a| a == "-File")?;
-    let script = l.args.get(f + 1)?;
-    if !script.ends_with("agy-hub-run.ps1") && !script.ends_with("codex-sidebar-run.ps1") {
+    if !matches!(
+        l.args.first().map(String::as_str),
+        Some("hub-run" | "sidebar-run")
+    ) {
         return None;
     }
     let mut args = l.args.clone();
-    args.push("-Cancel".into());
+    args.push("--cancel".into());
     Some((l.exe.clone(), args))
 }
 
@@ -202,7 +222,8 @@ fn spawn_child(l: &Launch, env: &[String], fl: Flavour) -> io::Result<Piped> {
 /// in `launch.cwd`, with `launch.set_env` over chatqd's environment.
 pub fn spawn_live(at: &SpawnAt) -> io::Result<Box<dyn RunProc>> {
     let (l, fl) = (at.launch, at.fl);
-    let env = block(&child_env(&parent_env(), &l.set_env, fl), fl);
+    let sys = System::HERE;
+    let env = block(&child_env(&parent_env(), &l.set_env, fl, sys), fl, sys);
     let Piped {
         child,
         stdin,
@@ -240,15 +261,12 @@ impl RunProc for LiveProc {
         self.reader.cut();
     }
 
-    fn kill(&self) {
+    fn kill(&self) -> Option<String> {
         sys::kill_tree(self.child.pid());
-        // a hub run's bridge died with no code run: the hub gets the cancel
-        // of the sidebar's turn from here (what Stop-ChatAgyHubRun does)
-        if let Some((exe, args)) = &self.hub_cancel
-            && let Ok(mut c) = sys::spawn_waited(exe, args, "")
-        {
-            let _ = c.wait(HUB_CANCEL_WAIT);
-        }
+        // a hub or sidebar run died with no code run: its cancel is sent from
+        // a process of its own
+        let (exe, args) = self.hub_cancel.as_ref()?;
+        send_cancel(exe, args, HUB_CANCEL_WAIT)
     }
 
     fn wait(&mut self) -> Waited {
@@ -547,10 +565,9 @@ pub struct Cell {
     kept: Option<Kept>,
 }
 
-/// [Invoke-ChatqPick](src/watcher.ps1) of a job the lane let through, to the
-/// spawn: the gate's alerts and the usage reset, the pre-run and
-/// the spawn. `files` is what the journal is written through, for a refusal's
-/// post-run.
+/// The pick of a job the lane let through, to the spawn: the gate's alerts and
+/// the usage reset, the pre-run and the spawn. `files` is what the journal is
+/// written through, for a refusal's post-run.
 pub fn start(
     io: &mut dyn RunIo,
     events: &Events,
@@ -689,10 +706,9 @@ fn launch(
     }))
 }
 
-/// [Save-ChatqAgyChat](src/queue.ps1): the Antigravity job takes the chat id
-/// the stream named and the transcript's path
-/// ([runlive::adopt_agy_chat]), and is written where it changed. The job as
-/// its file holds it now, so an edit made meanwhile is kept; one removed
+/// The Antigravity job takes the chat id the stream named and the transcript's
+/// path ([runlive::adopt_agy_chat]), and is written where it changed. The job
+/// as its file holds it now, so an edit made meanwhile is kept; one removed
 /// meanwhile stays gone.
 fn keep_agy_chat(io: &mut dyn RunIo, id: &str, st: &St) {
     let Some(mut job) = io.host().job(id) else {
@@ -760,17 +776,20 @@ impl Cell {
         let stopped = self
             .tick
             .run(io.host(), w, &a, &plan, &self.st, self.fl, shared);
-        self.stop(stopped)
+        self.stop(stopped, io.host())
     }
 
     /// The look found the run stopped: the cut and then the kill happen here,
     /// as a run's tick has them, not at a finish that may wait behind other
     /// runs'. Once: a later look finds the same stop.
-    fn stop(&mut self, stopped: Option<Stopped>) -> Option<Stopped> {
+    fn stop(&mut self, stopped: Option<Stopped>, h: &mut dyn Host) -> Option<Stopped> {
         if stopped.is_some() && self.stopped.is_none() {
             // the cut first: no line is written or sent after the kill
             self.proc.cut();
-            self.proc.kill();
+            if let Some(why) = self.proc.kill() {
+                let seq = &self.picked.seq;
+                h.dlog(&format!("run #{seq}: its cancel {why}"));
+            }
         }
         self.stopped = stopped.or(self.stopped);
         stopped
@@ -837,7 +856,7 @@ impl Cell {
         let plan = TickPlan::of(&self.plan);
         let a = self.picked.as_pick();
         let stopped = self.tick.judge(io.host(), &a, &plan, now);
-        self.stop(stopped)
+        self.stop(stopped, io.host())
     }
 
     /// The end of the run (items 3 to 6): the exit waits, the post-run through the journal, W's save and the
@@ -965,14 +984,13 @@ fn post_run(
     tail(io.host(), w);
 }
 
-/// [Invoke-ChatqPick](src/watcher.ps1) of a job the lane let through:
-/// [start], then the cell's lines and looks, [CHECK] apart, until
-/// its stream ends or a look stops it, then [Cell::finish]. `files` is what
-/// the journal is written through ([journal::Disk] for a real run); `events`
-/// is the channel its reader sends on, which a left reader's late events
-/// may share: those name no cell here and are dropped. The loop holds cells
-/// itself ([looping::hold]); this is the one-run driver the tests run a whole
-/// run through.
+/// The whole run of a job the lane let through: [start], then the cell's lines
+/// and looks, [CHECK] apart, until its stream ends or a look stops it, then
+/// [Cell::finish]. `files` is what the journal is written through
+/// ([journal::Disk] for a real run); `events` is the channel its reader sends
+/// on, which a left reader's late events may share: those name no cell here
+/// and are dropped. The loop holds cells itself ([looping::hold]); this is the
+/// one-run driver the tests run a whole run through.
 #[cfg(test)]
 pub fn run_job(
     io: &mut dyn RunIo,
@@ -1023,7 +1041,7 @@ fn no_go(h: &mut dyn Host, a: &Pick, alerts: &[PreAlert]) {
     }
 }
 
-/// `Save-ChatqWatchState`, `Write-ChatqBoard`.
+/// The state file and the board.
 fn tail(h: &mut dyn Host, w: &mut WatchState) {
     h.save_state(w);
     h.board();
@@ -1049,7 +1067,7 @@ fn dump_st(p: &chatq_core::paths::Paths, id: &str, plan: &Plan, end: &RunEnd) {
     let _ = fs::write(p.native_file(&format!("st-{id}.json")), dump.to_string());
 }
 
-/// Removes a file when dropped: PowerShell's `finally { Remove-Item }`.
+/// Removes a file when dropped.
 struct Remove(Option<PathBuf>);
 
 impl Drop for Remove {
@@ -1064,9 +1082,9 @@ fn scopeguard_remove(p: Option<&Path>) -> Remove {
     Remove(p.map(Path::to_path_buf))
 }
 
-/// [Send-ChatqRunStarted](src/watcher.ps1): the chat, the mode the CLI
-/// reports (the run's own, `launch.mode`, until it does: agy's and Codex's
-/// init lines name none), and what the prompt asks.
+/// The run-started alert: the chat, the mode the CLI reports (the run's own,
+/// `launch.mode`, until it does: agy's and Codex's init lines name none), and
+/// what the prompt asks.
 fn started_alert(h: &mut dyn Host, a: &Pick, plan: &Plan, st: &St) {
     let mode = to_ps_string(Some(&st.mode));
     let m = if mode.is_empty() {
@@ -1089,8 +1107,8 @@ fn started_alert(h: &mut dyn Host, a: &Pick, plan: &Plan, st: &St) {
     send_about(h, a.id, a.seq, &[started]);
 }
 
-/// [Send-ChatqRunQuiet](src/watcher.ps1): no progress for
-/// [timers::RUN_QUIET_MINUTES], and the run goes on.
+/// The quiet-run alert: no progress for [timers::RUN_QUIET_MINUTES], and the
+/// run goes on.
 fn quiet_alert(h: &mut dyn Host, a: &Pick, job: &Value) {
     let said = format!("quiet for {} min, still running", timers::RUN_QUIET_MINUTES);
     let quiet = PreAlert {
@@ -1152,7 +1170,8 @@ impl Shared {
     }
 
     /// The reply poll (4), once for every run: at 5 s while one of them is
-    /// `asking`, else at the cadence the last poll asked for. `tag` is the
+    /// `asking`, else at the cadence the last poll asked for, or at once for
+    /// what the relay has ([Host::peek]). `tag` is the
     /// `#<seq>` its alerts carry: the one run's, none with several.
     pub fn poll(
         &mut self,
@@ -1167,7 +1186,7 @@ impl Shared {
         } else {
             self.beat_every
         };
-        if now - self.beat_poll >= TimeDelta::seconds(i64::from(every)) {
+        if now - self.beat_poll >= TimeDelta::seconds(i64::from(every)) || h.peek() {
             self.beat_poll = now;
             if h.reply_open() {
                 let args = PollArgs {
@@ -1202,8 +1221,7 @@ pub fn ask_landed(
     }
 }
 
-/// What `$onTick` of Invoke-ChatqJobProcess holds of one run between its
-/// calls.
+/// What the tick holds of one run between its calls.
 struct Tick {
     started: Instant,
     asking: bool,

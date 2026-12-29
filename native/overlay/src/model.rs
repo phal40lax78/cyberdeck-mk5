@@ -1,15 +1,13 @@
 // The WPF overlay's rules, ported as they are so the Slint panel decides as
 // it did: what a row's chip offers and when it shows, where the chip, the
 // card and the bar of buttons go, how a drag of an edge counts rows, what a
-// marker and the folded line say - each function named after the
-// PowerShell one it ports (the WPF overlay's, unless said). Pure: the
-// runtime (app.rs) and the drawing (scene.rs) call them.
+// marker and the folded line say. Pure: the runtime (app.rs) and the drawing
+// (scene.rs) call them.
 //
-// PowerShell's own ways are kept where they show: -eq and -in ignore case,
-// [Math]::Round and [int] round half to even, a string's length is in UTF-16
-// units, and a field is read as Get-ChatField reads it - any case.
-// native/vectors/overlay-panel.json pins them (tests/vectors/overlay-panel.ps1);
-// the tests below read it.
+// The ways of the script they came from are kept where they show: names and
+// words compare in any case, numbers round half to even, a string's length is
+// in UTF-16 units, and a field is read in any case.
+// native/vectors/overlay-panel.json pins them; the tests below read it.
 
 use crate::clock::{self, Wall};
 use crate::talk::count_words;
@@ -18,10 +16,10 @@ use serde_json::{Value, json};
 
 /// The middle dot the overlay joins its words with ($script:ChatqDot).
 pub const DOT: &str = "\u{00B7}";
-/// $script:ChatqEllipsis.
+/// The ellipsis a cut-short string ends in.
 pub const ELLIPSIS: &str = "\u{2026}";
 
-/// A field as Get-ChatField reads it: an object's property, in any case.
+/// A field of a record: an object's property, in any case.
 pub fn get<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
     let m = v.as_object()?;
     m.get(k).or_else(|| {
@@ -95,11 +93,11 @@ fn round(x: f64) -> i64 {
     x.round_ties_even() as i64
 }
 
-/// [Format-ChatTitle](src/core.ps1), chatq-core's one copy.
+/// A chat's title as it is shown, chatq-core's one copy.
 pub use chatq_core::title::format_title;
 
-/// Limit-ChatqText (src/phone-extras.ps1): at most -Max UTF-16 units,
-/// never between an emoji's two halves.
+/// `text` in at most `max` UTF-16 units, never cut between an emoji's two
+/// halves.
 pub fn limit_text(text: &str, max: i64, ellipsis: bool) -> String {
     let u: Vec<u16> = text.encode_utf16().collect();
     if u.len() as i64 <= max {
@@ -117,7 +115,7 @@ pub fn limit_text(text: &str, max: i64, ellipsis: bool) -> String {
     }
 }
 
-/// Format-ChatqAutoTitle (src/auto-continue.ps1).
+/// A chat's title cut to `max`, as an automatic continue's words name it.
 pub fn auto_title(title: &str, max: i64) -> String {
     if units(title) as i64 <= max {
         return title.to_string();
@@ -125,7 +123,7 @@ pub fn auto_title(title: &str, max: i64) -> String {
     limit_text(title, max - 1, false) + ELLIPSIS
 }
 
-/// Format-ChatRestartCause (src/host-work.ps1).
+/// The words for what restarted VS Code and cut chats off.
 pub fn restart_cause(cause: &str) -> &'static str {
     if eq(cause, "oom") {
         "VS Code ran out of memory"
@@ -136,7 +134,7 @@ pub fn restart_cause(cause: &str) -> &'static str {
     }
 }
 
-/// Format-ChatqAskHead (src/queue.ps1), from the snapshot's header.ask.
+/// The reset ask's head line, from the snapshot's header.ask.
 pub fn ask_head(ask: &Value, now_ms: i64, wall: Wall) -> String {
     let count = n(ask, "count");
     let r = n(ask, "restart");
@@ -156,7 +154,7 @@ pub fn ask_head(ask: &Value, now_ms: i64, wall: Wall) -> String {
     format!("{limit}, and {went}")
 }
 
-/// Format-ChatqAskCount (src/queue.ps1).
+/// How many chats the reset ask says were cut off.
 pub fn ask_count(ask: &Value) -> String {
     let count = n(ask, "count");
     let r = n(ask, "restart");
@@ -177,7 +175,7 @@ pub fn ask_line(ask: &Value, now_ms: i64, wall: Wall) -> String {
     )
 }
 
-/// Format-ChatqAskLeaveTip (src/queue.ps1).
+/// The tip of the reset ask's "leave them".
 pub fn ask_leave_tip(ask: &Value) -> &'static str {
     let count = n(ask, "count");
     let r = n(ask, "restart");
@@ -190,7 +188,7 @@ pub fn ask_leave_tip(ask: &Value) -> &'static str {
     "Leave them as they are - the limit's keep their red rows, which Continue all in the console still continues; those a VS Code restart cut off are not offered again, and their rows go"
 }
 
-/// Format-ChatOverlayReloadText (src/overlay-data.ps1).
+/// What a reload ask says: which window, and why.
 pub fn reload_text(reload: &Value) -> String {
     let mut w = s(reload, "window");
     if w.is_empty() {
@@ -204,7 +202,7 @@ pub fn reload_text(reload: &Value) -> String {
     }
 }
 
-/// One of the chip's actions (Get-ChatOverlayChipActions).
+/// One of the chip's actions ([chip_actions]).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Action {
     pub id: &'static str,
@@ -231,7 +229,7 @@ fn is_guid(t: &str) -> bool {
         })
 }
 
-/// Test-ChatOverlayRowOpenable: a Claude chat, by its id, in a folder; or a
+/// A row with a chat to open: a Claude chat, by its id, in a folder; or a
 /// Codex chat's ended job, whose watch tab is brought forward instead
 /// ([row_watch_job]); or another provider's chat open in a terminal
 /// ([row_terminal_pids]), which needs no folder.
@@ -266,6 +264,9 @@ pub fn row_terminal_pids(row: &Value) -> Vec<i32> {
 
 /// What opening a chat in a terminal does, on its chip and the console's line.
 pub const TERMINAL_OPEN_TIP: &str = "Bring the terminal this chat runs in to the front.";
+
+/// The delete chip's words.
+pub const DELETE_TIP: &str = "Delete this chat, as chatrm does - click once more to be sure.";
 
 /// Where a Copilot CLI chat is deleted: chatq deletes and archives none.
 pub const COPILOT_DELETE_TIP: &str = "Delete it in Copilot CLI with /session delete.";
@@ -335,10 +336,11 @@ pub fn task_ended(row: &Value) -> bool {
     row_task(row) && get(row, "exitCode").is_some_and(|v| !v.is_null())
 }
 
-/// Test-ChatOverlayRowDeletable (src/overlay-host.ps1), and no chat of
-/// another provider: chatrm deletes a Claude chat's files only, as the
-/// console's bin already guards. A row with no provider at all is the
-/// oracle's (every real session row has one), so it is not turned away.
+/// A row the delete chip takes: a session neither busy nor waiting and in no
+/// terminal or queued run, and no chat of another provider: chatrm deletes a
+/// Claude chat's files only, as the console's bin already guards. A row with
+/// no provider at all is the vectors' (every real session row has one), so it
+/// is not turned away.
 // Deferred: DEFERRED.md "The overlay's delete chip: Claude chats only"
 pub fn row_deletable(row: &Value) -> bool {
     if row_task(row) {
@@ -376,8 +378,7 @@ pub const TASK_READ_TIP: &str = "Take it off the overlay - it has ended.";
 pub const TASK_QUEUE_TIP: &str =
     "Bring the VS Code window to the front with its list of tasks, to pick what runs next.";
 
-/// Get-ChatOverlayChipActions: what the chip offers for a row, left to
-/// right.
+/// What the chip offers for a row, left to right.
 pub fn chip_actions(row: &Value) -> Vec<Action> {
     if !row.is_object() {
         return Vec::new();
@@ -533,11 +534,7 @@ pub fn chip_actions(row: &Value) -> Vec<Action> {
             ));
         }
         if row_deletable(row) {
-            out.push(action(
-                "delete",
-                "delete",
-                "Delete this chat, as chatrm does - click once more to be sure.".into(),
-            ));
+            out.push(action("delete", "delete", DELETE_TIP.into()));
         } else {
             let why = if eq(&s(row, "provider"), "claude") {
                 "Not while this chat works or waits on you, or while a terminal or a queued prompt has it open."
@@ -630,7 +627,8 @@ pub fn card_replies(row: &Value) -> Vec<Reply> {
     }
 }
 
-/// Test-ChatOverlayChipPressCounts, with Get-ChatConsoleSince's wrap.
+/// Whether a press on the chip counts: `ms` or more after it was shown, by a
+/// tick count that wraps.
 pub fn press_counts(shown_tick: Option<i64>, press_tick: i64, ms: i64) -> bool {
     let Some(shown) = shown_tick else {
         return false;
@@ -649,9 +647,8 @@ pub fn press_counts(shown_tick: Option<i64>, press_tick: i64, ms: i64) -> bool {
 /// is still what the shared vectors (vectors/overlay-panel.json) pass.
 pub const CARD_GRACE_MS: f64 = 500.0;
 
-/// Get-ChatOverlayChipTarget: which row the chip shows
-/// for, '' for none. A shown chip is kept `grace_ms` after the pointer left
-/// (CARD_GRACE_MS).
+/// Which row the chip shows for, '' for none. A shown chip is kept
+/// `grace_ms` after the pointer left (CARD_GRACE_MS).
 #[allow(clippy::too_many_arguments)]
 pub fn chip_target(
     shown: &str,
@@ -686,7 +683,7 @@ pub fn chip_target(
     String::new()
 }
 
-/// The chip's bookkeeping between pointer checks (the host's Chip* keys).
+/// The chip's bookkeeping between pointer checks.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ChipState {
     pub under: String,
@@ -699,7 +696,7 @@ pub struct ChipState {
     pub armed: bool,
 }
 
-/// Step-ChatOverlayChipState: one pointer check's bookkeeping.
+/// One pointer check's bookkeeping.
 pub fn step(st: &mut ChipState, under: &str, pos: &str, on_chip: bool, now: i64) {
     let moved = !eq(pos, &st.last_pos);
     if !eq(under, &st.under) {
@@ -739,15 +736,15 @@ impl Rect {
     pub fn bottom(&self) -> i32 {
         self.y + self.h
     }
-    /// Test-ChatOverlayPointerIn.
+    /// Whether the point is in the rect.
     pub fn holds(&self, x: i32, y: i32) -> bool {
         x >= self.x && x < self.right() && y >= self.y && y < self.bottom()
     }
 }
 
-/// Test-ChatOverlayCardLeft: the panel's roomier side - the one with more of
-/// its screen, the left on a tie. The chip's words go there
-/// ([chip_layout]); the card's side is [card_left].
+/// Whether the panel's left is its roomier side - the one with more of its
+/// screen, the left on a tie. The chip's words go there ([chip_layout]); the
+/// card's side is [card_left].
 pub fn room_left(panel: Rect, screen: Rect) -> bool {
     (panel.x - screen.x) >= (screen.right() - panel.right())
 }
@@ -762,8 +759,8 @@ pub fn card_left(panel: Rect, screen: Rect, width: i32, gap: i32, push: (i32, i3
     panel.x - gap - push.0 - width >= screen.x || room_left(panel, screen)
 }
 
-/// Get-ChatOverlayChipLayout's answer: the chip window's corner and each
-/// part's offset in it.
+/// Where the chip goes: the chip window's corner and each part's offset in
+/// it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ChipAt {
     pub x: i32,
@@ -775,7 +772,7 @@ pub struct ChipAt {
     pub out: i32,
 }
 
-/// Get-ChatOverlayChipLayout: where the chip's parts go.
+/// Where the chip's parts go.
 #[allow(clippy::too_many_arguments)]
 pub fn chip_layout(
     row: Rect,
@@ -862,7 +859,7 @@ pub fn chip_layout(
     Some(at)
 }
 
-/// Get-ChatOverlayCardPlacement's answer.
+/// Where a card goes.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CardAt {
     pub x: i32,
@@ -870,10 +867,10 @@ pub struct CardAt {
     pub left: bool,
 }
 
-/// Get-ChatOverlayCardPlacement: the card beside the panel, level with its
-/// row or its usage gauge - on its right where it fits, else its left
-/// (card_left). `push` is how far the chip's words reach past the panel's
-/// left and right: the card goes past them, on their side only.
+/// The card beside the panel, level with its row or its usage gauge - on its
+/// right where it fits, else its left (card_left). `push` is how far the
+/// chip's words reach past the panel's left and right: the card goes past
+/// them, on their side only.
 pub fn card_placement(
     panel: Rect,
     row: Rect,
@@ -941,7 +938,7 @@ pub fn card_placement_pulled(
     }
 }
 
-/// $script:ChatOverlayCardWidth, Tail, Gap.
+/// The card's width, its tail's length and its gap from the panel.
 pub const CARD_WIDTH: f64 = 280.0;
 pub const CARD_TAIL: f64 = 7.0;
 pub const CARD_GAP: i32 = 5;
@@ -956,11 +953,11 @@ fn num(v: f64) -> String {
     }
 }
 
-/// Set-ChatOverlayCardShape: the card's outline - its rounded body and the
-/// tail from the side that faces the panel, tip `tip` units along it - as
-/// one path: WPF drew the union of the two, whose outline this traces, the
-/// tail's two sides from where they cross the body's edge. Returns the
-/// path and the tip as drawn; None for no height.
+/// The card's outline - its rounded body and the tail from the side that
+/// faces the panel, tip `tip` units along it - as one path: the WPF overlay
+/// drew the union of the two, whose outline this traces, the tail's two sides
+/// from where they cross the body's edge. Returns the path and the tip as
+/// drawn; None for no height.
 pub fn card_shape(left: bool, tip: f64, height: f64) -> Option<(String, f64)> {
     if height <= 0.0 {
         return None;
@@ -1017,7 +1014,7 @@ pub fn card_shape(left: bool, tip: f64, height: f64) -> Option<(String, f64)> {
     Some((p, y))
 }
 
-/// Get-ChatOverlayControlsPlacement's answer.
+/// Where the bar of buttons goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CtlAt {
     pub x: i32,
@@ -1026,9 +1023,9 @@ pub struct CtlAt {
     pub left: bool,
 }
 
-/// Get-ChatOverlayControlsPlacement: the bar of buttons in the panel's top
-/// strip. The settings box that sat over or under it is gone: the only
-/// caller passes no box (bx 0, gap 0), and the vector stays.
+/// The bar of buttons in the panel's top strip. The settings box that sat
+/// over or under it is gone: the only caller passes no box (bx 0, gap 0), and
+/// the vector stays.
 #[allow(clippy::too_many_arguments)]
 pub fn controls_placement(
     panel: Rect,
@@ -1067,7 +1064,7 @@ pub fn controls_placement(
     CtlAt { x, y, below, left }
 }
 
-/// Get-ChatOverlayControlsShown: whether the edges show.
+/// Whether the edges show.
 // Deferred: DEFERRED.md "The panel's edges come only after a rest"
 pub fn controls_shown(
     shown: bool,
@@ -1087,7 +1084,7 @@ pub fn controls_shown(
     on_panel || on_controls || down || since_over_ms < 700.0
 }
 
-/// Get-ChatOverlayResize's answer.
+/// What a drag of an edge comes to.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Resize {
     pub rows: i64,
@@ -1097,7 +1094,7 @@ pub struct Resize {
     pub grow: f64,
 }
 
-/// What a drag of an edge asks for (Get-ChatOverlayResize's parameters).
+/// What a drag of an edge asks for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Drag {
     pub rows: i64,
@@ -1136,8 +1133,7 @@ impl Default for Drag {
     }
 }
 
-/// Get-ChatOverlayResize: the rows, then the Recent lines, a drag of an
-/// edge comes to.
+/// The rows, then the Recent lines, a drag of an edge comes to.
 // Deferred: DEFERRED.md "The top edge's cap a little generous"
 pub fn resize(d: &Drag) -> Resize {
     let scale = if d.scale <= 0.0 { 1.0 } else { d.scale };
@@ -1206,9 +1202,9 @@ pub fn resize(d: &Drag) -> Resize {
     }
 }
 
-/// Get-ChatOverlayHeightCap: the panel's MaxHeight in units - down to the
-/// working area's foot from its top, or, `bottom` held (a drag of the top
-/// edge), up from there to the area's top - never under `floor`.
+/// The panel's MaxHeight in units - down to the working area's foot from its
+/// top, or, `bottom` held (a drag of the top edge), up from there to the
+/// area's top - never under `floor`.
 pub fn height_cap(top: i32, area: Rect, scale: f64, floor: f64, bottom: Option<i32>) -> f64 {
     let scale = if scale <= 0.0 { 1.0 } else { scale };
     let room = match bottom {
@@ -1218,8 +1214,8 @@ pub fn height_cap(top: i32, area: Rect, scale: f64, floor: f64, bottom: Option<i
     floor.ceil().max(room)
 }
 
-/// Get-ChatOverlayPlacement: where it was left while a 48 x 24 corner of
-/// it shows on some screen, else the main screen's top right.
+/// Where the panel goes: where it was left while a 48 x 24 corner of it shows
+/// on some screen, else the main screen's top right.
 pub fn placement(
     at: Option<(i32, i32)>,
     w: i32,
@@ -1254,7 +1250,7 @@ pub fn inside(x: i32, y: i32, w: i32, h: i32, area: Rect) -> (i32, i32) {
     )
 }
 
-/// Get-ChatOverlayEdgesRect.
+/// The panel's rect grown by `out` on every side, for the edges.
 pub fn edges_rect(panel: Rect, out: i32) -> Rect {
     Rect::new(
         panel.x - out,
@@ -1283,8 +1279,8 @@ pub fn notes_placement(panel: Rect, size: (i32, i32), screen: Rect, gap: i32) ->
     inside(panel.x, y, size.0, size.1, screen)
 }
 
-/// Get-ChatOverlayRaisePlan: by folder or by name, seconds to look again,
-/// and the code whose words are said once in front.
+/// How a chat's window is raised: by folder or by name, seconds to look
+/// again, and the code whose words are said once in front.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RaisePlan {
     pub by_name: bool,
@@ -1345,8 +1341,8 @@ fn strip_code_name(title: &str) -> String {
     head.to_string()
 }
 
-/// Test-ChatWindowTitleOn (src/live-chats.ps1): a VS Code window's title
-/// names `root` last before VS Code's own name, or before a profile's.
+/// Whether a VS Code window's title names `root` last before VS Code's own
+/// name, or before a profile's.
 pub fn title_on(title: &str, root: &str, profiles: &[String]) -> bool {
     if root.is_empty() {
         return false;
@@ -1362,15 +1358,15 @@ pub fn title_on(title: &str, root: &str, profiles: &[String]) -> bool {
         .any(|c| eq(c, root) || ends_ci(c, &format!(" - {root}")))
 }
 
-/// Test-ChatWindowExact (src/live-chats.ps1): is a VS Code window open on
-/// exactly this folder, told from the windows' titles. A proxy all the same:
-/// a multi-root window or a title of one's own can hide the folder.
+/// Is a VS Code window open on exactly this folder, told from the windows'
+/// titles. A proxy all the same: a multi-root window or a title of one's own
+/// can hide the folder.
 // Deferred: DEFERRED.md "A busy judgement per window"
 pub fn window_exact(cwd: &str, windows: &[(isize, String)], profiles: &[String]) -> bool {
     let t = cwd.trim_end_matches(['\\', '/']);
     let leaf = t.rsplit(['\\', '/']).next().unwrap_or("");
-    // Split-Path -Leaf gives no leaf for a drive ("C:" once trimmed) or a
-    // share's root (\\server\share), where the last part is no folder
+    // a drive ("C:" once trimmed) or a share's root (\\server\share) has no
+    // leaf: the last part there is no folder
     let b = t.as_bytes();
     let drive = b.len() == 2 && b[0].is_ascii_alphabetic() && b[1] == b':';
     let share = t.starts_with(r"\\") && t[2..].split('\\').count() == 2;
@@ -1382,9 +1378,8 @@ pub fn window_exact(cwd: &str, windows: &[(isize, String)], profiles: &[String])
             .any(|(_, title)| title_on(title, leaf, profiles))
 }
 
-/// Select-ChatCodeWindow (src/live-chats.ps1): the one window for a chat,
-/// by its folder's name or by the name its tab file gives; None for none
-/// or more than one.
+/// The one window for a chat, by its folder's name or by the name its tab
+/// file gives; None for none or more than one.
 pub fn select_window(
     cwd: &str,
     windows: &[(isize, String)],
@@ -1414,70 +1409,10 @@ pub fn select_window(
     (hits.len() == 1).then(|| hits[0])
 }
 
-/// ConvertFrom-ChatOverlayHotkey (src/overlay.ps1): RegisterHotKey's
-/// modifiers and key; None for none; Err with the words it throws.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Hotkey {
-    pub mods: u32,
-    pub vk: u32,
-    pub text: String,
-}
+// the reading is the shell command's too (chatq-cli cyberdeck)
+pub use chatq_overlay_collect::hotkey::{Hotkey, parse_hotkey};
 
-pub fn parse_hotkey(text: &str) -> Result<Option<Hotkey>, String> {
-    let t = text.trim();
-    if t.is_empty() || eq(t, "none") {
-        return Ok(None);
-    }
-    let (mut mods, mut vk) = (0u32, None);
-    for p in t.split('+').map(str::trim) {
-        let l = p.to_ascii_lowercase();
-        if l == "ctrl" || l == "control" {
-            mods |= 2;
-        } else if l == "alt" {
-            mods |= 1;
-        } else if l == "shift" {
-            mods |= 4;
-        } else if l == "win" || l == "windows" {
-            mods |= 8;
-        } else if let Some(k) = l
-            .strip_prefix('f')
-            .filter(|d| {
-                !d.is_empty()
-                    && d.len() <= 2
-                    && d.bytes().all(|b| b.is_ascii_digit())
-                    && !d.starts_with('0')
-            })
-            .and_then(|d| d.parse::<u32>().ok())
-            .filter(|k| (1..=24).contains(k))
-        {
-            vk = Some(0x6F + k);
-        } else if l.len() == 1 && l.as_bytes()[0].is_ascii_lowercase() {
-            vk = Some(u32::from(l.as_bytes()[0].to_ascii_uppercase()));
-        } else if l.len() == 1 && l.as_bytes()[0].is_ascii_digit() {
-            vk = Some(0x30 + u32::from(l.as_bytes()[0] - b'0'));
-        } else {
-            return Err(format!(
-                "cannot read '{p}' in hotkey '{t}' - use e.g. Ctrl+Alt+Shift+O, Ctrl+Win+F9 or none"
-            ));
-        }
-    }
-    let Some(vk) = vk else {
-        return Err(format!("hotkey '{t}' names no key - e.g. Ctrl+Alt+Shift+O"));
-    };
-    if mods == 0 {
-        return Err(format!(
-            "hotkey '{t}' needs Ctrl, Alt, Shift or Win with the key"
-        ));
-    }
-    Ok(Some(Hotkey {
-        mods,
-        vk,
-        text: t.to_string(),
-    }))
-}
-
-/// Get-ChatOverlayRowClock (src/overlay-data.ps1): what a row's clock
-/// counts.
+/// What a row's clock counts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ClockSpec {
     pub from: Option<i64>,
@@ -1537,8 +1472,7 @@ pub fn row_clock(row: &Value) -> ClockSpec {
     }
 }
 
-/// Format-ChatOverlayRowClock (src/overlay-data.ps1): a row clock's five
-/// characters at `now_ms`.
+/// A row clock's five characters at `now_ms`.
 pub fn format_row_clock(spec: &ClockSpec, now_ms: i64) -> String {
     let (down, ms) = match spec.to {
         Some(to) if to > now_ms => (true, to - now_ms),
@@ -1569,7 +1503,7 @@ pub fn format_row_clock(spec: &ClockSpec, now_ms: i64) -> String {
     format!("{head}{sep}{lo:02}")
 }
 
-/// Get-ChatOverlayRowWords: what a row says past its tile.
+/// What a row says past its tile.
 pub fn row_words(row: &Value) -> String {
     if eq(&s(row, "kind"), "recent") {
         return s(row, "stateText");
@@ -1592,8 +1526,8 @@ pub fn row_words(row: &Value) -> String {
     w
 }
 
-/// Get-ChatOverlayCardWords: a chat's words for its card, unless the
-/// card's state line (`what`) says them already.
+/// A chat's words for its card, unless the card's state line (`what`) says
+/// them already.
 pub fn card_words(row: &Value, what: &str) -> String {
     if eq(&s(row, "kind"), "recent") {
         return String::new();
@@ -1699,8 +1633,8 @@ fn like(text: &str, pat: &str) -> bool {
     }
 }
 
-/// Get-ChatOverlayNoteNotice: one of the header's notes as its marker's
-/// row, `i` its place among the notes of its kind.
+/// One of the header's notes as its marker's row, `i` its place among the
+/// notes of its kind.
 pub fn note_notice(note: &Value, i: i64) -> Value {
     let text = s(note, "text");
     let tone = s(note, "tone");
@@ -1730,8 +1664,8 @@ pub fn note_notice(note: &Value, i: i64) -> Value {
         "tone": tone, "word": word, "text": text })
 }
 
-/// The header's markers (Add-ChatOverlayHeadNotices): each note but the
-/// ask's and a reload's, each kind counted apart, then the ask's banner.
+/// The header's markers: each note but the ask's and a reload's, each kind
+/// counted apart, then the ask's banner.
 pub fn head_notices(snap: &Value, now_ms: i64, wall: Wall) -> Vec<Value> {
     let none = Value::Null;
     let header = get(snap, "header").unwrap_or(&none);
@@ -1765,7 +1699,7 @@ pub fn head_notices(snap: &Value, now_ms: i64, wall: Wall) -> Vec<Value> {
     out
 }
 
-/// Add-ChatOverlayAsk's marker row.
+/// The reset ask's marker row.
 pub fn ask_notice(ask: &Value, now_ms: i64, wall: Wall) -> Value {
     let keys: Vec<String> = list(ask, "keys")
         .iter()
@@ -1785,8 +1719,8 @@ pub fn ask_notice(ask: &Value, now_ms: i64, wall: Wall) -> Value {
     let mut row = json!({ "key": "ask", "kind": "ask", "provider": "", "sessionId": "", "cwd": "",
         "count": n(ask, "count"), "keys": keys, "titles": titles, "restart": n(ask, "restart"),
         "tone": "cutoff", "word": "CONTINUE?", "text": lines.join("\n") });
-    // the N the watcher runs with, said only where it is more than one
-    // (Add-ChatOverlayAsk): the chip's tip says how they go
+    // the N the watcher runs with, said only where it is more than one: the
+    // chip's tip says how they go
     if n(ask, "slots") > 1 {
         row["slots"] = json!(n(ask, "slots"));
     }
@@ -1831,12 +1765,12 @@ pub fn permit_notice(p: &Value, wall: Wall) -> Value {
         "job": job, "rid": rid, "title": title, "tone": "waiting", "word": "ALLOW?", "text": text })
 }
 
-/// The snapshot's reload asks (Get-ChatOverlayReloads).
+/// The snapshot's reload asks.
 pub fn reloads(snap: &Value) -> Vec<&Value> {
     get(snap, "header").map_or_else(Vec::new, |h| list(h, "reload"))
 }
 
-/// Add-ChatOverlayReload's marker row.
+/// A reload ask's marker row.
 pub fn reload_notice(reload: &Value) -> Value {
     let pid = n(reload, "pid");
     let tip = s(reload, "text");
@@ -1850,7 +1784,7 @@ pub fn reload_notice(reload: &Value) -> Value {
         "tone": "dim", "word": "RELOAD?", "text": text })
 }
 
-/// Get-ChatOverlayNoticeModel: a marker's card - word, tone, text.
+/// A marker's card - word, tone, text.
 pub fn notice_model(row: &Value) -> Option<(String, String, String)> {
     if !row.is_object() || !is_in(&s(row, "kind"), &["notice", "ask", "reload", "permit"]) {
         return None;
@@ -1858,7 +1792,7 @@ pub fn notice_model(row: &Value) -> Option<(String, String, String)> {
     Some((s(row, "word"), s(row, "tone"), s(row, "text")))
 }
 
-/// Get-ChatOverlaySayWord.
+/// The word a said notice leads with.
 pub fn say_word(kind: &str, tone: &str) -> &'static str {
     let warn = eq(tone, "warn");
     match kind.to_ascii_lowercase().as_str() {
@@ -1879,7 +1813,7 @@ pub fn say_word(kind: &str, tone: &str) -> &'static str {
     }
 }
 
-/// Add-ChatOverlayOpenSay's marker row.
+/// The marker row of something just said (an open, a delete...).
 pub fn said_notice(kind: &str, tone: &str, text: &str, about: &str) -> Value {
     json!({ "key": "notice:said", "kind": "notice", "provider": "", "sessionId": "", "cwd": "",
         "tone": tone, "word": say_word(kind, tone), "text": text, "about": about })
@@ -1987,7 +1921,7 @@ fn counts(snap: &Value) -> Counts {
     }
 }
 
-/// Add-ChatOverlayCompact's dot and words.
+/// The folded panel's dot and words.
 pub fn compact(snap: &Value) -> (&'static str, String) {
     let c = counts(snap);
     let mut bits: Vec<String> = Vec::new();
@@ -2073,7 +2007,7 @@ pub fn compact_marks(snap: &Value) -> Vec<(&'static str, &'static str, i64)> {
     .collect()
 }
 
-/// The "+N more" line under the rows (Update-ChatOverlayView).
+/// The "+N more" line under the rows.
 pub fn more_line(rest: &[&Value]) -> String {
     // a VS Code task that ended well is no idle chat
     let idle = rest
@@ -2103,7 +2037,7 @@ pub fn more_line(rest: &[&Value]) -> String {
 /// the same).
 const SPENT_SPAN_MS: i64 = 5 * 3_600_000;
 
-/// Select-ChatOverlayActiveUsage: the usage of a provider a row is open
+/// The usage of a provider a row is open
 /// for, or that was spent within 5 h of the figure (its `spentAt`, near
 /// its `at`) - usage spent elsewhere (claude.ai on the web, the Antigravity
 /// sidebar, another PC on the same account) shows too. Pure on the
@@ -2150,7 +2084,7 @@ pub fn usage_order(snap: &Value) -> Vec<&Value> {
     all
 }
 
-/// A gauge's letters (Add-ChatOverlayGauge -Letter).
+/// A gauge's letters.
 pub fn gauge_letter(provider: &str) -> String {
     if let Some(l) = chatq_core::provider::letter_of(&provider.to_lowercase()) {
         return l.into();
@@ -2185,13 +2119,12 @@ pub fn quest_title(row: &Value) -> String {
         .unwrap_or_default()
 }
 
-/// Test-ChatOverlayFullScreenState: busy, full screen and presentation
-/// hold the screen.
+/// Whether the screen is held: busy, full screen and presentation hold it.
 pub fn full_screen_state(state: i32) -> bool {
     matches!(state, 2..=4)
 }
 
-/// Update-ChatOverlayTray's colour name: the most urgent state.
+/// The tray's colour name: the most urgent state.
 pub fn tray_name(snap: &Value) -> &'static str {
     let none = Value::Null;
     let c = get(snap, "counts").unwrap_or(&none);
@@ -2213,7 +2146,7 @@ pub fn tray_name(snap: &Value) -> &'static str {
     }
 }
 
-/// Test-ChatOverlayCardRow: a row a card is for.
+/// A row a card is for.
 pub fn card_row(row: &Value) -> bool {
     row.is_object()
         && is_in(
@@ -2225,8 +2158,7 @@ pub fn card_row(row: &Value) -> bool {
         )
 }
 
-/// A tile's mark (New-ChatOverlayTile): where a chat runs; a VS Code
-/// task's is its own.
+/// A tile's mark: where a chat runs; a VS Code task's is its own.
 pub fn tile_mark(row: &Value) -> &'static str {
     if row_task(row) {
         return "task";
@@ -2939,9 +2871,9 @@ mod tests {
         let mut bad = Vec::new();
         for c in cases {
             let name = c["name"].as_str().unwrap();
-            // the bin's two-click ask is the WPF overlay's: this one deletes
-            // by a swipe, so it has no Test-ChatOverlayDeleteArmed; nor does
-            // it lock, so no New-ChatOverlayUnlockedHint
+            // the bin's two-click ask was the WPF overlay's: this one deletes
+            // by a swipe, so it has none; nor does it lock, so no unlocked
+            // hint either
             if matches!(
                 c["input"]["kind"].as_str(),
                 Some("deleteArmed" | "unlocked")
@@ -3287,8 +3219,8 @@ mod tests {
         assert_eq!((at.left, at.x), (true, 0));
     }
 
-    /// The '+N more' line, which the vectors leave out: Update-ChatOverlayView
-    /// builds it inline, not by a function of its own.
+    /// The '+N more' line, which the vectors leave out: no function of its
+    /// own made it where they were frozen from.
     #[test]
     fn the_more_line_counts_idle_and_queued() {
         let rest = [
@@ -3304,7 +3236,7 @@ mod tests {
         assert_eq!(more_line(&[&done]), "+1 more");
     }
 
-    /// The tray's state, the most urgent count first (Update-ChatOverlayTray).
+    /// The tray's state, the most urgent count first.
     #[test]
     fn the_tray_takes_the_most_urgent_state() {
         assert_eq!(

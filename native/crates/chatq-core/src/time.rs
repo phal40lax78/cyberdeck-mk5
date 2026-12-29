@@ -4,9 +4,8 @@
 //! writes seven, so the formatting here is by hand.
 //!
 //! Reading is a port of what the two PowerShells do, pinned case by case by
-//! native/vectors/stamps.json (tests/vectors/stamps.ps1). A stamp means what
-//! [ConvertTo-ChatqDate](src/queue.ps1) makes of what ConvertFrom-Json, in
-//! [Read-ChatqJson](src/queue.ps1), made of it. pwsh 7's ConvertFrom-Json
+//! native/vectors/stamps.json. A stamp means what the PowerShell engine made
+//! of what ConvertFrom-Json had made of it. pwsh 7's ConvertFrom-Json
 //! (Newtonsoft.Json) has already made a DateTime of most ISO stamps and of
 //! `/Date(ms)/`; 5.1's (JavaScriptSerializer) only of `"\/Date(ms)\/"`; and
 //! what is still a string goes to `[datetime]::Parse`, whose .NET (pwsh 7)
@@ -31,10 +30,10 @@ pub type Instant = DateTime<Utc>;
 pub enum Zone {
     Local,
     Fixed(FixedOffset),
-    /// `before` until the instant `at` and `after` from it: a real zone
-    /// either side of one DST change, as the stamps vectors give it, where
-    /// [ConvertTo-ChatqDate](src/queue.ps1) reads a wall-clock time the
-    /// change skips or repeats at the offset [resolve_offset] picks.
+    /// `before` until the instant `at` and `after` from it: a real zone either
+    /// side of one DST change, as the stamps vectors give it, where a
+    /// wall-clock time the change skips or repeats is read at the offset
+    /// [resolve_offset] picks.
     Change {
         at: Instant,
         before: FixedOffset,
@@ -93,12 +92,11 @@ impl Zone {
 
 /// The offset .NET reads a wall-clock time at when a DST change skips or
 /// repeats it, from the offsets before and after the change. pwsh 7 reads a
-/// zoneless stamp as a DateTime of Kind Unspecified, which
-/// [ConvertTo-ChatqDate](src/queue.ps1) returns as is, and TimeZoneInfo takes
-/// such a time at the zone's standard offset: the smaller of the two for
-/// every change the vectors pin (Pacific, W. Europe and Lord Howe, both
-/// ways). A rule whose daylight time is behind its standard time would take
-/// the larger; that is not modelled.
+/// zoneless stamp as a DateTime of Kind Unspecified, which is kept as is, and
+/// TimeZoneInfo takes such a time at the zone's standard offset: the smaller of
+/// the two for every change the vectors pin (Pacific, W. Europe and Lord Howe,
+/// both ways). A rule whose daylight time is behind its standard time would
+/// take the larger; that is not modelled.
 /// Deferred: DEFERRED.md "Dates past the shapes the vectors pin"
 pub fn resolve_offset(before: FixedOffset, after: FixedOffset) -> FixedOffset {
     if after.local_minus_utc() < before.local_minus_utc() {
@@ -112,11 +110,11 @@ pub fn resolve_offset(before: FixedOffset, after: FixedOffset) -> FixedOffset {
 /// no zone differently, and chatqd behaves as the watcher it stands in for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Flavour {
-    /// Windows PowerShell 5.1: such a stamp stays a string, and
-    /// [ConvertTo-ChatqDate](src/queue.ps1)'s ToLocalTime takes it as UTC.
+    /// Windows PowerShell 5.1: such a stamp stays a string, and is taken as
+    /// UTC.
     Desktop,
     /// pwsh 7: ConvertFrom-Json has already made it a DateTime of Kind
-    /// Unspecified, which ConvertTo-ChatqDate returns as local wall-clock time.
+    /// Unspecified, which is taken as local wall-clock time.
     Core,
 }
 
@@ -141,7 +139,7 @@ fn ticks7(nanos: u32) -> u32 {
     nanos.min(999_999_999) / 100
 }
 
-/// `.ToUniversalTime().ToString('o')`, as [Get-ChatqStamp](src/queue.ps1):
+/// `.ToUniversalTime().ToString('o')`:
 /// `yyyy-MM-ddTHH:mm:ss.fffffffZ`.
 pub fn stamp_utc(t: Instant) -> String {
     format!(
@@ -157,7 +155,7 @@ pub fn stamp_utc(t: Instant) -> String {
 }
 
 /// `(Get-Date).ToString('o')`: local time and its offset, as every log line
-/// starts ([Add-ChatqLogLine](src/queue.ps1)).
+/// starts.
 pub fn stamp_local(t: Instant) -> String {
     stamp_in(t, Zone::Local)
 }
@@ -186,10 +184,8 @@ pub fn format_with_offset(n: NaiveDateTime, offset_secs: i32) -> String {
     )
 }
 
-/// [ConvertTo-ChatqDate](src/queue.ps1) of a string as ConvertFrom-Json read
-/// it from a file ([Read-ChatqJson](src/queue.ps1)): the instant it names,
-/// or None where PowerShell gives $null. pwsh 7's zoneless DateTimes are
-/// read in the local zone.
+/// A string as ConvertFrom-Json read it from a file: the instant it names, or
+/// None for no time. pwsh 7's zoneless DateTimes are read in the local zone.
 pub fn parse_stamp(s: &str, flavour: Flavour) -> Option<Instant> {
     parse_stamp_in(s, flavour, Zone::Local)
 }
@@ -240,11 +236,10 @@ pub fn parse_stamp_in(s: &str, flavour: Flavour, zone: Zone) -> Option<Instant> 
     }
 }
 
-/// [ConvertTo-ChatqDate](src/queue.ps1) of a string no ConvertFrom-Json
-/// read - a stamp at the head of a line of text, as
-/// [Receive-ChatOverlayCommands](src/overlay-data.ps1) reads overlay-cmd's -
-/// which goes straight to `[datetime]::Parse`: [parse_stamp_in]'s rules
-/// past its JSON dates, so a stamp with no zone is UTC on both PowerShells.
+/// A string no ConvertFrom-Json read - a stamp at the head of a line of text,
+/// as overlay-cmd's lines carry - which goes straight to `[datetime]::Parse`:
+/// [parse_stamp_in]'s rules past its JSON dates, so a stamp with no zone is UTC
+/// on both PowerShells.
 /// Deferred: DEFERRED.md "Dates past the shapes the vectors pin"
 pub fn parse_text(s: &str, flavour: Flavour) -> Option<Instant> {
     if s.is_empty() {
@@ -253,7 +248,7 @@ pub fn parse_text(s: &str, flavour: Flavour) -> Option<Instant> {
     net_parse(&s.encode_utf16().collect::<Vec<u16>>(), flavour)
 }
 
-/// ConvertTo-ChatqDate on a value read from JSON: only a string can name a
+/// A value read from JSON as a time: only a string can name a
 /// time here. (PowerShell parses `[string]` of anything, so a number such as
 /// 1.5 names a day of the current year; nothing writes one.)
 /// Deferred: DEFERRED.md "Dates past the shapes the vectors pin"
@@ -261,9 +256,8 @@ pub fn date_of(v: Option<&Value>, flavour: Flavour) -> Option<Instant> {
     date_of_in(v, flavour, Zone::Local)
 }
 
-/// [date_of] with pwsh 7's zoneless DateTimes read in `zone`:
-/// [ConvertTo-ChatqDate](src/queue.ps1) of a value as
-/// [Read-ChatqJson](src/queue.ps1) read it.
+/// [date_of] with pwsh 7's zoneless DateTimes read in `zone`: a value read from
+/// JSON, as [parse_stamp_in] takes its string.
 pub fn date_of_in(v: Option<&Value>, flavour: Flavour, zone: Zone) -> Option<Instant> {
     parse_stamp_in(v?.as_str()?, flavour, zone)
 }
@@ -293,8 +287,8 @@ pub(crate) struct NetDate {
 }
 
 impl NetDate {
-    /// `.ToString('o')` with the machine's zone `zone`, as
-    /// [Read-ChatqJson](src/queue.ps1)'s caller would print it.
+    /// `.ToString('o')` with the machine's zone `zone`, as the read's caller
+    /// would print it.
     pub(crate) fn o(self, zone: FixedOffset) -> String {
         let off = i64::from(zone.local_minus_utc());
         match self.kind {
@@ -309,9 +303,8 @@ impl NetDate {
         }
     }
 
-    /// The instant [ConvertTo-ChatqDate](src/queue.ps1) takes it for: Utc
-    /// and Local by their UTC ticks, Unspecified (pwsh 7's zoneless ISO) as
-    /// a wall-clock time in `zone`.
+    /// The instant it is taken for: Utc and Local by their UTC ticks,
+    /// Unspecified (pwsh 7's zoneless ISO) as a wall-clock time in `zone`.
     pub(crate) fn instant(self, zone: Zone) -> Option<Instant> {
         let unix = self.ticks - EPOCH_TICKS;
         let t = DateTime::from_timestamp(
@@ -350,7 +343,7 @@ pub(crate) enum Made {
     Text,
     Date(NetDate),
     /// The DateTime it tried to make was out of range: the whole read
-    /// throws, so [Read-ChatqJson](src/queue.ps1) gives $null.
+    /// throws, so the file reads as nothing.
     Throws,
 }
 

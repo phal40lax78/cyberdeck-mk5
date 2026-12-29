@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The panel's delete and archive as the Rust host does them itself: Test-ChatOverlayRowDeletable, Get-ChatOverlayDeleteSay, Get-ClaudeLeftovers, Get-ChatCloseTabs over the open-tabs folder, Write-ChatReloadRequest and its carry of the earlier requests, Remove-ChatIndexRow, and the whole arm - Invoke-ChatOverlayActStep delete|archive - as the events it says, the files, tombstone, index, jobs log, reload request, manifest and log lines it leaves",
   "cases": [
     {

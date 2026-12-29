@@ -2,8 +2,8 @@
 //! honours `spawn`, `capture`, `panic`, `clock`, `ntfyBase`, `statusUrl`,
 //! `connectForbidden`, `idleSeconds`, `alive`, `handoverOff`,
 //! `handoverWait`, `runTimeout`, `stDump`, `spawnFail`,
-//! `dieAt`, `permitWait`, `permitExe`, `parallel` and `joinBase`; the steps get the file too, and any other name is theirs or a
-//! later milestone's.
+//! `dieAt`, `permitWait`, `permitExe`, `parallel` and `joinBase`; any other
+//! name is another reader's.
 
 use crate::http::{self, Fail, loopback, url_host};
 use crate::send::Capture;
@@ -17,7 +17,7 @@ use serde_json::Value;
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// `handoverWait`, as native-step.ps1 reads it: each name the object has is
+/// `handoverWait`: each name the object has is
 /// cast (`[double]` and `[int]`), one that is not there or whose cast throws
 /// keeps the real wait.
 fn handover_wait(w: &Value) -> Waits {
@@ -40,15 +40,14 @@ pub struct Seams {
     /// `capture` for the alerts chatqd sends itself:
     /// the toast, the push, Join and the down topic are recorded in
     /// `<capture>/<kind>-<n>.json` instead of made. Unlike `capture`, it does
-    /// not wait for `spawn`: native-step.ps1 takes a `capture` as it is, and
-    /// `[string]` of the value names the folder.
+    /// not wait for `spawn`: `[string]` of the value names the folder.
     pub alert_capture: Option<Capture>,
     /// the folder `alert_capture` writes to, for chatqd.log
     alert_dir: Option<PathBuf>,
     /// the first pass panics, so the panic strike and handoff are tested
     pub panic: bool,
     /// `clock`: the time quiet hours are judged at, frozen, as
-    /// [Get-ChatqNow](src/phone-extras.ps1) gives `ChatqClockSeam`
+    /// the clock seam gives it
     pub clock: Option<Instant>,
     /// `ntfyBase`: the reply server when config names none, taken only for
     /// a loopback host, so no test can point a poll at the network
@@ -60,73 +59,85 @@ pub struct Seams {
     pub join_base: Option<String>,
     /// `statusUrl`: where the status page is read from instead of
     /// `chatq_core::lane::STATUS_URL`, as `[string]` of the value: an
-    /// `http(s)://` URL, or a file the lane reads (`ChatqStatusUrl`)
+    /// `http(s)://` URL, or a file the lane reads
     pub status_url: Option<String>,
     /// `connectForbidden`: every poll's and every status fetch's connect
     /// refused as a firewall refuses it
     /// ([http::get_forbidden](crate::http::get_forbidden)), so nothing
     /// reaches any server
     pub connect_forbidden: bool,
-    /// `idleSeconds`: the user's idle time in place of `GetLastInputInfo`, as
-    /// native-step.ps1 sets `ChatqIdleSeam` (`[double]` of the value)
+    /// `idleSeconds`: the user's idle time in place of `GetLastInputInfo`
+    /// (`[double]` of the value)
     pub idle_seconds: Option<f64>,
     /// `alive`: every registry entry and every `Get-Process` asked of the
-    /// run's live reads answers this, as `ChatqAliveSeam` and
-    /// `ChatqAskAliveSeam` do (`[bool]` of the value)
+    /// run's live reads answers this (`[bool]` of the value)
     pub alive: Option<bool>,
-    /// `handoverOff`: no run hands over to a window, as native-step.ps1 sets
-    /// `ChatHandoverOff` (`[bool]` of the value)
+    /// `handoverOff`: no run hands over to a window (`[bool]` of the value)
     pub handover_off: bool,
-    /// `handoverWait` `{ackSeconds, pollMs}`: the handover's waits, as
-    /// native-step.ps1 sets `ChatHandoverAckSeconds` and `ChatHandoverPollMs`;
-    /// a name the object lacks keeps [Waits::default]'s, and the wait for a
+    /// `handoverWait` `{ackSeconds, pollMs}`: the handover's waits; a name the object lacks keeps [Waits::default]'s, and the wait for a
     /// closing tab's processes to leave stays [chatq_core::handover::LEAVE_WAIT]
     pub handover_wait: Option<Waits>,
     /// `runTimeout` (M5): a deadline in seconds for a run, which has none
-    /// ([chatq_core::run::RUN_TIMEOUT]), as native-step.ps1 sets
-    /// `ChatqRunTimeoutSec` (`[int]` of the value)
+    /// ([chatq_core::run::RUN_TIMEOUT]) (`[int]` of the value)
     pub run_timeout: Option<Duration>,
     /// `stDump` (M5): each run's stream state is written to
-    /// `data/native/st-<id>.json` before its post-run, for the twin harness
-    /// to replay the run's `.jsonl` through PowerShell's own functions and
-    /// compare; no step reads it
+    /// `data/native/st-<id>.json` before its post-run, for a test to compare
+    /// with the run's `.jsonl`
     pub st_dump: bool,
-    /// `spawnFail` (M5): the run's spawn returns an error without trying;
-    /// no step reads it
+    /// `spawnFail` (M5): the run's spawn returns an error without trying
     pub spawn_fail: bool,
     /// `dieAt` (M5): `repeat`, before a repeating job's next copy is made
     /// ([Host::repeat](crate::watch)); else a post-run call's
     /// [chatq_core::journal] op name, or the
     /// name and `+`: chatqd exits at that call, before it, or with the `+`
-    /// after its effect and before its mark; no
-    /// step reads it
+    /// after its effect and before its mark
     pub die_at: Option<String>,
     /// `permitWait` (M5): the permit bridge's deadline in seconds in place of
-    /// `permit.waitMinutes`, as native-step.ps1 sets
-    /// `ChatqPermitWaitSeconds` (`[int]` of the value, 0 is none)
+    /// `permit.waitMinutes` (`[int]` of the value, 0 is none)
     pub permit_wait: Option<u32>,
     /// `permitExe` (M5): the exe the permit bridge's launch names in place of
-    /// Windows PowerShell, as native-step.ps1 sets `ChatqPermitExeSeam`
-    /// (`[string]` of the value, empty is none)
+    /// Windows PowerShell (`[string]` of the value, empty is none)
     pub permit_exe: Option<String>,
     /// `parallel`: N, the runs the loop
     /// holds at once, in place of config.json's `parallel` (which is no limit
     /// where absent): the tests' way to run at 1 whatever the file says (the M5
     /// twins) or to name an N with no config. `[int]` of the value, clamped
-    /// to 1..=999 where it is read. No step reads it.
+    /// to 1..=999 where it is read.
     pub parallel: Option<u32>,
     /// `codexSidebarProcs`: an extension's Codex app-server is taken to run
-    /// (true) or not (false) in place of the process table, as
-    /// `$script:ChatCodexSidebarProcsSeam` does for
-    /// [Test-ChatCodexSidebar](src/codex-appserver.ps1), so a twin run never
+    /// (true) or not (false) in place of the process table, so a twin run never
     /// sees this PC's own VS Code Codex; the rollout's own hold is still
-    /// looked at. The bridge's waits (`codexTakeSec` and the like) are the
-    /// bridge's own reading of the same file.
+    /// looked at.
     pub codex_sidebar_procs: Option<bool>,
+    /// `codexTakeSec`, `codexPollSec`, `codexGoneSec` and `codexRpcSec`:
+    /// `chatqd sidebar-run`'s waits
+    /// ([chatq_core::sidebarrun::Waits]), in seconds, fractions taken
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub codex_take: Option<Duration>,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub codex_poll: Option<Duration>,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub codex_gone: Option<Duration>,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub codex_rpc: Option<Duration>,
+    /// `agyHubPollSec` and `agyHubStartSec`: `chatqd hub-run`'s waits, as the
+    /// tests set `ChatAgyHubPollSec` and `ChatAgyHubStartSec` down
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub agy_hub_poll: Option<Duration>,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub agy_hub_start: Option<Duration>,
+}
+
+/// `[double]` of the seam `name` as a wait; a value that does not cast, or
+/// is under nothing, leaves the real one.
+fn seconds(v: Option<&Value>, name: &str) -> Option<Duration> {
+    json::get(v, name)
+        .and_then(|n| ps_double(Some(n)).ok())
+        .and_then(|s| Duration::try_from_secs_f64(s).ok())
 }
 
 /// What `spawnFail` makes of a spawn: the run's catch path takes this text
-/// where PowerShell's takes .NET's message.
+/// in place of the system's message.
 pub const SPAWN_FAIL: &str = "seam spawnFail: the process was not started";
 
 impl Seams {
@@ -154,8 +165,8 @@ impl Seams {
             .map(PathBuf::from);
         let alert_capture = alert_dir.clone().map(Capture::new);
         let panic = json::truthy(json::get(v, "panic"));
-        // native-step.ps1's reading: a number is seconds from now, else a
-        // stamp ConvertTo-ChatqDate takes
+        // a number is seconds from now, else a
+        // stamp read as a date
         let clock = match json::get(v, "clock") {
             Some(Value::Number(n)) => n
                 .as_f64()
@@ -163,7 +174,7 @@ impl Seams {
                 .map(|d| now + d),
             c => date_of(c.filter(|c| !c.is_null()), Flavour::Core),
         };
-        // [string]$stepSeams.ntfyBase, as the step takes it
+        // `[string]` of the value
         let base = json::get(v, "ntfyBase").map(|b| json::to_ps_string(Some(b)));
         let ntfy_refused = base.as_deref().is_some_and(|b| !loopback(url_host(b)));
         let ntfy_base = base.filter(|_| !ntfy_refused);
@@ -179,15 +190,15 @@ impl Seams {
             ntfy_base,
             ntfy_refused,
             join_base,
-            // `[string]$stepSeams.statusUrl`, as the step takes it
+            // `[string]` of the value
             status_url: json::get(v, "statusUrl").map(|u| json::to_ps_string(Some(u))),
             connect_forbidden: json::truthy(json::get(v, "connectForbidden")),
-            // present with null is present, as the step's `PSObject.Properties` has it
+            // present with null is present
             idle_seconds: json::get(v, "idleSeconds").and_then(|n| ps_double(Some(n)).ok()),
             alive: json::get(v, "alive").map(|a| json::truthy(Some(a))),
             handover_off: json::truthy(json::get(v, "handoverOff")),
             handover_wait: json::get(v, "handoverWait").map(handover_wait),
-            // `[int]` of the value, as native-step.ps1 casts it: a cast that
+            // `[int]` of the value: a cast that
             // throws leaves the real deadline
             run_timeout: json::get(v, "runTimeout")
                 .and_then(|n| ps_double(Some(n)).ok())
@@ -197,7 +208,7 @@ impl Seams {
             die_at: json::get(v, "dieAt")
                 .map(|d| json::to_ps_string(Some(d)))
                 .filter(|d| !d.is_empty()),
-            // `if ($script:ChatqPermitWaitSeconds) { [int]... } else { 0 }`
+            // The permit wait in seconds, 0 where unset
             permit_wait: json::get(v, "permitWait")
                 .and_then(|n| ps_double(Some(n)).ok())
                 .map(|s| s.round_ties_even().clamp(0.0, f64::from(u32::MAX)) as u32)
@@ -211,6 +222,12 @@ impl Seams {
                 .and_then(|n| ps_double(Some(n)).ok())
                 .map(|n| n.round_ties_even().clamp(0.0, f64::from(u32::MAX)) as u32),
             codex_sidebar_procs: json::get(v, "codexSidebarProcs").map(|a| json::truthy(Some(a))),
+            codex_take: seconds(v, "codexTakeSec"),
+            codex_poll: seconds(v, "codexPollSec"),
+            codex_gone: seconds(v, "codexGoneSec"),
+            codex_rpc: seconds(v, "codexRpcSec"),
+            agy_hub_poll: seconds(v, "agyHubPollSec"),
+            agy_hub_start: seconds(v, "agyHubStartSec"),
         }
     }
 
@@ -381,7 +398,7 @@ mod tests {
                 [format!("seam statusUrl: the status page is read from {u}")]
             );
         }
-        // [string] of a number, as the step takes it
+        // [string] of a number
         let s = Seams::of(&json!({"statusUrl": 5}), now);
         assert_eq!(s.status_url.as_deref(), Some("5"));
         assert_eq!(Seams::of(&json!({}), now).status_url, None);
@@ -607,7 +624,7 @@ mod tests {
     #[test]
     fn the_alert_capture_waits_for_no_spawn() {
         let now = Utc::now();
-        // native-step.ps1 takes `capture` as it is; only the launch record
+        // `alert_capture` takes `capture` as it is; only the launch record
         // also needs `spawn`
         let s = Seams::of(&json!({"capture": "C:\\t\\cap"}), now);
         assert!(s.alert_capture.is_some() && s.capture.is_none());

@@ -1,9 +1,8 @@
 //! A job button of the Slint console's details pane answered by the console
-//! itself: [Invoke-ChatOverlayConsoleJob](src/overlay-host.ps1), the step
-//! `console-job`, for the acts whose store write is native - now, first,
-//! turn (the When dropdown), cancel and save ([chatq_core::jobedit]). Vector:
-//! native/vectors/overlay-consolejob.json. And the run-as chips, mode and
-//! model ([jobedit::set_run_as]); vector:
+//! itself: the step `console-job`, for the acts whose store write is native -
+//! now, first, turn (the When dropdown), cancel and save
+//! ([chatq_core::jobedit]). Vector: native/vectors/overlay-consolejob.json.
+//! And the run-as chips, mode and model ([jobedit::set_run_as]); vector:
 //! native/vectors/overlay-consolejob-runas.json. And requeue
 //! ([crate::requeue]); vector: native/vectors/overlay-consolejob-requeue.json.
 //!
@@ -24,7 +23,7 @@ use crate::watch;
 use crate::words::text;
 use chatq_core::codexinfo;
 use chatq_core::jobedit::{self, Chip, Place, Placed, Prompted, RanAs, Stopped};
-use chatq_core::jobs::{self, ps_int};
+use chatq_core::jobs::{self, ps_int, state_in};
 use chatq_core::json::{get, ieq};
 use chatq_core::log::add_log_line;
 use serde_json::{Value, json};
@@ -87,6 +86,33 @@ fn arm(act: &str) -> Option<Arm> {
         "save" => save,
         _ => return None,
     })
+}
+
+/// `j` with an empty `history` written to it, where it has none and the act
+/// records its change there (cancel of a running job, requeue of a finished
+/// one): the job's state move throws for such a job, and it could be neither
+/// cancelled nor queued again. None where nothing was to be written.
+fn with_history(act: &ActEnv, j: &Value, args: &Value) -> Option<Value> {
+    if get(Some(j), "history").is_some() {
+        return None;
+    }
+    let states: &[&str] = match args.get("act").and_then(Value::as_str)? {
+        "cancel" => &["running"],
+        "requeue" => &["failed", "needs-input", "done", "skipped"],
+        _ => return None,
+    };
+    if !state_in(j, states) {
+        return None;
+    }
+    let id = text(get(Some(j), "id"));
+    let written = jobs::update_job(&act.paths, &id, act.fl, |job| {
+        jobs::set_prop(job, "history", json!([]));
+        true
+    });
+    match wrote(act, j, "history", written)? {
+        jobs::Updated::Saved(job) => Some(job),
+        _ => None,
+    }
 }
 
 /// A store write's answer. One that failed is None, so the step answers in
@@ -164,15 +190,15 @@ fn model(act: &ActEnv, j: &Value, args: &Value) -> Option<Say> {
     run_as(act, j, args, Chip::Model)
 }
 
-/// Whether [Get-ChatqCodexStickSay](src/commands.ps1) has words for a Codex
-/// job given `run` as its sandbox: the chat's own, as its job file holds
-/// it (`sandbox`, the word the chat last ran in), is a rank other than
-/// `run`'s, both known. Pure: the job and the value are all it reads.
+/// Whether the sandbox-sticks line has words for a Codex job given `run` as
+/// its sandbox: the chat's own, as its job file holds it (`sandbox`, the word
+/// the chat last ran in), is a rank other than `run`'s, both known. Pure: the
+/// job and the value are all it reads.
 fn sandbox_sticks(j: &Value, run: &str) -> bool {
-    // [ConvertTo-ChatqCodexSandbox](src/queue.ps1)'s `Sandbox`. A word past
-    // ASCII (None) is workspace-write too: the only ones .NET lower-cases
-    // into ASCII are the Kelvin sign and the dotted I, and of the three
-    // words only workspace-write holds a k or an i.
+    // The sandbox word's rank. A word past ASCII (None) is workspace-write
+    // too: the only ones .NET lower-cases into ASCII are the Kelvin sign and
+    // the dotted I, and of the three words only workspace-write holds a k or
+    // an i.
     let chat =
         convert_codex_sandbox(&text(get(Some(j), "sandbox"))).map_or("workspace-write", |(w, _)| w);
     codexinfo::sandbox_sticks(chat, run)
@@ -217,8 +243,8 @@ fn run_as(act: &ActEnv, j: &Value, args: &Value, chip: Chip) -> Option<Say> {
     Some(said(say, None))
 }
 
-/// Cancel: [jobedit::stop_run], with the watcher alive as
-/// [Test-ChatqWatcherAlive](src/alerts.ps1) says.
+/// Cancel: [jobedit::stop_run], with the watcher alive as the watcher lock
+/// says.
 fn cancel(act: &ActEnv, j: &Value, _: &Value) -> Option<Say> {
     let seq = seq_text(j);
     let alive = watch::alive(&act.paths.lock());
@@ -295,10 +321,9 @@ fn save(act: &ActEnv, j: &Value, args: &Value) -> Option<Say> {
 }
 
 /// The console's `console-job` step, `args` `{id, act, value, text}` as
-/// [crate::host::act]'s step sends them: the job found as
-/// [Find-ChatqJob](src/queue.ps1) `-Exact` finds it - `that job is gone`
-/// where none is, or the id is in two files - then the act's arm. None where
-/// the step is to answer.
+/// [crate::host::act]'s step sends them: the job found as by its exact id -
+/// `that job is gone` where none is, or the id is in two files - then the
+/// act's arm. None where the step is to answer.
 pub fn answer(act: &ActEnv, args: &Value) -> Option<Answer> {
     let arm = arm(args.get("act").and_then(Value::as_str)?)?;
     let id = text(args.get("id"));
@@ -315,6 +340,8 @@ pub fn answer(act: &ActEnv, args: &Value) -> Option<Answer> {
     };
     // `[int]$j.seq` throws for a seq that is no number: the step says so
     let seq = ps_int(get(Some(j), "seq"), act.fl)?;
+    let filled = with_history(act, j, args);
+    let j = filled.as_ref().unwrap_or(j);
     let say = arm(act, j, args)?;
     Some(Answer {
         text: say.text,

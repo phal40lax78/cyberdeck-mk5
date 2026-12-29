@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Makes tests/fixtures/qr-vector.json: QR symbols a known encoder drew, for
-the pure-PowerShell encoder in src/phone.ps1 (New-ChatqQrCode) to match bit
-for bit. Run at development time only, like the make-*.js scripts; the test
+the encoder in native/crates/chatq-core/src/qr.rs to match bit for
+bit. Run at development time only, like the make-*.js scripts; the test
 reads the JSON and needs neither Python nor OpenCV.
 
 The encoder is OpenCV's cv2.QRCodeEncoder (byte mode, error correction L,
@@ -12,12 +12,12 @@ OpenCV's own mask choice is NOT the reference: over random texts its
 automatic mask disagreed with the ISO 18004 penalty minimum now and then.
 So each case records the mask OpenCV used (read back from the format bits),
 and the test forces that mask. Which mask is the best one is tested apart,
-by hand-computed penalties (tests/sections/phone.ps1).
+by hand-computed penalties (qr.rs's tests).
 
     python tests/fixtures/make-qr-vector.py                  (writes the JSON)
     python tests/fixtures/make-qr-vector.py --decode <json>  (decodes dumped
         matrices: {"cases": [{"name", "text", "rows": ["0101..", ..]}]} -
-        the proof, run on a PowerShell encoder's automatic masks, that a
+        the proof, run on an encoder's automatic masks, that a
         mask OpenCV did not pick still decodes)
 
 Needs: pip install opencv-python

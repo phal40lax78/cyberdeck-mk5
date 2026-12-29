@@ -68,30 +68,37 @@ Esc backs out. Two chats sharing a title and an age are the one case where the
 line adds the project and size, since nothing else tells them apart. With no VT
 it falls back to a numbered list and a typed y/N.
 
-On Windows a deleted chat goes to the **Recycle Bin**, from `chatrm`, the panel
-and the boards alike. To have it back, open the bin, select the chat's
-`<id>.jsonl` and the folders and files deleted with it, and choose Restore.
-These are deleted for good instead:
+A deleted chat goes to the **Recycle Bin** (the Trash on a Mac, untested by
+hand on a Mac), from `chatrm`, the panel and the boards alike, or it is kept
+with the reason: no delete is permanent. To have it back, open the bin, select
+the chat's `<id>.jsonl` and the folders and files deleted with it, and choose
+Restore. A chat on a drive whose bin is turned off or that has none, such as a
+network drive, or a file too large or too deep for the bin, keeps the whole
+chat.
 
-- an Antigravity chat: `agy` or its sidebar deletes it, not `chatrm`;
-- a file whose path is 260 characters or longer, which the bin does not take;
-- a chat on a drive whose bin is turned off, or that has none, as in Explorer;
-- with `chatrm`, any chat where `chatq-overlay.exe` (this version's copy under
-  `bin/`) is missing or does not run;
-- every chat on a Mac.
+The chat's own entries also leave the AI's prompt history and session index;
+every other line stays as it was. What is taken out is kept nowhere, so
+restoring from the bin does not bring those lines back. A file that would not
+move stays on disk and is named, and the chat is reported `deleted in part`,
+exit 1.
 
 `chatrm` removes the transcript and everything it leaves behind — for Claude the sidecar folder (subagents, tool results),
 `file-history`, `session-env`, `tasks`, `debug`, the security, telemetry and todo
 files, a background job's folder, and its plan file when no other chat in the
 project shares it; for Copilot `chatEditingSessions`. The inventory follows
 [claude-chats-delete](https://github.com/ataleckij/claude-chats-delete)'s. The
-leftovers go only once the transcript is really gone: on Windows a chat a live
-window still holds open fails as `LOCKED`, and keeps all of it. Only Windows
-holds a file against deletion: elsewhere the delete succeeds, and that window
-goes on writing to a file no longer on disk.
+leftovers go only once the transcript is really gone: a chat whose transcript
+another process holds open is kept whole, `held open by another process`. A
+Mac does not hold a file against this, so there the window goes on writing to
+the file in the Trash.
+
+A Codex chat goes with every rollout of its thread and the threads it spawned.
+It is kept while a fork or a side chat needs its history (`delete the fork
+first`), while any rollout cannot be read or there is a link under `sessions`,
+and while it was written to in the last minute.
 
 A chat with a prompt queued for it by `chatq` is kept, and the job named;
-`-DropJobs` drops the jobs first.
+`-DropJobs` drops the jobs, once the chat is really gone.
 
 ## Scope
 
@@ -104,13 +111,8 @@ for `D:\a\app` with Codex. `-AllProjects` widens it. Ids skip scoping: a whole i
 
 Searches and Tab read `data/chat-index.csv`. `chatfind`, `chatindex` and
 `chatrm` bring it up to date first, reading again only the chats whose file
-changed. On Windows the Claude, Codex, Gemini CLI and Copilot CLI chats are
-read by `chatq-overlay.exe` (this version's copy under `bin/`), VS Code
-Copilot's and Antigravity's by PowerShell. Where there is no such program, or it
-fails or takes over 120 s, PowerShell reads them all and nothing is said; a
-program that ran that long is not started again in that shell.
-`CHATQ_ENGINE_INDEX` set to `ps` keeps PowerShell for every one, to tell whether
-a wrong row comes from the program.
+changed. `chatq-cli` reads all of them, VS Code Copilot's and Antigravity's
+included. A VS Code Copilot session saved as `.jsonl` is not listed.
 
 ## Gemini CLI chats
 
@@ -125,34 +127,34 @@ count: a subagent's, a half-written one and the older `.json` sessions are
 left out, as is a project folder named by a hash, which has no path to
 show (it is listed with `-AllProjects`, under the group `gemini`).
 
-It is read-only so far. `chatrm` deletes the file and its index row, and leaves
-what the project keeps beside it (`logs.json`, checkpoints, `shell_history`).
-`chatarchive` keeps the chat and says so; `chatq` cannot queue a prompt into
-one, and the overlay does not show it. A chat Gemini CLI is writing is not
-checked for: delete one after its turn ends.
+It is read-only so far. `chatrm` deletes the file with its subagents' files,
+logs and tool outputs, its index row and its lines in `logs.json`, and leaves
+checkpoints and `shell_history`. `chatarchive` keeps the chat and says so;
+`chatq` cannot queue a prompt into one, and the overlay does not show it.
+Gemini CLI holds no lock on a chat, so one written to in the last minute is
+kept: delete it once its turn ends.
 
 ## Antigravity chats
 
 The chats of Antigravity's CLI, `agy` (`~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl`),
 and of its VS Code sidebar (below) are found by `chatfind`, listed by `chatproviders` and `chatdigest`, with
-`-Provider antigravity` to narrow any of them. `chatrm` deletes one through
-agy, and `chatarchive` keeps one (an Antigravity chat is never archived).
-`chatrm` runs `agy conversations clean --yes <id>`, which deletes the chat's
-`.db` but leaves its `brain\<id>` folder, the one Cyberdeck lists the chat from;
-Cyberdeck then deletes that folder too, and says `deleted`. It keeps the chat,
-with its reason, where agy has it open (`open in agy - close it there
-first`), where it cannot tell whether agy does, where there is no `agy`,
-where agy exits with an error (Cyberdeck says only the exit code, never agy's own
-words, which can hold a path or a name), where agy answers but leaves the
-`.db`, and where the folder is not exactly the one agy lays out
-(`brain\<id>` with a GUID name, beside a `conversations` folder). A chat agy
-has already cleaned ("not found") loses only its folder, so `chatrm` again
-finishes one that said `LOCKED` because a process held its transcript. A
-chat with a prompt queued for it is kept as any chat is (`-DropJobs`). A
+`-Provider antigravity` to narrow any of them. `chatrm` deletes one, and
+`chatarchive` keeps one (an Antigravity chat is never archived). Its files
+(the `brain\<id>` folder, `conversations\<id>.*` and
+`annotations\<id>.pbtxt`) go to the bin first. Then agy, or the sidebar's hub,
+is asked to drop its own entry (`agy conversations clean --yes <id>`); that
+delete of its database is for good, but by then the database is in the bin.
+Where it cannot, the chat is still deleted and Cyberdeck says agy or the
+sidebar may still list it. It keeps the chat, with its reason, where agy has
+it open (`open in agy - close it there first`), where it cannot tell whether
+agy does, and where the folder is not exactly the one agy lays out
+(`brain\<id>` with a GUID name, beside a `conversations` folder). A chat with
+a prompt queued for it is kept as any chat is (`-DropJobs`). A
 chat's title is the one agy gave it, else its first prompt (a `--mode plan` chat's `/plan ` is left off);
 its folder is the first one `conversation_summaries.db` names, else the one
 `cache/last_conversations.json` says it was last in. That db is read through
-Windows' own `winsqlite3.dll`, from a copy under `data/` that is deleted at
+the system's own SQLite (`winsqlite3.dll` on Windows,
+`libsqlite3.dylib` on a Mac), from a copy under `data/` that is deleted at
 once, so agy's file is never opened; with no folder found the chat is listed
 under the group `antigravity` (shown with `-AllProjects`), and a chat the db
 marks killed is left out. `GEMINI_CLI_HOME` moves Cyberdeck's reads, as it does
@@ -174,8 +176,9 @@ CLI chat as into a Claude or Codex one. The watcher runs `agy -p <prompt>
 - **A sidebar chat.** While the sidebar's hub runs, a job for one of its
   chats is not given to `agy`: a CLI turn into such a chat reaches the disk
   but never the open sidebar, which keeps showing its cached copy. Cyberdeck
-  sends the prompt through the hub's own local API (a small helper,
-  `src/agy-hub-run.ps1`, that the watcher starts in agy's place) and follows
+  sends the prompt through the hub's own local API (a helper,
+  [bridge::hub_run](../native/crates/chatqd/src/bridge.rs), that the watcher
+  starts in agy's place) and follows
   the turn there, so the sidebar shows it as it happens. No `agy` is needed
   for this, and the chat can stay open in the sidebar; a turn you are running
   there is waited out first. The hub keeps the chat's own model: a job with a
@@ -245,13 +248,12 @@ that hits agy's limit fails with agy's own words. agy's limit,
 sign-in and 429 texts have not been seen yet, so a run that ends that way
 is not read as limited.
 
-**Deleting a sidebar chat.** While the hub runs, `chatrm` asks it to delete
-the chat (`DeleteCascadeTrajectory`, which removes the `.db`, the `brain\<id>`
-folder and the lock) and keeps the chat, "the Antigravity sidebar did not
-delete it - nothing deleted", if the hub does not; with no hub it runs
-`agy --app_data_dir=antigravity conversations clean --yes <id>` as for a CLI
-chat. A chat open in the sidebar holds its lock, so it is kept as any open
-chat is.
+**Deleting a sidebar chat.** As for a CLI chat, its files go to the bin
+first. While the hub runs, `chatrm` then asks it to drop its entry
+(`DeleteCascadeTrajectory`); with no hub it runs
+`agy --app_data_dir=antigravity conversations clean --yes <id>`. If neither
+can, the chat is deleted all the same and the sidebar may still list it. A
+chat open in the sidebar holds its lock, so it is kept as any open chat is.
 
 **Not yet:** the overlay's delete chip for an Antigravity chat; and
 Antigravity in `chatqlist`'s, the phone's and the alerts' usage line (the
@@ -320,7 +322,7 @@ deletes every ghost found.
 
 A Claude chat open in a VS Code tab kept that tab after `chatrm`, on a
 chat no longer on disk. So before a Claude chat goes - by `chatrm`,
-`chatclean` or the overlay's delete - the script reads every window's
+`chatclean` or the overlay's delete - Cyberdeck reads every window's
 `data/open-tabs/` file and names, in its reload request, each window that
 has the chat as a tab. That window closes it, whatever its folder and
 even when it is the tab in front, and its reload offer reads *Deleted "Old
@@ -404,4 +406,4 @@ whether each is working, waits on you or is idle, the last prompt typed
 and what the queue's jobs for it did (from `data/logs/jobs.log`). One
 screen, eight chats; a count says how many more there were.
 `-AllProjects` and `-Provider` work as `chatfind`'s do
-([Get-ChatDigest](../src/chatrm.ps1)).
+([digest::digest](../native/overlay/cli/src/cmd/digest.rs)).

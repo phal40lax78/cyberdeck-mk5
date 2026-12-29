@@ -1,8 +1,6 @@
-//! The auto scan's settings: [Get-ChatqAutoConfig](src/auto-continue.ps1)
-//! (`autoContinue` of config.json and data/auto-continue.json),
-//! [Test-ChatqAutoWanted](src/auto-continue.ps1),
-//! [Test-ChatqAutoHeldElsewhere](src/auto-continue.ps1) and
-//! [Update-ChatqAutoState](src/auto-continue.ps1). The overlay collector's
+//! The auto scan's settings (`autoContinue` of config.json and
+//! data/auto-continue.json): read, whether anything is wanted, whether a chat
+//! is held elsewhere, and the state's update. The overlay collector's
 //! `autostate` and `actions::update_auto` call them. A thrown cast is an Err,
 //! and the scan's
 //! `auto-continue: ` error.
@@ -37,7 +35,7 @@ pub struct Streak {
     pub uuid: Option<String>,
 }
 
-/// [Get-ChatqAutoConfig](src/auto-continue.ps1)'s object.
+/// The settings read, as one object.
 #[derive(Clone, Debug, Default)]
 pub struct AutoConfig {
     /// `Mode`: `on`, `ask` or `off`
@@ -55,7 +53,7 @@ pub struct AutoConfig {
 }
 
 impl AutoConfig {
-    /// What [Get-ChatqAutoRowStates](src/auto-continue.ps1) runs on with
+    /// What the row states run on with
     /// nothing for the automatic mode to do: the mode and `Since` kept,
     /// the switch off, no chat and no streak.
     pub fn idle(&self) -> AutoConfig {
@@ -139,7 +137,7 @@ pub fn read_auto(
         exists: truthy(st.as_ref()),
     })
 }
-/// [Test-ChatqAutoWanted](src/auto-continue.ps1): the switch on, or one chat
+/// The switch on, or one chat
 /// set to always.
 pub fn wanted(c: &AutoConfig) -> bool {
     c.on || c.chats.values().any(|p| ieq(&p.auto, "always"))
@@ -147,7 +145,7 @@ pub fn wanted(c: &AutoConfig) -> bool {
 
 // ---------------------------------------------------------------- held
 
-/// [Test-ChatqAutoHeldElsewhere](src/auto-continue.ps1): the chat held by a
+/// The chat held by a
 /// process that is not a VS Code panel's. An empty entrypoint counts as held.
 pub fn held_elsewhere(sid: &str, live: &[Entry]) -> bool {
     live.iter().any(|e| {
@@ -184,7 +182,7 @@ fn top_field(cfg: &Value, name: &str) -> Option<Value> {
     json::get(Some(cfg), name).map_or(Some(Value::Null), unrolled)
 }
 
-/// [Get-ChatqAutoContinue](src/queue.ps1): a bool is ask (true) or off;
+/// The `autoContinue` value read: a bool is ask (true) or off;
 /// else the text trimmed and lowercased: off and false are off, on is on,
 /// anything else (missing too) is ask. None where it throws.
 pub fn auto_continue(cfg: &Value, fl: Flavour) -> Option<&'static str> {
@@ -218,8 +216,8 @@ fn lower_invariant(s: &str, fl: Flavour) -> String {
 
 // ---------------------------------------------------------------- write
 
-/// Update-ChatqAutoState: data/auto-continue.json read again under its lock,
-/// `change`d and written whole, as Save-ChatqAutoState writes it.
+/// data/auto-continue.json read again under its lock,
+/// `change`d and written whole.
 pub fn update_auto(
     paths: &Paths,
     fl: Flavour,

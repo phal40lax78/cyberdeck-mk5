@@ -296,6 +296,7 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
     let att = Attach {
         files: &files,
         moved: input["move"] == true,
+        image: &[],
         step: true,
     };
     let now: Instant = DateTime::parse_from_rfc3339(NOW)

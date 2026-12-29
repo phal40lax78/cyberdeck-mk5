@@ -1,11 +1,8 @@
 //! overlay-cmd's verbs as the PowerShell host reads them: each line's
-//! grammar and the words a verb may take
-//! ([Receive-ChatOverlayCommands](src/overlay-data.ps1),
-//! [Test-ChatOverlayVerbArg](src/overlay-data.ps1)); one pass's verbs
-//! sorted the way [Invoke-ChatOverlayCycle](src/overlay-data.ps1) and
-//! [Invoke-ChatOverlayAutoVerbs](src/auto-continue.ps1) take them ([Batch]);
-//! and the snapshot's `commands`, those handed on to the panel
-//! ([CommandList]). Pinned by native/vectors/overlay-verbs.json.
+//! grammar and the words a verb may take one pass's verbs sorted the way the
+//! overlay pass and the auto-continue verbs take them ([Batch]); and the
+//! snapshot's `commands`, those handed on to the panel ([CommandList]). Pinned
+//! by native/vectors/overlay-verbs.json.
 //!
 //! The case rules are PowerShell's: the line's `-match` takes a verb in any
 //! case, and every test of a verb's name after it (`-in`, `-contains`,
@@ -21,8 +18,7 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 /// A command older than this is left over from no host running to hear it
-/// ([Receive-ChatOverlayCommands](src/overlay-data.ps1)); the snapshot keeps
-/// one for the panel as long ([Invoke-ChatOverlayCycle](src/overlay-data.ps1)).
+/// (the snapshot keeps one for the panel as long).
 pub const MAX_AGE_MS: i64 = 5 * 60 * 1000;
 
 /// The line: `<stamp> <verb>[ <words>]`. `\s` is Unicode's white space in
@@ -84,15 +80,14 @@ fn digits(s: &str, most: usize) -> bool {
     (1..=most).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// [Test-ChatOverlayVerbArg](src/overlay-data.ps1): whether `verb` takes
-/// these words, one space apart - case-sensitive, verb and words. No verb
-/// but these takes any, so `stop now`, `lock x` and `disguise on` are not
-/// verbs. `skin <id>` takes a pack's id, as `delete` takes a key: the
-/// overlay's CLI writes it after an import for the panel to wear
-/// (packcli.rs, `tell_overlay`). The row menu's (`archive`, `read`,
+/// Whether `verb` takes these words, one space apart - case-sensitive, verb
+/// and words. No verb but these takes any, so `stop now`, `lock x` and
+/// `disguise on` are not verbs. `skin <id>` takes a pack's id, as `delete`
+/// takes a key: the overlay's CLI writes it after an import for the panel to
+/// wear (packcli.rs, `tell_overlay`). The row menu's (`archive`, `read`,
 /// `unread`, `snooze`, `unsnooze`), the Slint console's `continue` and the
-/// panel's `queue-show` are the Rust host's alone: PowerShell's twin has
-/// none, so the Mac host drops them.
+/// panel's `queue-show` are the Rust host's alone: PowerShell's twin has none,
+/// so the Mac host drops them.
 pub fn verb_arg(verb: &str, arg: &str) -> bool {
     let (k, rest) = arg.split_once(' ').unwrap_or((arg, ""));
     match verb {
@@ -164,13 +159,11 @@ pub struct Ask {
 /// One pass's verbs, sorted as the PowerShell host takes them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Batch {
-    /// any `stop`: the host ends ([Invoke-ChatOverlayCollectLoop](src/overlay-data.ps1)
-    /// looks for it before `restart`)
+    /// any `stop`: the host ends (looked for before `restart`)
     pub stop: bool,
     pub restart: bool,
     /// the last of `auto-on`, `auto-ask` and `auto-off`, past its `auto-`,
-    /// as written ([Invoke-ChatOverlayAutoVerbs](src/auto-continue.ps1)):
-    /// the switch to set. Every one of them is taken out.
+    /// as written: the switch to set. Every one of them is taken out.
     pub auto: Option<String>,
     /// config.json to be read again: a `reload` - and a switch once set,
     /// which adds one, but that is its setter's to say
@@ -179,7 +172,7 @@ pub struct Batch {
     pub refresh: bool,
     /// the first `ask-go` or `ask-leave`, whatever the config; every one is
     /// taken out. Its taker acts on it only where `autoContinue` is ask or
-    /// on (Invoke-ChatOverlayCycle's `$act`)
+    /// on (the pass's act)
     pub ask: Option<Ask>,
     /// for the panel, in order: the snapshot's commands
     pub panel: Vec<String>,
@@ -192,17 +185,15 @@ pub struct Batch {
 }
 
 impl Batch {
-    /// The switch set ([Invoke-ChatOverlayAutoVerbs](src/auto-continue.ps1),
-    /// once Set-ChatqAutoContinue has not thrown): config.json read again.
-    /// Its setter's to call: the Rust host's, at the next pass's batch once
-    /// the switch's step says it was set ([super::act]).
+    /// The switch set (once the setter has not thrown): config.json read
+    /// again. Its setter's to call: the Rust host's, at the next pass's batch
+    /// once the switch's step says it was set ([super::act]).
     pub fn switch_set(&mut self) {
         self.reload = true;
     }
 }
 
-/// The headless host's own verbs, never its panel's
-/// ([Invoke-ChatOverlayCycle](src/overlay-data.ps1)).
+/// The headless host's own verbs, never its panel's (the pass takes them).
 const HOST_OWN: [&str; 12] = [
     "close",
     "phone",
@@ -250,8 +241,7 @@ fn ask_of(v: &str) -> Option<bool> {
     }
 }
 
-/// A pass's verbs sorted into a [Batch], as
-/// [Invoke-ChatOverlayCycle](src/overlay-data.ps1) takes them from
+/// A pass's verbs sorted into a [Batch], as the overlay pass takes them from
 /// [read]'s list.
 pub fn group(verbs: Vec<String>) -> Batch {
     let mut b = Batch::default();
@@ -313,8 +303,7 @@ pub struct Command {
 
 /// The snapshot's `commands`: each verb for the panel by an id of its own,
 /// counted from 1 for the host's life, and the time it came, kept 5
-/// minutes or until the panel says it is done
-/// (Update-ChatOverlayCommands (removed in 0.12.0)).
+/// minutes or until the panel says it is done (the panel's commands).
 #[derive(Clone, Debug, Default)]
 pub struct CommandList {
     last: i64,
@@ -349,9 +338,8 @@ impl CommandList {
         self.list.retain(|c| !done.contains(&c.id));
     }
 
-    /// Before the pass, as [Invoke-ChatOverlayCycle](src/overlay-data.ps1):
-    /// the batch's verbs for the panel added at `now_ms`, then the old
-    /// dropped.
+    /// Before the pass: the batch's verbs for the panel added at `now_ms`,
+    /// then the old dropped.
     pub fn hand_on(&mut self, b: &Batch, now_ms: i64) {
         for v in &b.panel {
             self.add(v, now_ms);
@@ -359,14 +347,12 @@ impl CommandList {
         self.prune(now_ms);
     }
 
-    /// After the pass, as the headless host's -OnCycle
-    /// ([Start-ChatOverlayHeadlessHost](src/overlay-host.ps1)): what the
-    /// panel has done dropped, then each `hotkey` handed on to it at
-    /// `now_ms`, there being no console to go to
-    /// (Send-ChatOverlayPanelVerb). Whether the
-    /// next pass is to start at once (PassNow). The host takes the same in
-    /// order with the close by hand, which turns a hotkey into a `show`
-    /// ([super::host]'s loop); this is it with no close on its way.
+    /// After the pass: what the panel has done dropped, then each `hotkey`
+    /// handed on to it at `now_ms`, there being no console to go to (the verb
+    /// sent to the panel). Whether the next pass is to start at once
+    /// (PassNow). The host takes the same in order with the close by hand,
+    /// which turns a hotkey into a `show` ([super::host]'s loop); this is it
+    /// with no close on its way.
     pub fn after_pass(&mut self, b: &Batch, ui: Option<&Value>, now_ms: i64) -> bool {
         self.done(ui);
         let mut now = false;
@@ -388,15 +374,14 @@ impl CommandList {
     }
 }
 
-/// One of `done` as Update-ChatOverlayCommands's
-/// `[int64]$d` casts it, both editions: a number rounded half to even, a
-/// bool 1 or 0, and a text trimmed that reads as a whole number, `0x` and
-/// hex, or a decimal one (rounded as a number is). None for null. Where the
-/// cast throws - a list or an object, a number past `i64`, any other text -
-/// the throw ends the PowerShell host (its `try` round the loop); here the
-/// one id is passed over. So is a text the cast takes and this does not
-/// (`1,000`, 7's `12kb` or `0b11`) and one it reads as 0 (`""`): no command
-/// has an id of 0.
+/// One of `done` as PowerShell's `[int64]$d` casts it, both editions: a number
+/// rounded half to even, a bool 1 or 0, and a text trimmed that reads as a
+/// whole number, `0x` and hex, or a decimal one (rounded as a number is). None
+/// for null. Where the cast throws - a list or an object, a number past `i64`,
+/// any other text - the throw ends the PowerShell host (its `try` round the
+/// loop); here the one id is passed over. So is a text the cast takes and this
+/// does not (`1,000`, 7's `12kb` or `0b11`) and one it reads as 0 (`""`): no
+/// command has an id of 0.
 fn done_id(v: &Value) -> Option<i64> {
     let whole = |f: f64| {
         let r = f.round_ties_even();
@@ -436,7 +421,7 @@ mod tests {
 
     #[test]
     fn a_command_is_its_verb_and_words_from_the_last_5_minutes() {
-        // Get-ChatqStamp's 7 digits, and the panel's 6
+        // the stamp's 7 digits, and the panel's 6
         assert_eq!(v("2026-10-28T01:09:59.1234567Z stop"), Some("stop".into()));
         assert_eq!(
             v("2026-10-28T01:09:59.123456Z  delete   s:abc "),

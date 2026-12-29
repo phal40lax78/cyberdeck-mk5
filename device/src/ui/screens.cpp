@@ -12,14 +12,19 @@
 #include "../m0/ui.h"
 #include "../skin/player.h"
 #include "../sys/chime.h"
+#include "../sys/hotspot.h"
 #include "../sys/log.h"
 #include "../sys/nvs.h"
 #include "../sys/ota.h"
 #include "../sys/trace.h"
-#include "glass.h"
+#include "../sys/wifi.h"
 #include "hud.h"
+#include "joining.h"
 #include "kit.h"
-#include "pen.h"
+#include "loading.h"
+#if CHATQ_PANEL
+#include "panel/panel.h"
+#endif
 #include "rest.h"
 
 // Everything sits inside a circle of radius 225 about the centre: offsets
@@ -34,6 +39,8 @@ namespace tcp = cqlink::tcp;
 constexpr uint32_t kIdleMs = 60000;  // what was opened and left alone goes back
 constexpr uint32_t kFootMs = 3000;   // a refusal is news for this long
 constexpr uint32_t kCableMs = 500;
+constexpr uint32_t kPhoneMs = 300000;  // the hotspot, from when it was opened
+constexpr uint32_t kJoinedMs = 6000;   // that it worked is said for this long, on the phone too
 constexpr float kSwipe = 60;         // a pull this long on Pair goes back
 // one "last use" time serves both the dimming and a wake
 static_assert(rest::kWakeMs == rest::kDimAfterMs, "a wake needs a time of its own");
@@ -45,7 +52,10 @@ bool g_chart = false;
 Scr g_on = Scr::None;
 tcp::View g_view{};
 
-bool g_pairing = false;  // Pair, opened from Settings
+bool g_adding = false;  // Pair, opened from Settings: with the hotspot for a phone
+uint32_t g_phoneAt = 0, g_joinedAt = 0;  // 0: nothing joined yet
+uint32_t g_shutAt = 0;     // its time ran out, 0 while it has not
+bool g_phoneAgain = false;  // it is to close and open anew
 bool g_forgetAsk = false;
 // asks and reloads the user closed, while the snapshot still has them
 uint32_t g_closed[1 + cqlink::kReloads] = {};
@@ -76,10 +86,7 @@ Lit g_lit = Lit::No;
 uint32_t g_refusals = 0;
 uint32_t g_refusedAt = 0;  // 0: no refusal on show
 
-struct {
-  lv_obj_t* scr;
-  lv_obj_t *code, *hint, *path, *back;  // `path` stands where the hint does while a code is live
-} g_pair;
+lv_obj_t* g_pair = nullptr;
 struct {
   lv_obj_t* scr;
   lv_obj_t *question, *yes, *no;  // the last two are the buttons' labels
@@ -90,7 +97,12 @@ void farewell(const char* word) {
   if (g_ready) {
     hud::show(false);
     lv_obj_t* s = kit::screen();
+#if CHATQ_PANEL
+    lv_obj_set_style_bg_color(s, lv_color_hex(hud::panel::hue.frame), 0);
+    kit::put(kit::label(s, &font_title, hud::panel::hue.text, 0, 300), word);
+#else
     kit::put(kit::label(s, &font_title, kit::kText, 0, 300), word);
+#endif
     ui::setDark(false);
     lv_screen_load(s);
     lv_refr_now(nullptr);
@@ -111,7 +123,7 @@ void wake() {
 // ---- moving between screens
 
 void goBase() {
-  g_pairing = false;
+  g_adding = false;
   g_forgetAsk = false;
   hud::home();
 }
@@ -146,7 +158,7 @@ void back() {
     case Scr::Confirm: cable::answer(false); break;
     case Scr::Install: ota::answer(false); break;
     case Scr::ForgetAsk: g_forgetAsk = false; break;
-    case Scr::Pair: g_pairing = false; break;  // not paired: nowhere to go
+    case Scr::Pair: g_adding = false; break;  // not paired: nowhere to go
     default: hud::back(); break;
   }
 }
@@ -156,7 +168,10 @@ bool isAsk(const kit::Alert& a) { return isCard(a.kind) || a.kind == kit::AlertK
 
 // the next card or ask that has not been open yet, in that order
 void nextAsk() {
-  if (!g_linked || g_on != Scr::Hud || (hud::busy() && !hud::talking()) || ui::touching() || ui::dark()) return;
+  if (!g_linked || g_on != Scr::Hud || (hud::busy() && !hud::talking()) || hud::taking() || ui::touching() ||
+      ui::dark()) {
+    return;
+  }
   kit::Alert all[kit::kAlertMost];
   const int n = kit::alerts(*g_snap, *g_cards, all);
   for (int i = 0; i < n; i++) {
@@ -186,17 +201,26 @@ void onYes(lv_event_t*) {
 void onNo(lv_event_t*) {
   if (kit::tapped()) decide(false);
 }
-// a tap asks for a new code; a swipe, whichever way, is one step back
+// a tap on the head or a swipe, whichever way, is one step back; a tap opens a
+// hotspot that has closed or failed, and asks for a new code where none is live
 void onPairTouch(lv_event_t*) {
   const ui::Touch& t = ui::touch();
   if (kit::tapped()) {
+    if (g_adding && t.y < joining::kHeadEnds) return back();
+    if (g_adding && joining::canRetry()) g_phoneAgain = true;
     if (!*cable::code()) cable::openCode();
   } else if (hypotf(t.x - t.x0, t.y - t.y0) >= kSwipe) {
     back();
   }
 }
 
-void onPairOrWifi() { g_pairing = true; }
+void onPairOrWifi() {
+  g_adding = true;
+  g_phoneAt = millis();
+  g_joinedAt = g_shutAt = 0;
+  g_phoneAgain = false;
+  joining::opened();
+}
 void onForgetAsk() { g_forgetAsk = true; }
 void onRestart() { restart(); }
 void onPowerOff() {
@@ -208,52 +232,8 @@ void onPowerOff() {
 
 // ---- the screens
 
-// Where the code is to be typed, as a monitor and the way there. The monitor is the
-// icons' canon one, on a box of 10 by 10, in the HUD's cyan.
-lv_obj_t* pairPath(lv_obj_t* parent) {
-  constexpr int kIcon = 26, kGap = 12;
-  const char* const way = "Settings > Desk device";  // font_text has no single angle quote
-  lv_obj_t* box = kit::bare(parent);
-  lv_obj_set_size(box, kIcon + kGap + pen::width(&font_text, way), lv_font_get_line_height(&font_text));
-  lv_obj_align(box, LV_ALIGN_CENTER, 0, 80);
-  lv_obj_t* text = lv_label_create(box);
-  lv_obj_set_style_text_font(text, &font_text, 0);
-  lv_obj_set_style_text_color(text, lv_color_hex(kit::kText), 0);
-  lv_label_set_text_static(text, way);
-  lv_obj_set_pos(text, kIcon + kGap, 0);
-
-  // The pen writes rows as long as the glass is wide, so the picture's are that long
-  // too. It is drawn once, on the screen's black.
-  constexpr uint32_t kStride = glass::kN * 4, kBytes = kStride * kIcon;
-  static lv_draw_buf_t pic;
-  auto* const px = static_cast<uint32_t*>(cqlink::psAlloc(kBytes));
-  if (!px) return box;  // the words say it alone
-  for (uint32_t i = 0; i < kBytes / 4; i++) px[i] = 0xFF000000;
-  lv_draw_buf_init(&pic, kIcon, kIcon, LV_COLOR_FORMAT_ARGB8888, kStride, px, kBytes);
-  lv_layer_t l{};
-  l.draw_buf = &pic;
-  l.buf_area = l._clip_area = {0, 0, kIcon - 1, kIcon - 1};
-  constexpr float k = kIcon / 10.0f;
-  const pen::Pt frame[] = {{.6f * k, 1.2f * k}, {9.4f * k, 1.2f * k}, {9.4f * k, 5.8f * k}, {8.2f * k, 7 * k}, {.6f * k, 7 * k}};
-  const pen::Pt glassIn[] = {{1.8f * k, 2.4f * k}, {8.2f * k, 2.4f * k}, {8.2f * k, 5.3f * k}, {7.7f * k, 5.8f * k},
-                             {1.8f * k, 5.8f * k}};
-  const pen::Pt foot[] = {{3 * k, 8 * k}, {7 * k, 8 * k}, {7 * k, 9.1f * k}, {3 * k, 9.1f * k}};
-  pen::poly(&l, frame, 5, pen::kCyan);
-  pen::poly(&l, glassIn, 5, 0x000000);
-  pen::poly(&l, foot, 4, pen::kCyan);
-  lv_image_set_src(lv_image_create(box), &pic);
-  return box;
-}
-
 void build() {
-  g_pair.scr = kit::screen();
-  lv_obj_add_event_cb(g_pair.scr, onPairTouch, LV_EVENT_CLICKED, nullptr);
-  kit::put(kit::label(g_pair.scr, &font_title, kit::kDim, -120, 200), "chatq");
-  g_pair.code = kit::label(g_pair.scr, &font_digits, kit::kText, -10, 360);
-  lv_obj_set_style_text_letter_space(g_pair.code, 8, 0);
-  g_pair.hint = kit::label(g_pair.scr, &font_text, kit::kDim, 80, 330);
-  g_pair.path = pairPath(g_pair.scr);
-  g_pair.back = kit::label(g_pair.scr, &font_text, kit::kDim, 165, 220);
+  g_pair = joining::build(onPairTouch);
 
   g_confirm.scr = kit::screen();
   g_confirm.question = kit::label(g_confirm.scr, &font_title, kit::kText, -70, 330);
@@ -263,9 +243,27 @@ void build() {
   if (!hud::build({onPairOrWifi, onForgetAsk, onRestart, onPowerOff})) Serial.println("hud: no memory");
 }
 
+#if CHATQ_PANEL
+// The PC's theme on what LVGL draws; hue.cpp has the rest drawn anew itself.
+void theme() {
+  static uint32_t worn = 0;
+  if (g_view.hasLook) hud::panel::wear(g_view.look);
+  if (worn == hud::panel::hueSeq || !g_ready) return;
+  worn = hud::panel::hueSeq;
+  const hud::panel::Hue& h = hud::panel::hue;
+  lv_obj_set_style_bg_color(g_confirm.scr, lv_color_hex(h.frame), 0);
+  lv_obj_set_style_text_color(g_confirm.question, lv_color_hex(h.text), 0);
+  for (lv_obj_t* o : {g_confirm.yes, g_confirm.no}) {
+    lv_obj_set_style_text_color(o, lv_color_hex(o == g_confirm.yes ? h.accent : h.text), 0);
+    lv_obj_set_style_bg_color(lv_obj_get_parent(o), lv_color_hex(hud::panel::blend(h.frame, h.text, 0.1f)), 0);
+  }
+  joining::recolour();
+}
+#endif
+
 lv_obj_t* objectOf(Scr s) {
   switch (s) {
-    case Scr::Pair: return g_pair.scr;
+    case Scr::Pair: return g_pair;
     case Scr::Confirm:
     case Scr::Install:
     case Scr::ForgetAsk: return g_confirm.scr;
@@ -308,7 +306,7 @@ void watchCable() {
   const bool first = g_plugged < 0;
   g_plugged = in;
   const bool rested = hud::resting();
-  if (!in || first || g_on != Scr::Hud || !hud::charge() || !ui::dark()) return;
+  if (!in || first || g_on != Scr::Hud || hud::taking() || !hud::charge() || !ui::dark()) return;
   ui::setDark(false);
   g_dark = false;  // that was no use of it
   g_lit = rested ? Lit::Off : Lit::Dark;
@@ -316,16 +314,16 @@ void watchCable() {
 
 Scr wanted() {
   if (cable::asking() != cable::Ask::None) return Scr::Confirm;
-  if (char fw[16]; ota::asking(fw)) return Scr::Install;
+  if (char what[40]; ota::asking(what)) return Scr::Install;
   if (g_forgetAsk) return Scr::ForgetAsk;
-  if (g_pairing) return Scr::Pair;
-  return store::paired() ? Scr::Hud : Scr::Pair;
+  return !g_adding && store::paired() ? Scr::Hud : Scr::Pair;
 }
 
 void show(Scr s) {
   // a code lives while its screen does, the question over it included
   if (s == Scr::Pair && g_on != Scr::Pair && g_on != Scr::Confirm) cable::openCode();
   if (s != Scr::Pair && s != Scr::Confirm) cable::closeCode();
+  tcp::hotspot(s == Scr::Pair && g_adding && !g_shutAt);
   if (s == Scr::Confirm || s == Scr::Install) wake();  // it waits for a tap
   // a finger already down must not act on what has just appeared under it
   for (lv_indev_t* in = lv_indev_get_next(nullptr); in; in = lv_indev_get_next(in)) lv_indev_wait_release(in);
@@ -338,9 +336,9 @@ void show(Scr s) {
 
 void fillConfirm() {
   char q[sizeof(g_view.host) + 40];
-  if (char fw[16]; g_on == Scr::Install) {
-    if (!ota::asking(fw)) return;  // answered a moment ago
-    snprintf(q, sizeof(q), "Install firmware %s?", fw);
+  if (char what[40]; g_on == Scr::Install) {
+    if (!ota::asking(what)) return;  // answered a moment ago
+    snprintf(q, sizeof(q), "Install %s?", what);
     kit::put(g_confirm.question, q);
     kit::put(g_confirm.yes, "Install");
     kit::put(g_confirm.no, "Not now");
@@ -358,14 +356,52 @@ void fillConfirm() {
   kit::put(g_confirm.no, forgetting ? "Cancel" : "Decline");
 }
 
+// The hotspot's end: a network joined and said, or five minutes, which is said too.
+// Not in the middle of a try.
+void tendPhone() {
+  if (!g_adding) return;
+  spot::View v;
+  spot::view(v);
+  if (g_phoneAgain) {
+    tcp::hotspot(false);
+    if (v.step != spot::Step::Off) return;
+    onPairOrWifi();
+    tcp::hotspot(true);
+    return;
+  }
+  if (g_shutAt) {
+    if (millis() - g_shutAt >= kIdleMs) goBase();
+    return;
+  }
+  used();  // a code is to be read: neither dimmed nor dark
+  if (store::Net net; spot::take(net)) {
+    const bool ok = store::saveWifi(net.ssid, net.pass);
+    // a WiFi just added is to be joined
+    if (ok && store::num(store::Num::Carrier) == store::kBle) store::saveNum(store::Num::Carrier, store::kAuto);
+    cqlink::wipe(&net, sizeof(net));
+    if (!ok) dlog::line("hotspot: the network joined and could not be saved");
+    spot::saved(ok);
+  }
+  if (v.step == spot::Step::Joined) {
+    if (!g_joinedAt) g_joinedAt = max<uint32_t>(millis(), 1);
+    if (millis() - g_joinedAt >= kJoinedMs) goBase();
+  } else if (millis() - g_phoneAt >= kPhoneMs && v.step != spot::Step::Trying) {
+    g_shutAt = max<uint32_t>(millis(), 1);
+    tcp::hotspot(false);
+  }
+}
+
+void fillPair() {
+  spot::View v;
+  spot::view(v);
+  const uint32_t gone = millis() - g_phoneAt;
+  joining::fill(v, {cable::code(), g_adding, g_shutAt != 0, gone < kPhoneMs ? kPhoneMs - gone : 0, kPhoneMs, store::anim()});
+  cqlink::wipe(&v, sizeof(v));
+}
+
 void fill(const kit::Model& m, const char* foot) {
   switch (g_on) {
-    case Scr::Pair:
-      kit::put(g_pair.code, cable::code());
-      kit::put(g_pair.hint, *cable::code() ? "" : "Tap for a new code");
-      kit::show(g_pair.path, *cable::code());
-      kit::put(g_pair.back, g_pairing ? "Swipe to go back" : "");  // not paired: nowhere to go
-      break;
+    case Scr::Pair: fillPair(); break;
     case Scr::Confirm:
     case Scr::Install:
     case Scr::ForgetAsk: fillConfirm(); break;
@@ -498,6 +534,16 @@ const char* footText() {
   return g_refusedAt ? g_view.refusal : "";
 }
 
+// What arrives has the main screen: a page left open closes, but not a question, and a
+// lit screen stays lit.
+void tendTaking() {
+  static bool was = false;
+  const bool now = hud::taking();
+  if (now && !was && !hud::asking()) hud::home();
+  was = now;
+  if (now && !ui::dark()) used();
+}
+
 bool night() {
   const int from = store::num(store::Num::Night);
   if (!from || !g_view.haveTime) return false;
@@ -508,6 +554,7 @@ bool night() {
 
 // the set brightness while in use, a part of it by night and once left alone
 void light() {
+  if (g_on == Scr::Pair && joining::scanned()) return hw::brightness(100);  // for a camera, by night too
   int percent = hud::bright();
   if (night()) percent = percent * rest::kNightPercent / 100;
   if (hud::charging()) {
@@ -548,9 +595,12 @@ void tick() {
   if (ota::restartDue()) restart();
   keepHost();
   skin::player::wear(g_view.skin);
+#if CHATQ_PANEL
+  theme();
+#endif
   if (!g_ready) return;
 
-  if (char fw[16]; cable::asking() != cable::Ask::None || ota::asking(fw)) g_chart = false;
+  if (char what[40]; cable::asking() != cable::Ask::None || ota::asking(what)) g_chart = false;
   if (g_chart) return;
 
   // lit again by PWR, BOOT or a touch that LVGL never saw: that is use
@@ -565,8 +615,8 @@ void tick() {
       (g_forgetAsk || (g_on == Scr::Hud && hud::busy() && !hud::resting() && !hud::charging()))) {
     goBase();
   }
-  // Pair waits as long as its code lives
-  if (g_on == Scr::Pair && g_pairing && !*cable::code() && lv_display_get_inactive_time(nullptr) >= kIdleMs) goBase();
+  tendPhone();
+  tendTaking();
   watchCable();
   if (!hud::charging()) {
     const Lit lent = lv_display_get_inactive_time(nullptr) >= kCableMs ? g_lit : Lit::No;
@@ -580,6 +630,7 @@ void tick() {
   const Scr s = wanted();
   if (s != g_on || (s != Scr::Hud && objectOf(s) != lv_screen_active())) show(s);
   fill(model(), footText());
+  if (hud::finished()) wake();
   light();
 }
 
@@ -605,7 +656,18 @@ void chart() {
 }
 
 void restart() {
-  farewell("Restarting");
+#if CHATQ_PANEL
+  if (g_ready) {
+    hud::show(false);
+    ui::setDark(false);
+    loading::rebooting(!store::anim());
+  }
+  dlog::flush();
+  Serial.flush();
+  delay(300);
+#else
+  farewell("");  // dark, then the start's own BREACHING...
+#endif
   ESP.restart();
   for (;;) {
   }

@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The editor's two halves of a job (src/commands.ps1): New-ChatqJobSlot, and after the tab New-ChatqJobRecord, Set-ChatqProp and Register-ChatqJob. input: the clock, the queue folder it starts with (files), heldTitles, row, info, kind, title (the slot's), rule, set (pairs), typed, first, notBefore; then copied (files put in the job's folder), text (written after the header), bom, and repick {row, file}. expect: {slot: {seq, id, file, header}; job: the .json read back; prompt: the prompt file's text; queue: every file and folder under data/queue, sorted ordinally, a folder with a slash; log: jobs.log's lines, stamps cut; files (name, length) and missed, as Register-ChatqJob answers}. Rust: jobstore::take_slot and register_job",
   "cases": [
     {

@@ -9,12 +9,11 @@ of the foreground (-Real).
 
 Two modes.
 
-Sandbox A/B (the default). Each case builds a sandbox host like
+Sandbox (the default). Each case builds a sandbox host like
 overlay-host-b.ps1's (a copy of the tool and its data in
 data/live/overlay-open-native/<case>, CLAUDE_CONFIG_DIR a sandbox, cloaked,
 CHATQ_NOFRONT=1, a stub code.cmd that records its arguments in CHATQ_CODE) and
-clicks the one chat twice, on a fresh sandbox each time: with CHATQ_OPEN=native
-and with CHATQ_OPEN=ps (the hidden PowerShell child, Show-ChatFresh -Via chip). VS Code's
+clicks the one chat on a fresh sandbox. VS Code's
 windows are stood in for by a small Code.exe this script compiles (csc, once
 per run): it shows a window titled "<folder> - Visual Studio Code" far off
 screen and parents the fake claude processes, so the judge sees a VS Code
@@ -22,21 +21,19 @@ owned chat and the window check sees a window. Per click it records the
 panel's `ended` code and ms, the native `judged` ms, watcher.log's
 `show (chip)` outcome and ms, the open-request (kind, sessionId, cwd, hostPids,
 oldProcess, busy, file; the time fields left out) and what code.cmd was asked.
-A case passes when native and PowerShell give the same code, the same request
-and the same code.cmd arguments, and native ends sooner. The final table is
-case | PS code/ms | native code/ms (judged ms) | same?.
+A case passes when the open ends with the case's code, logs no fell-back line
+and one ended line. The final table is case | code/ms (judged ms).
 
 Real (-Real). Tier 1 on this PC's installed tool and real VS Code: the running
 host on the tool's data is stopped by an overlay-cmd `stop` line, the rig exe
 runs as the host on the same data with CHATQ_PANEL_DRIVE, real chats are
 clicked through the seam (never one of -Exclude), and the installed exe is
-started again in a finally. -Compare repeats the same clicks with
-CHATQ_OPEN=ps. -Real never edits a transcript, a session or a config, and VS Code
+started again in a finally. -Real never edits a transcript, a session or a config, and VS Code
 is let come to the front (CHATQ_NOFRONT only in the last pass, case 9).
 
 Run:   pwsh -File tests/live/overlay-open-native.ps1 [-Only open-native.c] [-List]
        powershell -File tests/live/overlay-open-native.ps1
-       powershell -File tests/live/overlay-open-native.ps1 -Real [-Compare] [-Exclude 0149403f]
+       powershell -File tests/live/overlay-open-native.ps1 -Real [-Exclude 0149403f]
 -Exe is the release build with the native open (default
 native\overlay\target\open\release\chatq-overlay.exe; build it with
 cargo build --release -p chatq-overlay --manifest-path native/overlay/Cargo.toml
@@ -47,12 +44,12 @@ data/live/overlay-open-native/.
 
 open-native.a   click 1    idle chat, a tab in its folder's window: 0
 open-native.b   click 2    idle chat, no tab, no window: 0
-open-native.c   click 3    a tab in another folder's window: what PowerShell answers (25)
+open-native.c   click 3    a tab in another folder's window: 25
 open-native.d   click 4    a busy turn: 10
 open-native.e   click 5    a chatq job running into the chat: 16
 open-native.f   click 6    held by a terminal claude: 20
 open-native.g   click 7    an SDK-made chat (sdk-cli in its head): 21 or 26
-open-native.h   click 10   a transcript only the index finds: native finds it too, the same code and request as PowerShell
+open-native.h   click 10   a transcript only the index finds: the open finds it too
 open-native.i   (code)     code.cmd exits non-zero: 41
 open-native.j   click 11   the same chat twice, quickly: one ended, one request
 open-native.wheel-a  (wheel) a tile's opening wheel stops once its window is raised, the open still running
@@ -60,8 +57,7 @@ open-native.wheel-b  (wheel) a Recent line with no window: the wheel turns, noth
 open-native.real  Tier 1   -Real only: the clicks on this PC's real chats, cases 1-4, 7, 8a, 9, 10, 11
 
 -Real picks (each only when such a chat exists here, never one of -Exclude,
-nothing edited; else a HAND line says none was found; -Compare clicks the same
-in the PowerShell pass):
+nothing edited; else a HAND line says none was found):
   1 idle with a tab in its folder's window      2 idle, no tab, its folder has a window
   3 a chat the host's tabs list in a window whose folder is not the chat's cwd
   4 busy                                        7 an SDK-made chat (sdk-cli/sdk-ts/sdk-py in its transcript head)
@@ -78,7 +74,7 @@ terminal claude holding a chat). Exit code = the number of FAIL lines.
 param(
     [string[]]$Only, [switch]$List,
     [string]$Exe,
-    [switch]$Real, [switch]$Compare,
+    [switch]$Real,
     [string[]]$Exclude = @('0149403f'),
     [string]$Tool = (Join-Path $env:USERPROFILE 'Tools\Chat-Session-Agent-Mk5')
 )
@@ -155,10 +151,10 @@ static class FakeCode {
 # ---- the host rig (host-b's, trimmed) -------------------------------------------
 
 # A real host on a copy of the tool, cloaked, on a sandbox Claude home, every outside
-# program a stub. -Mode native sets CHATQ_OPEN=native, any other ps. -CodeExit is code.cmd's exit
+# program a stub. -CodeExit is code.cmd's exit
 # code, -CodeSecs a wait inside it.
 function New-OnRig {
-    param([string]$Name, [string]$Mode, [int]$CodeExit = 0, [int]$CodeSecs = 0)
+    param([string]$Name, [int]$CodeExit = 0, [int]$CodeSecs = 0)
     $sb = New-LiveSandbox $Name
     $root = $sb.Root
     $tool = Join-Path $root 'tool'
@@ -189,9 +185,7 @@ function New-OnRig {
         CHATQ_CHIP_CONSOLE = 'off'
         CHATQ_PANEL_DRIVE = (Join-Path $data 'drive')
     }
-    # both set: native is the default since 1.3.21, and an older exe reads only 'native'
-    $env1['CHATQ_OPEN'] = $(if ($Mode -eq 'native') { 'native' } else { 'ps' })
-    $rig = [pscustomobject]@{ Name = $Name; Mode = $Mode; Sb = $sb; Root = $root; Tool = $tool; Data = $data; Bin = $bin; Work = $work; Claude = $sb.Claude
+    $rig = [pscustomobject]@{ Name = $Name; Sb = $sb; Root = $root; Tool = $tool; Data = $data; Bin = $bin; Work = $work; Claude = $sb.Claude
         Env = $env1; CodeCalls = $calls; Host = $null; Ov = $null; Procs = [System.Collections.ArrayList]::new() }
     $null = $script:OnRigs.Add($rig)
     $rig
@@ -508,7 +502,7 @@ $script:OnCases['b'] = @{ What = 'click 2: an idle chat with no tab and no live 
         Write-OnTabs $rig $w.Proc @() -Window 'ons-b' -Folders @($c.Cwd)
         @{ Chat = $c; Labels = @{ [string]$w.Proc.Id = 'code1' } } } }
 
-$script:OnCases['c'] = @{ What = 'click 3: a tab in another folder''s window (PowerShell''s answer is the truth, 25 expected)'; Expect = @(); Setup = { param($rig)
+$script:OnCases['c'] = @{ What = 'click 3: a tab in another folder''s window (25 expected)'; Expect = @(25); Setup = { param($rig)
         $c = New-OnChat $rig 'c' 'open c other window' 'ons-c'
         $w = Start-OnCode $rig 'ons-c-elsewhere - Visual Studio Code' 1
         Set-OnSession $rig $c $w.Kids[0] 'idle'
@@ -546,12 +540,12 @@ $script:OnCases['g'] = @{ What = 'click 7: an SDK-made chat (entrypoint sdk-cli 
         $c = New-OnChat $rig 'g' 'open g sdk made' 'ons-g' 'sdk-cli'
         @{ Chat = $c; Labels = @{} } } }
 
-$script:OnCases['h'] = @{ What = 'click 10: a chat whose transcript only the index finds (its file leaves the Claude home once the chip is on, a chat-index.csv row names it): native finds it by the index as PowerShell does - the same code and request, no fell-back line'; Expect = @(0); Setup = { param($rig)
+$script:OnCases['h'] = @{ What = 'click 10: a chat whose transcript only the index finds (its file leaves the Claude home once the chip is on, a chat-index.csv row names it): the open finds it by the index, no fell-back line'; Expect = @(0); Setup = { param($rig)
         $c = New-OnChat $rig 'h' 'open h index only' 'ons-h'
         $w = Start-OnCode $rig 'ons-h - Visual Studio Code' 1
         Set-OnSession $rig $c $w.Kids[0] 'idle'
         @{ Chat = $c; Labels = @{ [string]$w.Proc.Id = 'code1' } } }
-    # the host lists a chat only by a transcript in the home, so the file leaves it after the chip is on: the folder search finds none, the index row still names it (both modes look it up there)
+    # the host lists a chat only by a transcript in the home, so the file leaves it after the chip is on: the folder search finds none, the index row still names it
     AfterHover = { param($rig, $ctx)
         $c = $ctx.Chat
         $out = Join-Path $rig.Root 'elsewhere'
@@ -563,7 +557,7 @@ $script:OnCases['h'] = @{ What = 'click 10: a chat whose transcript only the ind
             Title = $c.Title; Titled = 'True'; Group = 'ons-h'; Hidden = 'False'; When = $f.LastWriteTime.ToString('o'); First = 'hello'; Last = 'hi'; Cwd = $c.Cwd; NoCwd = 'False' }
         $row | Export-Csv -LiteralPath (Join-Path $rig.Data 'chat-index.csv') -NoTypeInformation -Encoding UTF8 } }
 
-$script:OnCases['i'] = @{ What = 'a code.cmd that exits 1: 41 in both'; Expect = @(41); CodeExit = 1; Setup = { param($rig)
+$script:OnCases['i'] = @{ What = 'a code.cmd that exits 1: 41'; Expect = @(41); CodeExit = 1; Setup = { param($rig)
         $c = New-OnChat $rig 'i' 'open i code fails' 'ons-i'
         @{ Chat = $c; Labels = @{} } } }
 
@@ -571,17 +565,17 @@ $script:OnCases['j'] = @{ What = 'click 11: the same chat twice, quickly (code.c
         $c = New-OnChat $rig 'j' 'open j twice' 'ons-j'
         @{ Chat = $c; Labels = @{} } } }
 
-# one mode of a case on a fresh sandbox, then torn down
-function Invoke-OnMode {
-    param([string]$Letter, [string]$Mode)
+# a case on a fresh sandbox, then torn down
+function Invoke-OnRun {
+    param([string]$Letter)
     $case = $script:OnCases[$Letter]
     $ce = if ($case.CodeExit) { [int]$case.CodeExit } else { 0 }
     $cs = if ($case.CodeSecs) { [int]$case.CodeSecs } else { 0 }
-    $rig = New-OnRig "ons-$Letter" $Mode $ce $cs
+    $rig = New-OnRig "ons-$Letter" $ce $cs
     try {
         $ctx = & $case.Setup $rig
         $null = Start-OnHost $rig
-        if (-not (Wait-OnChat $rig $ctx.Chat)) { throw "the host does not list the chat $($ctx.Chat.Id) in 40 s ($Mode); $($rig.Data)\logs" }
+        if (-not (Wait-OnChat $rig $ctx.Chat)) { throw "the host does not list the chat $($ctx.Chat.Id) in 40 s; $($rig.Data)\logs" }
         if ($case.Late) { & $case.Late $rig $ctx }
         $times = if ($case.Times) { [int]$case.Times } else { 1 }
         Invoke-OnClick $rig $ctx.Chat $ctx.Labels -Times $times -AfterHover $case.AfterHover -Ctx $ctx
@@ -590,39 +584,27 @@ function Invoke-OnMode {
 
 function Format-OnMs($v) { if ($null -eq $v) { '-' } else { "$v" } }
 
-# the case run both ways, and the checks between them
+# the case run, and its checks
 function Invoke-OnCase {
     param([string]$Letter)
     $id = "open-native.$Letter"
     $case = $script:OnCases[$Letter]
-    $ps = Invoke-OnMode $Letter 'ps'
-    $nat = Invoke-OnMode $Letter 'native'
-    Write-Host "  PS     : code $($ps.Code) in $(Format-OnMs $ps.Ms) ms; show (chip) '$($ps.ShowLine)'"
-    Write-Host "  native : code $($nat.Code) in $(Format-OnMs $nat.Ms) ms, judged $(Format-OnMs $nat.JudgedMs) ms; show (chip) '$($nat.ShowLine)'"
-    Write-Host "  PS     : request $($ps.Req) ($($ps.ReqN)); code.cmd $($ps.Calls.Count) call(s) $($ps.Calls -join ' | '); front '$($ps.Front)'"
-    Write-Host "  native : request $($nat.Req) ($($nat.ReqN)); code.cmd $($nat.Calls.Count) call(s) $($nat.Calls -join ' | '); front '$($nat.Front)'"
-    Check $id ($ps.Ended -and $nat.Ended) "both modes ended: PS $($ps.Ended), native $($nat.Ended)"
-    Check $id ($ps.NativeN -eq 0) 'the PowerShell run logged no native line (CHATQ_OPEN=ps)'
-    Check $id ($nat.NativeN -eq 1) "the native run logged 'open: <sid8> native' once ($($nat.NativeN))"
-    if ($case.Expect.Count) {
-        Check $id ($ps.Code -in $case.Expect) "PowerShell's code $($ps.Code) is the spec's $($case.Expect -join ' or ')"
-        Check $id ($nat.Code -in $case.Expect) "native's code $($nat.Code) is the spec's $($case.Expect -join ' or ')"
-    }
-    Check $id ($ps.Code -eq $nat.Code) "same code: PS $($ps.Code), native $($nat.Code)"
-    Check $id (($ps.Req -ceq $nat.Req) -and ($ps.ReqN -eq $nat.ReqN)) "same request: PS '$($ps.Req)' x$($ps.ReqN), native '$($nat.Req)' x$($nat.ReqN)"
-    Check $id (($ps.Calls -join '|') -ceq ($nat.Calls -join '|')) "same code.cmd calls: PS $($ps.Calls.Count) '$($ps.Calls -join ' | ')', native $($nat.Calls.Count) '$($nat.Calls -join ' | ')'"
-    Check $id ($ps.Outcome -eq $nat.Outcome) "same show (chip) outcome: PS '$($ps.Outcome)', native '$($nat.Outcome)'"
-    Check $id (($ps.EndedN -eq 1) -and ($nat.EndedN -eq 1)) "one ended line each: PS $($ps.EndedN), native $($nat.EndedN)"
-    Check $id ($nat.Fell -eq '') "native did not fall back ('$($nat.Fell)')"
-    Check $id (($ps.ShowN -eq 1) -and ($nat.ShowN -eq 1) -and ($nat.ShowLine -match '\(native')) "one show (chip) line each, native's tagged: PS $($ps.ShowN), native $($nat.ShowN)"
-    Check $id (($null -ne $nat.Judged) -eq ($nat.Calls.Count -gt 0)) "native logs judged exactly when code.cmd ran: judged '$($nat.Judged)', code.cmd $($nat.Calls.Count) call(s)"
+    $nat = Invoke-OnRun $Letter
+    Write-Host "  code $($nat.Code) in $(Format-OnMs $nat.Ms) ms, judged $(Format-OnMs $nat.JudgedMs) ms; show (chip) '$($nat.ShowLine)'"
+    Write-Host "  request $($nat.Req) ($($nat.ReqN)); code.cmd $($nat.Calls.Count) call(s) $($nat.Calls -join ' | '); front '$($nat.Front)'"
+    Check $id $nat.Ended "the open ended: $($nat.Ended)"
+    Check $id ($nat.NativeN -eq 1) "the panel logged 'open: <sid8> native' once ($($nat.NativeN))"
+    Check $id ($nat.Code -in $case.Expect) "code $($nat.Code) is the spec's $($case.Expect -join ' or ')"
+    Check $id ($nat.EndedN -eq 1) "one ended line ($($nat.EndedN))"
+    if ($case.Times -gt 1) { Check $id ($nat.ReqN -eq 1) "one request for $($case.Times) clicks ($($nat.ReqN))" }
+    Check $id ($nat.Fell -eq '') "the open did not fall back ('$($nat.Fell)')"
+    Check $id (($nat.ShowN -eq 1) -and ($nat.ShowLine -match '\(native')) "one show (chip) line, tagged native ($($nat.ShowN))"
+    Check $id (($null -ne $nat.Judged) -eq ($nat.Calls.Count -gt 0)) "judged logged exactly when code.cmd ran: judged '$($nat.Judged)', code.cmd $($nat.Calls.Count) call(s)"
     Check $id (($null -eq $nat.JudgedMs) -or ($nat.JudgedMs -le $nat.Ms)) "judged ($(Format-OnMs $nat.JudgedMs) ms) is not after the end ($(Format-OnMs $nat.Ms) ms)"
-    Check $id (($null -ne $nat.Ms) -and ($null -ne $ps.Ms) -and ($nat.Ms -lt $ps.Ms)) "native ends sooner: native $(Format-OnMs $nat.Ms) ms, PS $(Format-OnMs $ps.Ms) ms"
     if ($Letter -eq 'a') {
         Hand $id 'clicks 8 and 9 by hand (a new window to the front with another app in front; the same under CHATQ_NOFRONT) or with -Real: the sandbox runs under CHATQ_NOFRONT and its windows are fake, so the raise is only seen refused'
     }
-    $same = ($ps.Code -eq $nat.Code) -and ($ps.Req -ceq $nat.Req) -and (($ps.Calls -join '|') -ceq ($nat.Calls -join '|'))
-    $null = $script:OnRows.Add([pscustomobject]@{ Case = $Letter; What = $case.What; Ps = $ps; Nat = $nat; Same = $same })
+    $null = $script:OnRows.Add([pscustomobject]@{ Case = $Letter; What = $case.What; Nat = $nat })
 }
 
 # ---- -Real: Tier 1 on this PC ------------------------------------------------------
@@ -802,7 +784,7 @@ function Invoke-OnReal {
             $own = Join-Path (Join-Path $projects $slug) "$sid.jsonl"
             # 10: the index names a file that is there, and projects/<slug of cwd> has none
             if (-not $idxPick -and -not (Test-Path -LiteralPath $own) -and $byId.ContainsKey($sid) -and $byId[$sid].Path -and (Test-Path -LiteralPath $byId[$sid].Path -PathType Leaf)) { $idxPick = $r }
-            # 7: the head's first entrypoint is an SDK's (Get-ChatUnlistedWhy 'head')
+            # 7: the head's first entrypoint is an SDK's (the unlisted reason 'head')
             if (-not $sdkPick) {
                 $file = if (Test-Path -LiteralPath $own) { $own } else { @($dirs | ForEach-Object { Join-Path $_.FullName "$sid.jsonl" } | Where-Object { Test-Path -LiteralPath $_ }) | Select-Object -First 1 }
                 if ($file) {
@@ -836,43 +818,30 @@ function Invoke-OnReal {
             if (-not (Stop-OnRealHost $data 15000)) { Check $id $false "the installed host on $data did not stop in 15 s after the overlay-cmd stop line; nothing killed, no rig started"; return }
             Check $id $true 'the installed host stopped by an overlay-cmd stop line'
         }
-        $passes = @(, @('native', $true))
-        if ($Compare) { $passes += , @('ps', $false) }
-        $got = @{}
-        foreach ($pass in $passes) {
+        foreach ($pass in 'native') {
             $envp = @{ CHATQ_PANEL_DRIVE = (Join-Path $data 'drive-rig') }
-            $envp['CHATQ_OPEN'] = $(if ($pass[1]) { 'native' } else { 'ps' })
-            $rigHost = Start-OnRealHost $rigExe $data $envp @('CHATQ_OPEN', 'CHATQ_NOFRONT', 'CHATQ_CLOAK', 'CHATQ_PANEL_DRIVE')
+            $rigHost = Start-OnRealHost $rigExe $data $envp @('CHATQ_NOFRONT', 'CHATQ_CLOAK', 'CHATQ_PANEL_DRIVE')
             $ov = [pscustomobject]@{ Process = $rigHost; Drive = (Join-Path $data 'drive-rig'); UiFile = (Join-Path $data 'overlay-ui.json') }
             if (Test-Path -LiteralPath $ov.UiFile) { Remove-Item -LiteralPath $ov.UiFile -Force -ErrorAction SilentlyContinue }
             $up = Wait-OnFor { $u = Get-LiveUi $ov; [bool]($u -and $u.drawn) } 45000
-            Check $id $up "the rig host ($($pass[0])) is up and its panel drew"
+            Check $id $up "the rig host ($pass) is up and its panel drew"
             if (-not $up) { return }
             Start-Sleep -Seconds 2
             foreach ($c in $list) {
                 $r = Invoke-OnRealClick $data $ov $c[1] $c[0] $c[2]
-                Write-OnRealResult $r $pass[0]
+                Write-OnRealResult $r $pass
                 if ($r.Skipped) { continue }
-                $got["$($pass[0])|$($c[0])"] = $r
-                Check $id ([bool]$r.Ended) "$($pass[0]) $($c[0]): an ended line (code $($r.Code), $(Format-OnMs $r.Ms) ms)"
-                if ($pass[1]) { Check $id (($r.NativeN -ge 1) -or [bool]$r.Fell) "$($pass[0]) $($c[0]): the native open ran ('open: $($r.Sid8) native')" }
-                if ($c[2] -eq 2) { Check $id ($r.EndedN -eq 1) "$($pass[0]) $($c[0]): one ended line for two clicks ($($r.EndedN))" }
+                Check $id ([bool]$r.Ended) "$pass $($c[0]): an ended line (code $($r.Code), $(Format-OnMs $r.Ms) ms)"
+                Check $id (($r.NativeN -ge 1) -or [bool]$r.Fell) "$pass $($c[0]): the native open ran ('open: $($r.Sid8) native')"
+                if ($c[2] -eq 2) { Check $id ($r.EndedN -eq 1) "$pass $($c[0]): one ended line for two clicks ($($r.EndedN))" }
                 Start-Sleep -Seconds 2
             }
             $null = Stop-OnRealHost $data 15000
             $rigHost = $null
         }
-        if ($Compare) {
-            foreach ($c in $list) {
-                $n = $got["native|$($c[0])"]; $p = $got["ps|$($c[0])"]
-                if ($n -and $p) {
-                    Check $id ($n.Code -eq $p.Code) "$($c[0]): same code, native $($n.Code) ($(Format-OnMs $n.Ms) ms), PS $($p.Code) ($(Format-OnMs $p.Ms) ms)"
-                }
-            }
-        }
         # case 9: the same as an idle chat with a tab, nothing allowed to come forward
         if ($tabChat) {
-            $envp = @{ CHATQ_PANEL_DRIVE = (Join-Path $data 'drive-rig'); CHATQ_OPEN = 'native'; CHATQ_NOFRONT = '1' }
+            $envp = @{ CHATQ_PANEL_DRIVE = (Join-Path $data 'drive-rig'); CHATQ_NOFRONT = '1' }
             $rigHost = Start-OnRealHost $rigExe $data $envp @('CHATQ_CLOAK', 'CHATQ_PANEL_DRIVE')
             $ov = [pscustomobject]@{ Process = $rigHost; Drive = (Join-Path $data 'drive-rig'); UiFile = (Join-Path $data 'overlay-ui.json') }
             if (Test-Path -LiteralPath $ov.UiFile) { Remove-Item -LiteralPath $ov.UiFile -Force -ErrorAction SilentlyContinue }
@@ -901,7 +870,7 @@ function Invoke-OnReal {
         if ($rigHost -and -not $rigHost.HasExited) { Write-Host "  the rig host $($rigHost.Id) is still up after the stop line; left alone, not killed" }
         $null = Wait-OnFor { -not (Get-OnHostProcs $data) } 20000
         if ($installed -and -not (Get-OnHostProcs $data)) {
-            $null = Start-OnRealHost $installed $data @{} @('CHATQ_OPEN', 'CHATQ_NOFRONT', 'CHATQ_CLOAK', 'CHATQ_PANEL_DRIVE')
+            $null = Start-OnRealHost $installed $data @{} @('CHATQ_NOFRONT', 'CHATQ_CLOAK', 'CHATQ_PANEL_DRIVE')
             $t0 = Get-Date
             $ovj = Join-Path $data 'overlay.json'
             $holds = Wait-OnFor { (@(Get-OnHostProcs $data).Count -ge 1) -and (Test-Path -LiteralPath $ovj) -and ((Get-Item -LiteralPath $ovj).LastWriteTime -gt $t0) } 20000
@@ -936,7 +905,7 @@ function Get-OnPanelWindow($Ov) {
 function Invoke-OnWheel {
     param([string]$Letter)
     $id = "open-native.wheel-$Letter"
-    $rig = New-OnRig "ons-wheel-$Letter" 'native' 0 6
+    $rig = New-OnRig "ons-wheel-$Letter" 0 6
     try {
         $ctx = if ($Letter -eq 'b') {
             # case b, but the one window is another folder's
@@ -1030,7 +999,7 @@ foreach ($k in @($script:OnCases.Keys)) {
 $sc['open-native.wheel-a'] = @{ What = 'the opening wheel on a tile stops once its window is raised, the open still running'; Run = { Invoke-OnWheel 'a' } }
 $sc['open-native.wheel-b'] = @{ What = 'the opening wheel on a Recent line with no window turns, nothing hovered, and stops at the end'; Run = { Invoke-OnWheel 'b' } }
 if ($Real) {
-    $sc['open-native.real'] = @{ What = 'Tier 1 on this PC: real chats clicked through the drive seam (-Compare: native and PowerShell, then case 9, NOFRONT)'; Run = { Invoke-OnReal } }
+    $sc['open-native.real'] = @{ What = 'Tier 1 on this PC: real chats clicked through the drive seam (then case 9, NOFRONT)'; Run = { Invoke-OnReal } }
 }
 
 if (-not $List) {
@@ -1044,11 +1013,11 @@ try {
 
 if ($script:OnRows.Count) {
     Write-Host ''
-    Write-Host ('{0,-4} {1,-22} {2,-34} {3}' -f 'case', 'PS code/ms', 'native code/ms (judged ms)', 'same?')
+    Write-Host ('{0,-4} {1}' -f 'case', 'code/ms (judged ms)')
     foreach ($r in $script:OnRows) {
         $j = if ($null -ne $r.Nat.JudgedMs) { " ($($r.Nat.JudgedMs))" } else { '' }
         $fb = if ($r.Nat.Fell) { ' fell back' } else { '' }
-        Write-Host ('{0,-4} {1,-22} {2,-34} {3}' -f $r.Case, "$($r.Ps.Code) / $(Format-OnMs $r.Ps.Ms)", "$($r.Nat.Code) / $(Format-OnMs $r.Nat.Ms)$j$fb", $(if ($r.Same) { 'yes' } else { 'NO' }))
+        Write-Host ('{0,-4} {1}' -f $r.Case, "$($r.Nat.Code) / $(Format-OnMs $r.Nat.Ms)$j$fb")
     }
 }
 exit $onRc

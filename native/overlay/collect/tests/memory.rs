@@ -1,4 +1,4 @@
-//! native/vectors/overlay-memory.json (tests/vectors/overlay-memory.ps1)
+//! native/vectors/overlay-memory.json
 //! against memory.rs, leaks.rs and restart.rs: memory running short and a
 //! program growing fast over scripted looks, the walk and the commit
 //! figures given as the generator's seams gave them, the restart fuse over

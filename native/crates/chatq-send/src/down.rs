@@ -1,11 +1,9 @@
 //! The PC to phone channel: the down topic and the whole answer
-//! (native/SPEC.md), as [Send-ChatqReplyText],
-//! [Send-ChatqDown], [Add-ChatqDownCount] and the turn readers
-//! [Get-ChatqJobTurnText] and [Get-ChatqTurnText] in src/phone-down.ps1 make
-//! them. Vector: native/vectors/send-down.json (the replies.json counts, the
+//! (native/SPEC.md): the sends, the day's count and the turn readers. Vector:
+//! native/vectors/send-down.json (the replies.json counts, the
 //! replies.log lines and the sealed body another reader opens); what a person
 //! reads (the `Why` texts, the rounds of a cut on Rust's own sizes) is pinned
-//! by the unit tests below, written from the PowerShell. The ack of a board
+//! by the unit tests below. The ack of a board
 //! send, continue or new chat, and of an alert's read that was not sent, is
 //! [Sender::compose_ack]
 //! (native/vectors/compose-receive.json).
@@ -15,10 +13,8 @@
 //! once-per-10-minutes error log keeps its time in the caller's
 //! `Carry.down_error_at`, passed as `err_at`.
 //!
-//! The outer `catch` of Send-ChatqReplyText ("whole answer for <aid>: <msg>")
-//! has no counterpart: nothing in this port throws outside the places that
-//! already answer for themselves (Send-ChatqDown's own catch, the counted and
-//! the recorded writes).
+//! Nothing here throws outside the places that already answer for themselves
+//! (the send's own failure, the counted and the recorded writes).
 
 use crate::alert::{Carry, Sender};
 use crate::seal::{down_topic, seal_down};
@@ -50,14 +46,14 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::time::Duration;
 
-/// `$script:ChatqDownInline`: a whole answer's sealed text goes inline up to
+/// A whole answer's sealed text goes inline up to
 /// this many characters; past it, an attachment.
 pub const INLINE: usize = 3900;
-/// `$script:ChatqDownAttachMax`: what ntfy.sh takes as one attachment from an
+/// What ntfy.sh takes as one attachment from an
 /// address without an account.
 pub const ATTACH_MAX: usize = 1_900_000;
 
-/// Each request is one try of 8 s ([Invoke-ChatqDownRequest](src/phone-down.ps1)).
+/// Each request is one try of 8 s ([down_request]).
 const TIMEOUT: Duration = Duration::from_secs(8);
 
 /// How far back a transcript's last turn is looked for: 4 MB, then 16 MB
@@ -65,7 +61,7 @@ const TIMEOUT: Duration = Duration::from_secs(8);
 const TAILS: [u64; 2] = [4 << 20, 16 << 20];
 
 /// A line is not logged again within this many minutes
-/// ([Write-ChatqDownError](src/phone-down.ps1)).
+/// (a failed send's line).
 const ERROR_EVERY: TimeDelta = TimeDelta::minutes(10);
 
 /// What the functions here need to know of the moment and the world: the
@@ -83,7 +79,7 @@ pub struct Ctx<'a> {
     pub zone: Zone,
     pub culture: &'a Culture,
     pub random: &'a dyn Fn(&mut [u8]),
-    /// Write-ChatqWatchLog's file: the caller's
+    /// The watcher log's file: the caller's
     pub log: &'a dyn Fn(&str),
     pub ask: &'a dyn Fn(&Value) -> Option<Value>,
 }
@@ -109,7 +105,7 @@ impl Part {
     }
 }
 
-/// What Get-ChatqTurnText and Get-ChatqJobTurnText return, `@{ Parts; Cut; At }`.
+/// A turn's text: its parts, what was cut and when.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Turn {
     pub parts: Vec<Part>,
@@ -123,14 +119,14 @@ fn units(s: &str) -> i64 {
     s.encode_utf16().count() as i64
 }
 
-/// [Select-ChatqPartsTail](src/phone-down.ps1)'s answer: `@{ Parts; Cut }`.
+/// The tail of the parts: the parts and what was cut.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Selected {
     pub parts: Vec<Part>,
     pub cut: i64,
 }
 
-/// [Select-ChatqPartsTail](src/phone-down.ps1): the end of a turn in `max`
+/// The end of a turn in `max`
 /// characters (UTF-16 units): parts dropped from the front, the first one kept
 /// cut to what is left, never between the two halves of a surrogate pair. The
 /// conclusion is at the end, so that is what stays.
@@ -183,7 +179,7 @@ fn parse(line: &str, fl: Flavour) -> Option<Value> {
         .filter(|v| truthy(Some(v)))
 }
 
-/// [Get-ChatqToolLine](src/phone-down.ps1): a tool call in a few words, its
+/// A tool call in a few words, its
 /// name and the first line of what it ran, the file or the pattern.
 fn tool_line(block: &Value) -> String {
     let input = get(Some(block), "input");
@@ -197,7 +193,7 @@ fn tool_line(block: &Value) -> String {
         .to_string()
 }
 
-/// [Get-ChatqAskAnswerText](src/phone-down.ps1): what the user answered
+/// What the user answered
 /// Claude's AskUserQuestion, from the user line whose `tool_result` carries a
 /// `toolUseResult` with answers: the answers only, one a line, in the order
 /// of the questions, then any keyed to none, in their own. None for any other
@@ -272,8 +268,8 @@ impl Who {
     }
 }
 
-/// What one Codex or Antigravity line says, [Get-ChatqTalkLine](src/phone-down.ps1)'s
-/// `@{ Prompt; Parts; At }`: whether it is something the user typed (then
+/// What one Codex or Antigravity line says:
+/// whether it is something the user typed (then
 /// its `you` part is its only one), the parts it shows, and when it was
 /// written.
 #[derive(Default)]
@@ -283,7 +279,7 @@ struct Talk {
     at: Option<Instant>,
 }
 
-/// The `$cmd` of [Get-ChatqTalkLine](src/phone-down.ps1): a tool call in a few
+/// A tool call of such a line in a few
 /// words, the name and the first line of what it ran; a list of words is
 /// joined by a space first.
 fn cmd_line(name: &str, arg: Option<&Value>) -> String {
@@ -381,7 +377,7 @@ fn codex_talk(line: &str, fl: Flavour, zone: Zone) -> Talk {
 fn agy_talk(line: &str, fl: Flavour, zone: Zone) -> Talk {
     let mut talk = Talk::default();
     if line.contains("\"USER_INPUT\"") {
-        // Read-AgyPrompt is agy_text; a step with no prompt in it shows nothing
+        // The prompt is read by agy_text; a step with no prompt in it shows nothing
         if let Some(mut rec) = Rec::parse(line.as_bytes(), fl, zone) {
             let you = agy_text(&mut rec, fl);
             if !you.is_empty() {
@@ -477,7 +473,7 @@ fn copilot_talk(line: &str, fl: Flavour, zone: Zone) -> Talk {
     talk
 }
 
-/// [Get-ChatqTalkLine](src/phone-down.ps1) of a Codex or Antigravity line:
+/// A Codex or Antigravity line read:
 /// the one reader of what such a line shows. Claude's turn keeps its own
 /// loop, and any other provider shows nothing.
 fn talk_line(who: Who, line: &str, fl: Flavour, zone: Zone) -> Talk {
@@ -489,7 +485,7 @@ fn talk_line(who: Who, line: &str, fl: Flavour, zone: Zone) -> Talk {
     }
 }
 
-/// [Get-ChatqTurnText](src/phone-down.ps1): the last turn of a Claude
+/// The last turn of a Claude
 /// transcript, for the phone: everything after the last real prompt, Claude's
 /// text, one line per tool it used, what the user answered Claude's question
 /// (a `you` part), and Claude Code's own `<synthetic>`
@@ -501,7 +497,7 @@ pub fn turn_text(path: &Path, max: i64, fl: Flavour, zone: Zone) -> Option<Turn>
     turn_text_of(path, max, "claude", fl, zone)
 }
 
-/// [Get-ChatqAssistantParts](src/phone-down.ps1): what an assistant record's
+/// What an assistant record's
 /// `message` says, in order: its text (a note where Claude Code wrote it) and
 /// a line for each tool it called.
 fn assistant_parts(msg: Option<&Value>) -> Vec<Part> {
@@ -573,7 +569,7 @@ fn read_otherwise(line: &str, who: Who, fl: Flavour) -> bool {
     structured || (fl == Flavour::Core && parse(line, fl).is_some_and(|o| dated_text(&o, fl)))
 }
 
-/// [Read-ChatqBytesAt](src/phone-down.ps1): `count` bytes of an open file from
+/// `count` bytes of an open file from
 /// `at`, fewer where the file ends first.
 fn read_at(f: &mut File, at: u64, count: u64) -> Option<Vec<u8>> {
     f.seek(SeekFrom::Start(at)).ok()?;
@@ -582,7 +578,7 @@ fn read_at(f: &mut File, at: u64, count: u64) -> Option<Vec<u8>> {
     Some(buf)
 }
 
-/// [Get-ChatqLineIndex](src/phone-down.ps1): where each whole line of `buf`
+/// Where each whole line of `buf`
 /// starts and ends, the `\n` not in it. `drop_first`: the first piece is part
 /// of a line. `keep_tail`: a last piece with no `\n` counts.
 fn line_index(buf: &[u8], drop_first: bool, keep_tail: bool) -> Vec<(usize, usize)> {
@@ -607,7 +603,7 @@ fn line_index(buf: &[u8], drop_first: bool, keep_tail: bool) -> Vec<(usize, usiz
 }
 
 /// The lines of a window of a transcript, each decoded on its own
-/// ([Get-ChatqLineText](src/phone-down.ps1)): offsets never come from a
+/// : offsets never come from a
 /// decoded string.
 struct Window {
     buf: Vec<u8>,
@@ -637,8 +633,8 @@ impl Window {
     }
 }
 
-/// [Get-ChatqTurnText](src/phone-down.ps1)'s switches: `-SkipSummary` and
-/// `-End` (0 or less is the file as it is).
+/// The turn reader's switches: skip the summary, and
+/// `end` (0 or less is the file as it is).
 #[derive(Clone, Copy, Default)]
 pub struct TurnOpts {
     pub skip_summary: bool,
@@ -667,7 +663,7 @@ pub fn turn_text_of(
     last_turn(path, max, provider, TurnOpts::default(), fl, zone).map(|t| t.turn)
 }
 
-/// [Get-ChatqTurnText](src/phone-down.ps1) whole: [turn_text_of] with its
+/// The last turn whole: [turn_text_of] with its
 /// switches, and `From`.
 pub fn last_turn(
     path: &Path,
@@ -775,11 +771,11 @@ pub fn last_turn(
     None
 }
 
-/// [Get-ChatqEarlierText](src/phone-down.ps1)'s window and its cap.
+/// The earlier talk's window and its cap.
 const EARLIER: (u64, u64) = (8 << 20, 16 << 20);
 
 /// What one Claude line shows as earlier talk,
-/// [Get-ChatqEarlierLineParts](src/phone-down.ps1): a compaction's boundary
+/// a compaction's boundary
 /// (`cmp`), a typed prompt or a slash command or an answered question (`you`),
 /// and Claude's text, tools and notes. A compaction's summary is never a
 /// `you`.
@@ -851,8 +847,8 @@ fn claude_earlier_parts(line: &str, fl: Flavour, zone: Zone) -> Vec<Part> {
     Vec::new()
 }
 
-/// What [Get-ChatqEarlierText](src/phone-down.ps1) returns, `@{ Parts; Cut;
-/// From; Top }`, and whether PowerShell may read it otherwise.
+/// The earlier talk read: the parts, the cut,
+/// `from`, `top`, and whether PowerShell may read it otherwise.
 pub struct Earlier {
     pub parts: Vec<Part>,
     pub cut: i64,
@@ -861,7 +857,7 @@ pub struct Earlier {
     pub otherwise: bool,
 }
 
-/// [Get-ChatqEarlierText](src/phone-down.ps1): whole lines back from the line
+/// Whole lines back from the line
 /// start `before` until their text reaches `max` characters or the window's
 /// lines are used up. None for no file or a `before` that is no line start of
 /// it.
@@ -962,7 +958,7 @@ pub fn earlier_within(
 }
 
 /// The chat a board's `read` or `earlier` names, the handle's record as
-/// [Get-ChatqRowById](src/commands.ps1) finds it. None where it finds none,
+/// its id is found. None where it finds none,
 /// which it says; Err where the index's row is one only PowerShell makes.
 fn looked_up(p: &Paths, env: &autoscan::Env, pick: &Pick) -> Result<Option<NewRow>, ()> {
     let held = |v: &Option<String>| v.clone().unwrap_or_default();
@@ -1008,7 +1004,7 @@ pub enum Look {
 const FULL_OFF: &str = "whole answers are off on the PC - chatnotify -FullText on";
 const GONE: &str = "that chat is gone";
 
-/// The `read` of [Invoke-ChatqCompose](src/phone-board.ps1) up to its send:
+/// The board's `read` act up to its send:
 /// reply.full on, the row, the transcript's length noted before it is read,
 /// the last turn. None where only PowerShell reads it.
 pub fn plan_read(
@@ -1049,7 +1045,7 @@ pub fn plan_read(
     })
 }
 
-/// The `earlier` of [Invoke-ChatqCompose](src/phone-board.ps1) up to its
+/// The board's `earlier` act up to its
 /// send. `from` is the payload's; `alert` is whether the handle was an alert's
 /// id, whose first page (`from` -1) ends where the alert's turn began. None
 /// where only PowerShell reads it.
@@ -1079,9 +1075,8 @@ pub fn plan_earlier(
     let (path, provider) = (Path::new(&row.path), row.provider.as_str());
     let page = match before {
         Some(-1) if alert => {
-            // Get-ChatqTurnText -From -End ([int64]$Pick.len), with no
-            // -SkipSummary: the alert's own answer starts after a mid-turn
-            // summary, so this page ends there
+            // The turn read from the pick's length with the summary kept: the alert's own
+            // answer starts after a mid-turn summary, so this page ends there
             let opts = TurnOpts {
                 skip_summary: false,
                 end: pick.len.unwrap_or(0),
@@ -1130,7 +1125,7 @@ impl Look {
     }
 }
 
-/// [Get-ChatqJobTurnText](src/phone-down.ps1): the last turn of a job chatq
+/// The last turn of a job chatq
 /// ran, from its own log: the entries after the log's last init (one run), its
 /// text and tool lines, Claude and Codex alike. The whole log, so the run's
 /// start is found however long it ran. A job with no log falls back on its
@@ -1178,7 +1173,7 @@ pub fn job_turn_text(cx: &Ctx, job: &Value, max: i64) -> Option<Turn> {
     None
 }
 
-/// [Write-ChatqReplyLog](src/phone.ps1): `text` on one line (each run of line
+/// `text` on one line (each run of line
 /// breaks a space), as `phone: <text>` in the watcher's log and as itself in
 /// replies.log. A write that fails is let go.
 fn reply_log(cx: &Ctx, text: &str) {
@@ -1197,7 +1192,7 @@ fn reply_log(cx: &Ctx, text: &str) {
     let _ = add_log_line_in(&cx.paths.log_dir(), "replies.log", &one, cx.now, cx.zone);
 }
 
-/// [Write-ChatqDownError](src/phone-down.ps1): a failed send, in replies.log
+/// A failed send, in replies.log
 /// as `down: <text>`, one line per 10 minutes. `err_at` is the caller's
 /// `Carry.down_error_at`.
 fn down_error(cx: &Ctx, err_at: &mut Option<Instant>, text: &str) {
@@ -1208,7 +1203,7 @@ fn down_error(cx: &Ctx, err_at: &mut Option<Instant>, text: &str) {
     reply_log(cx, &format!("down: {text}"));
 }
 
-/// [Invoke-ChatqDownRequest](src/phone-down.ps1): one request to the down
+/// One request to the down
 /// topic, `text/plain` with no charset, 8 s, no retry. None when it went, else
 /// what went wrong. A failure with no words is no failure, as `if ($err)`
 /// counts it.
@@ -1230,8 +1225,8 @@ fn down_request(
     cx.transport.send(&r).err().filter(|e| !e.is_empty())
 }
 
-/// What [Send-ChatqDown](src/phone-down.ps1) returns: `@{ Ok; Error; Bytes;
-/// Attached; Cut; Kept; Spent }`.
+/// What a down send returns: ok, error, bytes, whether it went as an
+/// attachment, what was cut, what was kept and what was spent.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Sent {
     pub ok: bool,
@@ -1285,14 +1280,14 @@ fn int_of(body: &Value, key: &str, fl: Flavour) -> i64 {
 }
 
 /// The body as JSON, sealed for `did` with a fresh IV: `$seal` in
-/// Send-ChatqDown. Err is Protect-ChatqDownMessage's throw.
+/// the send. Err is the sealing's failure.
 fn seal_of(cx: &Ctx, master: &[u8], did: &str, body: &Value) -> Result<String, String> {
     let mut iv = [0u8; 16];
     (cx.random)(&mut iv);
     seal_down(master, did, &body.to_string(), &iv)
 }
 
-/// [Send-ChatqDown](src/phone-down.ps1): one message to the down topic, `body`
+/// One message to the down topic, `body`
 /// (an object, `v` first) as JSON, sealed for `did`. Up to 3,900 sealed
 /// characters it goes inline (a POST, kept by ntfy.sh 12 hours). Longer, as
 /// one attachment (a PUT with X-Filename, kept 3 hours, 2 MB at most for an
@@ -1503,7 +1498,7 @@ fn send_inner(
     Ok(())
 }
 
-/// [Add-ChatqDownCount](src/phone-down.ps1): the day's down messages, counted
+/// The day's down messages, counted
 /// before one is sent, in a lock block of its own. ntfy.sh gives an address
 /// with no account 250 messages a day, and alerts through ntfy spend the same
 /// ones: whole answers stop at reply.downPerDay (150), and lists, boards and
@@ -1553,7 +1548,7 @@ impl Sender<'_> {
         })
     }
 
-    /// [Send-ChatqComposeAck](src/phone-board.ps1): the PC's word on a compose
+    /// The PC's word on a compose
     /// act, `{v:3, kind:'ack', ref, ts, act, ok, say, seq}` on the down topic
     /// under the request's `cid`; `seq` 0 is left out. [Sender::read_act] uses
     /// it too, for an alert's `read` that was not sent: the ref is then the
@@ -1591,7 +1586,7 @@ impl Sender<'_> {
     }
 
     /// The send of a board's `read` or `earlier`
-    /// ([Send-ChatqComposeDown](src/phone-board.ps1), counted as a whole
+    /// (counted as a whole
     /// answer): whether it went, and the line for replies.log where the day's
     /// are used up. A refusal is not sent here.
     pub fn compose_look(
@@ -1612,7 +1607,7 @@ impl Sender<'_> {
         }
     }
 
-    /// [Send-ChatqComposeDown](src/phone-board.ps1) of a board built by the
+    /// The send of a board built by the
     /// caller: `head` fills it in from the context it is sent by, and `body`
     /// is left as it went, with any rows a cut took. Returns
     /// [Sender::compose_ack]'s line.
@@ -1637,7 +1632,7 @@ impl Sender<'_> {
         sent.spent.then(|| compose_unanswered(cid))
     }
 
-    /// [Invoke-ChatqReadAct](src/phone-board.ps1): the whole answer of the
+    /// The whole answer of the
     /// alert `aid`'s chat sent again, with no push: the page is open and
     /// waiting. What was not sent is an ack under the alert's id. Every
     /// request here is [down_request]'s, one try of 8 s as PowerShell's, in a
@@ -1677,15 +1672,15 @@ pub fn read_end(cx: &Ctx, done: ReplyText) -> (String, bool) {
     (say, ack)
 }
 
-/// [Get-ChatqDownSent](src/phone-down.ps1): the whole answer already sent for
+/// The whole answer already sent for
 /// an alert, `(At, Attached)`, or None.
 fn down_sent(cx: &Ctx, aid: &str) -> Option<(Option<Instant>, bool)> {
     let st = replystate::read(&cx.paths.replies(), cx.fl, cx.zone).ok()?;
     st.down_sent(aid).map(|d| (d.at, d.attached))
 }
 
-/// What [Send-ChatqReplyText](src/phone-down.ps1) leaves: its return value and
-/// `$script:ChatqReplyTextWhy`, the words for the phone when nothing was sent.
+/// What [Sender::send_reply_text] leaves: its return value and the words for
+/// the phone when nothing was sent.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ReplyText {
     pub sent: bool,
@@ -1699,7 +1694,7 @@ fn refused(why: impl Into<String>) -> ReplyText {
     }
 }
 
-/// [Send-ChatqReplyText](src/phone-down.ps1): the whole answer of an alert's
+/// The whole answer of an alert's
 /// chat, on the down topic for the page to show above its box: only with
 /// reply.full on, for done, needs input, failed and limited (a turn the usage
 /// limit ended), about a chat, when there is text, and while the day's whole

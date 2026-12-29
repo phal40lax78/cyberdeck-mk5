@@ -1,6 +1,6 @@
 # Skin packs: the mascot as data
 
-The product ships a neutral mascot. A pack in `data/skins/<id>/` replaces the
+The product ships one mascot, Sparky. A pack in `data/skins/<id>/` replaces the
 face, the lines and the voice; the overlay (native/overlay, Rust + Slint)
 picks it up on start or on Settings > Skin > Refresh. A character pack is kept out
 of the public repo (private git or a zip). Same shape as the Brain: a
@@ -19,12 +19,14 @@ sections after this one hold every rule; this one is enough to start.
 **The quick way: change a copy of the built-in one** (Windows).
 
 1. **Settings > Skin**: press the **Export pack** icon at the right of
-   **Default** and save it as `My Pack.zip`.
+   **Sparky**, the built-in, and save it as `My Pack.zip`.
 2. Press the **Import pack...** icon beside **Packs**, and choose that .zip. The character wears it at once.
 3. The **Open folder** icon beside **Packs** opens `data\skins\`; go into
    `my-pack\`. Change the name in
    `skin.json`, the words in `lines.json` and the pictures in `moods\`.
-   Leave `id` as it is: it must be the folder's name.
+   Leave `id` as it is: it must be the folder's name. `moods\swap.png` and
+   `swap.json` are the star's burst between two faces: draw your own, or
+   delete both.
 4. **Settings > Skin > Refresh** shows what you changed.
 
 **From nothing: one picture is a skin.** Make the folder
@@ -148,7 +150,7 @@ logs one line for all of them, `skin <id>: unknown moods skipped: <ids>`.
   and `moods`. The rest may be left out: `anchor` is then `[w / 2, h]`,
   `modes` `["killer"]`, `maxChars` 95, `fallback` none (every missing face
   wears `ready`, or `idle` where the pack ships no `ready`), `tray` none
-  (frame 0 of `ready`, or of `idle`), `version`, `author`,
+  (frame 0 of `ready`, or of `idle`), `device` none, `version`, `author`,
   `tags` and `colours` empty.
 - `voice`: the name the box header shows (`MYPACK:` before a line, the
   hover card's name, the tray tooltip's lead).
@@ -162,8 +164,8 @@ logs one line for all of them, `skin <id>: unknown moods skipped: <ids>`.
   box's line ends; left at its default (`[w / 2, h]`), the mouth is
   taken at 32 % across and 66 % down the frame. Square frames fill the
   box's height. The built-in skin is fit the same way: its 160x128
-  badge fills the box, and its `anchor` (`[80, 79]`, the mouth) is
-  where the line ends.
+  frame fills the box, and its `anchor` (`[80, 79]`, low in the star,
+  under its eyes) is where the line ends.
 - `colours` in Character view: `text` (the lit marks and the spoken
   words, `#5EF6FF`), `name` (the `Name:` before a line,
   `#FF7067`; red for a warning's line whatever the pack sets), `box`
@@ -182,10 +184,14 @@ logs one line for all of them, `skin <id>: unknown moods skipped: <ids>`.
   over `tray`: a PNG, square, with alpha, at most 1024x1024 and 8 MiB
   (8,388,608 bytes) on disk. One that breaks a rule is passed over for
   the crop, with one log line, `skin <id>: stills/tray.png: <rule>; the
-  tray's still is its crop` (the WPF panel's says `the icon is its
-  crop`); it never stops the pack loading. With neither, the engine cuts
-  frame 0 of `ready` (`idle` without one). The default skin writes both: `tray`, the badge,
+  tray's still is its crop`; it never stops the pack loading. With neither, the engine cuts
+  frame 0 of `ready` (`idle` without one). The default skin writes both: `tray`, the star's core,
   and `stills/tray.png`, the shard, which is what its tray shows.
+- `device`: how the desk device shows the character, `{ "crop": [x, y, w, h] }`
+  in frame pixels, inside the frame: that part of every frame, the swap's too,
+  is what goes to the device, faded out at its edges. The device's picture is
+  320x256, so a crop of that size is 1:1 and a smaller one is enlarged. Without
+  it the whole frame goes, shrunk to fit. An overlay older than this ignores it.
 - `fallback`: the face worn when a mood's atlas is missing or broken, as the
   prototype's `faceOf` (every missing face wears `ready`, or `idle` where
   the pack ships no `ready`). Must resolve to a shipped mood in one hop;
@@ -211,7 +217,7 @@ wide, `rows = ceil(frames / cols)` rows, row-major, no padding. `w`/`h` are
 FRAME pixels (one frame, not the sheet; the sheet is exactly `cols * w` by
 `rows * h`); `w / scale` must equal `mascot.w`. The last row may be short:
 `frames` below `cols * rows` leaves its tail cells blank, never shown -
-22 to 25 frames sit on a 5x5 grid, the default skin's 24 on 6 x 4.
+22 to 25 frames sit on a 5x5 grid, the default skin's 64 of `idle` on 8 x 8.
 A mood switch starts the new atlas at frame 0 (and a `pingpong` going
 forward); a redraw within a mood keeps its frame. On the stage a switch
 that changes the face pops it in (since 0.12.3): the picture is gone for
@@ -223,7 +229,7 @@ px, 8 MiB (8,388,608 bytes) on disk, and 64 MiB (67,108,864 bytes)
 decoded (sheet width x height x 4, so the sides' cap is the budget; 24
 MiB before 1.0.0, 8 MiB before 0.11.35), at most 120 frames. A swap
 atlas has the same budget of its own and is a second sheet held beside
-the face's.
+the face's while it plays.
 
 Frame cap: the stage draws a 160x128 mascot 480x384 (1.0.0), so a frame
 of 480x384 (`scale` 3) is 1:1 at 100 %; such a frame is 737,280 bytes
@@ -266,8 +272,8 @@ even where it reaches past the face's art), and the point the box's line
 ends at (`mascot.anchor`) stays where it is: the overlay draws nothing at
 it, so a frame with no character in it (a stock warp starts and ends on
 one) shows none. An event's glitch, if one begins meanwhile, splits the
-swap's frame as it would the face's. A pack without a swap atlas, and the
-built-in skin, keep the pop above. With Windows' animations off there is no
+swap's frame as it would the face's. A pack without a swap atlas keeps
+the pop above; the built-in skin has one. With Windows' animations off there is no
 swap at all and the new face shows at once.
 
 A swap atlas that breaks a rule, or whose PNG does not decode, is no swap and
@@ -445,8 +451,7 @@ fills with its own words but does not extend:
 | `tokens` | in this order, each only when it has its data: `today` (a turn today); one of `week_up` or `week_down` (last week had tokens and this week is 5% or more above or below it), `week_level` (under 5%) or `week` (no tokens last week); `saved` (the week's cache saving is above 0); `hour`; `project`; `model`; `month` (the week's cost is above 0); `none` for no `header.tokens` or no turn this week | `today` `week` `week_up` `week_down` `week_level`: `tokens` `turns`, and for the three week-against-last kinds `last` and `change` (whole percent, cut not rounded), and `cost` where the period's cost is said. `saved`: `saved`, `cost` (the week's, where said). `hour`: `hour` (`14:00`, the local hour with the most tokens this week). `project`: `project`, `share` (percent of the week's tokens). `model`: `model` (`claude-opus-4-5` is said `Opus 4.5`; an id of another shape as it is), `share`. `month`: `cost` (the week's cost times 30/7). Counts are said as `912`, `45k`, `1.2M`, `3.4B` |
 
 The `tokens` figures come from the Rust host's `header.tokens`, summed from
-the chats' transcripts off the panel's thread; the PowerShell host never
-writes it, and until the first sum is in it is absent, so the node says its
+the chats' transcripts off the panel's thread; until the first sum is in it is absent, so the node says its
 `none` line. A `cost` or `saved` is Anthropic's list price for the same
 tokens, a comparison and never the user's bill (a plan is a flat fee), so
 word every line that carries one that way ("at list price"). Give each kind
@@ -569,7 +574,7 @@ what the user just did and must not vanish.
 - At start and on Settings > Skin > Refresh the overlay reads
   `data/skins/*/skin.json`; `data` is the folder `chatq-overlay.exe <data folder>`
   is given (the same one the Brain uses as `data/brain/`).
-- Right-click menu (tray and panel): `Skin > Default, My Pack, ...`, the pack pick alone, for a quick switch. The rest is the Skin page of the Settings window (`Settings...` in the same menu): `Show lines in Panel view`, `Character size`, `HUD size`, `Open folder`, `Refresh`, `Import pack...`, each pack's `Export pack` and `Remove pack`, and the packs to download.
+- Right-click menu (tray and panel): `Skin > Sparky, My Pack, ...`, the pack pick alone, for a quick switch. The rest is the Skin page of the Settings window (`Settings...` in the same menu): `Show lines in Panel view`, `Character size`, `HUD size`, `Open folder`, `Refresh`, `Import pack...`, each pack's `Export pack` and `Remove pack`, and the packs to download.
   The list is `name` per valid manifest, sorted, `Default` first. A tick on
   the one on show.
 - The choice is `skin: "<id>"` in `data/overlay-state.json`, next to lock,
@@ -589,9 +594,7 @@ what the user just did and must not vanish.
   Panel view since `unmaskAt`, and go at the next save. Never greyed. A
   Skin pick meanwhile is that pick in Character view, no line; the pack
   gone by the time Character view comes back is the missing case below,
-  its id kept as `skin`. The WPF panel's tray takes the built-in face in
-  Panel view
-  ([Get-ChatOverlayWornSkin](../src/overlay-data.ps1)), read at its start.
+  its id kept as `skin`.
 - Missing or broken: the saved id not found, a manifest that fails
   validation, or an atlas that fails to decode. The overlay falls back to the
   built-in default and logs one line, `skin <id>: <reason>; using default`,
@@ -632,11 +635,22 @@ what the user just did and must not vanish.
 ## 4. The built-in default skin
 
 `skins/default/` in the public repo, same layout as a pack, `id: default`,
-`voice: "OVERLAY"`, a neutral mascot (a round badge with two dots and a mouth
-line, seven moods, the full closed set, so no fallback fires), and plain lines: readouts with no character ("Chat finished.",
-"{chat} is waiting.", "Usage: {percent}%."). No talk, no hum, no pacifist,
-no conversations, no roast: those sections are absent and the engine is
-silent for them. Its `stills/tray.png` is the shard
+the name Sparky, `voice: "SPARKY"`, a star of loose teal dots with two
+eyes and nothing behind it, red when angry (seven moods, the full closed set,
+so no fallback fires). Each event has one plain line first in its pool
+("{chat} finished.") and most have jokes at the user's expense after it
+("{chat} finished. Review: Scheduled for never."), with ten lines of small
+talk; its `voice.md` has the rules. No hum, no pacifist,
+no conversations: those sections are absent and the engine is
+silent for them. Its rays, all of random length and thickness, flare in
+overlapping groups, so a few are always out. The star is drawn from code by
+[make_default.py](../skins/tools/make_default.py), 480x384 a frame at
+`scale` 3. Each mood has a pace and a length of its own, 8 to 15 fps and 2.8
+to 7 s, so no loop keeps step with another or with what moves behind the
+character. Its swap atlas, 18 frames at 30 fps, is one clip for every
+switch: the star falls into a white point, which bursts and settles. All of
+it, the swap too, fits the 3 MB of the smallest desk device.
+Its `stills/tray.png` is the shard
 (drawn from code by `skins/tools/make_chip.py`), the tray logo: a
 cyan circuit blade leaning a little right, with a thick dark outline, gold
 contacts across its top, a yellow plate with a green slot over its lower
@@ -753,7 +767,7 @@ Rename or move it, then import again.
 
 **Removing.** **Remove pack** asks, then moves the folder to
 `data\skins\.replaced\<id>-<UTC time>\`, one that does not load too. To have
-it back, move it to `data\skins\<id>\`. Default is built in and stays.
+it back, move it to `data\skins\<id>\`. Sparky is built in and stays.
 
 **An import wears the pack.** From the Settings window, the panel rescans and
 wears it at once. From VS Code the command line writes `skin <id>` to the
@@ -767,14 +781,14 @@ are, so the same pack gives the same bytes each time and it imports again
 file for file. A file that is a link (a symlink or junction; a OneDrive
 placeholder is not one), or over the limits above, stops the export; so does
 a save place inside `data\skins\` and an `id` over 64 characters (an import
-would refuse it: rename the folder and its `id`). **Default**'s, a new
+would refuse it: rename the folder and its `id`). **Sparky**'s, a new
 pack, writes the built-in skin's files, `voice.md` and `LICENSE` with
 an `id` and `name` taken from the file name you give (`My Pack.zip` is
 `my-pack`, "My Pack"), `version` 0.1.0 and no `author`: import it, then edit
 it in `data\skins\<id>\`. The Settings window's status line names this
 page's URL first, then the .zip and that folder (a very long path can be cut
 at its end).
-Only Default can be exported as a new pack.
+Only Sparky, the built-in, can be exported as a new pack.
 
 **Command line.** The same exe, one JSON line on stdout and an exit code
 (0 done, 1 refused, 2 usage, 3 the pack is there already, 4 cancelled):
@@ -840,8 +854,8 @@ and the other pictures, and put the result in the pack.
 **The manifest:**
 
 ```json
-{"v":1,"id":"default","name":"Default","version":"1.0.0",
- "src":"9f2c0a7e41b3d5c8","conv":2,"w":320,"h":256,"q":80,
+{"v":1,"id":"default","name":"Sparky","version":"1.0.0",
+ "src":"9f2c0a7e41b3d5c8","conv":3,"w":320,"h":256,"q":80,
  "colours":{"text":"#5EF6FF","name":"#FF7067","box":"#0B0B12","primary":"#F0B537"},
  "maxChars":95,"mouth":[160,158],
  "moods":{"idle":{"first":0,"frames":24,"fps":15,"play":"loop"}},
@@ -900,9 +914,8 @@ Four pieces, each pure where it can be and tested with vectors in
    67,108,864 bytes, checked by [anim::decode](../native/overlay/src/anim.rs)
    before it decodes; a sheet that fails plays the default skin's; a
    pack's swap atlas, if any, is a second sheet, decoded by
-   [Anim.swap](../native/overlay/src/anim.rs) the first time a face switch
-   plays it, kept through mood switches and let go when Character view
-   leaves or another skin is worn), a swap played by
+   [Anim.swap](../native/overlay/src/anim.rs) as a face switch plays it and
+   let go when it is over), a swap played by
    [hud::stage](../native/overlay/src/hud.rs) from
    [App.redraw_hud](../native/overlay/src/app/stage.rs), the face held at
    frame 0 meanwhile ([App.mascot_step](../native/overlay/src/app.rs)),
@@ -924,15 +937,10 @@ Four pieces, each pure where it can be and tested with vectors in
    ([trayicon.tray_png](../native/overlay/src/trayicon.rs)) where it
    ships one that passes, else its `tray` crop
    ([trayicon.still](../native/overlay/src/trayicon.rs)); with no
-   `tray`, `ready` frame 0 (`idle`'s without a `ready`) cut to its centred square. Since 0.11.8 the
-   WPF panel takes the same still
-   (`Get-ChatSkinStill` (src/overlay-windows.ps1, gone at C5)) for its tray and
-   window icons, from the `skin` in `overlay-state.json` as it starts (it
-   has no Skin menu); the default, a pack missing or broken, or an id
-   not `[a-z0-9-]+`, gives the built-in icon - the shard, which
-   `skins/tools/make_icon.py` wrote into `src/icon.ps1` and
-   writes into `skins/default/stills/tray.png` - a failure
-   in one line of `overlay.log`.
+   `tray`, `ready` frame 0 (`idle`'s without a `ready`) cut to its centred square.
+   The built-in's still is the shard, which `skins/tools/make_icon.py` writes
+   into `skins/default/stills/tray.png`; a failure is one line in
+   `overlay.log`.
 3. **Mood switch**: `moodNow` as the prototype orders it, then `moodFor`
    with the pack's moodmap, then the fallback hop for a missing face. The
    true mood stays the true one (hover card, header); the face is what
@@ -961,8 +969,7 @@ Four pieces, each pure where it can be and tested with vectors in
 4. **Line picker**: given an event id and mode, the pool (bank, `extra` by
    label, fail kind, roast tier), the shuffle bag per pool, slot fill, the
    `maxChars` cut, and the mood of the line. Missing section: `None`.
-   Built at 0.11.9 for the native panel (the WPF panel says no skin
-   lines). [events::Watch](../native/overlay/src/events.rs) reads the
+   Built at 0.11.9 for the native panel. [events::Watch](../native/overlay/src/events.rs) reads the
    events from each snapshot against the last - the prototype's skWatch
    for what `overlay.json` says, a cut-off row's `stop` telling a limit,
    a 529 and a VS Code end apart; the first snapshot is a baseline, and a
@@ -1013,8 +1020,7 @@ Four pieces, each pure where it can be and tested with vectors in
    there, 15 s apart at most and forced past the gates (0.11.35: a hover
    always gets a line, unless muted or a P1 or host's said is on show;
    0.12: a click opens the dialog hub instead and says no poke line),
-   `drag` (the panel moved; the built-in skin leaves it out, as it
-   does `fail`, so a drop says nothing unless a pack words it), `morning` (the first look of a day
+   `drag` (the panel moved), `morning` (the first look of a day
    from 08:00; past noon no line saying morning; its `{count}`
    the chats neither at work nor waiting), `late` (past
    23:30 with input in the last minute, once a night), `back` (input after 2 hours away with nothing at work) and
@@ -1031,8 +1037,8 @@ Four pieces, each pure where it can be and tested with vectors in
    `{project}` its folder. Only a task whose tile stays is spoken of: not
    one stopped, nor one that passed in under 2 seconds or with another
    queued behind it. A pack without the two says nothing.
-   The token events come from the Rust host's `header.tokens` (the
-   PowerShell host never writes it; the first snapshot, and the first
+   The token events come from the Rust host's `header.tokens` (the first
+   snapshot, and the first
    that has it, only set the memory):
    `tokfirst` (the local day's first counted turn, once a day; `{tokens_week}`
    and `{cost_week}`, and `{last}` `{change}` `{trend}` - `up 12%`, `down 8%`
@@ -1068,13 +1074,12 @@ Acceptance:
   `skin-moodfor.json` (text, base, lock, expected), `skin-pick.json`
   (event, mode, bag state, slots, expected text and mood; a seed for
   the dice and a fixed UTC clock), and `skin-zip.json` (a zip built from
-  entries, and the outcome of importing it), in `native/vectors/`. No PowerShell loads a skin, so none makes them: they
+  entries, and the outcome of importing it), in `native/vectors/`. They
   are written by hand, as `launch.json` is (`NvHandMade` in
   `tests/vectors/common.ps1`), and only `cargo test` in `native/overlay/`
   runs them. Synthetic packs only, never a real pack's.
 - Memory: with a full pack on show, the overlay's working set grows by one
   decoded atlas (at most 67,108,864 bytes, 80 frames of 480x384) and not by seven;
-  by two where the pack ships a swap atlas and one has played (the
-  swap's sheet, at most 67,108,864 bytes too), the swap's let go with the
-  face's when Character view leaves or another skin is worn.
+  by two only while a pack's swap atlas plays (the swap's sheet, at most
+  67,108,864 bytes too), which is let go when it is over.
 - The public repo builds and runs with no `data/skins/` folder at all.

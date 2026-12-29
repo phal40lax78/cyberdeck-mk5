@@ -29,6 +29,7 @@ std::atomic<int> g_percent{-1};
 
 // written before Asking is set and left alone until Idle
 char g_fw[16];
+char g_ui[12];
 int64_t g_n = 0;
 uint32_t g_size = 0;
 uint8_t g_want[32];
@@ -65,6 +66,7 @@ const char* offer(const cqlink::Offer& o) {
   const esp_partition_t* slot = esp_ota_get_next_update_partition(nullptr);
   if (!slot || o.size > slot->size) return "room";
   strlcpy(g_fw, o.fw, sizeof(g_fw));
+  strlcpy(g_ui, o.ui, sizeof(g_ui));
   g_n = o.n;
   g_size = o.size;
   memcpy(g_want, o.sha256, sizeof(g_want));
@@ -167,9 +169,10 @@ void drop() {
 
 int percent() { return g_percent; }
 
-bool asking(char (&fw)[16]) {
+bool asking(char (&what)[40]) {
   if (g_at != At::Asking) return false;
-  strlcpy(fw, g_fw, sizeof(fw));
+  const char* ui = !strcmp(g_ui, "panel") ? "Panel " : !strcmp(g_ui, "character") ? "Character " : "";
+  snprintf(what, sizeof(what), "%sfirmware %s", ui, g_fw);
   return true;
 }
 

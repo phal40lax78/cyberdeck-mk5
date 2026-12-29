@@ -1,0 +1,1561 @@
+{
+  "frozen": "1.6.48",
+  "about": "The setup window's ask op and its permit chats tick (src/phone-setup.ps1, src/ask.ps1): the lines said, every claude command with what config.json said as it ran, config.json's ask and permit blocks afterwards, and the plugin's hooks as written.",
+  "cases": [
+    {
+      "name": "on",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          },
+          {
+            "text": "no phone is paired - the questions only show at the PC (chatnotify -Pair)",
+            "tone": "warn",
+            "code": "ask-no-pair"
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": true, "manual": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, a phone paired",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          },
+          "ask": {"on": false}
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": true, "manual": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native", "PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on over a manual setting",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false, "manual": true, "waitMinutes": 30}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          },
+          {
+            "text": "no phone is paired - the questions only show at the PC (chatnotify -Pair)",
+            "tone": "warn",
+            "code": "ask-no-pair"
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=false manual=true chats=unset",
+          "plugin marketplace list --json | on=false manual=true chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=true chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=true chats=unset"
+        ],
+        "ask": {"on": true, "manual": false, "waitMinutes": 30},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on with no ask block",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          },
+          {
+            "text": "no phone is paired - the questions only show at the PC (chatnotify -Pair)",
+            "tone": "warn",
+            "code": "ask-no-pair"
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=unset manual=unset chats=unset",
+          "plugin marketplace list --json | on=unset manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=unset manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=unset manual=unset chats=unset"
+        ],
+        "ask": {"on": true, "manual": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, powershell hooks",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": false,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          },
+          {
+            "text": "no phone is paired - the questions only show at the PC (chatnotify -Pair)",
+            "tone": "warn",
+            "code": "ask-no-pair"
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": true, "manual": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion other"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, a plugin there already",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[{\"id\":\"chatq-ask@chatq-local\",\"version\":\"0.0.0-old\"}]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          },
+          {
+            "text": "no phone is paired - the questions only show at the PC (chatnotify -Pair)",
+            "tone": "warn",
+            "code": "ask-no-pair"
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin marketplace update chatq-local | on=false manual=unset chats=unset",
+          "plugin update chatq-ask@chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": true, "manual": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, a marketplace elsewhere",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[{\"name\":\"chatq-local\",\"path\":\"C:\\\\somewhere\\\\else\"}]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          },
+          {
+            "text": "no phone is paired - the questions only show at the PC (chatnotify -Pair)",
+            "tone": "warn",
+            "code": "ask-no-pair"
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": true, "manual": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, the policy allows managed hooks only",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": true,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone stay off - your Claude Code policy allows only managed hooks - the phone can show questions, not answer them",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": ["plugin list --json | on=false manual=unset chats=unset"],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, marketplace add fails",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin marketplace add", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone stay off - claude plugin marketplace add failed: boom",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, marketplace remove fails",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[{\"name\":\"chatq-local\",\"path\":\"C:\\\\somewhere\\\\else\"}]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin marketplace remove", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone stay off - claude plugin marketplace remove failed: boom",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, install fails",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin install", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone stay off - claude plugin install failed: boom",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, install fails with no words",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin install", "code": 3, "out": ""}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone stay off - claude plugin install failed: exit 3",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, marketplace update fails",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[{\"id\":\"chatq-ask@chatq-local\",\"version\":\"0.0.0-old\"}]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin marketplace update", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone stay off - claude plugin marketplace update failed: boom",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin marketplace update chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, update fails",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[{\"id\":\"chatq-ask@chatq-local\",\"version\":\"0.0.0-old\"}]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin update", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone stay off - claude plugin update failed: boom",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin marketplace update chatq-local | on=false manual=unset chats=unset",
+          "plugin update chatq-ask@chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "on, the listings fail",
+      "input": {
+        "op": "ask",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin list", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone on - a chat you run yourself that asks a question can be answered from the board or its alert; the PC's dialog stays open too",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "the question hook is installed as the Claude Code plugin chatq-ask - new chats can be answered from the phone; reload a VS Code window for the chats open in it",
+            "tone": "dim",
+            "code": null
+          },
+          {
+            "text": "no phone is paired - the questions only show at the PC (chatnotify -Pair)",
+            "tone": "warn",
+            "code": "ask-no-pair"
+          }
+        ],
+        "on": true,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": true, "manual": false},
+        "permit": null,
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, nothing left",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": true
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the question hook is removed",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=unset",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, the manual setting",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {"ask": {"manual": true}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - take the PermissionRequest hook naming ask-hook out of your Claude settings",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [],
+        "ask": {"manual": true, "on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, the checkpoint left",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {"usage": {"checkpoint": 90}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the plugin chatq-ask stays for the checkpoint hook",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PostToolUse * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, the checkpoint left, powershell hooks",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {"usage": {"checkpoint": 90}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": false,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the plugin chatq-ask stays for the checkpoint hook",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PostToolUse * other"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, the token saver left",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": true,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the plugin chatq-ask stays for the token saver hook",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PreToolUse Bash|Monitor other"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, approvals left",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {"permit": {"chats": true}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the plugin chatq-ask stays for the approval hook",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=true",
+          "plugin marketplace list --json | on=false manual=unset chats=true",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=true",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=true"
+        ],
+        "ask": {"on": false},
+        "permit": {"chats": true},
+        "hooks": ["PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, all three left",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {"usage": {"checkpoint": 90}, "permit": {"chats": true}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": true,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the plugin chatq-ask stays for the checkpoint, token saver and approval hooks",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=true",
+          "plugin marketplace list --json | on=false manual=unset chats=true",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=true",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=true"
+        ],
+        "ask": {"on": false},
+        "permit": {"chats": true},
+        "hooks": ["PermissionRequest * native", "PostToolUse * native", "PreToolUse Bash|Monitor other"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, something left and install fails",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {"usage": {"checkpoint": 90}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin install", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off, but the plugin still holds the question hook - claude plugin install failed: boom; chatnotify -Ask off again",
+            "tone": "warn",
+            "code": "ask-hook-kept"
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PostToolUse * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, uninstall says not found",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": true,
+        "fail": {"cmd": "plugin uninstall", "code": 1, "out": "Plugin \"chatq-ask\" NOT FOUND"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the question hook is removed",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=unset",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, uninstall says not installed",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin uninstall", "code": 1, "out": "not installed"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the question hook is removed",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=unset",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, uninstall fails",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": true,
+        "fail": {"cmd": "plugin uninstall", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off, but the plugin is still installed - claude plugin uninstall failed: boom; chatnotify -Ask off again",
+            "tone": "warn",
+            "code": "ask-plugin-kept"
+          }
+        ],
+        "on": false,
+        "trace": ["plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=unset"],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": true
+      }
+    },
+    {
+      "name": "off, uninstall fails with no words",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin uninstall", "code": 1, "out": ""}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off, but the plugin is still installed - claude plugin uninstall failed: ; chatnotify -Ask off again",
+            "tone": "warn",
+            "code": "ask-plugin-kept"
+          }
+        ],
+        "on": false,
+        "trace": ["plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=unset"],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, marketplace remove says not configured",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin marketplace remove", "code": 1, "out": "marketplace not configured"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off - the question hook is removed",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=unset",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "off, marketplace remove fails",
+      "input": {
+        "op": "ask",
+        "on": false,
+        "config": {},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": true,
+        "fail": {"cmd": "plugin marketplace remove", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "ok": true,
+        "lines": [
+          {
+            "text": "questions from the phone off, but the plugin is still installed - claude plugin marketplace remove failed: boom; chatnotify -Ask off again",
+            "tone": "warn",
+            "code": "ask-plugin-kept"
+          }
+        ],
+        "on": false,
+        "trace": [
+          "plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=unset",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": true
+      }
+    },
+    {
+      "name": "permit on",
+      "input": {
+        "op": "permit",
+        "on": true,
+        "config": {
+          "ask": {"on": false},
+          "reply": {
+            "on": true,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          }
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats on - open chats pick it up after the VS Code window reloads or the terminal chat restarts; an Allow on the phone runs a command on this PC",
+            "tone": "ok",
+            "code": null
+          }
+        ],
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": {"chats": true},
+        "hooks": ["PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit on, beside the question",
+      "input": {
+        "op": "permit",
+        "on": true,
+        "config": {
+          "reply": {
+            "on": true,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          }
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats on - open chats pick it up after the VS Code window reloads or the terminal chat restarts; an Allow on the phone runs a command on this PC",
+            "tone": "ok",
+            "code": null
+          }
+        ],
+        "trace": [
+          "plugin list --json | on=unset manual=unset chats=unset",
+          "plugin marketplace list --json | on=unset manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=unset manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=unset manual=unset chats=unset"
+        ],
+        "ask": null,
+        "permit": {"chats": true},
+        "hooks": ["PermissionRequest AskUserQuestion native", "PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit on, not paired",
+      "input": {
+        "op": "permit",
+        "on": true,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats on - open chats pick it up after the VS Code window reloads or the terminal chat restarts; an Allow on the phone runs a command on this PC",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "no phone is paired, so the prompts only show at the PC - chatnotify -Pair",
+            "tone": "warn",
+            "code": "permit-chats-no-pair"
+          }
+        ],
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": {"chats": true},
+        "hooks": ["PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit on, replies off",
+      "input": {
+        "op": "permit",
+        "on": true,
+        "config": {
+          "ask": {"on": false},
+          "reply": {
+            "on": false,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          }
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats on - open chats pick it up after the VS Code window reloads or the terminal chat restarts; an Allow on the phone runs a command on this PC",
+            "tone": "ok",
+            "code": null
+          },
+          {
+            "text": "replies from the phone are off, so the prompts only show at the PC - chatnotify -Reply on",
+            "tone": "warn",
+            "code": "permit-chats-reply-off"
+          }
+        ],
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": {"chats": true},
+        "hooks": ["PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit on, no chatqd",
+      "input": {
+        "op": "permit",
+        "on": true,
+        "config": {
+          "ask": {"on": false},
+          "reply": {
+            "on": true,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          }
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": false,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats need chatqd, which is not in use here - not switched on",
+            "tone": "warn",
+            "code": "permit-chats-no-chatqd"
+          }
+        ],
+        "trace": [],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit on, install fails",
+      "input": {
+        "op": "permit",
+        "on": true,
+        "config": {
+          "ask": {"on": false},
+          "reply": {
+            "on": true,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          }
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin install", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats stay off - claude plugin install failed: boom",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "trace": [
+          "plugin list --json | on=false manual=unset chats=unset",
+          "plugin marketplace list --json | on=false manual=unset chats=unset",
+          "plugin marketplace add <plugin> --scope user | on=false manual=unset chats=unset",
+          "plugin install chatq-ask@chatq-local --scope user | on=false manual=unset chats=unset"
+        ],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit on, managed hooks only",
+      "input": {
+        "op": "permit",
+        "on": true,
+        "config": {
+          "ask": {"on": false},
+          "reply": {
+            "on": true,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          }
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": true,
+        "mark": false
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats stay off - your Claude Code policy allows only managed hooks - a hook of chatq's would not run",
+            "tone": "warn",
+            "code": null
+          }
+        ],
+        "trace": ["plugin list --json | on=false manual=unset chats=unset"],
+        "ask": {"on": false},
+        "permit": null,
+        "hooks": ["PermissionRequest * native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit off, nothing left",
+      "input": {
+        "op": "permit",
+        "on": false,
+        "config": {"ask": {"on": false}, "permit": {"chats": true, "on": true}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": true
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats off - the plugin chatq-ask is removed",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "trace": [
+          "plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=false",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=false"
+        ],
+        "ask": {"on": false},
+        "permit": {"chats": false, "on": true},
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit off, the question left",
+      "input": {
+        "op": "permit",
+        "on": false,
+        "config": {"permit": {"chats": true}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "lines": [{"text": "approvals in your own chats off", "tone": "dim", "code": null}],
+        "trace": [
+          "plugin list --json | on=unset manual=unset chats=false",
+          "plugin marketplace list --json | on=unset manual=unset chats=false",
+          "plugin marketplace add <plugin> --scope user | on=unset manual=unset chats=false",
+          "plugin install chatq-ask@chatq-local --scope user | on=unset manual=unset chats=false"
+        ],
+        "ask": null,
+        "permit": {"chats": false},
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit off, something left and install fails",
+      "input": {
+        "op": "permit",
+        "on": false,
+        "config": {"permit": {"chats": true}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin install", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats off, but the plugin still holds their hook - claude plugin install failed: boom; chatnotify -PermitChats off again",
+            "tone": "warn",
+            "code": "permit-hook-kept"
+          }
+        ],
+        "trace": [
+          "plugin list --json | on=unset manual=unset chats=false",
+          "plugin marketplace list --json | on=unset manual=unset chats=false",
+          "plugin marketplace add <plugin> --scope user | on=unset manual=unset chats=false",
+          "plugin install chatq-ask@chatq-local --scope user | on=unset manual=unset chats=false"
+        ],
+        "ask": null,
+        "permit": {"chats": false},
+        "hooks": ["PermissionRequest AskUserQuestion native"],
+        "plugin": true,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit off, uninstall fails",
+      "input": {
+        "op": "permit",
+        "on": false,
+        "config": {"ask": {"on": false}},
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false,
+        "fail": {"cmd": "plugin uninstall", "code": 1, "out": "boom\nsecond line"}
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats off, but the plugin is still installed - claude plugin uninstall failed: boom; chatnotify -PermitChats off again",
+            "tone": "warn",
+            "code": "permit-plugin-kept"
+          }
+        ],
+        "trace": ["plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=false"],
+        "ask": {"on": false},
+        "permit": {"chats": false},
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    },
+    {
+      "name": "permit off with a phone paired and chats never set",
+      "input": {
+        "op": "permit",
+        "on": false,
+        "config": {
+          "ask": {"on": false},
+          "reply": {
+            "on": true,
+            "topic": {"value": "chatq-t", "protected": false},
+            "key": {"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "protected": false}
+          }
+        },
+        "plugins": "[]",
+        "markets": "[]",
+        "native": true,
+        "saver": false,
+        "managed": false,
+        "mark": false
+      },
+      "expect": {
+        "lines": [
+          {
+            "text": "approvals in your own chats off - the plugin chatq-ask is removed",
+            "tone": "dim",
+            "code": null
+          }
+        ],
+        "trace": [
+          "plugin uninstall chatq-ask@chatq-local | on=false manual=unset chats=false",
+          "plugin marketplace remove chatq-local | on=false manual=unset chats=false"
+        ],
+        "ask": {"on": false},
+        "permit": {"chats": false},
+        "hooks": [],
+        "plugin": false,
+        "mark": false
+      }
+    }
+  ]
+}

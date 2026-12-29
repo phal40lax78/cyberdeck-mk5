@@ -1,15 +1,11 @@
-//! The window in front: ports [Get-ChatForegroundPid](src/overlay-data.ps1)
-//! (`ChatForeground.Pid` / `ChatOverlayNative.ForegroundPid`), which only
-//! asks; and the host's console let come forward
-//! (Grant-ChatConsoleFront (removed in 0.12.0)), the one grant made
-//! here; and the phone window, already open, given the front on a second
-//! open ([restore_titled]). Nothing here sends input.
+//! The window in front: its pid, which is only asked; the host's console
+//! let come forward, the one grant made here; and the phone window, already
+//! open, given the front on a second open ([restore_titled]). Nothing here
+//! sends input.
 
 /// `GetForegroundWindow` + `GetWindowThreadProcessId`: the pid, 0 when no
-/// window or off Windows. No `CHATQ_NOFRONT` gate, as Get-ChatForegroundPid
-/// has none (its tests set `$script:ChatForegroundSeam`; ours replace
-/// `Seams::foreground`); 0 is "none known", so a finishing chat is marked,
-/// as PowerShell marks it when it cannot tell.
+/// window or off Windows. No `CHATQ_NOFRONT` gate here (tests replace
+/// `Seams::foreground`); 0 is "none known", so a finishing chat is marked.
 #[cfg(windows)]
 pub fn foreground_pid() -> i32 {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};

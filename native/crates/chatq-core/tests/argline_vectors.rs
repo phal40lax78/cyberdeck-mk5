@@ -1,5 +1,5 @@
-//! native/vectors/argline.json: [arg_line_for] and [cmd_arg_refusal] on
-//! tests/vectors/argline.ps1's corpus, each argument for an exe and a `.cmd`,
+//! native/vectors/argline.json: [arg_line_for] and [cmd_arg_refusal] over its
+//! corpus, each argument for an exe and a `.cmd`,
 //! and [cmd_title] in the arguments Invoke-ChatqRun builds for a fresh chat.
 
 mod common;

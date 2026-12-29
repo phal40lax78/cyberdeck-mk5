@@ -145,6 +145,8 @@ pub struct Fake {
     pub reply_server: RefCell<Option<String>>,
     /// run once, at the next random bytes asked
     pub on_random: RefCell<Option<Box<dyn FnOnce()>>>,
+    /// run once, at the next look at the clock
+    pub on_now: RefCell<Option<Box<dyn FnOnce()>>>,
     counter: Cell<u8>,
 }
 
@@ -167,6 +169,7 @@ impl Default for Fake {
             ask: RefCell::default(),
             reply_server: RefCell::default(),
             on_random: RefCell::default(),
+            on_now: RefCell::default(),
             counter: Cell::new(1),
         }
     }
@@ -174,6 +177,10 @@ impl Default for Fake {
 
 impl Env for Fake {
     fn now(&self) -> Instant {
+        let once = self.on_now.borrow_mut().take();
+        if let Some(f) = once {
+            f();
+        }
         self.now.get()
     }
 

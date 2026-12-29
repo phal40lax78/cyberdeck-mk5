@@ -22,7 +22,7 @@ use zeroize::Zeroizing;
 use crate::device::addr::OtherAddr;
 use crate::device::config::logins;
 use crate::device::ops::PROTO;
-use crate::device::update;
+use crate::device::update::{self, Ui};
 use crate::maint::pages::{Act, Choice, Kind, Row, Tone};
 use crate::packcli::{Overlay, overlay_state};
 use crate::skin;
@@ -73,8 +73,8 @@ pub(crate) struct Seen {
     pub state: Value,
     /// `(id, name)` of each pack that loads
     pub packs: Vec<(String, String)>,
-    /// the firmware this version ships, empty for none
-    pub ships: String,
+    /// the firmwares this version ships, as [Ui::ALL] has them, empty for none
+    pub ships: [String; 2],
 }
 
 #[derive(Default)]
@@ -226,16 +226,49 @@ impl Device {
             self.forget(out);
         }
         let has = self.seen.state["device"]["fw"].as_str().unwrap_or_default();
-        if self.up() && update::newer(&self.seen.ships, has) {
-            let text = format!("Update firmware to {}", self.seen.ships);
-            let ble = self.seen.state["link"]["carrier"] == "ble";
-            let free = !self.busy && !self.updating() && !ble;
+        let ble = self.seen.state["link"]["carrier"] == "ble";
+        let free = !self.busy && !self.updating() && !ble;
+        let ui_row = self.ui_row(has, free);
+        // the device keeps the firmware it has: this is a newer one of the same
+        let ships = &self.seen.ships[self.ui().unwrap_or_default() as usize];
+        let newer = self.up() && update::newer(ships, has);
+        if ble && (newer || ui_row.is_some()) {
+            out.push(Row::dim("A firmware goes over WiFi only."));
+        }
+        out.extend(ui_row);
+        if newer {
+            let text = format!("Update firmware to {ships}");
             out.push(Row::button("dev-update", &text, free));
-            if ble {
-                out.push(Row::dim("An update goes over WiFi only."));
-            }
         }
         out.push(Row::gap());
+    }
+
+    /// Which of the two firmwares the device runs; None where it does not say.
+    fn ui(&self) -> Option<Ui> {
+        Ui::of(self.seen.state["device"]["ui"].as_str()?)
+    }
+
+    /// The choice of the two: with a device that says which it runs, and both
+    /// shipped at a number it takes (it refuses one older than its own).
+    fn ui_row(&self, has: &str, free: bool) -> Option<Row> {
+        let runs = self.ui().filter(|_| self.up())?;
+        let ships = &self.seen.ships;
+        if ships.iter().any(|s| s.is_empty() || update::newer(has, s)) {
+            return None;
+        }
+        let one = |ui: Ui| Choice {
+            id: format!("dev-ui:{}", ui.word()),
+            text: ui.name().into(),
+            on: ui == runs,
+            ..Choice::default()
+        };
+        let row = Row {
+            id: "dev-ui".into(),
+            enabled: free,
+            choices: Ui::ALL.map(one).into(),
+            ..Row::new(Kind::Choice, "Firmware")
+        };
+        Some(row.tip("Which view the device is built for. Another one is sent to it, and it asks before it installs. The pairing and the WiFi stay."))
     }
 
     /// What the device last said of itself: the link's mark and address while
@@ -675,7 +708,7 @@ impl Device {
         let known = self
             .rows()
             .iter()
-            .any(|r| r.choices.iter().any(|c| c.id == id && !c.on));
+            .any(|r| r.enabled && r.choices.iter().any(|c| c.id == id && !c.on));
         if !known {
             return None;
         }
@@ -684,6 +717,8 @@ impl Device {
                 self.seen.skin = skin.into();
                 Some(json!({"op": "set", "skin": skin}))
             }
+            // the row goes on saying what the device runs
+            ("dev-ui", ui) => Some(json!({"op": "update", "ui": ui})),
             ("dev-chatter", level) => {
                 self.seen.chatter = level.into();
                 Some(json!({"op": "set", "chatter": level}))
@@ -821,7 +856,12 @@ fn tried_words(at: &str, why: &str) -> String {
 /// now. `packs` and `ships` are looked up by the caller, on a visit only. A file that does
 /// not read this time is as it was in `was`: the next look is half a second
 /// away, and `fsx::read_json`'s own tries would hold the window meanwhile.
-pub(crate) fn read(data: &Path, packs: Vec<(String, String)>, ships: String, was: &Seen) -> Seen {
+pub(crate) fn read(
+    data: &Path,
+    packs: Vec<(String, String)>,
+    ships: [String; 2],
+    was: &Seen,
+) -> Seen {
     let paths = OverlayPaths::from_data(&data.to_string_lossy());
     let overlay = overlay_state(data) != Overlay::Off;
     let linked = chatq_core::fsx::lock_held(&paths.device_lock());
@@ -959,7 +999,7 @@ pub(crate) mod tests {
                 ("default".into(), "Default".into()),
                 ("fox".into(), "Fox".into()),
             ],
-            ships: "0.1.0".into(),
+            ships: ["0.1.0".into(), "0.1.0".into()],
         }
     }
 
@@ -1374,7 +1414,7 @@ pub(crate) mod tests {
         assert_eq!(d.press("dev-update"), None);
         let with = |link: &str, work: Value| {
             let mut s = seen(state(link, ""));
-            s.ships = "0.2.0".into();
+            s.ships = ["0.2.0".into(), "0.2.0".into()];
             s.state["work"] = work;
             s
         };
@@ -1400,6 +1440,49 @@ pub(crate) mod tests {
         s.state["link"]["carrier"] = json!("ble");
         d.take(s, Utc::now());
         assert!(has(&d, "over WiFi only") && !row(&d, "dev-update").enabled);
+    }
+
+    #[test]
+    fn the_other_firmware_is_a_choice_of_a_device_that_says_which_it_runs() {
+        let mut d = paired(0);
+        let no = |d: &Device| d.rows().iter().all(|r| r.id != "dev-ui");
+        assert!(no(&d), "it does not say which it runs");
+        let with = |ui: &str, ships: [&str; 2]| {
+            let mut s = seen(state("up", ""));
+            s.state["device"]["ui"] = json!(ui);
+            s.ships = ships.map(String::from);
+            s
+        };
+        for ships in [["0.1.0", ""], ["", "0.1.0"], ["0.0.9", "0.0.9"]] {
+            d.take(with("character", ships), Utc::now());
+            assert!(no(&d), "{ships:?}");
+        }
+        let mut away = with("character", ["0.1.0", "0.1.0"]);
+        away.state["link"]["state"] = json!("searching");
+        d.take(away, Utc::now());
+        assert!(no(&d), "nothing to send it over");
+        d.take(with("character", ["0.1.0", "0.1.0"]), Utc::now());
+        assert_eq!(row(&d, "dev-ui").shown(), "Character");
+        assert_eq!(d.press("dev-ui:character"), None, "it runs that");
+        let panel = json!({"op": "update", "ui": "panel"});
+        assert_eq!(d.press("dev-ui:panel"), Some(panel));
+        d.answered("update", Ok(json!({"ok": true, "say": "x"}).to_string()));
+        assert_eq!(row(&d, "dev-ui").shown(), "Character", "until it runs it");
+        // one at a time, and not over Bluetooth
+        let mut s = with("panel", ["0.2.0", "0.1.0"]);
+        s.state["work"] =
+            json!({"what": "update", "id": "0.2.0", "sent": 0, "total": 0, "say": ""});
+        d.take(s, Utc::now());
+        assert!(!row(&d, "dev-ui").enabled);
+        assert_eq!(d.press("dev-ui:character"), None);
+        let mut s = with("panel", ["0.2.0", "0.1.0"]);
+        s.state["link"]["carrier"] = json!("ble");
+        d.take(s, Utc::now());
+        assert!(!row(&d, "dev-ui").enabled && has(&d, "over WiFi only"));
+        // the update is of the firmware it runs
+        assert!(d.rows().iter().all(|r| r.id != "dev-update"));
+        d.take(with("panel", ["0.1.0", "0.2.0"]), Utc::now());
+        assert_eq!(row(&d, "dev-update").text, "Update firmware to 0.2.0");
     }
 
     #[test]
@@ -1525,13 +1608,13 @@ pub(crate) mod tests {
     fn the_page_reads_config_json_and_never_the_keys() {
         let data = crate::maint::scratch("settings-device", "read").join("data");
         std::fs::create_dir_all(&data).unwrap();
-        let none = read(&data, Vec::new(), String::new(), &Seen::default());
+        let none = read(&data, Vec::new(), Default::default(), &Seen::default());
         assert_eq!((none.paired, none.rest), (false, 10));
         let cfg = json!({"device": {"on": true, "id": "abcdefghij", "name": "chatq-abcde",
             "key": {"value": "5ec2e7", "protected": true}, "skin": "fox", "rest": 0,
             "addr": "192.168.0.31"}});
         std::fs::write(data.join("config.json"), cfg.to_string()).unwrap();
-        let s = read(&data, Vec::new(), String::new(), &none);
+        let s = read(&data, Vec::new(), Default::default(), &none);
         assert!(s.paired && !s.linked && !s.overlay);
         assert_eq!((s.skin.as_str(), s.rest), ("fox", 0));
         assert_eq!((s.addr.as_str(), none.addr.as_str()), ("192.168.0.31", ""));
@@ -1539,7 +1622,7 @@ pub(crate) mod tests {
 
         // one that does not read keeps the page as it was, then says so
         std::fs::write(data.join("config.json"), "{\"device\": ").unwrap();
-        let bad = read(&data, Vec::new(), String::new(), &s);
+        let bad = read(&data, Vec::new(), Default::default(), &s);
         assert!(bad.unreadable && bad.paired);
         let (mut d, t) = (Device::new(false), at("2026-12-23T10:00:00Z"));
         d.take(bad.clone(), t);

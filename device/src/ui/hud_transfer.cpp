@@ -32,8 +32,8 @@ uint32_t g_landed = 0;
 uint32_t g_from = 0, g_doneAt = 0;
 bool g_on = false, g_done = false;
 int g_step = -1;
-bool g_under = false;  // a line is spoken where it stands: it waits, unseen
 bool g_link = false;   // the red one: it is the PC that is waited for, no skin
+bool g_under = false;  // the red one, a line spoken where it stands: it waits, unseen
 
 // how long each is waited for before it counts as lost
 constexpr uint32_t kJoinMs = 45000, kSyncMs = 20000;
@@ -269,7 +269,7 @@ void transferTick(uint32_t landed, wlan::State air) {
     glass::dirty(glass::Base);
     return;
   }
-  const bool under = saying() || lineOn(), turned = under != g_under;
+  const bool under = g_link && (saying() || lineOn()), turned = under != g_under;
   g_under = under;
   const bool moves = step != g_step && (g_done || g_step < kBuilt);
   g_step = step;
@@ -277,6 +277,7 @@ void transferTick(uint32_t landed, wlan::State air) {
 }
 
 bool transferOn() { return g_on; }
+bool taking() { return g_on && !g_link; }
 const char* linkLost() { return g_lost; }
 
 void drawTransfer(lv_layer_t* l) {

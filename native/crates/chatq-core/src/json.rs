@@ -2,13 +2,13 @@
 //! and looked into with PowerShell's rules - property names case-blind,
 //! truthiness and `-eq` as the scripts' `if` tests see them.
 //!
-//! [parse_tolerant_in] reads a file as [Read-ChatqJson](src/queue.ps1)'s
+//! [parse_tolerant_in] reads a file as
 //! `Get-Content -Raw -Encoding UTF8 | ConvertFrom-Json` does under either
 //! PowerShell, and says whether it needed a repair. It goes through one
 //! grammar per edition (`ps_read`: 5.1's JavaScriptSerializer, pwsh 7's
-//! Newtonsoft), which stream.rs reads the output lines of
-//! [Update-ChatqClaudeState](src/queue.ps1) with too, so a file and a line
-//! are read alike. [to_pretty], chatqd's writer, is serde_json's plain one,
+//! Newtonsoft), which stream.rs reads a CLI's output lines with too, so a
+//! file and a line are read alike. [to_pretty], chatqd's writer, is
+//! serde_json's plain one,
 //! the same for either edition. Vector: native/vectors/json-compat.json.
 
 use crate::time::{self, Flavour, Made};
@@ -19,17 +19,16 @@ use serde_json::{Map, Number, Value};
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
-/// A file as [Read-ChatqJson](src/queue.ps1) reads it, and whether it
-/// needed a repair: a byte that did not decode (or was dropped at the end),
-/// or a lone surrogate escape. A write rewrites it as
-/// it was read, as Save-ChatqJob does (SPEC 2.2).
+/// A data file as read, and whether it needed a repair: a byte that did not
+/// decode (or was dropped at the end), or a lone surrogate escape. A write
+/// rewrites it as it was read (SPEC 2.2).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tolerant {
-    /// The value, or None where `Read-ChatqJson` gives `$null`: no file
+    /// The value, or None where the read gives `$null`: no file
     /// text, a parse error, or a name ConvertFrom-Json refuses. A file of
     /// comments alone is pwsh 7's `$null` read without a throw: JSON null.
     pub value: Option<Value>,
-    /// What `Read-ChatqJson` read is not the file as written: a byte did not
+    /// What was read is not the file as written: a byte did not
     /// decode, or was dropped at the end, or a lone surrogate escape was read
     /// as U+FFFD. A U+FFFD the file itself holds is no repair.
     pub repaired: bool,
@@ -40,8 +39,8 @@ pub struct Tolerant {
     pub lossy: bool,
 }
 
-/// `Get-Content -Raw -Encoding UTF8 | ConvertFrom-Json`, as
-/// [Read-ChatqJson](src/queue.ps1) runs it under the PowerShell `fl`:
+/// `Get-Content -Raw -Encoding UTF8 | ConvertFrom-Json`, as the PowerShell
+/// `fl` runs it:
 /// - the bytes decoded as that .NET decodes them ([utf8::read_text]): a
 ///   byte-order mark followed, an invalid sequence U+FFFD;
 /// - text that is empty or white space alone: `$null`, with no throw;
@@ -100,8 +99,8 @@ pub fn parse_dated_in(
     read(bytes, fl, Some(local))
 }
 
-/// What [Read-ChatqJson](src/queue.ps1)'s `return (... | ConvertFrom-Json)`
-/// hands its caller for a top-level array: PowerShell unrolls it. 5.1's
+/// What `return (... | ConvertFrom-Json)` hands its caller for a top-level
+/// array: PowerShell unrolls it. 5.1's
 /// ConvertFrom-Json writes the array as one object and `return` unrolls it
 /// once; pwsh 7's unrolls it itself and `return` unrolls a single element
 /// again. Either way no element is `$null`, one is that element, more stay
@@ -132,7 +131,7 @@ fn unroll(mut a: Vec<Value>) -> Option<Value> {
 
 /// chatqd's writer for the files it writes (SPEC 2.2): `serde_json`, keys in
 /// their order, pretty-printed (two-space indents, LF, no final newline).
-/// Byte equality with [Save-ChatqJson](src/queue.ps1)'s `ConvertTo-Json
+/// Byte equality with PowerShell's `ConvertTo-Json
 /// -Depth 8` is not the aim; that both PowerShells read back the same value
 /// is, and json-compat.json's reverse cases pin it.
 pub fn to_pretty(v: &Value) -> String {
@@ -365,9 +364,8 @@ pub(crate) enum Fail {
     Deep,
 }
 
-/// ConvertFrom-Json of `s` under `fl`, as [Read-ChatqJson](src/queue.ps1)
-/// and [Update-ChatqClaudeState](src/queue.ps1) run it, before any
-/// unrolling: the crate's one grammar for it. 5.1's
+/// ConvertFrom-Json of `s` under `fl`, before any unrolling: the crate's one
+/// grammar for it. 5.1's
 /// JavaScriptSerializer ([Flavour::Desktop]) or pwsh 7's Newtonsoft.Json
 /// ([Flavour::Core]), each into PowerShell's PSObject build, which refuses
 /// an empty name, two names [fold_eq] takes for one, and PSObject's own
@@ -408,9 +406,8 @@ const INLINE_DEPTH: usize = 32;
 /// `run` - a read through [ps_read] - capped on this thread; where that
 /// went too deep ([Fail::Deep]), the whole read again, uncapped, on a
 /// thread of 8 MB, which holds the 1024 levels pwsh 7 reads. The reader
-/// recurses, and a caller's own stack may be small: this keeps the
-/// ConvertFrom-Json of [Read-ChatqJson](src/queue.ps1) and of
-/// [Update-ChatqClaudeState](src/queue.ps1) from overflowing it. A panic
+/// recurses, and a caller's own stack may be small: this keeps the read of a
+/// data file and of a CLI's output line from overflowing it. A panic
 /// on that thread goes on here.
 pub(crate) fn on_deep_stack<T: Send>(
     run: impl Fn(bool) -> Result<T, Fail> + Sync,
@@ -1364,7 +1361,7 @@ pub fn ieq(a: &str, b: &str) -> bool {
         || (!(a.is_ascii() && b.is_ascii()) && a.to_uppercase() == b.to_uppercase())
 }
 
-/// `$obj.name` / [Get-ChatField](src/live-chats.ps1): the exact name first,
+/// `$obj.name`: the exact name first,
 /// then any that differs only by ASCII case, which is what
 /// `OrdinalIgnoreCase` finds for the ASCII names chatq asks for: neither
 /// .NET folds `ß`, `ſ` or the fi ligature to ASCII. None on a value that is
@@ -1417,8 +1414,7 @@ pub fn eq_str(v: Option<&Value>, word: &str) -> bool {
     }
 }
 
-/// `[string]$x` of a value [Read-ChatqJson](src/queue.ps1) read, by
-/// `ps_string`: an object is `@{k=v; ...}`, a double has 15 digits (`1e3`
+/// `[string]$x` of a value read from a data file, by
 /// is `1000`), a list joins its items. 5.1's rules: the editions differ
 /// only on a negative zero (5.1 `0`, pwsh 7 `-0`), which no caller meets,
 /// and a 5.1 decimal's trailing zeros are already lost in the value.
@@ -1452,7 +1448,7 @@ fn from_value(v: Option<&Value>) -> PsVal {
 }
 
 /// `[string]$v` of what ConvertFrom-Json under `fl` read, as
-/// [Update-ChatqClaudeState](src/queue.ps1) and the board's text casts
+/// the run state's parser and the board's text casts
 /// give it: null is "", a bool `True`/`False`, a decimal keeps its scale,
 /// a double [g15]; a list joins its items with spaces (a nested list is
 /// `System.Object[]`, a nested object ""), an object is `@{k=v; ...}`

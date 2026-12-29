@@ -1,6 +1,9 @@
-//! native/vectors/compose-receive.json (tests/vectors/compose-receive.ps1):
-//! the board's `send`, `continue`, `new`, `status`, `answer` and job
-//! buttons: a button's planned by [chatq_core::phonejob::plan_job_act], a job's
+//! native/vectors/compose-receive.json:
+//! the board's `send`, `continue`, `new`, `status`, `list`, `open`,
+//! `answer` and job buttons: an open's planned by
+//! [chatq_core::phonejob::plan_open] and its words by
+//! [chatq_core::openwords::open_answer] (the exe is not run; the list is a
+//! stub, as `phone-list` pins it), a button's planned by [chatq_core::phonejob::plan_job_act], a job's
 //! planned by [chatq_core::phonejob::plan_send],
 //! [chatq_core::phonejob::plan_continue] and
 //! [chatq_core::phonejob::plan_new_chat], saved by
@@ -11,9 +14,8 @@
 //! replies.log checked against both PowerShells' answers. It lives here for
 //! the sender and [chatq_send::answer::ts_double].
 //!
-//! A case marked `handed` is one chatqd leaves to the `reply` step, which
-//! answers it in PowerShell: here only that nothing is saved or made. Off
-//! Windows that is every `new`, so only the handed ones of those run there.
+//! Off Windows a `new` job's folder is compared with `/`, as PowerShell
+//! writes it there.
 
 #[path = "../../chatq-core/tests/common/mod.rs"]
 mod common;
@@ -23,12 +25,14 @@ use chatq_core::askpending::Pending;
 use chatq_core::autoscan;
 use chatq_core::board::read_prompt;
 use chatq_core::culture::Culture;
-use chatq_core::fsx::{is_fixed_drive, read_json};
-use chatq_core::jobs;
+use chatq_core::fsx::{FOLDER_WAIT, folder_there, read_json};
+use chatq_core::jobs::{self, ps_int};
+use chatq_core::openwords::open_answer;
 use chatq_core::paths::Paths;
 use chatq_core::phoneboard::{self, Mark};
 use chatq_core::phonejob::{
-    BoardPlan, JobActPlan, NewAsk, plan_continue, plan_job_act, plan_new_chat, plan_send,
+    BoardPlan, JobActPlan, NewAsk, OpenPlan, plan_continue, plan_job_act, plan_new_chat, plan_open,
+    plan_send,
 };
 use chatq_core::replyacts::{self as acts, AskSaid, AskSource};
 use chatq_core::replystate::{self, ComposeMsg, Pick};
@@ -135,8 +139,8 @@ impl Transport for Seam {
     }
 }
 
-/// The ack as `chatqd` sends it; its line for replies.log, if any.
-fn ack(p: &Paths, fl: Flavour, seam: &Seam, got: (&str, &str, bool, &str, i64)) -> Option<String> {
+/// `send` by the sender chatqd has.
+fn sending<R>(p: &Paths, fl: Flavour, seam: &Seam, send: impl FnOnce(&Sender) -> R) -> R {
     let culture = Culture::invariant();
     let caller = Caller {
         kind: CallerKind::Watcher,
@@ -153,8 +157,34 @@ fn ack(p: &Paths, fl: Flavour, seam: &Seam, got: (&str, &str, bool, &str, i64)) 
         culture: &culture,
         log: &log,
     };
+    send(&sender)
+}
+
+/// The seconds counted against the real clock, masked as the generator
+/// masks them (`Hide-NvComposeVaries`).
+fn hide_varies(line: &str) -> String {
+    let mut out = line.to_string();
+    for word in ["sent ", "after "] {
+        let mut from = 0;
+        while let Some(at) = out[from..].find(word).map(|i| from + i + word.len()) {
+            let rest = &out[at..];
+            let sign = usize::from(rest.starts_with('-'));
+            let digits = rest[sign..].bytes().take_while(u8::is_ascii_digit).count();
+            if digits > 0 && rest[sign + digits..].starts_with(" s") {
+                out.replace_range(at..at + sign + digits, "#");
+            }
+            from = at;
+        }
+    }
+    out
+}
+
+/// The ack as `chatqd` sends it; its line for replies.log, if any.
+fn ack(p: &Paths, fl: Flavour, seam: &Seam, got: (&str, &str, bool, &str, i64)) -> Option<String> {
     let (cid, act, ok, say, seq) = got;
-    sender.compose_ack(&mut Carry::default(), cid, act, ok, say, seq)
+    sending(p, fl, seam, |sender| {
+        sender.compose_ack(&mut Carry::default(), cid, act, ok, say, seq)
+    })
 }
 
 /// The files of data/auto as the generator answers them: one the case put
@@ -215,6 +245,8 @@ enum Planned {
     Answer(Box<Pick>),
     Mark(Box<Mark>),
     Act(Box<JobActPlan>),
+    Open(OpenPlan),
+    List,
 }
 
 fn is_button(act: &str) -> bool {
@@ -389,8 +421,6 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         fs::create_dir_all(p.auto_dir()).unwrap();
         fs::write(p.auto_dir().join(text(m, "name")), text(m, "text")).unwrap();
     }
-    let had_marks = || fs::read_dir(p.auto_dir()).into_iter().flatten().count();
-    let marks_put = had_marks();
 
     let mut state = json!({"lastId": "MsG0", "alerts": {}, "seen": {}, "picks": {}, "compose": []});
     if !input["pick"].is_null() {
@@ -458,7 +488,6 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     let (handle, short_id) = (text(input, "handle"), text(input, "shortId"));
 
     // planned before the save, as chatqd plans it
-    let before = fs::read_to_string(p.replies()).unwrap();
     let st = replystate::read(&p.replies(), fl, zone).unwrap();
     let env = autoscan::Env {
         fl,
@@ -474,37 +503,41 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     let new = act.eq_ignore_ascii_case("new");
     let culture = Culture::invariant();
     let job_plan = |pick: &Pick| {
-        if new {
+        let got = if new {
             let ask = NewAsk {
                 mode: input["newMode"].as_str().unwrap_or("default"),
                 cap,
                 culture: &culture,
-                fixed: is_fixed_drive,
+                there: |dir| folder_there(dir, FOLDER_WAIT),
             };
-            return plan_new_chat(&p, pick, &payload, &ask, &env, now).map(BoardPlan::New);
-        }
-        if act.eq_ignore_ascii_case("continue") {
-            let go = plan_continue(&p, pick, cap, &env, &var, now)?;
-            return Some(BoardPlan::Continue(Box::new(go)));
-        }
-        let send = plan_send(&p, pick, &payload, cap, &env, &var, now)?;
-        Some(BoardPlan::Send(Box::new(send)))
+            plan_new_chat(&p, pick, &payload, &ask, &env, now).map(BoardPlan::New)
+        } else if act.eq_ignore_ascii_case("continue") {
+            plan_continue(&p, pick, cap, &env, &var, now)
+                .map(|go| BoardPlan::Continue(Box::new(go)))
+        } else {
+            plan_send(&p, pick, &payload, cap, &env, &var, now)
+                .map(|send| BoardPlan::Send(Box::new(send)))
+        };
+        got.unwrap_or_else(|say| BoardPlan::Refused { say, new })
     };
     let plan = match act.to_ascii_lowercase().as_str() {
         "status" => Some(Planned::Status),
+        "list" => Some(Planned::List),
+        "open" => st
+            .compose_pick(&act, &handle, now)
+            .map(|pick| Planned::Open(plan_open(&p, &act, &pick, &env))),
         "answer" => st
             .compose_pick(&act, &handle, now)
-            .filter(|_| !acts::dated(&payload, fl))
             .map(|pick| Planned::Answer(Box::new(pick))),
         _ if is_button(&act) => st
             .compose_pick(&act, &handle, now)
-            .and_then(|pick| plan_job_act(&p, &pick, &act, cap, &env, now))
+            .map(|pick| plan_job_act(&p, &pick, &act, cap, &env, now))
             .map(|plan| Planned::Act(Box::new(plan))),
         "seen" | "unseen" => st
             .compose_pick(&act, &handle, now)
             .and_then(|pick| phoneboard::mark(&p, &act, &pick, now, fl).ok())
             .map(|mark| Planned::Mark(Box::new(mark))),
-        _ => st.pick(&handle).and_then(job_plan).map(Planned::Job),
+        _ => st.pick(&handle).map(job_plan).map(Planned::Job),
     };
     let m = ComposeMsg {
         id: &id,
@@ -512,47 +545,38 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         act: &act,
         handle: &handle,
         short_id: &short_id,
-        n: payload.get("n").and_then(Value::as_i64),
+        n: ps_int(payload.get("n"), fl).map(i64::from),
         sent: ts_double(payload.get("ts"), fl),
         on: input["on"] == true,
         kept: !input["keep"].is_null(),
         down_per_day: input["downPerDay"].as_i64().unwrap() as i32,
         zone,
+        unread: None,
     };
-    let got = plan.map(|plan| {
-        let budget = replystate::try_use_state(&p, HOURS, now, fl, zone, |s| {
-            // any Err saves nothing
-            s.receive_compose(&m, now).ok_or(replystate::Error::Locked)
-        });
-        (plan, budget)
-    });
-    let (plan, budget) = match got {
-        Some((plan, Ok(budget))) => (plan, budget),
-        // the step's: nothing saved and nothing made
-        _ => {
-            let same = fs::read_to_string(p.replies()).unwrap() == before;
-            let none = made(&p, fl, &jobs_in, Value::clone).is_null();
-            let unmarked = had_marks() == marks_put;
-            return if input["handed"] == true && same && none && unmarked {
-                report.pass()
-            } else {
-                report.fail(case, fl, "not sent, or something was saved for the step's")
-            };
-        }
-    };
-    if input["handed"] == true {
-        return report.fail(case, fl, "an act that is PowerShell's was taken");
-    }
+    // saved whatever it comes to, as chatqd saves it
+    let got = replystate::try_use_state(&p, HOURS, now, fl, zone, |s| {
+        Ok::<_, replystate::Error>(s.receive_compose(&m, now))
+    })
+    .unwrap();
+    let budget = got.budget;
+    let taken = got.fail.is_none();
 
     let mut log = Vec::new();
     let mut toasts = Vec::new();
-    if let Some(n) = acts::limited_count(&payload, fl) {
+    let seen = got.fail.as_deref() == Some("seen before");
+    if let Some(n) = acts::limited_count(&payload, fl).filter(|_| !seen) {
         log.push(acts::limited_line(n));
         toasts.push(json!({"title": acts::LIMITED_TITLE, "text": acts::limited_toast(n)}));
     }
-    log.push(acts::compose_line(&id, &act, payload.get("h")));
-    if !budget {
-        log.push(acts::compose_unanswered(&id));
+    match &got.fail {
+        Some(fail) if !seen => log.push(format!("compose {id} refused - {act} - {fail}")),
+        Some(_) => {}
+        None => {
+            log.push(acts::compose_line(&id, &act, payload.get("h")));
+            if !budget {
+                log.push(acts::compose_unanswered(&id));
+            }
+        }
     }
     let waits = |_: &str, sid: &str| {
         input["sessions"]
@@ -562,52 +586,104 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
             .any(|s| s["sessionId"] == sid && s["status"] == "waiting")
     };
     let mut asked_sent = Vec::new();
+    let seam = Seam::default();
+    // what the open was asked for, and whether a list went
+    let mut opened = Vec::new();
+    let mut listed = false;
     // with the day's down messages used, an act that is only an answer stops
     // here
-    let done = (budget || !acts::needs_budget(&act)).then(|| match &plan {
-        Planned::Job(plan) => {
-            let done = plan.run(&p, fl, zone, now, waits);
-            log.extend(done.trouble);
-            Outcome {
-                ok: done.about.is_some(),
-                say: done.say,
-                push: done.push,
-                job: done.about,
+    let runs = taken && (budget || !acts::needs_budget(&act));
+    let done = runs.then(
+        || match plan.as_ref().expect("a plan for a message taken") {
+            Planned::Job(plan) => {
+                let done = plan.run(&p, fl, zone, now, waits);
+                log.extend(done.trouble);
+                Outcome {
+                    ok: done.about.is_some(),
+                    say: done.say,
+                    push: done.push,
+                    job: done.about,
+                }
             }
-        }
-        Planned::Status => Outcome {
-            ok: true,
-            say: text(input, "report"),
-            push: None,
-            job: None,
-        },
-        Planned::Answer(pick) => answer(&p, fl, input, pick, &payload, &mut log, &mut asked_sent),
-        Planned::Act(plan) => {
-            let done = plan.run(&p, fl, zone, now).unwrap();
-            log.extend(done.trouble);
-            Outcome {
-                ok: done.ok,
-                say: done.say,
-                push: None,
-                job: done.job,
-            }
-        }
-        Planned::Mark(mark) => {
-            if let Some(verb) = &mark.verb {
-                phoneboard::overlay_command(&p, verb, now).unwrap();
-            }
-            Outcome {
-                ok: mark.ok,
-                say: mark.say.clone(),
+            Planned::Status => Outcome {
+                ok: true,
+                say: text(input, "report"),
                 push: None,
                 job: None,
+            },
+            Planned::Answer(pick) => {
+                answer(&p, fl, input, pick, &payload, &mut log, &mut asked_sent)
             }
-        }
-    });
+            Planned::Act(plan) => {
+                let done = plan.run(&p, fl, zone, now).unwrap();
+                log.extend(done.trouble);
+                Outcome {
+                    ok: done.ok,
+                    say: done.say,
+                    push: None,
+                    job: done.job,
+                }
+            }
+            Planned::Open(plan) => {
+                let (ok, say) = match plan {
+                    OpenPlan::Refused(say) => (false, say.clone()),
+                    OpenPlan::Chat(c) => {
+                        opened.push(
+                            [&c.sid, &c.cwd, &c.title, &c.home, &c.transcript].map(Clone::clone),
+                        );
+                        open_answer(input["exit"].as_i64().map(|n| n as i32))
+                    }
+                };
+                Outcome {
+                    ok,
+                    say,
+                    push: None,
+                    job: None,
+                }
+            }
+            Planned::List => {
+                if let Some(why) = input["listError"].as_str() {
+                    log.push(format!("list not built: {why}"));
+                    return Outcome {
+                        ok: false,
+                        say: "the PC could not list its chats".into(),
+                        push: None,
+                        job: None,
+                    };
+                }
+                let mut body = json!({"v": 3, "kind": "list", "ref": cid});
+                let line = sending(&p, fl, &seam, |sender| {
+                    sender.compose_body(&mut Carry::default(), &cid, &mut body, |_, body| {
+                        body["ts"] = now.timestamp_millis().into();
+                    })
+                });
+                log.extend(line);
+                listed = true;
+                Outcome {
+                    ok: true,
+                    say: String::new(),
+                    push: None,
+                    job: None,
+                }
+            }
+            Planned::Mark(mark) => {
+                if let Some(verb) = &mark.verb {
+                    phoneboard::overlay_command(&p, verb, now).unwrap();
+                }
+                Outcome {
+                    ok: mark.ok,
+                    say: mark.say.clone(),
+                    push: None,
+                    job: None,
+                }
+            }
+        },
+    );
     let ok = done.as_ref().is_some_and(|d| d.ok);
-    let end = done.as_ref().map(|d| acts::compose_end(&act, d.ok, &d.say));
-    let seam = Seam::default();
-    if let Some(d) = &done {
+    // a list that went is its own answer: no line, no ack, no push
+    let answered = done.as_ref().filter(|_| !listed);
+    let end = answered.map(|d| acts::compose_end(&act, d.ok, &d.say));
+    if let Some(d) = answered {
         // the log writer makes one line of the report's
         log.push(format!("-> {}", d.say.replace('\n', " ")));
         if budget {
@@ -617,6 +693,14 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         }
     }
 
+    if let Some(say) = got.say.as_ref().filter(|_| budget) {
+        log.extend(ack(
+            &p,
+            fl,
+            &seam,
+            (cid.as_str(), act.as_str(), false, say, 0),
+        ));
+    }
     let saved: Value = serde_json::from_str(&fs::read_to_string(p.replies()).unwrap()).unwrap();
     let master = chatq_core::wire::b64url_decode(KEY).unwrap();
     let down: Vec<Value> = seam
@@ -653,7 +737,12 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
     let budget_now = (!day.is_null())
         .then(|| json!({"day": day["day"], "full": day["full"], "other": day["other"]}));
     // a new chat's folder comes back as Windows writes a full path
-    let full = std::path::absolute(dir).unwrap();
+    // (off Windows `absolute` keeps the `..` the chat's folder has lost)
+    let full = if cfg!(windows) {
+        std::path::absolute(dir).unwrap()
+    } else {
+        dir.canonicalize().unwrap()
+    };
     let back = |v: &Value| match v.as_str() {
         Some(s) => s
             .replace(full.to_str().unwrap(), "%ROOT%")
@@ -685,17 +774,31 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
             held = list.collect::<Vec<_>>().into();
         }
     }
-    let pushed: Vec<Value> = done
-        .as_ref()
+    let pushed: Vec<Value> = answered
         .zip(end.as_ref().and_then(|e| e.no_link))
         .map(|(d, no_link)| {
             let words = d.push.as_deref().unwrap_or(&d.say);
             json!({"say": words, "noReply": no_link, "about": about})
         })
         .into_iter()
+        .chain(
+            got.say
+                .as_ref()
+                .filter(|_| !replystate::compose_row(&act).is_some_and(|r| r.quiet))
+                .map(|say| json!({"say": say, "noReply": true, "about": Value::Null})),
+        )
         .collect();
+    let dropped = got
+        .fail
+        .as_deref()
+        .is_some_and(|f| f.starts_with("handle "));
+    let result = if taken {
+        json!({"act": act, "ok": ok})
+    } else {
+        Value::Null
+    };
     let mut got = json!({
-        "result": {"act": act, "ok": ok},
+        "result": result,
         "sent": pushed,
         "down": down,
         "toasts": toasts,
@@ -704,12 +807,37 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         "compose": counted,
         "hot": !saved["hotUntil"].is_null(),
         "budget": budget_now,
-        "boardDropped": end.as_ref().is_some_and(|e| e.drop_board),
-        "log": log,
+        "boardDropped": dropped || end.as_ref().is_some_and(|e| e.drop_board),
+        "log": log.iter().map(|l| hide_varies(l)).collect::<Vec<_>>(),
         "made": job,
     });
+    // the vector's folder is written as Windows writes one
+    if !cfg!(windows)
+        && new
+        && let Some(cwd) = got["made"]["cwd"].as_str()
+    {
+        got["made"]["cwd"] = cwd.replace('/', "\\").into();
+    }
     if new {
         got["held"] = held;
+    }
+    if act.eq_ignore_ascii_case("open") {
+        // what the act itself joins under the root has this system's separator,
+        // the answers Windows'
+        let shown = |s: &String| match back(&Value::from(s.as_str())) {
+            Value::String(t) if t == "%ROOT%/claude" || t == "%ROOT%/s-1.jsonl" => {
+                t.replace('/', "\\").into()
+            }
+            v => v,
+        };
+        got["opened"] = opened
+            .iter()
+            .map(|[sid, cwd, title, home, transcript]| {
+                json!({"sid": sid, "cwd": shown(cwd), "title": title, "home": shown(home),
+                    "transcript": shown(transcript)})
+            })
+            .collect::<Vec<_>>()
+            .into();
     }
     if is_button(&act) {
         left(&p, fl, &mut got);
@@ -764,11 +892,6 @@ fn every_act_is_taken_as_powershell_does() {
         .join("../../target/test-data/compose_receive_vectors");
     let mut report = Report::new("compose-receive.json");
     for (i, case) in cases.iter().enumerate() {
-        // a new chat's folders are Windows paths: elsewhere none is planned
-        let act = case.input["act"].as_str().unwrap_or("");
-        if !cfg!(windows) && act.eq_ignore_ascii_case("new") && case.input["handed"] != true {
-            continue;
-        }
         for fl in case.flavours() {
             run(
                 &mut report,

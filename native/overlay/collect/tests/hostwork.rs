@@ -1,4 +1,4 @@
-//! native/vectors/overlay-hostwork.json (tests/vectors/overlay-hostwork.ps1)
+//! native/vectors/overlay-hostwork.json
 //! against hostwork.rs: the overlay's own host-work notes over scripted
 //! passes, written to a real folder, the process table and the host alive
 //! test answered by the case.

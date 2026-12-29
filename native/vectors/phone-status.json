@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatqPhoneStatusReport (src/phone.ps1), golden: queue/j<n>.json as the board vector makes them, state.json, config.json and overlay.json as given, files under data/ written at mtime, $HOME and CLAUDE_CONFIG_DIR under data/home, the watcher running, the clock at now in zone and the culture, whose --culture argument the answer carries. %ROOT% is the data folder. report: the text; jobs: each job's state and result reason afterwards (one answered in its chat is skipped); log: jobs.log without its stamps.",
   "cases": [
     {

@@ -1,4 +1,4 @@
-// The smaller pages: a question with its two answers, and the wait for a reset.
+// A question with its two answers, and two words on time the other pages share.
 #include <math.h>
 
 #include "hud_in.h"
@@ -40,46 +40,24 @@ const char* yesName() {
 }
 const char* noName() { return g_askKind == kit::AlertKind::Ask ? "Leave them" : "Later"; }
 
-// ---- the wait
-
-int g_waitFor = 0;
-uint32_t g_waitLook = 0;
-
-const cqlink::UsageWindow* waitWindow() {
-  return g_waitFor < snap().usageCount ? resetOf(snap().usage[g_waitFor]) : nullptr;
-}
-
-void medal(lv_layer_t* l, float deg, bool sun) {
-  const pen::Pt c = pen::at(202, deg);
-  pen::disc(l, c.x, c.y, 20, 0x8A2A38);
-  pen::disc(l, c.x, c.y, 18.5f, 0x16080F);
-  if (sun) {
-    pen::disc(l, c.x, c.y, 6, 0xFFC46B);
-    for (int i = 0; i < 8; i++) {
-      const float a = i * static_cast<float>(M_PI) / 4, x = cosf(a), y = sinf(a);
-      pen::line(l, {c.x + 9 * x, c.y + 9 * y}, {c.x + 13 * x, c.y + 13 * y}, 2, 0xFFC46B);
-    }
-  } else {
-    pen::disc(l, c.x, c.y, 10, 0x58D9DC);
-    pen::disc(l, c.x + 5, c.y - 3, 8.5f, 0x16080F);
+#if CHATQ_PANEL
+// the PC's words bring no break or mark of panel/box.cpp's: a control byte becomes a space
+void unmarked(char* s) {
+  for (; *s; s++) {
+    if (static_cast<uint8_t>(*s) < ' ') *s = ' ';
   }
 }
-
-void knob(lv_layer_t* l, float deg, uint32_t rgb) {
-  const pen::Pt c = pen::at(202, deg);
-  pen::disc(l, c.x, c.y, 21, 0x12060F);
-  pen::disc(l, c.x, c.y, 13, rgb);
-}
+#endif
 
 }  // namespace
 
 // ---- the question
 
 void askOpen(kit::AlertKind kind, uint32_t id) {
+  if (kind != g_askKind || id != g_askId) g_askLong = 0;  // opened again, its bar goes on
   g_askKind = kind;
   g_askId = id;
   g_askFrom = g.ms;
-  g_askLong = 0;
   g_askLook = 0;
   g_askLeft = -1;
   g_askNew = true;
@@ -99,6 +77,7 @@ bool askTick() {
     else snprintf(t, sizeof(t), "%ld can continue", static_cast<long>(a.count));  // an overlay before `say`
     if (a.count == 1 && a.titleCount) tag = a.titles[0];
     const int64_t left = a.deadline - g.m.utcMs;
+    if (!a.deadline) g_askLong = 0;
     if (g.m.utcMs && left > 0 && left > g_askLong) g_askLong = left;
     const int px = g_askLong > 0 ? static_cast<int>(max<int64_t>(left, 0) * 312 / g_askLong) : -1;
     if (px != g_askLeft) {
@@ -114,7 +93,28 @@ bool askTick() {
   if (h != g_askLook) {
     g_askLook = h;
     const BoxRow rows[2] = {{yesName(), true, true}, {noName(), false, false}};
+#if CHATQ_PANEL
+    // the sentence's two halves on a line each, the chats' titles dim under them (panel/box.cpp's marks)
+    static char words[sizeof(t) + cqlink::kAskTitles * (cqlink::textSize(cqlink::kAskTitleChars) + 2)];
+    strlcpy(words, t, sizeof(words));
+    unmarked(words);
+    if (cont) {
+      if (char* dot = strstr(words, " \xC2\xB7 ")) {
+        *dot = '\n';
+        memmove(dot + 1, dot + 4, strlen(dot + 4) + 1);
+      }
+      const cqlink::Ask& a = snap().ask;
+      for (int i = 0; i < a.titleCount; i++) {
+        const size_t end = strlen(words);
+        snprintf(words + end, sizeof(words) - end, "\n\022%s", a.titles[i]);
+        unmarked(words + end + 2);  // past the break and the mark
+      }
+    }
+    boxLay(*g_askBox, {cont ? "\003CONTINUE?" : "\004RELOAD?", words, "", rows, 2, 0, false, kBoxL, kBoxR, kBoxFoot},
+           g_askNew);
+#else
     boxLay(*g_askBox, {talkVoice(), t, tag, rows, 2, 0, g_askLeft >= 0, kBoxL, kBoxR, kBoxFoot}, g_askNew);
+#endif
     g_askNew = false;
     glass::dirty(glass::Over);
   }
@@ -139,7 +139,7 @@ void drawAsk(lv_layer_t* l) {
   if (findAsk() && g_askBox) boxDraw(l, *g_askBox);
 }
 
-// ---- the wait
+// ---- time
 
 // noon on top, a day round
 float dayDeg(int64_t utc) {
@@ -152,64 +152,6 @@ void leftText(char* out, size_t cap, int64_t ms) {
   if (min >= 1440) snprintf(out, cap, "%ld d %ld h", min / 1440, min / 60 % 24);
   else if (min >= 60) snprintf(out, cap, "%ld h %ld m", min / 60, min % 60);
   else snprintf(out, cap, "%ld m", min);
-}
-
-bool waitHas(int provider) {
-  g_waitFor = provider;
-  return waitWindow() != nullptr;
-}
-
-void waitOpen(int provider) {
-  g_waitFor = provider;
-  g_waitLook = 0;
-}
-
-bool waitTick() {
-  const cqlink::UsageWindow* w = waitWindow();
-  if (!g.m.linked || !w) return false;
-  const uint32_t h = static_cast<uint32_t>(g.m.utcMs / 60000) ^ static_cast<uint32_t>(w->reset / 1000);
-  if (h != g_waitLook) {
-    g_waitLook = h;
-    glass::dirty(glass::Over);
-  }
-  return true;
-}
-
-void drawWait(lv_layer_t* l) {
-  const cqlink::UsageWindow* w = waitWindow();
-  if (!w) return;
-  char name[24], t[64], to[24];
-  const int64_t left = w->reset - g.m.utcMs;
-  const bool known = g.m.utcMs && left > 0;
-  pen::arc(l, 220, 36, 0, 360, 0x7A1626, 158);
-  for (int d = 0; d < 360; d += 15) {
-    pen::arc(l, 230, 2, d + 1.1f, d + 13.9f, 0xE8404F);
-    pen::arc(l, 185, 2, d + 2, d + 13, 0xE8404F);
-  }
-  if (known) {
-    const float f = dayDeg(g.m.utcMs), e = f + min(360.0f, left / 240000.0f);
-    pen::arc(l, 220, 36, f, e, 0x5EC8D6, 199);
-    pen::arc(l, 230, 6, f, e, 0xA8FBFF);
-    knob(l, f, 0xFF4F58);
-    knob(l, e, 0x58D9DC);
-    char span[12];
-    leftText(to, sizeof(to), left);
-    snprintf(t, sizeof(t), "%s %s", w->limited ? "Wait" : "Resets in", to);
-    pen::text(l, t, &font_title, kC, 328, w->limited ? pen::kRed : pen::kCyan, Al::Mid);
-    kit::clockText(span, sizeof(span), g.m.utcMs, g.m.tz);
-    kit::whenText(to, sizeof(to), w->reset, g.m.utcMs, g.m.tz);
-    pen::text(l, span, &font_big, kC - 14, 362, pen::kRed, Al::Right);
-    pen::text(l, to, &font_big, kC + 14, 362, pen::kCyan);
-    const pen::Pt a[3] = {{kC - 5, 346}, {kC + 6, 353}, {kC - 5, 360}};
-    pen::poly(l, a, 3, pen::kRed);
-  } else {
-    pen::text(l, w->limited ? "Wait" : "Resets", &font_title, kC, 328, pen::kRed, Al::Mid);
-  }
-  providerName(snap().usage[g_waitFor], name, sizeof(name));
-  snprintf(t, sizeof(t), "%s %s%s", name, w->label, w->limited ? " LIMIT" : "");
-  pen::text(l, t, &font_s, kC, 388, 0xC9A7AC, Al::Mid);
-  medal(l, 0, true);
-  medal(l, 180, false);
 }
 
 }  // namespace hud

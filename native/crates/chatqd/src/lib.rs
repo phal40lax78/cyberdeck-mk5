@@ -2,10 +2,11 @@
 //! launcher's preflight; `chatqd watch …` is the watcher; `chatqd vector …`
 //! answers the live contract checks (SPEC 6.1); `chatqd run …` starts and
 //! tracks runs (commands that outlive the chat); `chatqd push` sends the
-//! phone's browser an alert PowerShell made; `chatqd job` writes a job for
-//! the shell's chatq; `chatqd outbox` sends the alerts in data/outbox;
+//! phone's browser an alert; `chatqd outbox` sends the alerts in data/outbox;
 //! `chatqd pair` takes a step of pairing a phone; `chatqd phone` reads and
-//! saves the phone setup window's settings.
+//! saves the phone setup window's settings; `chatqd hub-run` and `chatqd
+//! sidebar-run` are a run's own process where an IDE holds the chat (Windows),
+//! `chatqd live-run` where a Claude chat is open and at work.
 //!
 //! A library, for two programs: chatqd itself (main.rs), which a Mac runs and
 //! the tests here start, and the one Windows exe (native/overlay), which is
@@ -13,23 +14,31 @@
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
+// a run through the Antigravity hub or the Codex sidebar, a process each
+#[cfg(windows)]
+mod bridge;
 // the probe's CLIs; watch/lane.rs uses them
 #[allow(dead_code)]
+pub mod claudecli;
 mod cli;
 #[cfg(test)]
 mod fakecli;
-// the hooks' two arms: Windows only (native/SPEC.md 5.5.1)
-#[cfg(windows)]
+// the hooks' arms (native/SPEC.md 5.5.1): a Mac has the question's and a
+// queued run's permission bridge; the rest are Windows'
+#[cfg(any(windows, target_os = "macos"))]
 mod hooks;
 mod http;
-mod jobcli;
+// chatnotify's side effects, for chatq-cli
+pub mod notify;
+// a prompt sent into an open chat, and its relay's hook
+mod livecli;
 // the outbox's sender, a one-shot
 mod outboxcli;
 // the dying pages: a push that writes no file (watch's panic and respawn)
 mod pager;
 // pairing a phone, a one-shot
 mod paircli;
-// the setup window's read, save and devices, a one-shot
+// the setup window's read, save, devices and ask, a one-shot
 mod phonecli;
 mod pushcli;
 mod runs;
@@ -41,7 +50,7 @@ mod sys;
 mod vector;
 mod watch;
 
-use chatq_core::launch::{TARGET, read_loader_version};
+use chatq_core::launch::{TARGET, clear_fuse, read_loader_version};
 use chatq_core::paths::Paths;
 use std::process::ExitCode;
 
@@ -62,10 +71,10 @@ pub fn wants(exe: &std::path::Path, first: Option<&str>) -> bool {
             Some(
                 "version"
                     | "watch"
+                    | "unfuse"
                     | "vector"
                     | "run"
                     | "push"
-                    | "job"
                     | "outbox"
                     | "pair"
                     | "phone"
@@ -73,26 +82,31 @@ pub fn wants(exe: &std::path::Path, first: Option<&str>) -> bool {
                     | "permit"
                     | "permit-hook"
                     | "checkpoint-hook"
+                    | "hub-run"
+                    | "sidebar-run"
+                    | "live-run"
+                    | "live-hook"
             )
         )
 }
 
 /// The whole program, on this process's own arguments.
+// Deferred: DEFERRED.md "Live-chat approvals on a Mac"
 pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("version") => version(&args[1..]),
         Some("watch") => match watch::Args::parse(&args[1..]) {
             Some(a) => {
-                // PowerShell's nohup start gives it none on a Mac
+                // a start by nohup alone gives it none on a Mac
                 sys::own_session();
                 watch::run(a)
             }
             None => ExitCode::from(USAGE),
         },
+        Some("unfuse") => unfuse(&args[1..]),
         Some("vector") => vector::run(&args[1..]),
         Some("push") => pushcli::run(&args[1..]),
-        Some("job") => jobcli::run(&args[1..]),
         Some("outbox") => outboxcli::run(&args[1..]),
         Some("pair") => paircli::run(&args[1..]),
         Some("phone") => phonecli::run(&args[1..]),
@@ -102,17 +116,64 @@ pub fn main() -> ExitCode {
         // Claude Code's hook and MCP server (native/SPEC.md 5.5.1, 5.5.2): on
         // another target the hook leaves the dialog alone and the server
         // is a failed one
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         Some("ask-hook") => hooks::ask_hook(&args[1..]),
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         Some("permit") => hooks::permit(&args[1..]),
+        // a live chat's approval from the phone: Windows only
         #[cfg(windows)]
         Some("permit-hook") => hooks::permit_hook(&args[1..]),
+        Some("live-run") => livecli::live_run(&args[1..]),
+        Some("live-hook") => livecli::live_hook(),
         // off Windows it is an unknown word: 64, and no command names it there
         #[cfg(windows)]
         Some("checkpoint-hook") => hooks::checkpoint_hook(&args[1..]),
+        // the run's own exit code, codex's where it ran headless: past what
+        // ExitCode holds
+        #[cfg(windows)]
+        Some("hub-run") => std::process::exit(bridge::hub_run(&args[1..])),
+        #[cfg(windows)]
+        Some("sidebar-run") => std::process::exit(bridge::sidebar_run(&args[1..])),
+        // a live chat's approval is never held off Windows: the dialog stays
         #[cfg(not(windows))]
-        Some("ask-hook" | "permit-hook") => ExitCode::SUCCESS,
+        Some("permit-hook") => ExitCode::SUCCESS,
+        #[cfg(not(any(windows, target_os = "macos")))]
+        Some("ask-hook") => ExitCode::SUCCESS,
+        _ => ExitCode::from(USAGE),
+    }
+}
+
+/// `chatqrun -Foreground` (chatq-cli): the watcher in the caller's process,
+/// `ps` and `culture` the shell's that asked (empty and None: this machine's).
+/// False where another watcher holds the lock; `held` runs once this one
+/// does.
+pub fn foreground(root: &str, ps: &str, culture: Option<String>, held: &mut dyn FnMut()) -> bool {
+    let args = watch::Args {
+        root: root.to_string(),
+        script: Paths::new(root).loader().to_string_lossy().into_owned(),
+        ps: if ps.is_empty() {
+            watch::host_ps()
+        } else {
+            ps.to_string()
+        },
+        culture,
+    };
+    watch::foreground(args, held)
+}
+
+/// A blown fuse's phone alert, once per blown fuse ([watch::fuse_alert]).
+pub fn fuse_alert(root: &str, version: &str) {
+    watch::fuse_alert(root, version);
+}
+
+/// `unfuse --root R`: the strike fuse cleared, for the callers who ask for a
+/// watcher by hand. 1 where fuse.json cannot be removed.
+fn unfuse(args: &[String]) -> ExitCode {
+    match args {
+        [flag, root] if flag == "--root" => match clear_fuse(&Paths::new(root)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        },
         _ => ExitCode::from(USAGE),
     }
 }
@@ -146,7 +207,26 @@ fn version(args: &[String]) -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::wants;
+    use super::{unfuse, wants};
+    use chatq_core::launch::{fuse_blown, record_strike};
+    use chatq_core::paths::Paths;
+
+    /// The word the callers of a watcher asked for by hand run.
+    #[test]
+    fn unfuse_clears_a_blown_fuse() {
+        let r = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/chatqd-unfuse");
+        let _ = std::fs::remove_dir_all(&r);
+        let root = r.to_string_lossy().into_owned();
+        let p = Paths::new(&root);
+        std::fs::create_dir_all(p.native_dir()).unwrap();
+        let now = chrono::Utc::now();
+        for _ in 0..3 {
+            record_strike(&p, "9.9.9", "start failed", None, now).unwrap();
+        }
+        assert!(fuse_blown(&p, "9.9.9", now));
+        let _ = unfuse(&["--root".to_string(), root]);
+        assert!(!fuse_blown(&p, "9.9.9", now));
+    }
     use std::path::Path;
 
     #[test]
@@ -160,10 +240,10 @@ mod tests {
         for word in [
             "version",
             "watch",
+            "unfuse",
             "vector",
             "run",
             "push",
-            "job",
             "outbox",
             "pair",
             "phone",
@@ -171,6 +251,10 @@ mod tests {
             "permit",
             "permit-hook",
             "checkpoint-hook",
+            "hub-run",
+            "sidebar-run",
+            "live-run",
+            "live-hook",
         ] {
             assert!(wants(panel, Some(word)), "{word}");
         }

@@ -1,5 +1,4 @@
-//! The macOS toast (spec 3.6): `osascript -e 'display notification ...'`, as
-//! [Show-ChatqToast](src/alerts.ps1) runs it.
+//! The macOS toast (spec 3.6): `osascript -e 'display notification ...'`.
 
 use super::cut;
 

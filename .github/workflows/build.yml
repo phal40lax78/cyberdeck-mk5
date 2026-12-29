@@ -3,9 +3,12 @@ name: build
 # The one Windows exe, built from this repo's own source on GitHub's runner:
 # what anyone can compare a release with, and what SignPath signs, as its
 # free certificate for open source signs only what a public repo's workflow
-# built. Beside it, the overlay tested and started on a Mac. The workflow
-# runs in the public repo alone; test.yml and publish.yml are the development
-# repo's and are not copied there (tools/sync-public.ps1).
+# built. Beside it, the Mac side: the watcher tested, the overlay tested, and
+# the universal exe the VSIX ships built, run and kept as the artifact
+# "mac-exe". The Windows job runs in the public repo alone; the Mac jobs run
+# in any repo but the development one, so a candidate can be tried in a
+# throwaway public repo. test.yml and publish.yml are the development repo's
+# and are not copied there (tools/sync-public.ps1).
 #
 # A push builds. Run by hand with "sign" ticked, it also asks SignPath to
 # sign, waits for the approval there, and keeps the signed exes as the
@@ -75,6 +78,7 @@ jobs:
           # chatqd.exe beside it is the same file: the installers make it
           path: |
             ${{ steps.built.outputs.dir }}/chatq-overlay.exe
+            ${{ steps.built.outputs.dir }}/chatq-cli.exe
             ${{ steps.built.outputs.dir }}/THIRD-PARTY-NOTICES.html
           if-no-files-found: error
 
@@ -110,12 +114,54 @@ jobs:
           path: signed/
           if-no-files-found: error
 
-  # The overlay's workspace on a Mac: linted, tested against the goldens of
-  # native/overlay/goldens/macos, then linked, signed ad hoc and started on
-  # an empty data folder. Beside windows, not after it: neither stops the
-  # other. Its log and its artifacts are public.
+  # The Mac jobs take long and need nothing of each other, so they run side
+  # by side, and none stops another or windows. Their logs and artifacts are
+  # public.
+  #
+  # The watcher's workspace, chatqd among it, on each architecture the
+  # universal exe holds.
+  native-macos-arm64:
+    if: github.repository != 'phal40lax78/cyberdeck-mk5-dev'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - name: Test (arm64)
+        run: cargo test --workspace --locked --no-fail-fast
+
+  native-macos-x86_64:
+    if: github.repository != 'phal40lax78/cyberdeck-mk5-dev'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          rustup toolchain install
+          rustup target add x86_64-apple-darwin
+          rustc --version
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then sudo softwareupdate --install-rosetta --agree-to-license; fi
+
+      - name: Test (x86_64, under Rosetta)
+        run: cargo test --workspace --locked --no-fail-fast --target x86_64-apple-darwin
+
+  # The overlay's workspace on a Mac: linted and tested against the goldens of
+  # native/overlay/goldens/macos.
   native-macos-overlay:
-    if: github.repository == 'phal40lax78/cyberdeck-mk5'
+    if: github.repository != 'phal40lax78/cyberdeck-mk5-dev'
     runs-on: macos-latest
     timeout-minutes: 90
     defaults:
@@ -153,25 +199,109 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Release build, signed ad hoc
-        id: build
-        if: ${{ !cancelled() }}
+  # The exe that ships, built as native/stage-mac.sh builds a release's: both
+  # architectures in one file, ad hoc signed, its notices beside it. Each
+  # slice is run, chatqd's tests are run on it, and it is kept as "mac-exe"
+  # with the tree and the sha256 it was built from, for the packaging to take.
+  native-macos-package:
+    if: github.repository != 'phal40lax78/cyberdeck-mk5-dev'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        working-directory: native
         run: |
-          cargo build --release --locked --manifest-path overlay/Cargo.toml --target-dir target
-          codesign --force --sign - target/release/chatq-overlay
-          codesign --verify --strict --verbose=2 target/release/chatq-overlay
-          target/release/chatq-overlay --version
+          rustup toolchain install
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustc --version
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then sudo softwareupdate --install-rosetta --agree-to-license; fi
+
+      # pinned as test.yml pins it, for the licence notices
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about@0.9.2
+
+      # staged into an unpacked copy of the tree, so the checkout stays clean
+      - name: Stage the universal exe
+        id: stage
+        run: |
+          mkdir -p "$RUNNER_TEMP/root"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/root"
+          sh native/stage-mac.sh --watcher --require-notices --root "$RUNNER_TEMP/root"
+
+      - name: Each slice runs
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        run: |
+          root="$RUNNER_TEMP/root"
+          dir="$root/bin/current/universal-apple-darwin"
+          lipo -archs "$dir/chatqd"
+          codesign --verify --strict --verbose=2 "$dir/chatqd"
+          "$dir/chatqd" version --root "$root"
+          arch -x86_64 "$dir/chatqd" version --root "$root"
+          v=$("$dir/chatqd" version --root "$root" | awk '{print $2}')
+          dir="$root/bin/$v/universal-apple-darwin"
+          "$dir/chatq-overlay" --version
+          arch -x86_64 "$dir/chatq-overlay" --version
+          "$dir/chatq-cli" --version
+          arch -x86_64 "$dir/chatq-cli" --version
+
+      - name: chatqd's tests on the shipped exe
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        working-directory: native
+        run: |
+          export CHATQD_TEST_BIN="$RUNNER_TEMP/root/bin/current/universal-apple-darwin/chatqd"
+          cargo test -p chatqd --locked --no-fail-fast
+
+      # build.json: the version, the tree of native/ the exes were built from,
+      # and each one's sha256. The sizes are what the VSIX grows by. Both
+      # slices of each have to say they run on macOS 11.0
+      - name: The exe to ship
+        id: ship
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        run: |
+          out="$RUNNER_TEMP/mac-exe"
+          mkdir -p "$out"
+          v=$("$RUNNER_TEMP/root/bin/current/universal-apple-darwin/chatqd" version --root "$RUNNER_TEMP/root" | awk '{print $2}')
+          from="$RUNNER_TEMP/root/bin/$v/universal-apple-darwin"
+          cp "$from/chatq-overlay" "$from/chatq-cli" "$from/THIRD-PARTY-NOTICES.html" "$out/"
+          tree=$(git rev-parse HEAD:native)
+          sha=$(shasum -a 256 "$out/chatq-overlay" | awk '{print $1}')
+          csha=$(shasum -a 256 "$out/chatq-cli" | awk '{print $1}')
+          printf '{"version":"%s","tree":"%s","sha256":"%s","cliSha256":"%s"}\n' "$v" "$tree" "$sha" "$csha" > "$out/build.json"
+          cat "$out/build.json"
+          (cd "$out" && zip -q -9 "$RUNNER_TEMP/size.zip" chatq-overlay chatq-cli THIRD-PARTY-NOTICES.html)
+          ls -l "$out" "$RUNNER_TEMP/size.zip"
+          bad=0
+          for f in chatq-overlay chatq-cli; do
+            for arch in arm64 x86_64; do
+              said=$(vtool -arch $arch -show-build "$out/$f")
+              echo "$said"
+              echo "$said" | grep -q 'minos 11\.0$' || { echo "FAIL: $f $arch is not built for macOS 11.0"; bad=1; }
+            done
+          done
+          exit $bad
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.ship.outcome == 'success' }}
+        with:
+          name: mac-exe
+          path: ${{ runner.temp }}/mac-exe
+          if-no-files-found: error
 
       # each on a data folder of its own: the panel alone, then the host,
       # which starts its own panel. The panel ends when its stdin closes, so
       # it gets a pipe held open for 15 s, and has to end with 0 after that
       - name: Start it, take pictures
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
         timeout-minutes: 5
         run: |
           set +e
           bad=0
-          exe="$PWD/target/release/chatq-overlay"
+          # bin/current holds chatqd alone
+          v=$("$RUNNER_TEMP/root/bin/current/universal-apple-darwin/chatqd" version --root "$RUNNER_TEMP/root" | awk '{print $2}')
+          exe="$RUNNER_TEMP/root/bin/$v/universal-apple-darwin/chatq-overlay"
           out="$RUNNER_TEMP/shots"
           mkdir -p "$out"
           screencapture -x "$out/before.png"
@@ -216,8 +346,23 @@ jobs:
           exit $bad
 
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
         with:
           name: overlay-on-mac
           path: ${{ runner.temp }}/shots
+          retention-days: 7
+
+      # the exe staged above, installed and run for real; its own cases say
+      # what. It ends only what it started
+      - name: The package on a Mac
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        timeout-minutes: 30
+        run: sh tests/mac-smoke.sh "$RUNNER_TEMP/root"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        with:
+          name: smoke-logs
+          path: ${{ runner.temp }}/smoke-logs
+          if-no-files-found: ignore
           retention-days: 7

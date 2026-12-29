@@ -1,4 +1,4 @@
-//! The mark, Get-ChatqAlertLook, the worktree say and the buttons (spec 4.2).
+//! The mark, the alert's look, the worktree say and the buttons (spec 4.2).
 //!
 //! Every function is pure. What a person reads is pinned by the unit tests
 //! below, written from the PowerShell (spec D11); the buttons are also held
@@ -9,7 +9,7 @@ use chatq_core::checkpoint::limit_text;
 use chatq_core::json::{get, ieq, to_ps_string, truthy};
 use serde_json::Value;
 
-/// `$script:ChatqDot`: the middle dot between an alert's parts.
+/// The middle dot between an alert's parts.
 pub const DOT: char = '\u{00B7}';
 
 /// `\s+` as one space, then `.Trim()`: how a title or a text is made one
@@ -18,7 +18,7 @@ pub fn one_line(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// [Limit-ChatqText](src/phone-extras.ps1) without `-Ellipsis`: at most `max`
+/// A cut with no ellipsis: at most `max`
 /// UTF-16 units, never between the halves of an emoji, and no trim. (The
 /// ellipsis form, which trims, is chatq-core's `checkpoint::limit_text`.)
 pub fn limit_plain(t: &str, max: usize) -> String {
@@ -33,10 +33,10 @@ pub fn limit_plain(t: &str, max: usize) -> String {
     String::from_utf16_lossy(&u[..n])
 }
 
-/// `$script:ChatqAlertMark`'s code point for an event, looked up as a
+/// The mark's code point for an event, looked up as a
 /// hashtable does: case-blind.
 fn mark_code(event: &str) -> Option<u32> {
-    const MARKS: [(&str, u32); 13] = [
+    const MARKS: [(&str, u32); 14] = [
         ("done", 0x2705),
         ("needs input", 0x2753),
         ("failed", 0x274C),
@@ -50,6 +50,8 @@ fn mark_code(event: &str) -> Option<u32> {
         ("test", 0x1F514),
         ("pair", 0x1F517),
         ("summary", 0x1F319),
+        // a VS Code task that finished ([look]); a failed one keeps failed's
+        ("task", 0x1F3C1),
     ];
     MARKS
         .iter()
@@ -73,7 +75,7 @@ pub fn mark(event: &str) -> String {
     s
 }
 
-/// What [Get-ChatqAlertLook](src/alerts.ps1) returns: `Title`, `Body` and
+/// An alert's look: `Title`, `Body` and
 /// `ToastBody`.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Look {
@@ -82,12 +84,19 @@ pub struct Look {
     pub toast_body: String,
 }
 
-/// [Get-ChatqAlertLook](src/alerts.ps1): a text that leads with its chat's
+/// A text that leads with its chat's
 /// name gives the name to the title and leads with the event instead; any
 /// other is `<mark>Mk.5 · <event>` over the text as it is. An empty toast
-/// text stays empty as the toast body.
+/// text stays empty as the toast body. A VS Code task's (the job's `task`)
+/// is done under a mark of its own, and no event word leads its words, which
+/// say what happened.
 pub fn look(event: &str, text: &str, job: Option<&Value>, toast_text: &str) -> Look {
-    let mark = mark(event);
+    let task = truthy(get(job, "task"));
+    let mark = mark(if task && ieq(event, "done") {
+        "task"
+    } else {
+        event
+    });
     let raw = to_ps_string(get(job, "title"));
     let name = limit_text(&one_line(&raw), 60);
     let lead = format!("{raw} {DOT} ");
@@ -100,7 +109,9 @@ pub fn look(event: &str, text: &str, job: Option<&Value>, toast_text: &str) -> L
     }
     let body = |s: &str| {
         let s = s.strip_prefix(lead.as_str()).unwrap_or(s);
-        if s.is_empty() {
+        if task {
+            s.to_string()
+        } else if s.is_empty() {
             event.to_string()
         } else {
             format!("{event} {DOT} {s}")
@@ -117,7 +128,7 @@ pub fn look(event: &str, text: &str, job: Option<&Value>, toast_text: &str) -> L
     }
 }
 
-/// [Format-ChatqWorktreeSay](src/alerts.ps1): ` · branch <branch>` on a done,
+/// ` · branch <branch>` on a done,
 /// failed or needs-input alert of a job that has a worktree branch.
 pub fn worktree_say(event: &str, job: Option<&Value>) -> String {
     if !["done", "failed", "needs input"]
@@ -145,7 +156,7 @@ const fn button(act: &'static str, label: &'static str) -> Button {
     Button { act, label }
 }
 
-/// [Get-ChatqAlertButtons](src/alerts.ps1): the buttons for an alert, left to
+/// The buttons for an alert, left to
 /// right. `card` is "a permission request with its card".
 pub fn buttons(event: &str, job: Option<&Value>, usage_kind: &str, card: bool) -> Vec<Button> {
     // `[-_\s]+` as one space, trimmed (so a run at either end goes), lower case
@@ -252,6 +263,34 @@ mod tests {
         // the lead is compared ordinally: another case is no lead
         let l = look("done", "release notes \u{b7} 4m", Some(&job), "");
         assert_eq!(l.title, "\u{2705} Mk.5 \u{b7} done");
+    }
+
+    /// a task alert's look
+    #[test]
+    fn a_task_done_has_its_own_mark_and_no_event_word() {
+        let job = json!({ "title": "Try", "task": true });
+        let done = "Try \u{b7} finished, 2m 14s \u{b7} folder";
+        let l = look("done", done, Some(&job), done);
+        assert_eq!(l.title, "\u{1F3C1} Try");
+        assert_eq!(l.body, "finished, 2m 14s \u{b7} folder");
+        assert_eq!(l.toast_body, l.body);
+        let l = look("failed", "Try \u{b7} failed, exit 1", Some(&job), "");
+        assert_eq!(l.title, "\u{274C} Try");
+        assert_eq!(l.body, "failed, exit 1");
+        assert_eq!(l.toast_body, "");
+        // a text that does not lead with the name: the mark alone is its own
+        let l = look("done", "finished", Some(&job), "");
+        assert_eq!(l.title, "\u{1F3C1} Mk.5 \u{b7} done");
+        assert_eq!(l.body, "finished");
+        // a chat's, and a flag that is off
+        for job in [
+            json!({ "title": "Try" }),
+            json!({ "title": "Try", "task": false }),
+        ] {
+            let l = look("done", done, Some(&job), "");
+            assert_eq!(l.title, "\u{2705} Try");
+            assert_eq!(l.body, "done \u{b7} finished, 2m 14s \u{b7} folder");
+        }
     }
 
     #[test]

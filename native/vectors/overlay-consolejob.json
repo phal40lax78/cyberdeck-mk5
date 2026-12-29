@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "a job button of the Slint console's details pane, answered by the console itself (native/overlay/collect/src/consolejob.rs): Invoke-ChatOverlayConsoleJob (src/overlay-host.ps1) for now, first, turn, cancel and save - its words, tone, done and request {job, seq, wake} - over a data/ folder, and the files and jobs.log lines each leaves. input: now, files {path under data/, text | hex}, hold (paths held open with no sharing for the call: data/watcher.lock held is a watcher alive), args {id, act, value, text}, viaStep (an act that is no button: the Rust side answers none and writes nothing). expect: {answer: {text, tone, done, request}; files: every file of data/ but logs/jobs.log and the locks, a .json read back, by path; log: jobs.log's lines, the stamp cut off}",
   "cases": [
     {

@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Receive-ChatqReply and Invoke-ChatqReply (src/phone.ps1) for a reply already opened, at 2026-10-15T12:00:00Z in Korea Standard Time: the alert a1 (entry; null: unknown), seen (its nonce is in the file), refusedAgo (minutes), jobs, the act, nonce, tsAge (seconds since sealed, taken off the real clock) or tsRaw, the payload's other fields, unreadable (what the opener said), and what the act reads (marker, watcher, wakeAgo minutes, request, config, ask, hookAlive, pending). A prompt also has chat (the transcript's lines, written as chatFile; %ROOT% is the data folder), sessions (what runs), maxMode and handed, and answers made, the new job; configDir is the environment's CLAUDE_CONFIG_DIR, lenOfChat gives the entry the written transcript's length as len. The answer: result (acted, unsaved, null), the alerts sent, the saved state, the jobs, the files written (at as a bool), the ask request's state and replies.log without stamps. The PC's name is %PC%, the seconds since sealed #. Acts: ping, skip, stop, wake, permit, refuse, answer, prompt, retry, allow, read, status (report: what Get-ChatqPhoneStatusReport, stubbed, says), moved-on, live-refused, and one unknown. A read has read (what Send-ChatqReplyText, stubbed, says: sent, why), keep (a relay), used (the day's down messages gone) and answers asked (what the send was told), acks and counted. A retry or an allow is a prompt's case with prompts (files in the queue folder) and twin (a second file of the job), and answers requeued (what a requeue writes of each job) and jobsLog too. Rust: replystate, replyacts, phonejob",
   "cases": [
     {
@@ -8043,8 +8044,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"typed at the PC\"},\"uuid\":\"u-11:30\",\"timestamp\":\"2026-10-15T11:30:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": "acted",
@@ -8827,8 +8827,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"typed at the PC\"},\"uuid\":\"u-10:50\",\"timestamp\":\"2026-10-15T10:50:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": "acted",
@@ -9007,7 +9006,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"typed at the PC\"},\"uuid\":\"u-11:30\",\"timestamp\":\"2026-10-15T11:30:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}"
         ],
-        "handed": true,
         "index": [
           "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"",
           "\"claude\",\"%ROOT%/s-1.jsonl\",\"1\",\"1\",\"s-1\",\"start the build\",\"first message\",\"work\",\"False\",\"2026-10-15T10:00:00.0000000+00:00\",\"\",\"\",\"%ROOT%/work\",\"False\""
@@ -18614,7 +18612,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
         "prompts": {"p.md": "start the build"},
-        "handed": true,
         "maxMode": "plan"
       },
       "expect": {

@@ -1,7 +1,7 @@
-//! native/vectors/run-launch.json: [launch] against New-ChatqRunLaunch
-//! (src/queue.ps1) over the job, prompt, files, permit and carry of each
-//! case. The fake [LaunchIo] stands for what the PowerShell vector stubs
-//! (the CLI finder, Close-ChatqPermitRun) and for the files it lets the
+//! native/vectors/run-launch.json: [launch] against PowerShell's frozen
+//! answers over the job, prompt, files, permit and carry of each
+//! case. The fake [LaunchIo] stands for what the PowerShell vector stubbed
+//! (the CLI finder, the permit run's close) and for the files it let the
 //! tool write: the settings file Ultracode asks for, kept here as text.
 //!
 //! The PowerShell paths are Windows ones, so this runs only there.
@@ -33,28 +33,23 @@ struct Fake {
     files: BTreeMap<String, String>,
     closed: bool,
     ultracode: bool,
-    /// the case's `hub` ({port}), the stub of Get-ChatAgyHub, and its
-    /// `bridge` ({exe, script}), the stub of Get-ChatqAgyHubBridge
+    /// the case's `hub` ({port}), the stub of Get-ChatAgyHub
     hub: Option<AgyHub>,
-    bridge: (String, String),
-    /// the case's `codexSidebar` (the stub of Test-ChatCodexSidebar) and
-    /// `codexBridge` ({exe, script}, the stub of Get-ChatqCodexSidebarBridge)
+    /// the case's `codexSidebar`, the stub of Test-ChatCodexSidebar
     sidebar: bool,
-    sidebar_bridge: (String, String),
+    /// the case's `own.exe`: chatqd itself
+    own: String,
 }
 
 impl LaunchIo for Fake {
     fn agy_hub(&mut self, _: &str) -> Option<AgyHub> {
         self.hub.clone()
     }
-    fn hub_bridge(&mut self) -> (String, String) {
-        self.bridge.clone()
+    fn own_exe(&mut self) -> String {
+        self.own.clone()
     }
     fn codex_sidebar(&mut self, _: &str) -> bool {
         self.sidebar
-    }
-    fn codex_bridge(&mut self) -> (String, String) {
-        self.sidebar_bridge.clone()
     }
     fn exe(&mut self, _: &str) -> Result<ExeFound, String> {
         Ok(self.exe.clone())
@@ -160,24 +155,8 @@ fn every_launch_as_powershell_makes_it() {
                     port: p as u32,
                     pid: 0,
                 }),
-                bridge: (
-                    i["bridge"]["exe"].as_str().unwrap_or_default().to_string(),
-                    i["bridge"]["script"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_string(),
-                ),
                 sidebar: i["codexSidebar"].as_bool().unwrap_or(false),
-                sidebar_bridge: (
-                    i["codexBridge"]["exe"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_string(),
-                    i["codexBridge"]["script"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_string(),
-                ),
+                own: i["own"]["exe"].as_str().unwrap_or_default().to_string(),
             };
             let cx = Ctx {
                 paths: &paths,

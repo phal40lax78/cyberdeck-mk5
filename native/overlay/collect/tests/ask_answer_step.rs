@@ -1,5 +1,4 @@
-//! native/vectors/overlay-ask-answer.json (tests/vectors/
-//! overlay-ask-answer.ps1): the reset ask's continue as the host runs it
+//! native/vectors/overlay-ask-answer.json: the reset ask's continue as the host runs it
 //! itself ([chatq_overlay_collect::lookstep::ask_go]) against the
 //! `ask-answer` step of Invoke-ChatOverlayActStep, under both flavours: the
 //! words and their balloon, the log, the watcher asked and watched, and the
@@ -277,12 +276,8 @@ fn keys(v: &Value) -> Vec<String> {
 fn run(case: &common::Case, i: usize, fl: Flavour, rep: &mut Report) {
     let inp = &case.input;
     let root = fresh_dir(i, fl);
-    // the loader a watcher started again is launched through
-    put(
-        &root.join("Chat-Session-Agent-Mk5.ps1"),
-        b"$script:ChatVersion = '9.9.9'\n",
-        None,
-    );
+    // the loader and the chatqd a watcher started again is launched from
+    common::chatqd(&root, instant(s(&inp["now"])));
     let paths = Paths::new(&root.to_string_lossy());
     let data = PathBuf::from(&paths.data);
     let n = Names::new(&data, fl);
@@ -411,7 +406,20 @@ fn run(case: &common::Case, i: usize, fl: Flavour, rep: &mut Report) {
         "jobsLog": jobs_log,
         "markers": markers,
     });
-    rep.check(case, fl, &got);
+    // the balloon of a watcher that did not start names chatqd.log, where
+    // the step's points at the PowerShell watcher
+    rep.check(&case.edited(&reworded), fl, &got);
+}
+
+fn reworded(v: &mut Value) {
+    match v {
+        Value::String(t) if t == "the watcher did not start - chatqrun -Foreground shows why" => {
+            *t = "the watcher did not start - data/logs/chatqd.log may say why".into();
+        }
+        Value::Array(a) => a.iter_mut().for_each(reworded),
+        Value::Object(m) => m.values_mut().for_each(reworded),
+        _ => {}
+    }
 }
 
 #[test]

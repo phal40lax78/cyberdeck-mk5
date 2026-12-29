@@ -1,13 +1,9 @@
-//! Does a command, or a path, reach chatq's data folder: the Rust twin of
-//! [Test-ChatqPermitCommandDir](src/permit.ps1) and
-//! [Test-ChatqPermitUnder](src/permit.ps1), which `run_start` and
-//! `chatrun -Cwd` (runs) ask. No vector pins them, because none exists for
-//! the PowerShell rule: the tests below copy the forms its comment lists and
-//! the cases of tests/sections/permit.ps1.
+//! Does a command, or a path, reach chatq's data folder, which `run_start`
+//! and `chatrun -Cwd` (runs) ask. No vector pins them: the tests below copy
+//! the forms the rule is to catch.
 //!
-//! Best effort, as that rule is: a command can reach a folder without naming
-//! it. Deferred: DEFERRED.md "chatq's data folder named in a command, every
-//! way". The PowerShell functions stay as they are.
+//! Best effort: a command can reach a folder without naming it.
+//! Deferred: DEFERRED.md "chatq's data folder named in a command, every way".
 
 use crate::fsx::long_form;
 use std::path::Path;
@@ -71,14 +67,39 @@ impl Where {
         w
     }
 
-    /// Off Windows the bridge is not started; `here` stands in.
+    /// `here`, with the home folder asked of the OS where `$HOME` is not
+    /// set, so a server with a thin env still knows the `~` form of the data
+    /// folder. A Mac's path has no `\\<machine>\` form to know; its name is
+    /// asked all the same, for what a pairing calls this computer.
     #[cfg(not(windows))]
     pub fn from_os() -> Where {
-        Where::here()
+        let mut w = Where::here();
+        #[cfg(target_os = "macos")]
+        if let Some(name) = mac_name() {
+            w.machine = name;
+        }
+        if w.home.is_empty()
+            && let Some(h) = std::env::home_dir()
+        {
+            w.home = h.to_string_lossy().into_owned();
+        }
+        w
     }
 }
 
-/// [Test-ChatqPermitCommandDir](src/permit.ps1): does `command` name the
+/// `gethostname` up to its first dot, as .NET's `MachineName` is.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn mac_name() -> Option<String> {
+    let mut buf = [0u8; 256];
+    // SAFETY: buf is as long as it is said to be; its last byte is left to
+    // end a name that was cut.
+    let got = unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len() - 1) };
+    let name = buf.split(|b| *b == 0 || *b == b'.').next()?;
+    (got == 0 && !name.is_empty()).then(|| String::from_utf8_lossy(name).into_owned())
+}
+
+/// Does `command` name the
 /// folder `dir`, in any form a shell takes, or run inside it?
 pub fn command_names_dir(command: &str, dir: &Path) -> bool {
     command_names_dir_in(command, &dir.to_string_lossy(), &Where::here())
@@ -125,20 +146,69 @@ pub fn command_names_dir_in(command: &str, dir: &str, w: &Where) -> bool {
     if under(&w.cwd, &forms, true, w) {
         return true;
     }
-    command
-        .split(|ch: char| {
-            ch.is_whitespace()
-                || matches!(
-                    ch,
-                    '\'' | '"' | '`' | '|' | ';' | '&' | '<' | '>' | '(' | ')' | '=' | ','
-                )
-        })
-        .filter(|s| !s.is_empty() && (s.contains(['\\', '/']) || s.starts_with('~')))
+    let path_like = |s: &&str| !s.is_empty() && (s.contains(['\\', '/']) || s.starts_with('~'));
+    let plain = command
+        .split(|ch: char| matches!(ch, '\'' | '"') || ends_word(ch))
+        .filter(path_like)
         .take(200)
-        .any(|word| under(word, &forms, true, w))
+        .any(|word| under(word, &forms, true, w));
+    // a Mac's shell takes quotes and backslashes off before it opens a word
+    plain
+        || (!cfg!(windows)
+            && shell_words(command)
+                .iter()
+                .map(String::as_str)
+                .filter(path_like)
+                .take(200)
+                .any(|word| under(word, &forms, true, w)))
 }
 
-/// [Test-ChatqPermitUnder](src/permit.ps1) without `-Lenient`: is `path` in
+/// What ends a word outside quotes.
+fn ends_word(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '`' | '|' | ';' | '&' | '<' | '>' | '(' | ')' | '=' | ',')
+}
+
+/// A command's words as a shell
+/// reads them off Windows: quotes taken off and joined to what they touch, a
+/// backslash giving the next character (in double quotes only before `"`,
+/// `\`, `$` and a backtick).
+fn shell_words(command: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    let mut quote = None;
+    let mut chars = command.chars().peekable();
+    while let Some(c) = chars.next() {
+        match (quote, c) {
+            (Some(q), _) if c == q => quote = None,
+            (Some('\''), _) => word.push(c),
+            (_, '\\') => match chars.peek().copied() {
+                // a line continued
+                Some('\n') => {
+                    chars.next();
+                }
+                Some(n) if quote.is_none() || matches!(n, '"' | '\\' | '$' | '`') => {
+                    chars.next();
+                    word.push(n);
+                }
+                _ => word.push(c),
+            },
+            (Some(_), _) => word.push(c),
+            (None, '\'' | '"') => quote = Some(c),
+            (None, _) if ends_word(c) => {
+                if !word.is_empty() {
+                    words.push(std::mem::take(&mut word));
+                }
+            }
+            (None, _) => word.push(c),
+        }
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    words
+}
+
+/// Is `path` in, by the strict test,
 /// the folder `dir`, or the folder itself, in every form a tool could read it.
 /// Fails closed: a path that cannot be made full counts as in it.
 pub fn path_under(path: &str, dir: &Path) -> bool {
@@ -173,9 +243,10 @@ fn under(path: &str, forms: &[String], lenient: bool, w: &Where) -> bool {
     false
 }
 
-/// [Get-ChatqPermitPathForms](src/permit.ps1): each way a tool could read the
+/// Each way a tool could read the
 /// path: as written; Git Bash's `/c/Users/...` (Cygwin's `/cygdrive/c/...`,
-/// WSL's `/mnt/c/...`) as `c:\Users\...`; `~` as the home folder.
+/// WSL's `/mnt/c/...`) as `c:\Users\...`; `~` as the home folder. Off Windows
+/// `~`, `$HOME` and `${HOME}` at the start are the home folder.
 pub fn path_forms(path: &str, w: &Where) -> Vec<String> {
     let p = path.trim().trim_matches(['"', '\'']);
     if p.is_empty() {
@@ -183,6 +254,15 @@ pub fn path_forms(path: &str, w: &Where) -> Vec<String> {
     }
     let mut out = vec![p.to_string()];
     if !cfg!(windows) {
+        let rest = ["~", "$HOME", "${HOME}"]
+            .iter()
+            .find_map(|pre| p.strip_prefix(pre))
+            .filter(|r| r.is_empty() || r.starts_with('/'));
+        if let Some(r) = rest
+            && !w.home.is_empty()
+        {
+            out.push(format!("{}{r}", w.home));
+        }
         return out;
     }
     let s = p.replace('\\', "/");
@@ -202,7 +282,7 @@ pub fn path_forms(path: &str, w: &Where) -> Vec<String> {
     out
 }
 
-/// [Get-ChatqPermitDirForms](src/permit.ps1): a guarded folder in each form a
+/// A guarded folder in each form a
 /// canonical path can take: long, and 8.3 short where its volume keeps short
 /// names.
 fn dir_forms(dir: &str, w: &Where) -> Vec<String> {
@@ -219,14 +299,18 @@ fn dir_forms(dir: &str, w: &Where) -> Vec<String> {
     forms
 }
 
-/// [ConvertTo-ChatqPermitPath](src/permit.ps1), on Windows: a path as the file
-/// system would open it, for comparing, lower case. Backslashes; a `\\?\` or
+/// A path as the file system
+/// would open it, for comparing, lower case; off Windows as [canon_unix] says.
+/// On Windows: backslashes; a `\\?\` or
 /// `\\.\` prefix off; `\\localhost\c$\` (or this machine's name) as `c:\`; an
 /// NTFS stream cut; each part's trailing dots and spaces off; then made full
 /// against where claude runs, which also expands 8.3 short names where the
 /// path, or a folder above it, is there. A path on another machine is only
 /// tidied, never looked at. None when it cannot be made full.
 pub fn canon(path: &str, w: &Where) -> Option<String> {
+    if !cfg!(windows) {
+        return canon_unix(path, &w.cwd);
+    }
     let mut p = path.trim().replace('/', "\\");
     if p.is_empty() {
         return None;
@@ -265,6 +349,40 @@ pub fn canon(path: &str, w: &Where) -> Option<String> {
     }
     let full = full_path(&p, &w.cwd)?;
     Some(long_form(&full).trim_end_matches('\\').to_lowercase())
+}
+
+/// [canon]'s other branch, a Mac's:
+/// `[IO.Path]::GetFullPath` (against `cwd`; `.`, `..` and doubled slashes
+/// settled), then backslashes, the trailing ones off, lower case. Nothing
+/// else: a colon, a trailing dot or space and a backslash are all parts of a
+/// Mac name, so none is cut - by the Windows rule `/x:/../<data>/config.json`
+/// was `/x`, and passed. No symlink is resolved.
+/// Built on every target, so every test run holds it to
+/// native/vectors/permit-path-mac.json.
+pub fn canon_unix(path: &str, cwd: &str) -> Option<String> {
+    let p = path.trim();
+    if p.is_empty() || p.contains('\0') {
+        return None;
+    }
+    let joined = if p.starts_with('/') {
+        p.to_string()
+    } else if cwd.is_empty() {
+        return None;
+    } else {
+        format!("{cwd}/{p}")
+    };
+    let mut keep: Vec<&str> = Vec::new();
+    for part in joined.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                keep.pop();
+            }
+            s => keep.push(s),
+        }
+    }
+    let full = format!("\\{}", keep.join("\\"));
+    Some(full.trim_end_matches('\\').to_lowercase())
 }
 
 fn has_drive(p: &str) -> bool {
@@ -373,7 +491,7 @@ fn network_drive(_: &str) -> bool {
     false
 }
 
-/// [Test-ChatOverlayNetworkPath](src/overlay-data.ps1): a UNC path, or one on
+/// A UNC path, or one on
 /// a mapped network drive.
 pub fn network_path(path: &str) -> bool {
     let b = path.as_bytes();
@@ -409,6 +527,31 @@ mod tests {
             os.machine
         );
         assert_eq!(os.cwd, env.cwd);
+    }
+
+    /// The Mac spellings of the home folder change nothing on Windows.
+    #[cfg(windows)]
+    #[test]
+    fn a_windows_path_is_read_as_before() {
+        let w = w("C:\\x");
+        for p in ["$HOME/x", "${HOME}/x", "a\\ b"] {
+            assert_eq!(super::path_forms(p, &w), [p]);
+        }
+    }
+
+    #[test]
+    fn a_shells_words_lose_their_quotes_and_backslashes() {
+        assert_eq!(
+            super::shell_words("cat \"$HOME\"/a\\ b 'c d'\\\ne|f \"g\\h\\\"i\""),
+            ["cat", "$HOME/a b", "c de", "f", "g\\h\"i"]
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_macs_name_is_asked_of_the_os_with_no_domain() {
+        let name = super::Where::from_os().machine;
+        assert!(!name.is_empty() && !name.contains('.'), "{name}");
     }
 
     #[cfg(windows)]
@@ -453,7 +596,8 @@ mod tests {
             "cargo test",
             r"type C:\chatq\dat\x",
             // a name that merely begins with the folder's is not a path in it
-            // (a command containing the folder's text is, as in PowerShell)
+            // (a command containing the folder's text is, by the rule's
+            // text test)
             r"echo C:\chatq\datum",
             "git log HEAD~1 -- src/a.cs && curl https://example.com/data/x",
         ] {

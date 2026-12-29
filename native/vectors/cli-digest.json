@@ -1,0 +1,492 @@
+{
+  "frozen": "1.6.48",
+  "about": "chatdigest: -Since's times and Get-ChatDigest: native/overlay/cli/src/cmd/digest.rs (tests/vectors/cli-digest.ps1)",
+  "cases": [
+    {
+      "name": "since '1d'",
+      "input": {"kind": "since", "text": "1d"},
+      "expect": "2026-11-01 12:00:00"
+    },
+    {
+      "name": "since '12h'",
+      "input": {"kind": "since", "text": "12h"},
+      "expect": "2026-11-02 00:00:00"
+    },
+    {
+      "name": "since '90m'",
+      "input": {"kind": "since", "text": "90m"},
+      "expect": "2026-11-02 10:30:00"
+    },
+    {
+      "name": "since '45'",
+      "input": {"kind": "since", "text": "45"},
+      "expect": "2026-11-02 11:15:00"
+    },
+    {
+      "name": "since ' 2h '",
+      "input": {"kind": "since", "text": " 2h "},
+      "expect": "2026-11-02 10:00:00"
+    },
+    {"name": "since '0m'", "input": {"kind": "since", "text": "0m"}, "expect": ""},
+    {"name": "since ''", "input": {"kind": "since", "text": ""}, "expect": ""},
+    {"name": "since 'soon'", "input": {"kind": "since", "text": "soon"}, "expect": ""},
+    {"name": "since '-1h'", "input": {"kind": "since", "text": "-1h"}, "expect": ""},
+    {"name": "since '1d 2h'", "input": {"kind": "since", "text": "1d 2h"}, "expect": ""},
+    {
+      "name": "this project: states, folders, last prompts and the queue's moves",
+      "input": {
+        "kind": "digest",
+        "cwd": "D:\\work\\app",
+        "since": "1d",
+        "chats": [
+          {
+            "at": "d/busy.jsonl",
+            "provider": "claude",
+            "id": "dbusyjsonl",
+            "group": "D--work-app",
+            "title": "At work now",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "first": ["one"],
+            "last": ["one", "the latest prompt"],
+            "lines": [
+              "{\"type\":\"user\",\"cwd\":\"D:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}"
+            ]
+          },
+          {
+            "at": "d/wait.jsonl",
+            "provider": "claude",
+            "id": "dwaitjsonl",
+            "group": "D--work-app",
+            "title": "Waits",
+            "ago": 3600,
+            "mtimeAgo": 3600,
+            "lines": ["{\"cwd\":\"d:\\\\work\\\\app\"}", "{\"cwd\":\"D:\\\\work\\\\app\\\\sub\"}"]
+          },
+          {
+            "at": "d/idle.jsonl",
+            "provider": "claude",
+            "id": "didlejsonl",
+            "group": "D--work-app",
+            "title": "Idle one",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "d/old.jsonl",
+            "provider": "claude",
+            "id": "doldjsonl",
+            "group": "D--work-app",
+            "title": "Too old",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "d/hidden.jsonl",
+            "provider": "claude",
+            "id": "dhiddenjsonl",
+            "group": "D--work-app",
+            "title": "Hidden",
+            "ago": 100,
+            "mtimeAgo": 3600,
+            "hidden": true
+          },
+          {
+            "at": "d/codex.jsonl",
+            "provider": "codex",
+            "id": "dcodexjsonl",
+            "group": "app",
+            "title": "A codex chat",
+            "ago": 5000,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\app\\"
+          },
+          {
+            "at": "d/other.jsonl",
+            "provider": "claude",
+            "id": "dotherjsonl",
+            "group": "D--other",
+            "title": "Another project",
+            "ago": 30,
+            "mtimeAgo": 3600
+          }
+        ],
+        "status": [["DBUSYJSONL", "busy"], ["dwaitjsonl", "waiting"], ["didlejsonl", "idle"]],
+        "log": [
+          "2026-11-01T10:00:00+09:00  #3 queued (continue) \u00b7 Idle one",
+          "2026-11-02T09:00:00+09:00  #1 queued (prompt) \u00b7 At work now",
+          "2026-11-02T09:05:00+09:00  #1 running \u00b7 At work now",
+          "2026-11-02T09:30:00+09:00  #1 done \u00b7 At work now",
+          "2026-11-02T10:00:00+09:00  #2 queued (prompt) \u00b7 Waits",
+          "2026-11-02T10:10:00+09:00  #2 failed - the run said no: and then a long tail of words past forty \u00b7 Waits",
+          "2026-11-02T10:20:00+09:00  #2 queued - limited mid-run, goes again \u00b7 Waits",
+          "2026-11-02T11:00:00+09:00  #4 queued (prompt) \u00b7 Renamed since",
+          "not a line of the log",
+          "2026-11-02T11:30:00+09:00  #5 skipped - busy \u00b7 idle ONE"
+        ],
+        "jobs": [{"id": "job4", "seq": 4, "title": "Renamed since", "sessionId": "dwaitjsonl"}]
+      },
+      "expect": [
+        4,
+        [
+          [
+            "claude",
+            "dbusyjsonl",
+            "At work now",
+            "app",
+            "2026-11-02 11:59",
+            "working",
+            "the latest prompt",
+            ["#1 done 09:30"]
+          ],
+          [
+            "claude",
+            "dwaitjsonl",
+            "Waits",
+            "app",
+            "2026-11-02 11:00",
+            "waits on you",
+            "",
+            ["#2 queued 10:20", "#4 queued 11:00"]
+          ],
+          ["codex", "dcodexjsonl", "A codex chat", "app", "2026-11-02 10:36", "idle", "", []],
+          [
+            "claude",
+            "didlejsonl",
+            "Idle one",
+            "D--work-app",
+            "2026-11-02 10:00",
+            "idle",
+            "",
+            ["#5 skipped 11:30 (busy)"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "-AllProjects, three days, no log",
+      "input": {
+        "kind": "digest",
+        "cwd": "D:\\work\\app",
+        "since": "3d",
+        "allProjects": true,
+        "chats": [
+          {
+            "at": "d/busy.jsonl",
+            "provider": "claude",
+            "id": "dbusyjsonl",
+            "group": "D--work-app",
+            "title": "At work now",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "first": ["one"],
+            "last": ["one", "the latest prompt"],
+            "lines": [
+              "{\"type\":\"user\",\"cwd\":\"D:\\\\work\\\\app\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}"
+            ]
+          },
+          {
+            "at": "d/wait.jsonl",
+            "provider": "claude",
+            "id": "dwaitjsonl",
+            "group": "D--work-app",
+            "title": "Waits",
+            "ago": 3600,
+            "mtimeAgo": 3600,
+            "lines": ["{\"cwd\":\"d:\\\\work\\\\app\"}", "{\"cwd\":\"D:\\\\work\\\\app\\\\sub\"}"]
+          },
+          {
+            "at": "d/idle.jsonl",
+            "provider": "claude",
+            "id": "didlejsonl",
+            "group": "D--work-app",
+            "title": "Idle one",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "d/old.jsonl",
+            "provider": "claude",
+            "id": "doldjsonl",
+            "group": "D--work-app",
+            "title": "Too old",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "d/hidden.jsonl",
+            "provider": "claude",
+            "id": "dhiddenjsonl",
+            "group": "D--work-app",
+            "title": "Hidden",
+            "ago": 100,
+            "mtimeAgo": 3600,
+            "hidden": true
+          },
+          {
+            "at": "d/codex.jsonl",
+            "provider": "codex",
+            "id": "dcodexjsonl",
+            "group": "app",
+            "title": "A codex chat",
+            "ago": 5000,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\app\\"
+          },
+          {
+            "at": "d/other.jsonl",
+            "provider": "claude",
+            "id": "dotherjsonl",
+            "group": "D--other",
+            "title": "Another project",
+            "ago": 30,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": [
+        6,
+        [
+          [
+            "claude",
+            "dotherjsonl",
+            "Another project",
+            "D--other",
+            "2026-11-02 11:59",
+            "idle",
+            "",
+            []
+          ],
+          [
+            "claude",
+            "dbusyjsonl",
+            "At work now",
+            "app",
+            "2026-11-02 11:59",
+            "idle",
+            "the latest prompt",
+            []
+          ],
+          ["claude", "dwaitjsonl", "Waits", "app", "2026-11-02 11:00", "idle", "", []],
+          ["codex", "dcodexjsonl", "A codex chat", "app", "2026-11-02 10:36", "idle", "", []],
+          ["claude", "didlejsonl", "Idle one", "D--work-app", "2026-11-02 10:00", "idle", "", []],
+          ["claude", "doldjsonl", "Too old", "D--work-app", "2026-10-31 04:26", "idle", "", []]
+        ]
+      ]
+    },
+    {
+      "name": "eight of ten shown",
+      "input": {
+        "kind": "digest",
+        "cwd": "D:\\work\\app",
+        "since": "1h",
+        "chats": [
+          {
+            "at": "n/c1.jsonl",
+            "provider": "claude",
+            "id": "nc1jsonl",
+            "group": "D--work-app",
+            "title": "chat 1",
+            "ago": 100,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c2.jsonl",
+            "provider": "claude",
+            "id": "nc2jsonl",
+            "group": "D--work-app",
+            "title": "chat 2",
+            "ago": 200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c3.jsonl",
+            "provider": "claude",
+            "id": "nc3jsonl",
+            "group": "D--work-app",
+            "title": "chat 3",
+            "ago": 300,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c4.jsonl",
+            "provider": "claude",
+            "id": "nc4jsonl",
+            "group": "D--work-app",
+            "title": "chat 4",
+            "ago": 400,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c5.jsonl",
+            "provider": "claude",
+            "id": "nc5jsonl",
+            "group": "D--work-app",
+            "title": "chat 5",
+            "ago": 500,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c6.jsonl",
+            "provider": "claude",
+            "id": "nc6jsonl",
+            "group": "D--work-app",
+            "title": "chat 6",
+            "ago": 600,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c7.jsonl",
+            "provider": "claude",
+            "id": "nc7jsonl",
+            "group": "D--work-app",
+            "title": "chat 7",
+            "ago": 700,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c8.jsonl",
+            "provider": "claude",
+            "id": "nc8jsonl",
+            "group": "D--work-app",
+            "title": "chat 8",
+            "ago": 800,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c9.jsonl",
+            "provider": "claude",
+            "id": "nc9jsonl",
+            "group": "D--work-app",
+            "title": "chat 9",
+            "ago": 900,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c10.jsonl",
+            "provider": "claude",
+            "id": "nc10jsonl",
+            "group": "D--work-app",
+            "title": "chat 10",
+            "ago": 1000,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": [
+        10,
+        [
+          ["claude", "nc1jsonl", "chat 1", "D--work-app", "2026-11-02 11:58", "idle", "", []],
+          ["claude", "nc2jsonl", "chat 2", "D--work-app", "2026-11-02 11:56", "idle", "", []],
+          ["claude", "nc3jsonl", "chat 3", "D--work-app", "2026-11-02 11:55", "idle", "", []],
+          ["claude", "nc4jsonl", "chat 4", "D--work-app", "2026-11-02 11:53", "idle", "", []],
+          ["claude", "nc5jsonl", "chat 5", "D--work-app", "2026-11-02 11:51", "idle", "", []],
+          ["claude", "nc6jsonl", "chat 6", "D--work-app", "2026-11-02 11:50", "idle", "", []],
+          ["claude", "nc7jsonl", "chat 7", "D--work-app", "2026-11-02 11:48", "idle", "", []],
+          ["claude", "nc8jsonl", "chat 8", "D--work-app", "2026-11-02 11:46", "idle", "", []]
+        ]
+      ]
+    },
+    {
+      "name": "nothing since then",
+      "input": {
+        "kind": "digest",
+        "cwd": "D:\\work\\app",
+        "since": "1m",
+        "chats": [
+          {
+            "at": "n/c1.jsonl",
+            "provider": "claude",
+            "id": "nc1jsonl",
+            "group": "D--work-app",
+            "title": "chat 1",
+            "ago": 100,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c2.jsonl",
+            "provider": "claude",
+            "id": "nc2jsonl",
+            "group": "D--work-app",
+            "title": "chat 2",
+            "ago": 200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c3.jsonl",
+            "provider": "claude",
+            "id": "nc3jsonl",
+            "group": "D--work-app",
+            "title": "chat 3",
+            "ago": 300,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c4.jsonl",
+            "provider": "claude",
+            "id": "nc4jsonl",
+            "group": "D--work-app",
+            "title": "chat 4",
+            "ago": 400,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c5.jsonl",
+            "provider": "claude",
+            "id": "nc5jsonl",
+            "group": "D--work-app",
+            "title": "chat 5",
+            "ago": 500,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c6.jsonl",
+            "provider": "claude",
+            "id": "nc6jsonl",
+            "group": "D--work-app",
+            "title": "chat 6",
+            "ago": 600,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c7.jsonl",
+            "provider": "claude",
+            "id": "nc7jsonl",
+            "group": "D--work-app",
+            "title": "chat 7",
+            "ago": 700,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c8.jsonl",
+            "provider": "claude",
+            "id": "nc8jsonl",
+            "group": "D--work-app",
+            "title": "chat 8",
+            "ago": 800,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c9.jsonl",
+            "provider": "claude",
+            "id": "nc9jsonl",
+            "group": "D--work-app",
+            "title": "chat 9",
+            "ago": 900,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "n/c10.jsonl",
+            "provider": "claude",
+            "id": "nc10jsonl",
+            "group": "D--work-app",
+            "title": "chat 10",
+            "ago": 1000,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": [0, []]
+    }
+  ]
+}

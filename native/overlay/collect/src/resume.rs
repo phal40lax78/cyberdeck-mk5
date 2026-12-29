@@ -514,9 +514,11 @@ pub fn env_block(parent: &[(String, String)], config_dir: &str) -> Vec<u16> {
     } else {
         runenv::probe_delta(Cli::Claude, Some(config_dir))
     };
-    let env = runenv::child_env(parent, &delta, Flavour::Desktop);
+    // a console of Windows' own, whatever system a test runs on
+    let sys = runenv::System::Windows;
+    let env = runenv::child_env(parent, &delta, Flavour::Desktop, sys);
     let mut out: Vec<u16> = Vec::new();
-    for e in runenv::block(&env, Flavour::Desktop) {
+    for e in runenv::block(&env, Flavour::Desktop, sys) {
         out.extend(e.encode_utf16());
         out.push(0);
     }

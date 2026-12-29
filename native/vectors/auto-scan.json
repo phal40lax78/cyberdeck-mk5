@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the watcher's own auto-continue scan, Invoke-ChatqWatchAutoScan (src/auto-continue.ps1): the switch, the chats working or with a job, the transcripts' cut-offs of the last 24 hours, the checks of Get-ChatqAutoState and, for each chat that passes, the marker, the job and the log line of New-ChatqAutoJob with -Source watcher, and the line the watcher log says once for each it did not queue; the input is one or more passes over a data folder, {D}, {d} and {G} standing for it and the slug of its proj folder; the answer the numbers queued, the watcher log lines, auto-continue.json's since and told, the jobs, the jobs.log lines and the data/auto markers. Rust: autoscan::watch_scan",
   "cases": [
     {

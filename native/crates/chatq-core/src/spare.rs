@@ -1,14 +1,13 @@
-//! Jobs for spare quota (`chatq -WhenSpare`, src/queue.ps1): a job that runs
-//! only in the last N minutes of the Claude 5 h usage window, while the
-//! window still has quota left, so quota that would reset unused gets used.
-//! Until then it waits, still queued. The figure is the reserve's: the
-//! overlay's (data/overlay.json `header.usage`), so with none fresh the job
-//! waits and says why - it never runs blind. Like the reserve it is one more
-//! time in [gates::due_time](crate::gates::due_time), for the job, and its
-//! words are the board's ([board::eta](crate::board::eta)). The PowerShell
-//! twin is Get-ChatqSpareHold; [hold] is pinned against it by the vectors in
-//! native/vectors/spare.json (tests/vectors/spare.ps1), and each side has
-//! its own tests besides (tests/sections/usage.ps1, the tests below).
+//! Jobs for spare quota (`chatq -WhenSpare`): a job that runs only in the last
+//! N minutes of the Claude 5 h usage window, while the window still has quota
+//! left, so quota that would reset unused gets used. Until then it waits, still
+//! queued. The figure is the reserve's: the overlay's (data/overlay.json
+//! `header.usage`), so with none fresh the job waits and says why - it never
+//! runs blind. Like the reserve it is one more time in
+//! [gates::due_time](crate::gates::due_time), for the job, and its words are
+//! the board's ([board::eta](crate::board::eta)). [hold] is pinned by the
+//! vectors in native/vectors/spare.json, made with the PowerShell engine's
+//! own, and has tests besides (tests/sections/usage.ps1, the tests below).
 
 use crate::config::read_config;
 use crate::json::{self, ieq};
@@ -18,7 +17,7 @@ use crate::time::{Flavour, Instant};
 use chrono::TimeDelta;
 use serde_json::Value;
 
-/// [Get-ChatqSpareMinutes](src/queue.ps1): the least a job's window may be.
+/// The least a job's window may be.
 pub const MIN_MINUTES: i64 = 5;
 /// The most a job's window may be.
 pub const MAX_MINUTES: i64 = 120;
@@ -42,7 +41,7 @@ pub enum Kind {
     Starts,
 }
 
-/// [Get-ChatqSpareHold](src/queue.ps1)'s `@{ Until; Kind; Soft }`.
+/// `@{ Until; Kind; Soft }`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Spare {
     /// when to look again: the reset and a minute, the start of the spare
@@ -59,9 +58,9 @@ impl Spare {
     }
 }
 
-/// [Get-ChatqSpareMinutes](src/queue.ps1): a job's `whenSpare`, a whole
-/// number of minutes 5 to 120; None for a job that is not for spare quota
-/// (also a number with a fraction, as PowerShell reads it a double).
+/// A job's `whenSpare`, a whole number of minutes 5 to 120; None for a job that
+/// is not for spare quota (also a number with a fraction, as PowerShell reads
+/// it a double).
 pub fn minutes_of(job: &Value) -> Option<i64> {
     match json::get(Some(job), "whenSpare") {
         Some(Value::Number(n)) => n.as_i64(),
@@ -70,9 +69,9 @@ pub fn minutes_of(job: &Value) -> Option<i64> {
     .filter(|n| (MIN_MINUTES..=MAX_MINUTES).contains(n))
 }
 
-/// [Get-ChatqSpareHold](src/queue.ps1): whether `job`, a Claude one, waits
-/// for spare quota: None when it may run now. `usage` is `header.usage[]`;
-/// `reserve` the 5 h window's kept-free percent, when one is set.
+/// Whether `job`, a Claude one, waits for spare quota: None when it may run
+/// now. `usage` is `header.usage[]`; `reserve` the 5 h window's kept-free
+/// percent, when one is set.
 ///
 /// The 5 h window of a figure that is fresh (the reserve's rule: not stale,
 /// under 30 minutes old, the job's own home) decides. No such figure is
@@ -125,9 +124,9 @@ pub fn hold(
     })
 }
 
-/// [Get-ChatqSpareHolds](src/queue.ps1): the hold of each of `jobs` that is
-/// for spare quota and waits, by job id. Empty with none for spare quota,
-/// before config.json and overlay.json are read.
+/// The hold of each of `jobs` that is for spare quota and waits, by job id.
+/// Empty with none for spare quota, before config.json and overlay.json are
+/// read.
 pub fn holds(p: &Paths, jobs: &[Value], now: Instant, fl: Flavour) -> Vec<(String, Spare)> {
     let mut out = Vec::new();
     let wanting: Vec<&Value> = jobs.iter().filter(|j| minutes_of(j).is_some()).collect();

@@ -1,5 +1,4 @@
-//! The chip's open without PowerShell (the default; `CHATQ_OPEN=ps` turns it
-//! off): a worker
+//! The chip's open: a worker
 //! thread runs `chip::show` from the collect crate and tells the overlay's
 //! tick what it reached, as [Step]s. The overlay's side of it is
 //! app/opening.rs.
@@ -9,7 +8,7 @@
 //! (`claude --resume`, Windows only): the open waits for that answer, and
 //! says 22 or 23. `CHATQ_CHIP_CONSOLE` replaces the console ([console_seam]).
 //! A chat a terminal holds has that terminal shown ([terminal::show]): 28.
-//! Another provider's chat in a terminal has that alone, and always native.
+//! Another provider's chat in a terminal has that alone.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -23,31 +22,16 @@ use chatq_overlay_collect::resume::{self, Launch, Started};
 
 use crate::{model, open, terminal};
 
-/// Whether the click opens natively: yes unless `CHATQ_OPEN=ps` asks for the
-/// PowerShell child (the default, after the Tier 1 run in
-/// docs/testing-by-hand.md "The chip's open on real chats"). Read at each click, as
-/// `CHATQ_CONSOLE` is at each spawn: a per-session switch with no config.
-/// Never under `cargo test`: an App test's click would run the real seams
-/// (Toolhelp, `code.cmd`); app/opening.rs's tests hand the App a native
-/// open's channel themselves. An open that is a watch tab's (`watch_job`,
-/// from model::row_watch_job, "" for any other) is always native, as a new
-/// chat's is, because Show-ChatFresh has no Codex chat to find and would
-/// answer 30. So is a terminal's (`pids`, model::row_terminal_pids): it has
-/// no chat of another provider's either.
-pub fn wanted_for(watch_job: &str, pids: &[i32]) -> bool {
-    !cfg!(test)
-        && (!watch_job.is_empty()
-            || !pids.is_empty()
-            || is_native(std::env::var("CHATQ_OPEN").ok().as_deref()))
-}
-
-fn is_native(v: Option<&str>) -> bool {
-    !v.is_some_and(|v| v.trim().eq_ignore_ascii_case("ps"))
-}
-
 /// The open on its own thread. The receiver ends with one `Done` or one
 /// `Fallback`, which closes the thread's end of it.
 pub fn start(i: ChipIn) -> Receiver<Step> {
+    // under `cargo test` an App test's click would run the real seams
+    // (Toolhelp, `code.cmd`): it gets a fallback in their place
+    if cfg!(test) {
+        let (tx, rx) = channel();
+        let _ = tx.send(Step::Fallback("test".into()));
+        return rx;
+    }
     let mut s = ChipSeams::real(Arc::new(window_exact), i.data.join("logs"));
     s.console = console_seam();
     // the window in front at the click, which is now
@@ -85,15 +69,14 @@ pub fn caught() -> bool {
 /// A new, empty chat tab in the window on `i.cwd`, on the same thread and
 /// with the same panic rule as [start]: a panic before the write is a
 /// `Fallback`, after it `Done(1)`. There is no console seam: the extension's
-/// window is the only taker, and no PowerShell twin exists, so a `Fallback`
-/// ends the open as `nostart` (app/opening.rs `native_fallback`).
+/// window is the only taker.
 pub fn start_new(i: ChipIn) -> Receiver<Step> {
     let s = ChipSeams::real(Arc::new(window_exact), i.data.join("logs"));
     start_with(i, s, show_new)
 }
 
 /// What the open's thread runs: [show] for a chat, [show_new] for a new one.
-type Work = fn(&ChipIn, &ChipSeams, &AtomicBool, &dyn Fn(Step));
+pub(crate) type Work = fn(&ChipIn, &ChipSeams, &AtomicBool, &dyn Fn(Step));
 
 fn start_with(i: ChipIn, s: ChipSeams, work: Work) -> Receiver<Step> {
     let (tx, rx) = channel();
@@ -102,7 +85,7 @@ fn start_with(i: ChipIn, s: ChipSeams, work: Work) -> Receiver<Step> {
         .name(THREAD.into())
         .spawn(move || run(&i, &s, &at, work));
     if thread.is_err() {
-        // nothing is written: PowerShell can still open it
+        // nothing is written
         let _ = tx.send(Step::Fallback("thread".into()));
     }
     rx
@@ -110,7 +93,7 @@ fn start_with(i: ChipIn, s: ChipSeams, work: Work) -> Receiver<Step> {
 
 /// A panic is a `Fallback` while nothing is written, else the open ends with
 /// 1: a second writer would open the chat twice.
-fn run(i: &ChipIn, s: &ChipSeams, tx: &Sender<Step>, work: Work) {
+pub(crate) fn run(i: &ChipIn, s: &ChipSeams, tx: &Sender<Step>, work: Work) {
     let wrote = AtomicBool::new(false);
     let ended = Cell::new(false);
     let tell = |st: Step| {
@@ -135,7 +118,7 @@ fn run(i: &ChipIn, s: &ChipSeams, tx: &Sender<Step>, work: Work) {
 /// On a Mac the titles are behind a permission the overlay does not ask for
 /// (mac/open.rs, windows), so the answer is yes there: `code` then finds the
 /// folder's window itself, or opens one if it is held in a workspace.
-fn window_exact(cwd: &str) -> bool {
+pub(crate) fn window_exact(cwd: &str) -> bool {
     !cfg!(windows)
         || model::window_exact(cwd, &open::windows(&open::code_pids()), &open::profiles())
 }
@@ -147,17 +130,6 @@ mod tests {
     use std::time::Duration;
 
     const SID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
-
-    #[test]
-    fn native_unless_ps_in_any_case_and_trimmed() {
-        assert!(is_native(None));
-        assert!(is_native(Some("native")));
-        assert!(is_native(Some("")));
-        assert!(is_native(Some("psx")));
-        assert!(!is_native(Some("ps")));
-        assert!(!is_native(Some(" PS ")));
-        assert!(!is_native(Some("Ps\r\n")));
-    }
 
     /// A scratch data folder under the test binary's own, with a transcript
     /// for [SID] in its Claude home and a folder to open.
@@ -181,6 +153,7 @@ mod tests {
             data: d,
             watch_job: String::new(),
             pids: Vec::new(),
+            transcript: None,
         }
     }
 

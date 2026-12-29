@@ -1,28 +1,24 @@
 //! What a watcher that stopped mid-run left behind, put right as the loop
-//! starts: [Repair-ChatqInterrupted](src/watcher.ps1), then the plugin's
-//! sync ([Sync-ChatqAskHook](src/ask.ps1)). Every start runs it: with
-//! nothing left it reads a few files and starts nothing.
+//! starts: the interrupted jobs are repaired, then the plugin's ask hook is
+//! synced. Every start runs it: with nothing left it reads a few files and
+//! starts nothing.
 
 use super::Ctx;
 use super::looping::{DOT, Host, text_of};
-use super::probe::{claude_home, find_env, parent_env, spool};
+use super::probe::{claude_home, spool};
 use super::runio::RunLive;
 use super::spawn::home;
-use crate::VERSION;
-use crate::cli::run::{self, Spec};
+use crate::claudecli::Claude;
 use chatq_core::askhook::leftovers;
-use chatq_core::askplugin::{self, Setup, Site};
+use chatq_core::askplugin;
 use chatq_core::board;
-use chatq_core::clifind;
 use chatq_core::config::read_config;
 use chatq_core::jobs::{self, INTERRUPTED, Written, files_with_id};
 use chatq_core::jobstore::new_guid;
 use chatq_core::json;
-use chatq_core::launch::hooks_exe;
 use chatq_core::permitlive;
 use chatq_core::repair::permit_leftovers;
 use chatq_core::repeat;
-use chatq_core::runenv::{block, child_env};
 use chatq_core::runpre::PreAlert;
 use chatq_core::runstate::{self, Stamp};
 use chatq_core::time::{Zone, date_of_in};
@@ -30,10 +26,6 @@ use chrono::Utc;
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
-use std::time::Duration;
-
-/// The longest one `claude plugin` command may take.
-const CLI_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// The jobs a dead watcher left `running`, then what its runs left for the
 /// phone's bridge, the question hook's requests whose hook is gone, and the
@@ -128,89 +120,37 @@ fn told(h: &mut dyn Host, ctx: &Ctx, live: &RunLive, job: &Value) {
             .first()
             .map(|n| p.queue_dir().join(n).to_string_lossy().into_owned())
             .unwrap_or_default(),
-        read: true,
     };
     runstate::end_left(p, fl, job, live.user_away(&live.config()), &at);
+}
+
+/// A question hook the user put in Claude's settings themselves, which
+/// still runs PowerShell: theirs, so only said.
+fn own_ask_hook(claude_home: &Path) -> Option<&'static str> {
+    let settings = std::fs::read(claude_home.join("settings.json")).ok()?;
+    String::from_utf8_lossy(&settings)
+        .contains("ask-hook.ps1")
+        .then_some(
+            "your Claude settings have a hook of your own naming ask-hook.ps1, which is gone - it does nothing",
+        )
 }
 
 /// [askplugin::sync] with the real `claude`, and the line for watcher.log.
 fn sync_plugin(ctx: &Ctx) -> Option<String> {
     let (p, fl, now) = (&ctx.p, ctx.fl, Utc::now());
     let cfg = read_config(&p.config(), fl);
+    if let Some(line) = own_ask_hook(&claude_home(ctx)) {
+        ctx.wlog(line);
+    }
     let want = askplugin::wanted(&cfg, askplugin::saver_on(p), fl);
     if !want.any() {
         return None;
     }
-    // only the question hook's and the approval's commands take the binary
-    let exe = (want.ask || want.permits)
-        .then(|| hooks_exe(p, VERSION, now, &cfg))
-        .flatten();
-    let ps = if cfg!(windows) {
-        askplugin::windows_ps(&std::env::var("SystemRoot").unwrap_or_default())
-    } else {
-        ctx.args.ps.clone()
-    };
-    let claude_home = claude_home(ctx);
-    let setup = Setup {
-        paths: p,
-        version: VERSION,
-        want,
-        site: Site {
-            root: &p.root,
-            data: &p.data,
-            ps: &ps,
-            exe: exe.as_deref(),
-        },
-        claude_home: &claude_home,
-        now,
+    let claude = Claude {
         fl,
+        home: home(ctx),
+        claude_home: claude_home(ctx),
+        spool: spool(ctx),
     };
-    askplugin::sync(&setup, &mut |args| claude(ctx, &claude_home, args))
-}
-
-/// [Invoke-ChatqAskCli](src/ask.ps1): one `claude` command, with the config
-/// dir of the chats chatq watches, set only when it is not the default one:
-/// `CLAUDE_CONFIG_DIR` at `~/.claude` would move `~/.claude.json`.
-fn claude(ctx: &Ctx, claude_home: &Path, args: &[&str]) -> (i32, String) {
-    let fl = ctx.fl;
-    let Some(exe) = clifind::exe_pick("claude", &find_env(ctx)).map(|p| p.path) else {
-        return (-1, "claude is not on PATH".into());
-    };
-    let claude_home = claude_home.to_string_lossy();
-    let home = home(ctx);
-    let default = Path::new(&home).join(".claude");
-    let own = json::ieq(
-        claude_home.trim_end_matches(['\\', '/']),
-        &default.to_string_lossy(),
-    );
-    let set = if own {
-        Vec::new()
-    } else {
-        vec![("CLAUDE_CONFIG_DIR".into(), Some(claude_home.into_owned()))]
-    };
-    let env = block(&child_env(&parent_env(), &set, fl), fl);
-    let args: Vec<String> = args.iter().map(ToString::to_string).collect();
-    let ran = run::run(&mut Spec {
-        exe: &exe,
-        args: &args,
-        // an empty one does not start
-        work_dir: &home,
-        env: Some(&env),
-        stdin: "",
-        timeout: CLI_TIMEOUT,
-        fl,
-        spool: &spool(ctx),
-        log: None,
-        stdin_file: None,
-        on_line: None,
-        tick: None,
-    });
-    match ran {
-        Ok(r) => {
-            let mut out = r.lines;
-            out.push(r.proc.std_err);
-            (r.proc.exit_code, out.join("\n").trim().to_string())
-        }
-        Err(e) => (-1, e),
-    }
+    claude.with_setup(p, now, want, askplugin::sync)
 }

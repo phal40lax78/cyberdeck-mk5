@@ -6,6 +6,9 @@
 # failed Read-Host used to fall through to the next statement - the archive
 # of chatarchive -OlderThan, or the key picker, which then spun.
 Section 'a question nobody can answer'
+# every check here drives chatq-cli
+if (-not $suiteCli) { Write-Host '  skip  no-ask: every check runs chatq-cli - no -Cli <exe> given' -ForegroundColor Yellow }
+else {
 
 $naSeconds = 45
 function Invoke-NaChild([string]$Name, [string]$Command, [string[]]$Switches = @(), [switch]$EmptyInput) {
@@ -72,13 +75,16 @@ try {
         Check "chatrm with several to pick from $($k.As): none taken, and ends" (
             $r.Ended -and $left -eq 2 -and $r.Said -like '*nothing deleted*') "ended=$($r.Ended) left=$($left): $($r.Seen)"
         # chatclean's ticking list is a third key loop
-        $r = Invoke-NaChild "na-tick-$($k.Key)" '"took=" + @(Select-ChatItems @(Find-ChatSessions -Needle ''Noask pair'' -Provider ''claude'' -AllProjects)).Count' $k.Switches -EmptyInput:$k.EmptyInput
+        $ghost = New-FakeChat $projA $naOld 'Noask ghost probe' 1 @()
+        $r = Invoke-NaChild "na-tick-$($k.Key)" 'chatclean -Provider claude' $k.Switches -EmptyInput:$k.EmptyInput
         Check "chatclean's list $($k.As): nothing ticked, and ends" (
-            $r.Ended -and $r.Said -like '*Noask pair*' -and $r.Said -like '*took=0*') "ended=$($r.Ended): $($r.Seen)"
+            $r.Ended -and (Test-Path -LiteralPath $ghost) -and $r.Said -like '*ghost chats*' -and $r.Said -like '*nothing deleted*') "ended=$($r.Ended): $($r.Seen)"
+        Remove-Item -LiteralPath $ghost -Force -EA SilentlyContinue
         Remove-Item -LiteralPath $paths -Force -EA SilentlyContinue
     }
 }
 finally {
     Get-ChildItem -LiteralPath (Join-Path $claudeHome 'projects') -Recurse -File -Filter 'fedcb?00-*.jsonl' -EA SilentlyContinue | Remove-Item -Force
-    $null = Sync-ChatIndex
+    $null = chatindex *> $null
+}
 }

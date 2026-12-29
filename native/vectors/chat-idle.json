@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Test-ChatIdle (src/chatrm.ps1) over a made project: its index, transcripts, registry and the live list, with Get-ChatLastWritten, Test-ChatWrittenSince and Test-ChatTranscriptBusy under it, the cwd-less registry branch included - true, false or null. Rust: live::chatidle::chat_idle",
   "cases": [
     {

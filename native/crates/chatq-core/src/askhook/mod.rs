@@ -1,6 +1,6 @@
-//! The ask hook's pure core (native/SPEC.md 5.5.1): what
-//! [Start-ChatqAskHook](src/ask.ps1) computes between its reads and writes,
-//! over plain inputs. The digest that binds an answer to one question, the
+//! The ask hook's pure core (native/SPEC.md 5.5.1): what the hook computes
+//! between its reads and writes, over plain inputs. The digest that binds an
+//! answer to one question, the
 //! JSON string and the decision line Claude reads, the questions and their
 //! comparison ([questions]), the answers ([answers]), the config and the mode
 //! ladder ([config]), the gates ([gates]) and the request file's text
@@ -19,7 +19,7 @@ use crate::wire::b64url_encode;
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 
-/// [Get-ChatqAskDigest](src/ask.ps1): what binds an answer to one question,
+/// What binds an answer to one question,
 /// the base64url of the first 16 bytes of SHA-256 over the request id, the
 /// chat and the questions as Claude sent them (`questions_raw`: raw, never
 /// re-serialized).
@@ -28,7 +28,7 @@ pub fn digest(rid: &str, session_id: &str, questions_raw: &str) -> String {
     b64url_encode(&h[..16])
 }
 
-/// [ConvertTo-ChatqJsonString](src/ask.ps1): one JSON string with only the
+/// One JSON string with only the
 /// quote, the backslash and the control characters escaped. Hangul, `<`,
 /// `>`, `&` and `'` stay as they are, which `ConvertTo-Json` in 5.1 does not
 /// do.
@@ -52,7 +52,7 @@ pub fn json_string(text: &str) -> String {
     s
 }
 
-/// [New-ChatqAskDecision](src/ask.ps1): the one line the hook prints. Allow,
+/// The one line the hook prints. Allow,
 /// with the questions spliced back in byte for byte as Claude sent them and
 /// the answers (question text, answer) beside them. Never a deny, never a
 /// permission added.

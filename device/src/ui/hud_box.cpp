@@ -32,10 +32,10 @@ constexpr int kTagMost = 96;
 constexpr uint32_t kGold = 0xFFD740, kOnGold = 0x200000, kEdge = 0x2A0404, kBloom = 0xFF3A1C, kTag = 0xFF5A4F;
 constexpr uint32_t kTimerEdge = 0xD24E54, kTimerRing = 0xA51E23;
 
-// LINE_SEQ: the name's x, its and the words' strength, its bloom
-constexpr float kLineSeq[][4] = {{-11, .35f, .85f, 0}, {-10, .7f, 1, .2f}, {-9, 1, 1, .5f},  {-7, 1, .45f, 1},   {-6, 1, .45f, 1},
-                                 {-4, 1, 1, .9f},      {-2, 1, 1, .6f},    {0, 1, 1, .45f}, {0, 1, 1, .35f}};
-constexpr int kLineRest = 8, kHubWipe = 4, kHubRest = 7, kSwitch = 4;
+// LINE_SEQ: the name's x, its strength, its bloom
+constexpr float kLineSeq[][3] = {{-11, .35f, 0}, {-10, .7f, .2f}, {-9, 1, .5f}, {-7, 1, 1},   {-6, 1, 1},
+                                 {-4, 1, .9f},   {-2, 1, .6f},    {0, 1, .45f}, {0, 1, .35f}};
+constexpr int kLineRest = 8, kTypeRest = 23, kHubWipe = 4, kHubRest = 7, kSwitch = 4;
 constexpr float kHubFade[kHubWipe] = {1, .55f, .72f, .9f};
 constexpr float kHubSlide[kHubRest] = {0, -12, -10, -8, -5, -3, -1};
 
@@ -43,6 +43,13 @@ constexpr float kHubSlide[kHubRest] = {0, -12, -10, -8, -5, -3, -1};
 int step(uint32_t at, int rest) {
   const int32_t t = static_cast<int32_t>(g.ms - at);
   return t <= 0 ? 0 : min<int32_t>(t * 30 / 1000, rest);
+}
+
+// characters, not bytes
+int chars(const char* s) {
+  int n = 0;
+  for (; *s; s++) n += (*s & 0xC0) != 0x80;
+  return n;
 }
 
 float wiped(int k) { return (2 * k + 2) / 9.0f; }
@@ -195,6 +202,20 @@ float lowNow(const Box& b) {
 
 }  // namespace
 
+int typedAt(uint32_t since, int total) {  // typed_at()
+  const int k = step(since, kTypeRest) + 1;
+  return min(total, max(k * 5 / 2, total * k / (kTypeRest + 1)));
+}
+
+const char* typedPart(const char* s, int& left) {
+  static char part[400];  // a line of the glass at most
+  const char* to = s;
+  while (*to && ((*to & 0xC0) == 0x80 || left > 0)) left -= (*to++ & 0xC0) != 0x80;
+  if (!*to) return s;
+  strlcpy(part, s, min<size_t>(to - s + 1, sizeof(part)));
+  return part;
+}
+
 Box* boxNew() {
   auto* b = static_cast<Box*>(cqlink::psAlloc(sizeof(Box)));
   if (b) memset(b, 0, sizeof(*b));
@@ -241,6 +262,8 @@ void boxLay(Box& b, const BoxIn& in, bool fresh) {
     uint16_t at[4];
     b.red = pen::wrap(&font_l, in.red, kLineR - kPadR - b.wordsX - b.in, 4, red, sizeof(red), at);
   }
+  b.chars = 0;
+  for (int i = 0; i < b.n; i++) b.chars += chars(b.words + b.at[i]);
   b.under = nameW && !b.in ? 1 : 0;  // the name has a line of its own
   b.part = b.n >= Box::kWords;
   const int lines = b.n + b.under;
@@ -293,9 +316,8 @@ void boxLay(Box& b, const BoxIn& in, bool fresh) {
   if (fresh) {
     b.scroll = 0;
     b.lineAt = g.ms;
-    int chars = 0;
-    for (const char* s = in.text; *s; s++) chars += (*s & 0xC0) != 0x80;
-    b.rowsAt = g.ms + (chars ? max(800, 70 * chars) : 0);  // rows_wait_ms()
+    const int n = chars(in.text);
+    b.rowsAt = g.ms + (n ? max(800, 70 * n) : 0);  // rows_wait_ms()
     b.switchAt = 0;
   } else if (was != b.sel && was >= 0 && b.sel >= 0) {
     b.was = was;
@@ -305,7 +327,9 @@ void boxLay(Box& b, const BoxIn& in, bool fresh) {
 }
 
 bool boxRowsUp(const Box& b) { return static_cast<int32_t>(g.ms - b.rowsAt) >= 0; }
+bool boxTypes(const Box& b) { return typedAt(b.lineAt, b.chars) < b.chars; }
 void boxHurry(Box& b) {
+  if (boxTypes(b)) b.lineAt = g.ms - 1000;  // past kTypeRest
   if (!boxRowsUp(b)) b.rowsAt = g.ms;
 }
 
@@ -325,6 +349,7 @@ bool boxMoves(Box& b) {
   uint32_t h = step(b.lineAt, kLineRest);
   h |= (boxRowsUp(b) ? step(b.rowsAt, kHubRest) + 1 : 0) << 4;
   h |= (b.switchAt ? step(b.switchAt, kSwitch) : kSwitch) << 8;
+  h |= static_cast<uint32_t>(typedAt(b.lineAt, b.chars)) << 12;
   if (h == b.look) return false;
   b.look = h;
   return true;
@@ -376,7 +401,7 @@ void boxDraw(lv_layer_t* l, const Box& b) {
       const float x = b.wordsX + s[0] * kU;
       static constexpr int8_t kDirs[8][2] = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
       for (int ring = 1; ring <= 2; ring++) {  // bloom_text()
-        const uint8_t o = 255 * .75f * s[3] * (ring == 1 ? .3f : .12f);
+        const uint8_t o = 255 * .75f * s[2] * (ring == 1 ? .3f : .12f);
         for (const auto& d : kDirs) {
           pen::text(l, b.name, &font_l, x + d[0] * ring, y + d[1] * ring, pen::kName, Al::Left, o);
         }
@@ -384,9 +409,10 @@ void boxDraw(lv_layer_t* l, const Box& b) {
       pen::said(l, b.name, &font_l, x, y, pen::kName, Al::Left, 255 * s[1]);
     }
     y += b.under * kPitchY;
-    for (int i = 0; i < b.n; i++) {
-      pen::said(l, b.words + b.at[i], &font_l, b.wordsX + b.in, y + i * kPitchY, i < b.red ? pen::kRed : pen::kCyan,
-                Al::Left, 255 * s[2]);
+    int left = typedAt(b.lineAt, b.chars);
+    for (int i = 0; i < b.n && left > 0; i++) {
+      pen::said(l, typedPart(b.words + b.at[i], left), &font_l, b.wordsX + b.in, y + i * kPitchY,
+                i < b.red ? pen::kRed : pen::kCyan);
     }
   }
   if (b.count && boxRowsUp(b)) {

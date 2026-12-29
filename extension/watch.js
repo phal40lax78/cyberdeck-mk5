@@ -5,7 +5,7 @@
 //
 // The stream is claude -p's stream-json, codex exec --json's events,
 // Antigravity's agy -p stream-json, or Copilot CLI's --output-format json, as
-// Get-ChatqLogEntries (src/commands.ps1) reads them for the console (it has an
+// the engine reads them for the console (it has an
 // arm for each); this shows more of
 // it, since the panel stands in for the chat's own tab while the run goes on.
 
@@ -181,7 +181,7 @@ function newParser(o) {
             closeOpen();
             const r = o.result && typeof o.result === 'object' ? o.result : {};
             const status = String(r.status || '');
-            // as Get-ChatqAgyOutcome: each name once, the first three; one
+            // as the engine's outcome read: each name once, the first three; one
             // object counts as a list of one, as PowerShell's @() makes it
             const da = Array.isArray(r.denied_actions) ? r.denied_actions : r.denied_actions && typeof r.denied_actions === 'object' ? [r.denied_actions] : [];
             const denied = [...new Set(da.map(a => String((a && (a.display_name || a.action)) || '')).filter(Boolean))].slice(0, 3);
@@ -319,7 +319,7 @@ function newParser(o) {
                 }
                 add({ kind: 'result', subtype: String(o.subtype || ''), turns: Number(o.num_turns) || 0, durationMs: Number(o.duration_ms) || 0, error: o.is_error === true });
                 return;
-            // Copilot CLI, as Get-ChatqLogEntries reads it; a start or a
+            // Copilot CLI, as the console's log view reads it; a start or a
             // resume is a new attempt, as Claude's init
             case 'session.start':
             case 'session.resume': {
@@ -350,7 +350,7 @@ function newParser(o) {
             case 'session.error':
                 add({ kind: 'error', text: String((o.data && o.data.message) || '') });
                 return;
-            // Codex, as Get-ChatqLogEntries reads it; its new attempt, as
+            // Codex, as the console's log view reads it; its new attempt, as
             // Claude's init
             case 'thread.started':
             case 'turn.started':

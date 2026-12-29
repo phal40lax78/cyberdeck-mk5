@@ -176,6 +176,7 @@ void touchCb(lv_indev_t*, lv_indev_data_t* data) {
     }
     g_touch.x = x;
     g_touch.y = y;
+    g_touch.two = hw::touchTwo();
   }
   g_touch.down = seen;
   data->point.x = g_tx;

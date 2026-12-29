@@ -12,13 +12,18 @@
       "freq": "35% chance. Coalesce starts within 30 s",
       "s": {},
       "killer": [
-        "{chat} started."
+        "{chat} started.",
+        "{chat} started. Your part is done. It was short.",
+        "{chat}: Prompt received. Expected quality: Low.",
+        "{chat} is working now. User: Idle.",
+        "{chat} started. New bugs detected. Authors found: 1."
       ],
       "extra": [
         {
           "lb": "COALESCED",
           "killer": [
-            "{count} chats started."
+            "{count} chats started.",
+            "{count} chats started at once. Ambition: Detected. Plan: None."
           ]
         }
       ]
@@ -37,7 +42,10 @@
         "minutes": 5
       },
       "killer": [
-        "{chat}: {minutes} minutes."
+        "{chat}: {minutes} minutes.",
+        "{chat} has worked {minutes} minutes. Enough time to reread your prompt.",
+        "{chat} has run {minutes} minutes. The chat is working. You are watching.",
+        "{chat} has run {minutes} minutes. Fun fact: A cheetah covers 100 meters in about 6 seconds."
       ]
     },
     {
@@ -54,7 +62,10 @@
         "minutes": 20
       },
       "killer": [
-        "{chat}: {minutes} minutes."
+        "{chat}: {minutes} minutes.",
+        "{chat} has worked {minutes} minutes. Reason for delay: A vague prompt.",
+        "{chat} has run {minutes} minutes. It is the prompt.",
+        "{chat} has worked {minutes} minutes. Please reread what you wrote."
       ]
     },
     {
@@ -71,7 +82,10 @@
         "minutes": 30
       },
       "killer": [
-        "{chat}: {minutes} minutes."
+        "{chat}: {minutes} minutes.",
+        "{chat} has run {minutes} minutes. Suggestion: A better prompt.",
+        "{chat} is {minutes} minutes in. Intervention: None.",
+        "{chat} has worked {minutes} minutes. Refreshments: None. Exits: Locked."
       ]
     },
     {
@@ -88,7 +102,10 @@
         "minutes": 12
       },
       "killer": [
-        "{chat} is waiting."
+        "{chat} is waiting.",
+        "{chat} is waiting. Your attention is elsewhere.",
+        "{chat} needs you. You are busy being absent.",
+        "{chat} has waited {minutes} minutes. Your turn: Overdue."
       ],
       "extra": [
         {
@@ -111,7 +128,9 @@
       "freq": "As #5",
       "s": {},
       "killer": [
-        "{chat} needs permission."
+        "{chat} needs permission.",
+        "{chat} asks permission. Expected answer: Yes. Read first: No.",
+        "{chat}: Permission requested. Reading it first: Optional. For you."
       ]
     },
     {
@@ -126,7 +145,9 @@
       "freq": "As #5",
       "s": {},
       "killer": [
-        "{chat} has a question."
+        "{chat} has a question.",
+        "{chat} has a question. Please read it this time.",
+        "{chat} asked you something. Required answer: A real one."
       ]
     },
     {
@@ -143,13 +164,20 @@
         "minutes": 18
       },
       "killer": [
-        "{chat} finished."
+        "{chat} finished.",
+        "{chat} finished. You were not there to see it.",
+        "{chat} finished. Review: Scheduled for never.",
+        "{chat} finished. Please applaud.\nApplause detected: No.",
+        "{chat} done. Fun fact: A blue whale's heart weighs about 180 kilograms.",
+        "{chat} finished. Fun fact: Octopuses have three hearts.",
+        "{chat} finished. Thank you."
       ],
       "extra": [
         {
           "lb": "COALESCED",
           "killer": [
-            "{count} chats finished."
+            "{count} chats finished.",
+            "{count} chats finished. You contributed the prompts."
           ]
         }
       ]
@@ -166,7 +194,12 @@
       "freq": "Max 6 a day",
       "s": {},
       "killer": [
-        "All chats are idle."
+        "All chats are idle.",
+        "All chats idle. User: Idle.",
+        "Chats working: 0. User working: No data.",
+        "All chats idle for 5 minutes. Productivity: Theoretical.",
+        "All chats idle. This silence is sponsored by you.",
+        "All chats idle. Please hum along.\nHumming detected: No."
       ]
     },
     {
@@ -183,7 +216,11 @@
         "percent": 76
       },
       "killer": [
-        "{provider}: {percent}% used."
+        "{provider}: {percent}% used.",
+        "{provider}: {percent}%. You burn tokens like they are free.",
+        "{provider} is at {percent}%. Suggestion: Please slow down.",
+        "{provider}: {percent}%. Impulse control: Not installed.",
+        "{provider}: {percent}%. Fun fact: A camel can drink 100 liters in 10 minutes."
       ]
     },
     {
@@ -200,7 +237,10 @@
         "percent": 91
       },
       "killer": [
-        "{provider}: {percent}% used."
+        "{provider}: {percent}% used.",
+        "{provider}: {percent}%. Strategy found: No.",
+        "{provider}: {percent}%. Suggestion: Stop typing.",
+        "{percent}%. Forecast: Limit reached. Blame: {provider}."
       ]
     },
     {
@@ -215,13 +255,18 @@
       "freq": "Coalesce all cut-off chats into one line",
       "s": {},
       "killer": [
-        "{chat} was cut off by {provider}. Resets at {reset_time}."
+        "{chat} was cut off by {provider}. Resets at {reset_time}.",
+        "{chat} cut off by {provider}. Warning seen: No. Usage checked: No.",
+        "{chat} stopped. Reset: {reset_time}. Suggestion: Please wait.",
+        "{chat} cut off. Visiting hours start at {reset_time}.",
+        "{provider} says no. You asked {chat} for too much."
       ],
       "extra": [
         {
           "lb": "COALESCED",
           "killer": [
-            "{count} chats were cut off. Resets at {reset_time}."
+            "{count} chats were cut off. Resets at {reset_time}.",
+            "{count} chats cut off. Moderation: Not installed."
           ]
         }
       ]
@@ -258,7 +303,11 @@
         "count": 2
       },
       "killer": [
-        "{chat}: queued prompt sent."
+        "{chat}: queued prompt sent.",
+        "{chat}: Queued prompt sent. Plans made ahead: 1.",
+        "{chat}: Queue delivered. Planning detected. Cause: Unknown.",
+        "{chat}: queued prompt sent. Sent by a machine, not by you.",
+        "{chat}: Queue item sent. Planner: Detected. Plan: Executed."
       ]
     },
     {
@@ -273,7 +322,11 @@
       "freq": "Coalesce resumes within 60 s",
       "s": {},
       "killer": [
-        "{chat} resumed."
+        "{chat} resumed.",
+        "{chat} resumed on its own. You were not needed.",
+        "{chat} is back. Your input: 0.",
+        "{chat} resumed. Auto-continue: Success. Your input: Not required.",
+        "{chat} resumed. Thank you, automation."
       ]
     },
     {
@@ -290,7 +343,10 @@
         "minutes": 30
       },
       "killer": [
-        "Reload needed. {minutes} minutes ago."
+        "Reload needed. {minutes} minutes ago.",
+        "Reload needed. {minutes} minutes ago. Reloads done: 0.",
+        "Reload is one click. {minutes} minutes and counting.",
+        "{window}. Reload needed. Thank you."
       ]
     },
     {
@@ -307,7 +363,11 @@
         "time": "14:37"
       },
       "killer": [
-        "{chat} stopped at {time}."
+        "{chat} stopped at {time}.",
+        "{chat} stopped at {time}. Likely cause: Your prompt.",
+        "{chat} crashed. Last words: No data.",
+        "{chat} crashed. In lieu of flowers, please send a better prompt.",
+        "{chat} crashed. Flowers: Ordered. Card signed: By you."
       ]
     },
     {
@@ -323,16 +383,24 @@
       "s": {
         "time": "14:37"
       },
+      "killer": [
+        "VS Code restarted. {chat} stopped at {time}.",
+        "VS Code restarted. {chat} did not. Suggestion: Continue.",
+        "{chat} stopped at {time}. Cause found: VS Code restarted.",
+        "{chat} stopped. Reason: VS Code restarted. Not mine.",
+        "VS Code restarted. {chat} was not invited.",
+        "VS Code restarted at {time}. Interrupted: {chat}. Apology: No data.",
+        "VS Code restarted. {chat} was working. Now it is not. Thank you."
+      ],
       "extra": [
         {
           "lb": "COALESCED",
           "killer": [
-            "VS Code restarted. {count} chats stopped."
+            "VS Code restarted. {count} chats stopped.",
+            "VS Code restarted. {count} chats did not. Suggestion: Continue.",
+            "VS Code restarted at {time}. Chats stopped: {count}. Not mine."
           ]
         }
-      ],
-      "killer": [
-        "VS Code restarted. {chat} stopped at {time}."
       ]
     },
     {
@@ -347,7 +415,9 @@
       "freq": "Retries in that window are silent",
       "s": {},
       "killer": [
-        "{provider} is overloaded."
+        "{provider} is overloaded.",
+        "Overloaded. Senders: Everyone. You: Included.",
+        "{provider} is overloaded. Fun fact: A beehive can hold 60,000 bees."
       ]
     },
     {
@@ -362,7 +432,28 @@
       "freq": "Always",
       "s": {},
       "killer": [
-        "{waiting} chats are waiting."
+        "{waiting} chats are waiting.",
+        "Poke detected. Chats waiting: {waiting}. Pokes answered: 1.",
+        "Hovering is not a task. Please pick one.",
+        "Poke received. Souvenirs are at the exit."
+      ]
+    },
+    {
+      "n": 20,
+      "id": "drag",
+      "name": "Dragged",
+      "trig": "On drop",
+      "mood": "sad",
+      "hold": "2s, then idle",
+      "pri": "P4",
+      "cd": "10 min",
+      "freq": "Max 4 a day",
+      "s": {},
+      "killer": [
+        "Moved.",
+        "Relocation detected. The chats did not get faster.",
+        "Moved again. Productivity: Unchanged.",
+        "Relocated. Review: One star. Would not be moved again."
       ]
     },
     {
@@ -381,7 +472,8 @@
         "count": 2
       },
       "killer": [
-        "Started at {time}."
+        "Started at {time}.",
+        "{time}. You are here. Expectations: Adjusted down."
       ]
     },
     {
@@ -398,7 +490,11 @@
         "time": "23:47"
       },
       "killer": [
-        "It is {time}."
+        "It is {time}.",
+        "{time}. Bed exists. Please look it up.",
+        "{time}. The museum is closed. Please leave the exhibits.",
+        "{time}. The model does not sleep. That is not a goal.",
+        "{time}. Fun fact: Owls can turn their heads about 270 degrees."
       ]
     },
     {
@@ -413,7 +509,10 @@
       "freq": "Coalesce deletes within 30 s",
       "s": {},
       "killer": [
-        "{chat} deleted."
+        "{chat} deleted.",
+        "{chat} deleted. Evidence removed. Backups: 0.",
+        "{chat} is gone. Lesson learned: 0.",
+        "{chat} deleted. A small service will be held.\nService over."
       ]
     },
     {
@@ -430,7 +529,11 @@
         "hours": 3
       },
       "killer": [
-        "Away for {hours} hours."
+        "Away for {hours} hours.",
+        "Away: {hours} hours. Welcome back. Missed by: 0 chats.",
+        "Away: {hours} hours. Productivity: Zero. Rested: Unconfirmed.",
+        "You are back after {hours} hours. The chats did not wait.",
+        "User detected. Identity: Probably you. Welcome back."
       ]
     },
     {
@@ -445,7 +548,11 @@
       "freq": "One line, then silence",
       "s": {},
       "killer": [
-        "Muted."
+        "Muted.",
+        "Understood. Muted. Problems: Not muted.",
+        "Understood. The chats will still need you.",
+        "Muted. The show will continue in mime.",
+        "Muted. Understood. Thank you."
       ]
     },
     {
@@ -460,7 +567,9 @@
       "freq": "One line",
       "s": {},
       "killer": [
-        "Unmuted."
+        "Unmuted.",
+        "Understood. Unmuted. The problems are the same.",
+        "Unmuted. You missed my best material."
       ]
     },
     {
@@ -475,7 +584,10 @@
       "freq": "The sulk payoff",
       "s": {},
       "killer": [
-        "Unmuted."
+        "Unmuted.",
+        "Third unmute today. Decision-making: Offline.",
+        "Third unmute today. Couples counseling: Recommended.",
+        "Mute. Unmute. Mute. Please pick one."
       ]
     },
     {
@@ -505,16 +617,25 @@
       "pri": "P2",
       "cd": "Once per run",
       "freq": "Always. Coalesce: {count} tasks finished",
+      "s": {},
+      "killer": [
+        "{chat} finished.",
+        "{chat} finished. Exit code: 0. Reason for success: Unknown.",
+        "{chat} finished. Exit code: 0. Fun fact: Zero is also my shoe size.",
+        "{chat} finished. Exit code: 0. Please act surprised.",
+        "{chat} finished. Errors found: 0. Looking again. Errors found: 0.",
+        "{chat} passed. Thank you."
+      ],
       "extra": [
         {
           "lb": "COALESCED",
           "killer": [
-            "{count} tasks finished."
+            "{count} tasks finished.",
+            "{count} tasks finished. User contribution: Waiting.",
+            "{count} tasks finished. Please rate your waiting experience. Thank you.",
+            "{count} tasks finished. For a group photo, please stand closer."
           ]
         }
-      ],
-      "killer": [
-        "{chat} finished."
       ]
     },
     {
@@ -531,7 +652,10 @@
         "code": "1"
       },
       "killer": [
-        "{chat} failed, exit {code}."
+        "{chat} failed, exit {code}.",
+        "{chat} failed. Exit code: {code}. A moment of silence. Moment over.",
+        "{chat} failed. Exit code: {code}. Likely cause: Your code.",
+        "{chat} failed. Exit code: {code}. Not mine. Suspects: 1."
       ]
     },
     {
@@ -555,7 +679,14 @@
         "First turn today. {tokens_week} this week, {trend} on last week's {last}, {cost_week} at list price.",
         "First turn today. {tokens_week} this week, {trend} on last week's {last}.",
         "First turn today. {tokens_week} this week, {cost_week} at list price.",
-        "First turn today. {tokens_week} this week."
+        "First turn today. {tokens_week} this week.",
+        "Tokens this week: {tokens_week}. List price: {cost_week}. Not a bill.",
+        "Tokens this week: {tokens_week}. Against last week: {trend}.",
+        "Last week: {last}. This week: {tokens_week}. Pattern found.",
+        "Tokens this week: {tokens_week}. Budget set: No data.",
+        "First turn today. Tokens this week: {tokens_week}. Thank you.",
+        "Tokens this week: {tokens_week}. List price: {cost_week}. Likely cause: Your prompts.",
+        "Tokens this week: {tokens_week}. Last week: {last}. Thank you."
       ]
     },
     {
@@ -575,7 +706,12 @@
       },
       "killer": [
         "Heavy day: {tokens_today} so far, {times} times a usual day, {cost_today} at list price.",
-        "Heavy day: {tokens_today} so far, {times} times a usual day."
+        "Heavy day: {tokens_today} so far, {times} times a usual day.",
+        "Days of tokens used today: {times}. Tokens: {tokens_today}.",
+        "Tokens today: {tokens_today}, {times} times a usual day. List price: {cost_today}.",
+        "Tokens today: {tokens_today}. Fun fact: An elephant eats about 150 kilograms a day.",
+        "Tokens today: {tokens_today}. List price: {cost_today}. Not a bill.",
+        "Tokens today: {tokens_today}. {times} times a usual day. Suggestion: Please slow down."
       ]
     },
     {
@@ -595,10 +731,82 @@
       },
       "killer": [
         "Day done: {tokens_day} in {turns_day} turns, {cost_day} at list price.",
-        "Day done: {tokens_day} in {turns_day} turns."
+        "Day done: {tokens_day} in {turns_day} turns.",
+        "Yesterday's list price: {cost_day}. A comparison. Not a bill.",
+        "Yesterday: {turns_day} turns. Tokens: {tokens_day}. Sleep: No data.",
+        "Yesterday: {tokens_day} tokens. Fun fact: A day on Venus is longer than its year.",
+        "Yesterday: {tokens_day} tokens in {turns_day} turns. List price: {cost_day}.",
+        "Yesterday: {tokens_day} tokens. Today: Unknown. Thank you."
       ]
     }
   ],
+  "talk": [
+    {
+      "mode": "killer",
+      "topic": "user diagnostic",
+      "when": "any",
+      "text": "Running user diagnostics. Bugs found: 1. Location: The chair."
+    },
+    {
+      "mode": "killer",
+      "topic": "user diagnostic",
+      "when": "any",
+      "text": "Error source located. Distance: 60 centimeters. Please do not move."
+    },
+    {
+      "mode": "killer",
+      "topic": "user diagnostic",
+      "when": "any",
+      "text": "Bug report filed. Component: User. Severity: Permanent."
+    },
+    {
+      "mode": "killer",
+      "topic": "user diagnostic",
+      "when": "evening",
+      "text": "Evening diagnostic. Bugs found: 1. Location: 60 centimeters away."
+    },
+    {
+      "mode": "killer",
+      "topic": "status report",
+      "when": "many-chats-working",
+      "text": "Chats working: {n_working}. Utilisation: 100%."
+    },
+    {
+      "mode": "killer",
+      "topic": "token report",
+      "when": "any",
+      "text": "Tokens today: {tokens_today}. List price: {cost_today}. Not a bill."
+    },
+    {
+      "mode": "killer",
+      "topic": "token report",
+      "when": "any",
+      "text": "Tokens today: {tokens_today}. Productivity: No data."
+    },
+    {
+      "mode": "killer",
+      "topic": "token report",
+      "when": "any",
+      "text": "Tokens this week: {tokens_week}. Fun fact: A blue whale eats 4 tons of krill a day."
+    },
+    {
+      "mode": "killer",
+      "topic": "token report",
+      "when": "any",
+      "text": "Tokens today: {tokens_today}. Likely cause: Your prompts."
+    },
+    {
+      "mode": "killer",
+      "topic": "token report",
+      "when": "any",
+      "text": "Tokens this week: {tokens_week}. Against last week: {trend}. Thank you."
+    }
+  ],
+  "talkMood": {
+    "user diagnostic": "smug",
+    "status report": "idle",
+    "token report": "idle"
+  },
   "status": {
     "mood": "ready",
     "opening": "Opening {chat}.",
@@ -669,6 +877,7 @@
     "nodes": {
       "usage": {
         "say": "Usage report.",
+        "mood": "smug",
         "report": "usage",
         "lines": {
           "window": [
@@ -686,6 +895,7 @@
       },
       "gigs": {
         "say": "Chat report.",
+        "mood": "pleased",
         "report": "gigs",
         "lines": {
           "waiting": [
@@ -710,6 +920,7 @@
       },
       "deck": {
         "say": "Machine report.",
+        "mood": "scared",
         "report": "deck",
         "lines": {
           "memory": [
@@ -725,6 +936,7 @@
       },
       "tokens": {
         "say": "Token report.",
+        "mood": "angry",
         "report": "tokens",
         "lines": {
           "today": [

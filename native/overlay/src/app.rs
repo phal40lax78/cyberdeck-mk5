@@ -45,9 +45,11 @@
 // click that opens it.
 
 mod bend;
+mod choice;
 mod compose;
 mod cue;
 pub(crate) mod demo;
+pub(crate) mod demorun;
 mod dialog;
 mod dock;
 mod next;
@@ -190,6 +192,8 @@ struct CardAt {
     wake: Option<i64>,
     /// how far its talk scrolls back, units (card::Talk); 0 for none
     talk_max: f64,
+    /// the scroll that shows a tall choice's top (card::Card::talk_opens)
+    talk_opens: f64,
 }
 
 impl CardAt {
@@ -351,7 +355,6 @@ struct Host {
     /// the queue's column's window while it shows, 0 for none
     console_win: isize,
     closing: bool,
-    script: String,
     claude_home: String,
     /// VS Code's tabs: (session id, window name) - an open by name's
     tabs: Vec<(String, String)>,
@@ -531,6 +534,8 @@ pub(crate) struct App {
     chip: chip::Chip,
     placed_chip: Option<chip::Placed>,
     card: CardUp,
+    /// a waiting question's choices in the card (app/choice.rs)
+    choose: choice::Choosing,
     /// the card's message box: what is typed for each chat (app/compose.rs)
     typing: compose::Typing,
     /// where each chat's talk was left, by key, for the session
@@ -1079,15 +1084,6 @@ pub(crate) fn disguised(state: &Value) -> bool {
     read_place(state).disguise.is_some()
 }
 
-/// Demo mode's director and scene, in a checkout: the data folder's parent
-/// holds tools/ and design/. None in an install, which has neither.
-pub(crate) fn demo_files(data: &std::path::Path) -> Option<(PathBuf, PathBuf)> {
-    let root = data.parent()?;
-    let tool = root.join("tools").join("overlay_scene.py");
-    let scene = root.join("design/skippy/demo/promo.json");
-    (tool.is_file() && scene.is_file()).then_some((tool, scene))
-}
-
 /// A Skin menu pick: the state's skin, any disguise let go - the pick is
 /// what shows.
 fn pick_skin(st: &mut Place, id: &str) {
@@ -1178,6 +1174,7 @@ impl App {
             chip: chip::Chip::default(),
             placed_chip: None,
             card: CardUp::default(),
+            choose: choice::Choosing::default(),
             typing: compose::Typing::default(),
             card_kept: HashMap::new(),
             card_up: false,
@@ -1739,7 +1736,6 @@ impl App {
             spin: model::t(&u, "spin"),
             console_win: n(&u, "consoleWin") as isize,
             closing: model::t(&u, "closing"),
-            script: s(&u, "script"),
             claude_home: s(&u, "claudeHome"),
             tabs: model::list(&u, "tabs")
                 .iter()
@@ -2460,35 +2456,14 @@ impl App {
     /// Demo mode: a console of its own holds the trigger menu, a key per
     /// scenario laid on this overlay as it is - its chats, settings and
     /// skin (tools/overlay_scene.py --menu --live, over `<data>/scene-in`:
-    /// cue.rs); `p` there plays the promo scene. The director stands in for
+    /// cue.rs); `p` there plays a scene. With no Python the user is
+    /// asked to install it (demorun.rs). The director stands in for
     /// no host, so nothing it draws can fall behind the real one. Q, Esc or
     /// Ctrl+C there, the console closed or End demo (App::demo_end) gives
     /// the skin its lines back; the console stays for the director's log.
     #[cfg(windows)]
     fn demo(&self) {
-        use std::os::windows::process::CommandExt as _;
-        let Some((tool, _scene)) = demo_files(&self.data) else {
-            return;
-        };
-        let q = |p: &std::path::Path| format!("'{}'", p.display().to_string().replace('\'', "''"));
-        let line = format!("py -I -X utf8 {} --menu --live {}", q(&tool), q(&self.data));
-        const CREATE_NEW_CONSOLE: u32 = 0x10;
-        // Not this process's handles: its stdin is the host's pipe, held
-        // by the quit watcher's blocking read, and py.exe stuck behind that
-        // read at its start; its stdout is NUL. The director takes its
-        // window's own console (overlay_scene.own_console).
-        use std::process::Stdio;
-        let r = std::process::Command::new("powershell.exe")
-            .args(["-NoLogo", "-NoProfile", "-NoExit", "-Command", &line])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .creation_flags(CREATE_NEW_CONSOLE)
-            .spawn();
-        match r {
-            Ok(_) => selflog::line("ui: demo mode started"),
-            Err(e) => selflog::line(&format!("ui: demo mode not started: {e}")),
-        }
+        demorun::start(self.data.clone());
     }
 
     /// Its console is Windows' own: no demo mode elsewhere.
@@ -3101,6 +3076,7 @@ impl App {
         let prims = std::mem::take(&mut b.prims);
         self.put_panel(prims, b.width, b.height, None, (0, 0));
         self.built = Some(b);
+        self.panel_log(now_ms);
         self.redrawn();
     }
 
@@ -3301,7 +3277,12 @@ impl App {
             self.key_catch_up(ui::epoch_ms());
         }
         self.card_recall();
-        let card = if shown { self.card_target() } else { None };
+        self.choice_bind(ui::epoch_ms());
+        let mut card = if shown { self.card_target() } else { None };
+        // a choice taller than the view opens at its top
+        if self.choice_opens(card.as_ref().map_or(0.0, |c| c.talk_opens)) {
+            card = self.card_target();
+        }
         let card_on = card.is_some();
         self.card_wake = card.as_ref().and_then(|c| c.wake);
         if let Some(c) = &card {
@@ -3324,6 +3305,7 @@ impl App {
         if let Some(c) = card {
             self.size_px(CARD, c.size.0, c.size.1);
             self.compose_place(&c.prims);
+            self.choice_placed(&c.prims, c.at, ui::epoch_ms());
             scene::show(&self.scenes[CARD], c.prims);
             to[CARD] = c.at;
         }
@@ -3334,6 +3316,7 @@ impl App {
                 || {
                     with_app(|a| {
                         a.hold_tick();
+                        a.choice_tick(ui::epoch_ms());
                         if a.placed {
                             a.layout(a.pos[PANEL]);
                         }
@@ -3370,9 +3353,10 @@ impl App {
         });
         // the flatline over the whole work area
         to[FLAT] = (self.work.left, self.work.top);
-        // the loading screen at its bottom centre
+        // the loading screen, low in the middle
         to[LOAD] = hud::loading_corner(
             rect_of(self.work),
+            rect_of(self.monitor),
             f64::from(self.scenes[LOAD].window().scale_factor()),
         );
         // the stage's window reaches above its box by its pad
@@ -3425,7 +3409,9 @@ impl App {
             let done_was = self.visible[DONE];
             self.set_visible(DONE, marks && self.banner.is_some());
             let log_was = self.visible[LOG];
-            self.set_visible(LOG, marks && self.log_clear(to[LOG], say_at));
+            // Panel view has the log for a new usage window, a disguise none
+            let log = marks || !hud && self.fx.is_none() && self.st.disguise.is_none();
+            self.set_visible(LOG, log && self.log_clear(to[LOG], say_at));
             let flat_was = self.visible[FLAT];
             self.set_visible(FLAT, marks && self.flat.is_some());
             let load_was = self.visible[LOAD];
@@ -3746,6 +3732,13 @@ impl App {
         // the pointer left the panel, and a reply clicked changes the state
         let replies = model::card_replies(self.row_of(&e.key).unwrap_or(&e.row));
         let compose = self.compose_view(&e.row);
+        let ask = open
+            .then(|| {
+                let row = self.row_of(&e.key).unwrap_or(&e.row);
+                (self.choice_view(row, now)).or_else(|| self.choice_lingers(row, modelv?, now))
+            })
+            .flatten();
+        let answered = self.choice_answered(&e.row);
         // the same-file warning follows the row too
         let row = card::with_same_file(&e.row, self.row_of(&e.key));
         let inp = card::In {
@@ -3775,6 +3768,8 @@ impl App {
                 .map(|r| r.1),
             older: self.card_older_line(modelv),
             compose: compose.as_ref(),
+            ask: ask.as_ref(),
+            answered,
         };
         let c = card::build(&inp, &self.m)?;
         // a gauge's card is its keys alone: the gauge already says it
@@ -3784,6 +3779,7 @@ impl App {
             && (self.in_gauges(e) && eq(&model::s(&e.row, "kind"), "usage")
                 || model::row_new(&e.row));
         let talk_max = c.talk.map_or(0.0, |t| t.max);
+        let talk_opens = c.talk_opens();
         let w = if chara { c.hud_width() } else { card::WIDTH };
         // Character view's keys under the card (App::card_keys): the
         // window as wide as they need; a row with none has no keys' strip
@@ -3862,8 +3858,9 @@ impl App {
                 prims,
                 size,
                 at: (at.x, at.y),
-                wake: None,
+                wake: self.choice_wake(now),
                 talk_max,
+                talk_opens,
             };
             return Some(face.close(hit, None, 0.0));
         };
@@ -3906,7 +3903,7 @@ impl App {
                 .map(|per| now + per.clamp(50, 1000));
             // a held key's spinner, 60 a second
             let held = self.card.hold.map(|_| now + 16);
-            [step, bar, self.key_wake(now), held]
+            [step, bar, self.key_wake(now), held, self.choice_wake(now)]
                 .into_iter()
                 .flatten()
                 .min()
@@ -3929,6 +3926,7 @@ impl App {
             at: (at.x, at.y),
             wake,
             talk_max,
+            talk_opens,
         };
         Some(face.close(hit, keys, keys_dx))
     }
@@ -3941,6 +3939,7 @@ impl App {
             self.hide_tip();
         }
         self.compose_leave_now();
+        self.choice_close();
         self.chip.hide();
         self.placed_chip = None;
         // a row pressed on the panel itself is no chip's to drop
@@ -4053,6 +4052,7 @@ impl App {
         if key.is_empty() || !row_ok || self.popup.is_some() {
             self.card_keep();
             self.card.key.clear();
+            self.choice_none();
             return;
         }
         // an ask for earlier messages with no answer in OLDER_WAIT: failed,
@@ -4110,6 +4110,7 @@ impl App {
                 self.cmd(&card_verb(&key, self.card.more));
             }
         }
+        self.choice_look();
         // a scene's made-up row has no transcript for the host to read (its
         // `card` ask is kept off the host, App::cmd): its card's model is the
         // row's own `card`, set by the scene's patches, so a later patch moves
@@ -4866,6 +4867,61 @@ mod tests {
         assert!(!a.visible[DONE], "hidden in Panel view");
     }
 
+    /// A usage window begun anew has its line in Panel view too, where a
+    /// chat's pickups have none; it goes after its time.
+    #[test]
+    fn a_new_usage_window_is_in_the_log_in_both_views() {
+        for hud in [true, false] {
+            let mut a = test_app(if hud { "window-hud" } else { "window-panel" });
+            a.shown = true;
+            a.hud_shown = hud;
+            a.placed = true;
+            a.monitor = RECT {
+                left: 0,
+                top: 0,
+                right: 1920,
+                bottom: 1080,
+            };
+            a.work = RECT {
+                left: 0,
+                top: 0,
+                right: 1920,
+                bottom: 1040,
+            };
+            a.pos[PANEL] = (700, 400);
+            let now = ui::epoch_ms();
+            let snap = |reset: i64, picks: Value| {
+                std::rc::Rc::new(json!({
+                    "rows": [{"key": "s:1", "kind": "session", "provider": "claude",
+                              "status": "idle", "title": "Draw the map"}],
+                    "pickups": picks,
+                    "header": {"usage": [{"provider": "claude", "at": now, "windows": [
+                        {"label": "5h", "percent": 40, "resetsAt": reset}]}]}}))
+            };
+            let draw = |a: &mut App, now: i64| {
+                if hud {
+                    a.redraw_hud(now);
+                } else {
+                    a.panel_log(now);
+                }
+            };
+            a.snap = snap(now + 1000, json!([]));
+            draw(&mut a, now);
+            assert!(a.log.verbs().is_empty(), "none has begun");
+            a.snap = snap(
+                now + 5 * 3_600_000,
+                json!([{"id": "p", "key": "s:1", "verb": "pushed", "what": "main",
+                        "red": false, "at": 0}]),
+            );
+            draw(&mut a, now + 2000);
+            assert!(a.log.verbs().contains(&"NEW 5H WINDOW"), "hud {hud}");
+            assert_eq!(a.log.verbs().len(), if hud { 2 } else { 1 });
+            assert!(a.log_clear(a.bent_at[LOG].expect("drawn"), None));
+            draw(&mut a, now + 60_000);
+            assert!(a.log.verbs().is_empty() && !a.log_clear(a.pos[LOG], None));
+        }
+    }
+
     /// The pickup log in its window at the lower left: what the first
     /// snapshot holds is old news; a new one shows, its line is an entry
     /// with its chat's row, under a stage row laid over it; a rest holds it
@@ -4965,7 +5021,9 @@ mod tests {
         a.card_tick();
         assert!(a.card.open, "open as it comes");
         let card = a.card_target().expect("the card");
-        assert!(card.prims.iter().any(|p| p.text == "Draw the map"));
+        // (its title is being typed: hud::typed_at)
+        let title = |t: &str| t.starts_with("Dr") && "Draw the map".starts_with(t);
+        assert!(card.prims.iter().any(|p| title(&p.text)));
         // a newer line pushes it up: the card goes with it
         a.snap = snap(&["a", "b", "c"]);
         a.redraw_hud(now);
@@ -5283,6 +5341,10 @@ mod tests {
     /// with the panel's keys, the host's own kept, read back the same; no
     /// skin key, or an empty one, is the default.
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn the_skin_round_trips_through_the_state() {
         let st = Place {
             x: Some(10),
@@ -5349,6 +5411,10 @@ mod tests {
     /// written back, `disguise` true and no `disguiseAt`. `disguise` false
     /// is off, the pick worn.
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn a_fresh_state_starts_disguised() {
         for v in [json!({}), Value::Null, json!({"skin": "mini"})] {
             let st = read_place(&v);
@@ -5372,6 +5438,10 @@ mod tests {
     /// old keys go. An `unmask` naming the default, or none, is no pack;
     /// beside a `disguise` key it is passed over.
     #[test]
+    #[cfg_attr(
+        feature = "panel-only",
+        ignore = "the views' own: a panel-only build has no skins"
+    )]
     fn the_old_unmask_keys_migrate_to_the_pick_disguised() {
         let t = 1_800_000_000_000;
         let old = json!({"skin": "default", "unmask": "mini", "unmaskAt": t, "recentCount": 3});
@@ -5499,9 +5569,9 @@ mod tests {
     }
 
     /// The Settings window's Refresh comes back through the host as a bare
-    /// verb and reads data/skins/ again; Demo mode outside a checkout does
-    /// nothing; every other bare verb from the host is still dropped, and a
-    /// panel-only build ignores both.
+    /// verb and reads data/skins/ again; every other bare verb from the host
+    /// but Demo mode's, which would open its console here, is still dropped,
+    /// and a panel-only build ignores both.
     #[test]
     fn the_host_may_refresh_the_skins_and_nothing_else_bare() {
         let mut a = test_app("host-bare-verbs");
@@ -5509,7 +5579,6 @@ mod tests {
         std::fs::create_dir_all(a.data.join("skins").join("late")).unwrap();
         let listed = |a: &App| a.skins.iter().any(|p| p.id == "late");
         assert!(!listed(&a));
-        a.act("demo", true);
         a.act("phone", true);
         a.act("restart-now", true);
         assert!(!a.data.join("overlay-cmd").exists());
@@ -6084,6 +6153,7 @@ mod tests {
                 assert!(a.swap_at.is_some());
                 a.redraw_hud(t + 100);
                 assert!(a.swap_at.is_none(), "over");
+                assert_eq!(a.anim.swap_bytes(), 0, "its sheet let go");
                 assert_eq!(pic(&a), (6, [0, 0, 8, 6], 1.0), "the face, from frame 0");
                 // the end's own redraw is the face at rest, not a pop's step
                 let rect = |a: &App| {

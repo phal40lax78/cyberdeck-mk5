@@ -339,7 +339,7 @@ $sc = [ordered]@{}
 
 $sc['mascot.1'] = @{ What = 'the mascot animates on the live panel, its timer runs with the quest list folded, stops hidden and out of a full screen and resumes on the frame it left; its processor and private bytes'; Run = {
         $id = 'mascot.1'
-        # (a) the default skin at 15 fps: stage captures a few frames apart differ, inside the character's box only
+        # (a) the default skin, idle at 10 fps: stage captures a few frames apart differ, inside the character's box only
         $sb = New-LiveSandbox 'mascot1a'
         Write-LiveSnap $sb -Rows @((New-LiveRow -Title 'mascot idle' -Status idle))
         $ov = Start-SkOverlay $sb
@@ -363,8 +363,13 @@ $sc['mascot.1'] = @{ What = 'the mascot animates on the live panel, its timer ru
         $a = [SkinCycles]::Proc($h); Wait-LiveMs $ov 12000; $b = [SkinCycles]::Proc($h)
         $pct = [Math]::Round((($b - $a) / 12 / $cps) * 100, 1)
         $mb = Get-SkMB $ov
-        Check $id ($pct -lt 15) "open at 15 fps the exe takes $pct % of a core over 12 s (budget 15 %)"
+        Check $id ($pct -lt 15) "open at 10 fps the exe takes $pct % of a core over 12 s (budget 15 %)"
         Check $id ($mb -lt 60) "private bytes $mb MB with the default atlas on show (budget 60 MB)"
+        # a face switch has played the swap's own sheet, which is let go with it
+        Write-LiveSnap $sb -Rows @((New-LiveRow -Title 'mascot idle' -Status busy))
+        Wait-LiveMs $ov 4000
+        $mb = Get-SkMB $ov
+        Check $id ((Get-SkLogLines $ov '^ui: mood ready').Count -eq 1 -and $mb -lt 60) "private bytes $mb MB after a face switch (budget 60 MB)"
         $null = Stop-LiveOverlay $ov
 
         # (b) a 1 fps pack of five solid frames: the frame on show is the proof of the timer
@@ -413,7 +418,7 @@ $sc['mascot.1'] = @{ What = 'the mascot animates on the live panel, its timer ru
         Check $id ($f0 -and $f1 -and $f0 -ne $f1) "with the quest list folded the timer runs on ($f0 then $f1 2.3 s later)"
         $null = Send-LiveDrive $ov 'click fold' -SettleMs 300
         $null = Stop-LiveOverlay $ov
-        Hand $id 'by eye: the mascot looks right while it animates; the processor over a full minute and the private bytes against 6.8 MB plus one decoded atlas (7,864,320 B) on this PC. The panel itself, not the mascot, is the load at this size, so the cycles are a budget, not the proof of the stop; the frame test above is the proof' } }
+        Hand $id 'by eye: the mascot looks right while it animates; the processor over a full minute and the private bytes against 6.8 MB plus one decoded atlas (47,185,920 B) on this PC. The panel itself, not the mascot, is the load at this size, so the cycles are a budget, not the proof of the stop; the frame test above is the proof' } }
 
 # ---- mascot ------------------------------------------------
 
@@ -696,7 +701,7 @@ $sc['mascot.3'] = @{ What = 'Tier 1 of a pack''s swap atlas (private Skippy pack
                 $held = $w.Frames | Where-Object { $_.N -gt 0 } | Select-Object -First 1
                 $stall = if ($held) { $held.T - $w.First.T } else { 0 }
                 if ($stall -gt 100) {
-                    Hand $id ("switch ${n}: {0:N0} ms from the pick-up to the warp's first lit picture: the new face's sheet (and at the first switch the swap's) is decoded on the UI thread before the warp's clock starts (App.swap_start; FUTURE_WORK 'A mood switch decodes on the UI thread'), the old face standing still meanwhile. No frame is lost to it. Lit pictures seen: {1}" -f $stall, ($w.Frames | Where-Object { $_.N -gt 0 } | Measure-Object).Count)
+                    Hand $id ("switch ${n}: {0:N0} ms from the pick-up to the warp's first lit picture: the new face's sheet (and the swap's) is decoded on the UI thread before the warp's clock starts (App.swap_start; FUTURE_WORK 'A mood switch decodes on the UI thread'), the old face standing still meanwhile. No frame is lost to it. Lit pictures seen: {1}" -f $stall, ($w.Frames | Where-Object { $_.N -gt 0 } | Measure-Object).Count)
                 }
             }
             Dispose-SkBurst $sw
@@ -814,7 +819,7 @@ $sc['skin-menu.1'] = @{ What = 'the menu by the drive in both views and both the
         # Demo mode (the Record mode the step names; no menu item of its own, so the drive asks for it): a data folder that is no checkout refuses it
         $null = Send-LiveDrive $ov 'menu demo' -SettleMs 600
         $lg = Get-SkLog $ov
-        Check $id ($lg -notmatch 'ui: menu demo' -and $lg -notmatch 'ui: demo mode') 'Demo mode is refused here (no tools/overlay_scene.py beside the data folder): asking for it does nothing'
+        Check $id ($lg -notmatch 'ui: menu demo' -and $lg -notmatch 'ui: demo mode') 'Demo mode is refused here (no tools/overlay_scene.py beside the data folder): a drive asking for it does nothing'
         $null = Send-LiveDrive $ov 'menu character-view' -SettleMs 2500
         Check $id ([bool](Get-LiveUi $ov).drawn.hud -and (Get-SkLog $ov) -match 'ui: menu character-view') 'the menu item Character view brings the HUD back, and a pick that is not refused is logged (the control of the Demo line above)'
         $null = Stop-LiveOverlay $ov
@@ -896,7 +901,8 @@ $sc['skin-menu.2'] = @{ What = 'Skin menu picks wear a pack, a broken one is gre
         $null = New-SkPack $sb 'sk-a' $mA -Version '2.0.0' -Name 'Pack A'
         $null = Send-LiveDrive $ov 'menu skin-refresh' -SettleMs 1200
         Check $id ((& $skin) -eq 'sk-a' -and (Read-SkFace $ov $pal) -eq 'a') 'the folder put back and Refresh: the pack is worn again'
-        # a dozen switches
+        # a dozen switches, begun and ended on the default, whose sheet is the largest here
+        $null = Send-LiveDrive $ov 'menu skin default' -SettleMs 1200
         $mb0 = Get-SkMB $ov
         $wrong = 0
         for ($i = 0; $i -lt 12; $i++) {
@@ -951,6 +957,8 @@ function Invoke-SkLinesRun {
     $r.DoneShownS = $sw.Elapsed.TotalSeconds
     $r.Lines = @(Get-SkLogLines $ov '^ui: line ')
     $r.LineMood = @(Get-SkLogLines $ov '^ui: mood .*: a line is said$').Count
+    # the line's end switches the face back: its transition's sheet is held while it plays (0.6 s)
+    Wait-LiveMs $ov 2000
     $r.MB1 = Get-SkMB $ov
     $r.Log1 = Get-SkLog $ov
     $null = Stop-LiveOverlay $ov
@@ -1077,7 +1085,7 @@ $sc['panel-lifecycle-tray.1'] = @{ What = 'S23.7: hiding (the hotkey; the X does
         $n = @(Get-SkLogLines $ov '^ui: balloon').Count
         Check $id ($ok -and $n -eq 1) "a balloon event is shown once ($n 'ui: balloon' lines over 4 s of snapshots carrying it)"
         $null = Stop-LiveOverlay $ov
-        Hand $id 'the balloon''s once-only rule is the host''s (the host decides when to send the event); a new shell or VS Code window not starting a closed overlay, and cyberdeck starting it, are the PowerShell side: Tier 0 overlay-closed.json (tests/vectors/overlay-closed.ps1, collect/tests/closed.rs) and tests/sections/overlay.ps1. The real Explorer tray icon and its real balloon are by hand' } }
+        Hand $id 'the balloon''s once-only rule is the host''s (the host decides when to send the event); a new shell or VS Code window not starting a closed overlay, and cyberdeck starting it, are the PowerShell side: Tier 0 overlay-closed.json (collect/tests/closed.rs) and tests/sections/overlay.ps1. The real Explorer tray icon and its real balloon are by hand' } }
 
 $sc['panel-lifecycle-tray.2'] = @{ What = 'S23.18: a close by hand held in the panel - closing from the first snapshot keeps the panel away, the tray icon and hotkey only ask the host to show it, a snapshot without closing brings it back; the host''s part is Tier 0'; Run = {
         $id = 'panel-lifecycle-tray.2'
@@ -1098,14 +1106,14 @@ $sc['panel-lifecycle-tray.2'] = @{ What = 'S23.18: a close by hand held in the p
         $ok = Wait-SkFor $ov { (Get-SkSeen $ov) -ge 1 } 8000
         Check $id $ok 'the host starting it again (ui.closing false: cyberdeck inside the balloon''s 4 s, chatinstall) brings the panel up'
         $null = Stop-LiveOverlay $ov
-        Hand $id 'the host''s half, by Tier 0 not by this file: close -> balloon "Closed until you next sign in", 4 s hold, host end, closedSignIn in overlay-state.json against the sign-in, lifted at every start (collect/src/host/close.rs and host/mod.rs tests; native/vectors/overlay-closed.json via collect/tests/closed.rs and tests/vectors/overlay-closed.ps1: Test-ChatOverlayClosedByHand, Set-ChatOverlayClosed). chatuninstall then chatinstall and a new shell are PowerShell commands that need a real profile (tests/sections/overlay.ps1, lazy-shell.ps1). Real sign-out and sign-in is by hand' } }
+        Hand $id 'the host''s half, by Tier 0 not by this file: close -> balloon "Closed until you next sign in", 4 s hold, host end, closedSignIn in overlay-state.json against the sign-in, lifted at every start (collect/src/host/close.rs and host/mod.rs tests; native/vectors/overlay-closed.json via collect/tests/closed.rs). chatuninstall then chatinstall and a new shell are PowerShell commands that need a real profile (tests/sections/overlay.ps1, lazy-shell.ps1). Real sign-out and sign-in is by hand' } }
 
 # ---- the tray icon's tooltip and menu ---------------------------------
 
 $sc['tray-menu.1'] = @{ What = 'S23.9: the tooltip is TIER0 (not asserted here), the menu items the tray no longer has and what stands in for each, the host reset sending the panel to its top right'; Run = {
         $id = 'tray-menu.1'
         # the tooltip text and its cap: only the Tier 0 vector reaches the tooltip builder, a read of the vector file here proved nothing of the code
-        Write-Host "TIER0 $id : the tooltip words ('Mk.5: no chats open', every count, week holds, reloads) and the cut at 127 UTF-16 units with an ellipsis (the old 63 cut, with its 'resets 13:00' case, is now 127): native/vectors/overlay-clock.json through collect/tests and tests/vectors/overlay-clock.ps1; the exe makes no tray icon here, so no running overlay shows one"
+        Write-Host "TIER0 $id : the tooltip words ('Mk.5: no chats open', every count, week holds, reloads) and the cut at 127 UTF-16 units with an ellipsis (the old 63 cut, with its 'resets 13:00' case, is now 127): native/vectors/overlay-clock.json through native/overlay/src/clock.rs''s tests; the exe makes no tray icon here, so no running overlay shows one"
         # the menu items the step names, Lock / Hide / Collapse / Refresh usage / Move to top right / Quit: the tray menu is no longer that list
         foreach ($old in 'Lock', 'Hide', 'Collapse', 'Refresh usage', 'Move to top right', 'Quit') {
             Hand $id "tray menu item '$old' is obsolete, the tray menu no longer has it (the panel's bar buttons, the tray icon click and the host's commands do these things; the tray menu is the skin and Character view's)"
@@ -1143,7 +1151,7 @@ $sc['tray-menu.1'] = @{ What = 'S23.9: the tooltip is TIER0 (not asserted here),
         Check $id ([bool]$m.open) 'stand-in: a right-click on the character opens its menu'
         $null = Send-LiveDrive $ov 'menu-close' -SettleMs 300
         $null = Stop-LiveOverlay $ov
-        Hand $id 'the real tray icon (a click on it, its tooltip over it, its right-click menu in the real Explorer tray) and the icon art at 150 percent display scaling are by hand; the icon art itself is read in shard-icon.1; the tooltip text and cap are Tier 0 (overlay-clock.json via collect/tests and tests/vectors/overlay-clock.ps1)' } }
+        Hand $id 'the real tray icon (a click on it, its tooltip over it, its right-click menu in the real Explorer tray) and the icon art at 150 percent display scaling are by hand; the icon art itself is read in shard-icon.1; the tooltip text and cap are Tier 0 (overlay-clock.json via native/overlay/src/clock.rs''s tests)' } }
 
 # ---- a pack as a .zip ------------------------------------------------
 
@@ -1204,7 +1212,7 @@ $sc['skin-pack-zip.1'] = @{ What = 'S23.20: the exe''s import, export and list o
             @{ Zip = 'two.zip'; Like = 'This .zip holds more than one pack (*'; Tag = 'two packs in one .zip' },
             @{ Zip = 'd64.zip'; Like = '*Deflate64*'; Tag = 'Deflate64' },
             @{ Zip = 'junk.zip'; Like = 'This file is not a .zip, or it is damaged.'; Tag = 'not a .zip' },
-            @{ Zip = 'defaultid.zip'; Like = '*built-in Default''s id*'; Tag = 'the built-in Default''s id' })
+            @{ Zip = 'defaultid.zip'; Like = '*built-in skin''s id*'; Tag = 'the built-in skin''s id' })
         foreach ($c in $refuse) {
             $r = & $cli @('--skin-import', $sb.Data, (Join-Path $zips $c.Zip))
             Check $id ($r.Exit -eq 1 -and $r.Json.outcome -eq 'refused' -and $r.Json.ok -eq $false -and ([string]$r.Json.error) -like $c.Like) "refused, $($c.Tag): exit $($r.Exit), '$($r.Json.error)'"
@@ -1231,7 +1239,7 @@ $sc['skin-pack-zip.1'] = @{ What = 'S23.20: the exe''s import, export and list o
 
         # export: Default as a starter, a pack of the user's, and what is saved imports again
         $r = & $cli @('--skin-export', $sb.Data, 'default', (Join-Path $out 'my-pack.zip'))
-        Check $id ($r.Exit -eq 0 -and $r.Json.outcome -eq 'exported' -and $r.Json.id -eq 'my-pack' -and $r.Json.starter -eq $true -and $r.Json.files -eq 20 -and (Test-Path -LiteralPath (Join-Path $out 'my-pack.zip'))) "Default exports as a new pack named after the file: exit $($r.Exit), id $($r.Json.id), starter $($r.Json.starter), $($r.Json.files) files"
+        Check $id ($r.Exit -eq 0 -and $r.Json.outcome -eq 'exported' -and $r.Json.id -eq 'my-pack' -and $r.Json.starter -eq $true -and $r.Json.files -eq 22 -and (Test-Path -LiteralPath (Join-Path $out 'my-pack.zip'))) "Default exports as a new pack named after the file: exit $($r.Exit), id $($r.Json.id), starter $($r.Json.starter), $($r.Json.files) files"
         $r = & $cli @('--skin-import', $sb.Data, (Join-Path $out 'my-pack.zip'))
         Check $id ($r.Exit -eq 0 -and $r.Json.id -eq 'my-pack' -and $r.Json.version -eq '0.1.0') "that starter imports as a pack of its own: exit $($r.Exit), $($r.Json.id) $($r.Json.version)"
         $r = & $cli @('--skin-export', $sb.Data, 'zp-explorer', (Join-Path $out 'zp-explorer-1.0.0.zip'))

@@ -1,17 +1,19 @@
 //! What agy keeps of a chat outside its transcript: its title and its folder,
-//! in `<home>\conversation_summaries.db` ([summary], the port of
-//! [Get-AgySummaries](src/providers.ps1) for one chat). Vector:
-//! native/vectors/agy-info.json.
+//! in `<home>\conversation_summaries.db` ([summaries] reads a whole store,
+//! [summary] one
+//! chat of it). Vectors: native/vectors/agy-info.json, and the index's.
 //!
 //! The db is SQLite in WAL mode and agy has it open, so it is never opened
 //! where it lies: it and its `-wal` are copied into a scratch folder under
-//! data/ and read there, as PowerShell does, through Windows' own
-//! `winsqlite3.dll`. The dll is loaded when it is first asked for, so an exe
-//! runs without it.
+//! data/ and read there, as PowerShell does, through the system's own SQLite:
+//! `winsqlite3.dll`, loaded when it is first asked for, so an exe runs
+//! without it, or a Mac's `libsqlite3.dylib` (PowerShell has none there).
 //!
 //! [summary] is None for any doubt (no dll, a copy that fails, another
 //! schema, an escape in a folder's address that is no UTF-8) and its caller
-//! has another way: the console's step, a repeat's own ended job.
+//! has another way: the console's step, a repeat's own ended job. The chat
+//! index takes what there is instead ([Summaries::of]), as PowerShell's
+//! degraded map does.
 
 use crate::live::index::dto_try_parse;
 use crate::live::signals::guid;
@@ -19,12 +21,21 @@ use crate::live::tail::{get_string, open_read};
 use crate::time::{Flavour, Instant};
 use crate::transcript::{AGY_PLAN, net_trim, unescape_json};
 use regex::Regex;
+use std::collections::{HashMap, HashSet};
 use std::ffi::CStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+/// The tests' db maker.
+#[cfg(all(test, any(windows, target_os = "macos")))]
+#[path = "../tests/common/agydb.rs"]
+#[allow(unsafe_code)]
+mod agydb;
+
 const DB: &str = "conversation_summaries.db";
+/// The columns [summaries] asks for.
+const ALL: &CStr = c"SELECT conversation_id, title, last_modified_time, workspace_uris, killed FROM conversation_summaries";
 
 /// The first folder of `workspace_uris`, a JSON list read as text.
 static FOLDER: LazyLock<Regex> =
@@ -37,7 +48,7 @@ static LAST: LazyLock<Regex> = LazyLock::new(|| {
     .expect("last-conversations regex")
 });
 
-/// One chat of [Get-AgySummaries](src/providers.ps1)'s map.
+/// One chat of the map [summaries] gives.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Summary {
     /// empty where agy gave it none
@@ -47,32 +58,85 @@ pub struct Summary {
     pub modified: Option<Instant>,
 }
 
-/// The summary of the chat `id` in the store `home`; `data` is where the
-/// scratch copy goes. A chat neither the db nor last_conversations.json
-/// names is an empty one; None where only PowerShell can say.
-pub fn summary(data: &Path, home: &Path, id: &str, fl: Flavour) -> Option<Summary> {
-    let mut sum = Summary::default();
+/// The chats of one store, by id, from one copy of
+/// its db. Ids are compared without case, as the keys of a PowerShell
+/// hashtable are.
+#[derive(Clone, Debug, Default)]
+pub struct Summaries {
+    by_id: HashMap<String, Summary>,
+    /// ids whose folder's address has escapes that are no UTF-8
+    bad: HashSet<String>,
+    /// the db is there and did not read: the map then holds what
+    /// last_conversations.json alone says, as PowerShell's does
+    pub failed: bool,
+}
+
+impl Summaries {
+    /// What there is of the chat `id`, doubts and all: a db that did not read
+    /// leaves last_conversations.json's folder, and a folder address that
+    /// cannot be read is no folder. None for a chat nothing names.
+    pub fn of(&self, id: &str) -> Option<&Summary> {
+        self.by_id.get(&id.to_lowercase())
+    }
+
+    /// The summary of the chat `id`, an empty one for a chat nothing names;
+    /// None where only PowerShell can say.
+    pub fn known(&self, id: &str) -> Option<Summary> {
+        if self.failed || self.bad.contains(&id.to_lowercase()) {
+            return None;
+        }
+        Some(self.of(id).cloned().unwrap_or_default())
+    }
+}
+
+/// The summaries of the store `home`; `data` is where the scratch copy goes.
+pub fn summaries(data: &Path, home: &Path, fl: Flavour) -> Summaries {
+    let mut out = Summaries::default();
     if home.join(DB).exists() {
-        // ids are the map's keys, which PowerShell compares without case; the
-        // last row of one id is the one it keeps
-        const ALL: &CStr = c"SELECT conversation_id, title, last_modified_time, workspace_uris, killed FROM conversation_summaries";
-        for row in read_copy(data, home, ALL, fl)? {
-            let [key, title, at, uris, killed] = row;
-            if !key.eq_ignore_ascii_case(id) {
-                continue;
+        match read_copy(data, home, ALL, fl) {
+            // the last row of one id is the one PowerShell's map keeps
+            Some(rows) => {
+                for [id, title, at, uris, killed] in rows {
+                    let id = id.to_lowercase();
+                    let cwd = folder(&uris, fl);
+                    if cwd.is_none() {
+                        out.bad.insert(id.clone());
+                    } else {
+                        out.bad.remove(&id);
+                    }
+                    out.by_id.insert(
+                        id,
+                        Summary {
+                            title: plain(&title),
+                            cwd: cwd.flatten(),
+                            killed: set(&killed),
+                            modified: dto_try_parse(&at, fl),
+                        },
+                    );
+                }
             }
-            sum = Summary {
-                title: plain(&title),
-                cwd: folder(&uris, fl)?,
-                killed: set(&killed),
-                modified: dto_try_parse(&at, fl),
-            };
+            None => out.failed = true,
         }
     }
-    if sum.cwd.as_deref().is_none_or(str::is_empty) {
-        sum.cwd = last_folder(home, id, fl);
+    // a chat the db gave no folder: the one it was last in, the first that is
+    // not empty
+    for (id, folder) in last_folders(home, fl) {
+        let id = id.to_lowercase();
+        if out.bad.contains(&id) {
+            continue;
+        }
+        let sum = out.by_id.entry(id).or_default();
+        if sum.cwd.as_deref().is_none_or(str::is_empty) {
+            sum.cwd = Some(folder);
+        }
     }
-    Some(sum)
+    out
+}
+
+/// The summary of the chat `id` in the store `home` ([Summaries::known] of
+/// [summaries]).
+pub fn summary(data: &Path, home: &Path, id: &str, fl: Flavour) -> Option<Summary> {
+    summaries(data, home, fl).known(id)
 }
 
 /// A title or a preview as a row shows it: a plan run's `/plan ` taken off.
@@ -135,15 +199,18 @@ pub fn chats(data: &Path, home: &Path, fl: Flavour) -> Option<Vec<Chat>> {
     )
 }
 
-/// The folder `cache\last_conversations.json` says the chat was last in. Read
-/// as text: agy writes one folder under two drive-letter cases.
-fn last_folder(home: &Path, id: &str, fl: Flavour) -> Option<String> {
-    let bytes = read_all(&home.join("cache").join("last_conversations.json"))?;
+/// Each chat `cache\last_conversations.json` names, and the folder it says the
+/// chat was last in; an empty folder is passed over. Read as text: agy writes
+/// one folder under two drive-letter cases.
+fn last_folders(home: &Path, fl: Flavour) -> Vec<(String, String)> {
+    let Some(bytes) = read_all(&home.join("cache").join("last_conversations.json")) else {
+        return Vec::new();
+    };
     let text = get_string(&bytes, fl);
     LAST.captures_iter(&text)
-        .filter(|m| m[2].eq_ignore_ascii_case(id))
-        .map(|m| unescape_json(&m[1], fl))
-        .find(|f| !f.is_empty())
+        .map(|m| (m[2].to_string(), unescape_json(&m[1], fl)))
+        .filter(|(_, folder)| !folder.is_empty())
+        .collect()
 }
 
 fn read_all(path: &Path) -> Option<Vec<u8>> {
@@ -152,10 +219,11 @@ fn read_all(path: &Path) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// [ConvertFrom-AgyFileUri](src/providers.ps1): `file:///c:/dir/my%20x/` as
+/// `file:///c:/dir/my%20x/` as
 /// `c:\dir\my x`, a drive alone as `c:\`, `file://host/share` as
-/// `\\host\share`. None for escapes that are no UTF-8, which .NET leaves as
-/// they are written.
+/// `\\host\share`. Off Windows an address with no drive and no host keeps its
+/// slashes: `file:///Users/me` is `/Users/me`. None for escapes that are no
+/// UTF-8, which .NET leaves as they are written.
 pub fn from_file_uri(uri: &str) -> Option<String> {
     let rest = match uri.get(..7) {
         Some(p) if p.eq_ignore_ascii_case("file://") => &uri[7..],
@@ -171,6 +239,10 @@ pub fn from_file_uri(uri: &str) -> Option<String> {
     } else {
         format!("//{r}")
     };
+    if !cfg!(windows) && !drive && !r.starts_with("//") {
+        let cut = r.trim_end_matches('/');
+        return Some(if cut.is_empty() { "/" } else { cut }.to_string());
+    }
     let mut r = r.replace('/', "\\").trim_end_matches('\\').to_string();
     let b = r.as_bytes();
     if b.len() == 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
@@ -232,19 +304,15 @@ fn read_copy<const N: usize>(
     )
 }
 
-/// `winsqlite3.dll`, as far as one SELECT needs it.
-#[cfg(windows)]
+/// The system's own SQLite, as far as one SELECT needs it: Windows'
+/// `winsqlite3.dll`, macOS' `libsqlite3.dylib`.
+#[cfg(any(windows, target_os = "macos"))]
 #[allow(unsafe_code)]
 mod sqlite {
     use std::ffi::{CStr, CString, c_char, c_int, c_void};
-    use std::mem::transmute;
     use std::path::Path;
     use std::ptr::{null, null_mut};
     use std::sync::LazyLock;
-    use windows::Win32::System::LibraryLoader::{
-        GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
-    };
-    use windows::core::{PCSTR, w};
 
     type Handle = *mut c_void;
 
@@ -260,8 +328,6 @@ mod sqlite {
     type BytesFn = unsafe extern "C" fn(Handle, c_int) -> c_int;
     /// step, finalize and close
     type OneFn = unsafe extern "C" fn(Handle) -> c_int;
-    /// What GetProcAddress gives for any name.
-    type AnyFn = unsafe extern "system" fn() -> isize;
 
     struct Api {
         open: OpenFn,
@@ -273,10 +339,19 @@ mod sqlite {
         close: OneFn,
     }
 
-    /// Loaded once, from System32 alone, and never unloaded.
+    /// Loaded once, from the system alone, and never unloaded.
     static API: LazyLock<Option<Api>> = LazyLock::new(load);
 
+    #[cfg(windows)]
     fn load() -> Option<Api> {
+        use std::mem::transmute;
+        use windows::Win32::System::LibraryLoader::{
+            GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+        };
+        use windows::core::{PCSTR, w};
+        /// What GetProcAddress gives for any name.
+        type AnyFn = unsafe extern "system" fn() -> isize;
+
         // SAFETY: each name is an exported function of winsqlite3.dll, whose
         // C signature is the field's; the dll stays loaded.
         unsafe {
@@ -293,6 +368,41 @@ mod sqlite {
                 close: transmute::<AnyFn, OneFn>(find(c"sqlite3_close")?),
             })
         }
+    }
+
+    /// Linked, not looked up: every macOS has it.
+    #[cfg(target_os = "macos")]
+    fn load() -> Option<Api> {
+        #[link(name = "sqlite3")]
+        unsafe extern "C" {
+            fn sqlite3_open_v2(
+                file: *const c_char,
+                db: *mut Handle,
+                flags: c_int,
+                vfs: *const c_char,
+            ) -> c_int;
+            fn sqlite3_prepare_v2(
+                db: Handle,
+                sql: *const c_char,
+                n: c_int,
+                stmt: *mut Handle,
+                tail: *mut *const c_char,
+            ) -> c_int;
+            fn sqlite3_step(stmt: Handle) -> c_int;
+            fn sqlite3_column_text(stmt: Handle, col: c_int) -> *const u8;
+            fn sqlite3_column_bytes(stmt: Handle, col: c_int) -> c_int;
+            fn sqlite3_finalize(stmt: Handle) -> c_int;
+            fn sqlite3_close(db: Handle) -> c_int;
+        }
+        Some(Api {
+            open: sqlite3_open_v2,
+            prepare: sqlite3_prepare_v2,
+            step: sqlite3_step,
+            text: sqlite3_column_text,
+            bytes: sqlite3_column_bytes,
+            finalize: sqlite3_finalize,
+            close: sqlite3_close,
+        })
     }
 
     /// The open db and its statement, closed whatever happens.
@@ -353,7 +463,7 @@ mod sqlite {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 mod sqlite {
     pub fn query<const N: usize>(
         _: &std::path::Path,
@@ -380,7 +490,79 @@ mod tests {
         );
     }
 
-    #[cfg(windows)]
+    #[cfg(not(windows))]
+    #[test]
+    fn a_folder_with_no_drive_keeps_its_slashes_off_windows() {
+        for (uri, want) in [
+            ("file:///Users/me/my%20x/", "/Users/me/my x"),
+            ("file:///", "/"),
+        ] {
+            assert_eq!(from_file_uri(uri).as_deref(), Some(want), "{uri}");
+        }
+    }
+
+    /// A db of `sql` in `home`, made and closed.
+    #[cfg(any(windows, target_os = "macos"))]
+    fn make_db(home: &Path, sql: &[&str]) {
+        let input = serde_json::json!({ "db": sql, "wal": [] });
+        super::agydb::make_db(home, home, &input);
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
+    #[test]
+    fn a_stores_summaries_from_one_copy() {
+        const TABLE: &str = "CREATE TABLE conversation_summaries (conversation_id text, title text, last_modified_time text, workspace_uris text, killed numeric);";
+        let row = |id: &str, title: &str, uris: &str, killed: u8| {
+            format!(
+                "INSERT INTO conversation_summaries VALUES ('{id}', '{title}', '2026-10-19 09:00:00', '{uris}', {killed});"
+            )
+        };
+        let root = std::env::temp_dir().join(format!("agysums-{}", guid()));
+        let (home, data) = (root.join("home"), root.join("data"));
+        fs::create_dir_all(home.join("cache")).unwrap();
+        fs::create_dir_all(&data).unwrap();
+        let rows = [
+            row("AB", "first", r#"["file:///c:/one"]"#, 1),
+            row("ab", "last", r#"["file:///c:/two"]"#, 0),
+            row("bad", "kept", r#"["file:///c:/a%FF"]"#, 0),
+            row("bare", "no folder", "[]", 0),
+        ];
+        let mut sql = vec![TABLE];
+        sql.extend(rows.iter().map(String::as_str));
+        make_db(&home, &sql);
+        fs::write(
+            home.join("cache").join("last_conversations.json"),
+            r#"{"c:\\l":"00000000-0000-0000-0000-00000000000a","":"00000000-0000-0000-0000-00000000000b"}"#,
+        )
+        .unwrap();
+        let s = summaries(&data, &home, Flavour::Core);
+        assert!(!s.failed);
+        // ids without case, the last row wins
+        let ab = s.known("Ab").unwrap();
+        assert_eq!((ab.title.as_str(), ab.killed), ("last", false));
+        assert_eq!(ab.cwd.as_deref(), Some("c:\\two"));
+        // one address that is no UTF-8 hurts that chat alone
+        assert_eq!(s.known("bad"), None);
+        assert_eq!(s.of("bad").unwrap().cwd, None);
+        assert_eq!(s.of("bad").unwrap().title, "kept");
+        assert!(s.known("bare").is_some());
+        // last_conversations.json: a chat the db lacks, an empty folder none
+        let a = s.known("00000000-0000-0000-0000-00000000000A").unwrap();
+        assert_eq!(a.cwd.as_deref(), Some("c:\\l"));
+        assert!(s.of("00000000-0000-0000-0000-00000000000b").is_none());
+        // a db that does not read: last_conversations alone, and known to none
+        fs::write(home.join(DB), "not a database, and longer than its header").unwrap();
+        let _ = fs::remove_file(home.join(format!("{DB}-wal")));
+        let s = summaries(&data, &home, Flavour::Core);
+        assert!(s.failed);
+        assert!(s.of("ab").is_none());
+        assert!(s.of("00000000-0000-0000-0000-00000000000a").is_some());
+        assert_eq!(s.known("00000000-0000-0000-0000-00000000000a"), None);
+        assert_eq!(fs::read_dir(&data).unwrap().count(), 0);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn a_db_that_is_no_db_is_none_and_leaves_no_scratch_folder() {
         let root = std::env::temp_dir().join(format!("agysums-{}", guid()));

@@ -1,4 +1,4 @@
-//! native/vectors/overlay-unread.json (tests/vectors/overlay-unread.ps1)
+//! native/vectors/overlay-unread.json
 //! against unread.rs, tabs.rs and reloads.rs: the unread marks and chains
 //! over scripted passes, the host files read from a real folder (the files
 //! PowerShell removed are removed here too, after each look, as the shadow

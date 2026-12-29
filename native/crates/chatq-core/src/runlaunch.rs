@@ -1,38 +1,35 @@
-//! [New-ChatqRunLaunch](src/queue.ps1): everything a run's CLI is started
-//! with, and nothing of it started. The CLI, its argv, the environment delta, the prompt with its attachment footer, the
+//! Everything a run's CLI is started with, and nothing of it started. The CLI,
+//! its argv, the environment delta, the prompt with its attachment footer, the
 //! settings file an Ultracode run writes, the four refusals, and Codex's
 //! sandbox word with the jobs.log line for one it does not take.
 //!
-//! [launch] follows the PowerShell function line by line; each read or write
-//! it makes beyond the job's own fields is a method of [LaunchIo], named for
-//! the PowerShell function it stands for, so the vector's call to
-//! `New-ChatqRunLaunch` and this one are compared on the same inputs.
-//! Where PowerShell would throw, a method returns `Err` and [launch] returns
-//! it: the orchestration takes the catch path.
-//! Vector: native/vectors/run-launch.json.
+//! [launch] makes each read or write beyond the job's own fields through a
+//! method of [LaunchIo], so the vector's inputs and calls are compared on the
+//! same footing. Where a step fails, a method returns `Err` and [launch]
+//! returns it: the orchestration takes the catch path. Vector:
+//! native/vectors/run-launch.json.
 
 use crate::argline::{arg_line_for, cmd_arg_refusal, cmd_title, is_cmd_exe};
 use crate::clifind::version_ok;
 use crate::json::{get, ieq, to_ps_string, truthy};
 use crate::paths::{NEWLINE, Paths, join};
 use crate::run::{Launch, RUN_TIMEOUT};
-use crate::runenv::{Cli, run_delta};
+use crate::runenv::{Cli, System, run_delta};
 use crate::runpre::{AgyHub, agy_store, app_data_dir};
 use crate::time::{Flavour, Instant};
 use serde_json::{Value, json};
 use std::path::Path;
 
-/// `$script:ChatqClaudeMin` (src/queue.ps1): the oldest Claude Code a run's
-/// `--permission-prompts` is known to be in.
+/// The oldest Claude Code a run's `--permission-prompts` is known to be in.
 pub const CLAUDE_MIN: &str = "2.1.259";
 
-/// `$script:ChatqPermitTool` (src/permit.ps1): the MCP tool that decides.
+/// The MCP tool that decides.
 pub const PERMIT_TOOL: &str = "mcp__chatqpermit__decide";
 
-/// `$script:ChatqImageExt` (src/queue.ps1)
+/// The image attachments' extensions
 const IMAGE_EXT: [&str; 5] = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
 
-/// `$script:ChatqDot`
+/// The dot between the parts of a line
 const DOT: char = '\u{00B7}';
 
 /// Whether an attachment is an image, which Codex takes with `-i`: a job with
@@ -41,28 +38,26 @@ pub fn is_image(path: &str) -> bool {
     IMAGE_EXT.contains(&extension(path).as_str())
 }
 
-/// A run's CLI: [Find-ChatqExe](src/queue.ps1)'s answer and, for Claude, [Get-ChatqCliVersion](src/queue.ps1). `exe` is None for
-/// no CLI (PowerShell's `-not $exe`, so an empty one too).
+/// A run's CLI and, for Claude, its version. `exe` is None for no CLI
+/// (PowerShell's `-not $exe`, so an empty one too).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ExeFound {
     pub exe: Option<String>,
     pub version: Option<String>,
 }
 
-/// What a run's launch reads of [Get-ChatqRunCarry](src/queue.ps1)'s answer:
-/// Ultracode held by the chat, and its effort level. `runcarry.rs`
-/// makes it.
+/// What a run's launch reads of the carry: Ultracode held by the chat, and its
+/// effort level. `runcarry.rs` makes it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Carry {
     pub ultracode: bool,
     pub effort: Option<String>,
 }
 
-/// What a run's launch reads of [New-ChatqPermitRun](src/permit.ps1)'s run:
-/// the two files `claude` is pointed at and the tool timeout. The run itself
-/// (its folder, its id, its settings) stays with whoever made it; the launch
-/// reaches it through [LaunchIo::permit_ultracode] and
-/// [LaunchIo::close_permit].
+/// What a run's launch reads of the permit run: the two files `claude` is
+/// pointed at and the tool timeout. The run itself (its folder, its id, its
+/// settings) stays with whoever made it; the launch reaches it through
+/// [LaunchIo::permit_ultracode] and [LaunchIo::close_permit].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PermitArgs {
     pub mcp_path: String,
@@ -80,47 +75,40 @@ pub struct Ctx<'a> {
     pub parent: &'a [(String, String)],
 }
 
-/// Every read and write [launch] makes, each the PowerShell function it is
-/// named for.
+/// Every read and write [launch] makes.
 pub trait LaunchIo {
     /// The CLI of the job's `provider`, found and its version read.
     fn exe(&mut self, provider: &str) -> Result<ExeFound, String>;
-    /// [Get-ChatAgyHub](src/agyhub.ps1) of a sidebar-store home: the hub a
+    /// The live Antigravity hub of a sidebar-store home: the hub a
     /// run goes through, None for none
     fn agy_hub(&mut self, home: &str) -> Option<AgyHub>;
-    /// [Get-ChatqAgyHubBridge](src/agyhub.ps1): the PowerShell a hub run is
-    /// started as, and the bridge's script, `(exe, script)`
-    fn hub_bridge(&mut self) -> (String, String);
-    /// [Test-ChatCodexSidebar](src/codex-appserver.ps1) of a rollout: held
-    /// open for writing, and an extension's app-server runs
+    /// This program's own path: what a hub run and a Codex sidebar run are
+    /// started as, with `hub-run` or `sidebar-run`
+    fn own_exe(&mut self) -> String;
+    /// Whether the Codex sidebar holds a rollout: held open for writing, and an
+    /// extension's app-server runs
     fn codex_sidebar(&mut self, rollout: &str) -> bool;
-    /// [Get-ChatqCodexSidebarBridge](src/codex-appserver.ps1): the
-    /// PowerShell a Codex sidebar run is started as, and the bridge's
-    /// script, `(exe, script)`
-    fn codex_bridge(&mut self) -> (String, String);
-    /// [Test-ChatqFreshChat](src/queue.ps1): a new chat's job whose chat
-    /// does not exist yet.
+    /// A new chat's job whose chat does not exist yet.
     fn fresh_chat(&mut self, job: &Value) -> bool;
-    /// [Write-ChatqJobLog](src/queue.ps1): one line of jobs.log.
+    /// One line of jobs.log.
     fn jobs_log(&mut self, text: &str);
-    /// `Save-ChatqJson $ownSet ...`: the run's own settings file, `text` as
+    /// The run's own settings file saved, `text` as
     /// [own_set_text] gives it.
     fn save_own_set(&mut self, path: &Path, text: &str) -> Result<(), String>;
     /// `Remove-Item $ownSet -Force -EA SilentlyContinue`.
     fn remove_own_set(&mut self, path: &Path);
-    /// `$Permit.Settings['ultracode'] = $true; Save-ChatqJson
-    /// $Permit.SettingsPath $Permit.Settings`: the rules the permit's file
-    /// was written from, saved whole with Ultracode added.
+    /// `$Permit.Settings['ultracode'] = $true`, saved: the rules the permit's
+    /// file was written from, saved whole with Ultracode added.
     fn permit_ultracode(&mut self) -> Result<(), String>;
-    /// `$null = Close-ChatqPermitRun $Job $Permit`.
+    /// The permit run closed.
     fn close_permit(&mut self);
     /// `Get-Date`.
     fn now(&mut self) -> Instant;
 }
 
-/// The file `Save-ChatqJson` writes for `[ordered]@{ ultracode = $true }`:
-/// `ConvertTo-Json -Depth 8` as `fl`'s PowerShell lays it out, 5.1 with four
-/// spaces and two after the colon, pwsh 7 with two and one, both in the
+/// The run's own settings file, `[ordered]@{ ultracode = $true }` as
+/// `ConvertTo-Json -Depth 8` lays it out under `fl`'s PowerShell, 5.1 with
+/// four spaces and two after the colon, pwsh 7 with two and one, both in the
 /// platform's newline.
 pub fn own_set_text(fl: Flavour) -> String {
     let (indent, gap) = match fl {
@@ -130,7 +118,7 @@ pub fn own_set_text(fl: Flavour) -> String {
     format!("{{{NEWLINE}{indent}\"ultracode\":{gap}true{NEWLINE}}}")
 }
 
-/// [Get-ChatqCodexRunSandbox](src/queue.ps1)'s answer.
+/// A Codex run's sandbox.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunSandbox {
     pub sandbox: &'static str,
@@ -154,11 +142,11 @@ fn lower_invariant(c: char) -> char {
     }
 }
 
-/// [ConvertTo-ChatqCodexSandbox](src/queue.ps1): a sandbox word as codex's
-/// `sandbox_mode` takes it, the three kebab words whatever their case and the
-/// app-server's camelCase turned into them, else workspace-write with the
-/// word kept. `Trim()`, then `-creplace '([a-z])([A-Z])', '$1-$2'`, then
-/// `ToLowerInvariant()`, then `-cin`.
+/// A sandbox word as codex's `sandbox_mode` takes it, the three kebab words
+/// whatever their case and the app-server's camelCase turned into them, else
+/// workspace-write with the word kept. `Trim()`, then
+/// `-creplace '([a-z])([A-Z])', '$1-$2'`, then `ToLowerInvariant()`, then
+/// `-cin`.
 pub fn convert_codex_sandbox(value: &str) -> (&'static str, Option<String>) {
     let v = value.trim();
     if v.is_empty() {
@@ -181,8 +169,7 @@ pub fn convert_codex_sandbox(value: &str) -> (&'static str, Option<String>) {
 }
 
 /// The sandbox a Codex job runs in: its own pick in `mode`, else the chat's
-/// (`sandbox`), as the job read it when queued.
-/// [Get-ChatqCodexRunSandbox](src/queue.ps1), pure over the job.
+/// (`sandbox`), as the job read it when queued. Pure over the job.
 pub fn codex_run_sandbox(job: &Value) -> RunSandbox {
     let mode = field(job, "mode");
     if let Some(w) = Cli::Codex.mode(&mode) {
@@ -235,7 +222,7 @@ fn extension(full: &str) -> String {
     }
 }
 
-/// [Format-ChatqAttachFooter](src/queue.ps1)
+/// The attachment footer.
 fn footer(files: &[&str]) -> String {
     if files.is_empty() {
         return String::new();
@@ -261,10 +248,9 @@ fn no_cli(provider: &str) -> Value {
 /// it: Windows ends one at 32767 characters.
 const AGY_CMD_MAX: usize = 32000;
 
-/// [New-ChatqRunLaunch](src/queue.ps1): the job's run, made ready. `files`
-/// are the attachments' full names in their order, `permit` the run's
-/// permit and `carry` what [Get-ChatqRunCarry](src/queue.ps1) judged.
-/// The run's St, and the permit's, are the caller's.
+/// The job's run, made ready. `files` are the attachments' full names in their
+/// order, `permit` the run's permit and `carry` what [crate::runcarry::carry]
+/// judged. The run's St, and the permit's, are the caller's.
 pub fn launch<I: LaunchIo>(
     io: &mut I,
     cx: &Ctx,
@@ -336,7 +322,7 @@ pub fn launch<I: LaunchIo>(
         text.push_str(&footer(&all));
     }
     // agy's prompt rides in its arguments, with nothing on stdin; a hub run's
-    // bridge reads it there
+    // words read it there
     if agy && !cfg!(windows) {
         l.out = Some(failed("Antigravity runs are Windows-only for now"));
         return Ok(l);
@@ -384,12 +370,12 @@ pub fn launch<I: LaunchIo>(
             l.out = Some(failed(&String::from_utf16_lossy(&no)));
             return Ok(l);
         }
-        l.set_env = run_delta(Cli::Codex, home.as_deref(), None, cx.parent);
+        l.set_env = run_delta(Cli::Codex, home.as_deref(), None, cx.parent, System::HERE);
         // A thread the VS Code Codex sidebar has loaded takes the prompt as a
-        // queued item (src/codex-appserver.ps1 "the Codex sidebar"); the
-        // bridge runs the headless line above itself when the sidebar does
-        // not. The queue carries text alone, and the sidebar runs the thread
-        // on its own settings.
+        // queued item ([crate::sidebarrun]); the sidebar-run starts the
+        // headless line above itself when the sidebar does not. The queue
+        // carries text alone, and the sidebar runs the thread on its own
+        // settings.
         // Deferred: DEFERRED.md "Images, a run model or a sandbox pick go headless"
         if images.is_empty()
             && !sb.picked
@@ -399,31 +385,25 @@ pub fn launch<I: LaunchIo>(
             use base64::{Engine, engine::general_purpose::STANDARD};
             let line = arg_line_for(&c, &exe, cx.fl).map_err(|no| String::from_utf16_lossy(&no))?;
             let attempts = crate::jobs::ps_int(get(Some(job), "attempts"), cx.fl).unwrap_or(0);
-            let (bridge_exe, script) = io.codex_bridge();
-            let codex_exe = std::mem::replace(&mut exe, bridge_exe);
+            let codex_exe = std::mem::replace(&mut exe, io.own_exe());
             l.exe = exe.clone();
             c = [
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
+                "sidebar-run",
+                "--root",
+                &cx.paths.root,
+                "--thread",
+                &field(job, "sessionId"),
+                "--rollout",
+                &field(job, "path"),
+                "--msg-id",
+                &format!("chatq-{id}-{attempts}"),
+                "--exe",
+                &codex_exe,
+                "--arg-line",
+                &STANDARD.encode(line),
             ]
             .map(String::from)
             .into();
-            c.extend([
-                script,
-                "-Thread".to_string(),
-                field(job, "sessionId"),
-                "-Rollout".to_string(),
-                field(job, "path"),
-                "-MsgId".to_string(),
-                format!("chatq-{id}-{attempts}"),
-                "-Exe".to_string(),
-                codex_exe,
-                "-ArgLine64".to_string(),
-                STANDARD.encode(line),
-            ]);
         }
         c
     } else if let Some((store, h)) = &hub {
@@ -441,29 +421,21 @@ pub fn launch<I: LaunchIo>(
             ));
             return Ok(l);
         }
-        let (bridge_exe, script) = io.hub_bridge();
-        exe = bridge_exe;
+        exe = io.own_exe();
         l.exe = exe.clone();
-        let mut c: Vec<String> = [
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
+        let c: Vec<String> = [
+            "hub-run",
+            "--root",
+            &cx.paths.root,
+            "--home",
+            &store.home,
+            "--port",
+            &h.port.to_string(),
+            "--id",
+            &store.id,
         ]
         .map(String::from)
         .into();
-        c.extend([
-            "-File".to_string(),
-            script,
-            "-AgyHome".to_string(),
-            store.home.clone(),
-        ]);
-        c.extend([
-            "-Port".to_string(),
-            h.port.to_string(),
-            "-Id".to_string(),
-            store.id.clone(),
-        ]);
         c
     } else if agy {
         // No --mode for a chat left on default: the user's own preset decides
@@ -509,7 +481,7 @@ pub fn launch<I: LaunchIo>(
         }
         // agy reads these two as a login of its own: an API key the watcher
         // inherited must not stand in for the account the chat was made under
-        l.set_env = run_delta(Cli::Antigravity, None, None, cx.parent);
+        l.set_env = run_delta(Cli::Antigravity, None, None, cx.parent, System::HERE);
         c
     } else if ieq(&provider, "copilotcli") {
         // three words, each a flag or none; any other fails here rather than
@@ -568,7 +540,13 @@ pub fn launch<I: LaunchIo>(
             l.out = Some(failed(&String::from_utf16_lossy(&no)));
             return Ok(l);
         }
-        l.set_env = run_delta(Cli::CopilotCli, home.as_deref(), None, cx.parent);
+        l.set_env = run_delta(
+            Cli::CopilotCli,
+            home.as_deref(),
+            None,
+            cx.parent,
+            System::HERE,
+        );
         c
     } else if ieq(&provider, "claude") {
         if let Some(v) = found.version.filter(|v| !v.is_empty())
@@ -648,7 +626,13 @@ pub fn launch<I: LaunchIo>(
             c.extend(["--add-dir".to_string(), join(&cx.paths.queue, &id)]);
         }
         let bridge = permit.map(|p| p.timeout_ms);
-        l.set_env = run_delta(Cli::Claude, home.as_deref(), bridge, cx.parent);
+        l.set_env = run_delta(
+            Cli::Claude,
+            home.as_deref(),
+            bridge,
+            cx.parent,
+            System::HERE,
+        );
         // every argument through an npm claude.cmd is quoted where cmd.exe
         // would act on it; one it cannot carry fails the run with that said,
         // and nothing it wrote for the run is left behind
@@ -708,14 +692,11 @@ mod tests {
         fn agy_hub(&mut self, _: &str) -> Option<AgyHub> {
             self.hub.clone()
         }
-        fn hub_bridge(&mut self) -> (String, String) {
-            ("pwsh.exe".into(), "R\\src\\agy-hub-run.ps1".into())
+        fn own_exe(&mut self) -> String {
+            "chatqd.exe".into()
         }
         fn codex_sidebar(&mut self, _: &str) -> bool {
             self.sidebar
-        }
-        fn codex_bridge(&mut self) -> (String, String) {
-            ("pwsh.exe".into(), "R\\src\\codex-sidebar-run.ps1".into())
         }
         fn exe(&mut self, _: &str) -> Result<ExeFound, String> {
             match &self.exe_err {
@@ -907,7 +888,8 @@ mod tests {
         };
         let l = run(&mut io, &job, "hello", &[]).unwrap();
         assert_eq!(l.out, None);
-        assert_eq!(l.exe, "pwsh.exe");
+        assert_eq!(l.exe, "chatqd.exe");
+        assert_eq!(l.args[..3], ["sidebar-run", "--root", "R"]);
         assert_eq!(l.stdin, b"hello");
         let at = |k: &str| {
             l.args
@@ -915,11 +897,11 @@ mod tests {
                 .position(|a| a == k)
                 .map(|i| l.args[i + 1].as_str())
         };
-        assert_eq!(at("-Thread"), Some("t1"));
-        assert_eq!(at("-Rollout"), Some("C:\\c\\rollout-t1.jsonl"));
-        assert_eq!(at("-MsgId"), Some("chatq-j-2"));
-        assert_eq!(at("-Exe"), Some("C:\\x\\codex.exe"));
-        let line = String::from_utf8(STANDARD.decode(at("-ArgLine64").unwrap()).unwrap()).unwrap();
+        assert_eq!(at("--thread"), Some("t1"));
+        assert_eq!(at("--rollout"), Some("C:\\c\\rollout-t1.jsonl"));
+        assert_eq!(at("--msg-id"), Some("chatq-j-2"));
+        assert_eq!(at("--exe"), Some("C:\\x\\codex.exe"));
+        let line = String::from_utf8(STANDARD.decode(at("--arg-line").unwrap()).unwrap()).unwrap();
         assert!(line.starts_with("exec resume --json --skip-git-repo-check -c sandbox_mode="));
         assert!(line.ends_with(" t1 -"));
         // headless: a run model, a sandbox pick, an image
@@ -968,10 +950,22 @@ mod tests {
         };
         let l = run(&mut io, &job, "hello", &[]).unwrap();
         assert_eq!(l.out, None);
-        assert_eq!(l.exe, "pwsh.exe");
+        assert_eq!(l.exe, "chatqd.exe");
         assert_eq!(l.stdin, b"hello");
-        assert_eq!(l.args.last().map(String::as_str), Some("c1"));
-        assert!(l.args.iter().any(|a| a == "4321"));
+        assert_eq!(
+            l.args,
+            [
+                "hub-run",
+                "--root",
+                "R",
+                "--home",
+                "C:\\g\\antigravity",
+                "--port",
+                "4321",
+                "--id",
+                "c1"
+            ]
+        );
         // a mode, a model or an effort is refused, as is a CLI run's too-long prompt let through
         let plan = json!({"provider": "antigravity", "id": "j", "mode": "plan",
             "path": "C:\\g\\antigravity\\brain\\c1\\.system_generated\\logs\\transcript.jsonl"});
@@ -1071,5 +1065,60 @@ mod tests {
                 .windows(2)
                 .any(|w| w == ["--settings", path.as_str()])
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_new_antigravity_chat_with_a_hub_up_is_still_agys_own_run() {
+        let job = json!({"provider": "antigravity", "id": "j", "seq": 1, "kind": "new"});
+        let mut io = Fake {
+            found: ExeFound {
+                exe: Some("agy.exe".into()),
+                version: Some("1.0.0".into()),
+            },
+            hub: Some(AgyHub { port: 4321, pid: 9 }),
+            ..Fake::default()
+        };
+        let l = run(&mut io, &job, "a new chat with a hub up", &[]).unwrap();
+        assert_eq!(l.out, None);
+        assert_eq!(l.exe, "agy.exe");
+        assert!(
+            !l.args
+                .iter()
+                .any(|a| a == "hub-run" || a == "--conversation"),
+            "{:?}",
+            l.args
+        );
+    }
+
+    /// The started alert names a prompt by its first line as it is sent: a
+    /// prompt with none of its own gets one from what a run puts after it.
+    #[test]
+    fn a_blank_prompts_first_line_is_what_the_attachments_add() {
+        let claude_job = json!({"provider": "claude", "id": "j1", "sessionId": "s1", "seq": 3});
+        let codex_job = json!({"provider": "codex", "id": "j", "seq": 1, "sessionId": "t1",
+            "path": "C:\\c\\rollout-t1.jsonl"});
+        let first = |job: &Value, files: &[&str]| {
+            let mut io = if job["provider"] == "codex" {
+                Fake {
+                    found: ExeFound {
+                        exe: Some("C:\\x\\codex.exe".into()),
+                        version: None,
+                    },
+                    ..Fake::default()
+                }
+            } else {
+                claude()
+            };
+            let l = run(&mut io, job, " \r\n ", files).unwrap();
+            crate::board::prompt_stats(&String::from_utf8_lossy(&l.stdin)).first
+        };
+        let footer = "Attached files - read each one:";
+        let note = "(1 image is attached to this message.)";
+        let both = ["C:\\q\\a.png", "C:\\q\\b.pdf"];
+        assert_eq!(first(&claude_job, &both), footer);
+        assert_eq!(first(&claude_job, &[]), "");
+        assert_eq!(first(&codex_job, &both[..1]), note);
+        assert_eq!(first(&codex_job, &both[1..]), footer);
     }
 }

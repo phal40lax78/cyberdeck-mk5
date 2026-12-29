@@ -1,6 +1,5 @@
-//! [Update-ChatqPermitRequests](src/permit.ps1): what the watcher does with a
-//! run's permission requests at a tick the gate ([crate::permitgate::due])
-//! opened.
+//! What the watcher does with a run's permission requests at a tick the gate
+//! ([crate::permitgate::due]) opened.
 //!
 //! Each new request the bridge wrote is checked - this run's, a deadline no
 //! further than `permit.waitMinutes`, a tool call the stream really showed
@@ -11,9 +10,8 @@
 //! The request files and `<rid>.sent.json` are read and written here; the
 //! push, the registry, the log and the job are a [TickIo]'s.
 //!
-//! PowerShell's Restore-ChatqPermitSent has no twin: `Seen` and `Open` live
-//! in chatqd's memory for as long as the run they are of, and a run's folder
-//! is made afresh at its start.
+//! `Seen` and `Open` live in chatqd's memory for as long as the run they are
+//! of, and a run's folder is made afresh at its start.
 //!
 //! Vector: native/vectors/permit-gate.json.
 
@@ -30,25 +28,24 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// Test-ChatqPermitHourly: so many permission pushes in an hour, from every
+/// So many permission pushes in an hour, from every
 /// run of this watcher.
 pub const HOURLY: usize = 20;
 
-/// The effects of a tick outside the run's folder. An Err is where PowerShell
-/// throws: the tick ends there and says so in watcher.log.
+/// The effects of a tick outside the run's folder. An Err ends the tick
+/// there, said in watcher.log.
 pub trait TickIo {
-    /// [Test-ChatqPermitReady](src/permit.ps1) of the job, on the settings as
+    /// Is the job still ready ([crate::permitrun::ready]), on the settings as
     /// they are now
     fn ready(&mut self) -> Result<Ready, String>;
-    /// [Send-ChatqPermitAlert](src/permit.ps1) of `req`: the alert's id, or
-    /// why the push did not go
+    /// The push of `req`: the alert's id, or why the push did not go
     fn push(&mut self, req: &Value, digest: &str, until: Instant) -> Result<String, String>;
-    /// [Set-ChatqPermitEntry](src/permit.ps1): was the registry's entry open
+    /// The registry's entry set: was it open
     fn entry(&mut self, rid: &str, state: &str) -> bool;
-    /// [Write-ChatqPermitLine](src/permit.ps1)
+    /// One line of the answer or decline
     fn line(&mut self, rid: &str, tool: &str, what: &str);
     /// the phone told that the request ended as `state`, by whatever ended it
-    /// (native/SPEC.md 5.5.9; PowerShell's watcher does not say it)
+    /// (native/SPEC.md 5.5.9)
     fn settled(&mut self, rid: &str, state: &str);
     /// the job's `permitWaiting`; None clears it, where it holds something
     fn waiting(&mut self, on: Option<(&str, Instant)>) -> Result<(), String>;
@@ -136,14 +133,14 @@ fn asks(
             Judged::Wait => continue,
             Judged::Decline(why) => {
                 seen.done = true;
-                decline(io, run, env, (rid, &tool), &why, now);
+                decline(io, run, (rid, &tool), &why, now);
             }
             Judged::Ask { until, digest } => {
                 held.asked.retain(|t| *t >= now - TimeDelta::hours(1));
                 if held.asked.len() >= HOURLY {
                     seen.done = true;
                     let why = format!("{HOURLY} permission alerts went out in the last hour");
-                    decline(io, run, env, (rid, &tool), &why, now);
+                    decline(io, run, (rid, &tool), &why, now);
                     continue;
                 }
                 held.asked.push(now);
@@ -153,7 +150,7 @@ fn asks(
                     Ok(aid) => aid,
                     Err(why) => {
                         let why = format!("could not reach the phone - {why}");
-                        decline(io, run, env, (rid, &tool), &why, now);
+                        decline(io, run, (rid, &tool), &why, now);
                         continue;
                     }
                 };
@@ -161,7 +158,7 @@ fn asks(
                     "v": 1, "rid": rid, "aid": aid,
                     "until": stamp_utc(until), "at": stamp_utc(now),
                 });
-                save_sent(run, env, rid, &sent).map_err(|e| e.to_string())?;
+                save_sent(run, rid, &sent).map_err(|e| e.to_string())?;
                 let o = Open {
                     until,
                     tool: tool.clone(),
@@ -236,22 +233,15 @@ fn judge(
     Ok(Judged::Ask { until, digest })
 }
 
-fn save_sent(run: &TickRun, env: &TickEnv, rid: &str, v: &Value) -> std::io::Result<()> {
+fn save_sent(run: &TickRun, rid: &str, v: &Value) -> std::io::Result<()> {
     let path = run.dir.join(format!("{rid}.sent.json"));
-    save_text(&path, &json_text(v, env.fl))
+    save_text(&path, &json_text(v, Flavour::Desktop))
 }
 
 /// `$decline`: the bridge reads it in `<rid>.sent.json` and answers claude.
-fn decline(
-    io: &mut dyn TickIo,
-    run: &TickRun,
-    env: &TickEnv,
-    (rid, tool): (&str, &str),
-    why: &str,
-    now: Instant,
-) {
+fn decline(io: &mut dyn TickIo, run: &TickRun, (rid, tool): (&str, &str), why: &str, now: Instant) {
     let v = json!({"v": 1, "rid": rid, "declined": why, "at": stamp_utc(now)});
-    let _ = save_sent(run, env, rid, &v);
+    let _ = save_sent(run, rid, &v);
     io.line(rid, tool, &format!("declined {why}"));
 }
 

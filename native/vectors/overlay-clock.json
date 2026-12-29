@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The panel's words for a usage reset at an instant in a zone: Format-ChatOverlayReset and Format-ChatOverlayResetAt of an epoch ms, Get-ChatOverlayResetWindow of a usage's windows (a label or null), and Format-ChatOverlayTooltip of a snapshot",
   "cases": [
     {

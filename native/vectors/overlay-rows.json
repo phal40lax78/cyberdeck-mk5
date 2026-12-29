@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The overlay's rows as Get-ChatOverlayRows builds them (stateText's age cut off, hasAge saying it was there) with the header's counts; a row's state words, stateText and clock; Get-ChatAge of an age in seconds; Format-ChatOverlayCutOff and Get-ChatOverlayCutOffReset; Format-ChatOverlayDeferral; Format-ChatOverlayBackground; Get-ChatOverlayWhere; a session row's project, and its title and prompt as UTF-16 code units; Get-ChatOverlayNotes of a header; the counts of hand-made rows - each at an instant in a zone and a culture",
   "cases": [
     {

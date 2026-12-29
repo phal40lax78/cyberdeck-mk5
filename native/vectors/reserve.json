@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The usage reserve (src/queue.ps1): Get-ChatqReserveHold - whether a job of a provider (and a home) waits, until when and with what words, from the overlay's header.usage and config.json's usage.reserve - and Get-ChatqReserve, the reserve config.json holds; Get-ChatqAgyBlock, the block of the Antigravity figure. A window holds at or past 100 minus its reserve, until its reset and a minute; only 5h and week; none on a stale figure, one over 30 minutes old, another provider's, another home's, or a reset that is not ahead.",
   "cases": [
     {

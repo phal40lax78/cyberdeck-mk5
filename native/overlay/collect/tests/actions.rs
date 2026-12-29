@@ -1,4 +1,4 @@
-//! native/vectors/overlay-actions.json (tests/vectors/overlay-actions.ps1):
+//! native/vectors/overlay-actions.json:
 //! the panel's settings, the chip's reload answer, the crash and
 //! auto-continue switches and the answered-jobs close, as the PowerShell step
 //! does them and the host does them itself ([chatq_overlay_collect::actions]).
@@ -207,8 +207,7 @@ fn rig(inp: &Value, root: &Path, env: &mut ActEnv) -> Seen {
 }
 
 /// ConvertTo-NvActSpawn: the paths <R> and <D> (the longer first), slashes
-/// forward, the encoded command as `<encoded command>` where it is the
-/// command's.
+/// forward, in the step's shape.
 fn spawn_norm(l: &Launch, root: &Path, d: &Path) -> Value {
     let mut paths = vec![
         (root.to_string_lossy().into_owned(), "<R>"),
@@ -240,23 +239,17 @@ fn spawn_norm(l: &Launch, root: &Path, d: &Path) -> Value {
         }
     };
     let mut args = l.args.clone();
-    // a native launch's id is random: `<launch id>`
-    if l.native
-        && let [.., flag, id] = args.as_mut_slice()
+    // a launch's id is random: `<launch id>`
+    if let [.., flag, id] = args.as_mut_slice()
         && flag == "--launch-id"
     {
         *id = "<launch id>".into();
     }
-    if let (Some(c), Some(last)) = (&l.command, args.last_mut())
-        && *last == launch::encode_command(c)
-    {
-        *last = "<encoded command>".into();
-    }
     json!({
-        "engine": if l.native { "native" } else { "ps" },
+        "engine": "native",
         "exe": fix(&l.exe),
         "args": args.iter().map(|a| fix(a)).collect::<Vec<_>>(),
-        "command": l.command.as_deref().map(fix),
+        "command": Value::Null,
     })
 }
 
@@ -462,7 +455,11 @@ fn run(case: &Case, i: usize, fl: Flavour, rep: &mut Report) {
         );
     }
     let mut env = env_of(&root, fl, real);
-    if inp["moves"].as_bool() == Some(true) {
+    let ps = starts_powershell(case.expect(fl));
+    // with no PowerShell watcher to take the lock, `ask-watch` waits its 10 s
+    // out, on a clock that moves
+    let waits = ps && s(&inp["op"]) == "ask-watch";
+    if inp["moves"].as_bool() == Some(true) || waits {
         moving(&mut env);
     }
     let seen = inp.get("spawn").map(|_| rig(inp, &root, &mut env));
@@ -499,7 +496,73 @@ fn run(case: &Case, i: usize, fl: Flavour, rep: &mut Report) {
         got["spawns"] = spawns.iter().map(|l| spawn_norm(l, &root, &d)).collect();
         native_left(&d, &mut got);
     }
-    rep.check(case, fl, &got);
+    if !ps {
+        rep.check(&case.edited(&reworded), fl, &got);
+        return;
+    }
+    // Rust starts no PowerShell watcher. Where the step started one, what
+    // Rust does instead is checked here and then left out of the comparison
+    let starts_chatqd =
+        case.name.contains("says ps") || case.name.contains("a launch never acked is a strike");
+    // chatqd.log: that no chatqd could be started is Rust's own line
+    if let Some(Value::Array(lines)) = got.get_mut("chatqdLog") {
+        lines.retain(|l| !s(l).starts_with("the watcher was not started: "));
+        if lines.is_empty() {
+            got.as_object_mut().unwrap().remove("chatqdLog");
+        }
+    }
+    // under `CHATQ_ENGINE=ps` or `watcher: ps`, and after a strike this very
+    // start found, chatqd is started instead
+    if starts_chatqd {
+        let l = got["spawns"].as_array().cloned().unwrap_or_default();
+        if l.len() != 1 || !s(&l[0]["exe"]).contains("chatqd") {
+            rep.fail(case, fl, format!("chatqd was to be started once: {l:?}"));
+            return;
+        }
+    }
+    // with none to start, `ask-watch` waits out its 10 s and says so
+    let failed = waits && !starts_chatqd && got["request"] == json!({ "watcher": "failed" });
+    if failed && got["say"][0]["text"] != NOT_STARTED {
+        rep.fail(case, fl, format!("not said: {}", got["say"]));
+        return;
+    }
+    let spawned = got.get("spawns").cloned();
+    let said = got.get("say").cloned();
+    let edit = move |v: &mut Value| {
+        let Some(v) = v.as_object_mut() else { return };
+        if failed {
+            v.insert("say".into(), said.clone().unwrap_or_default());
+            v.insert("request".into(), json!({ "watcher": "failed" }));
+        }
+        if starts_chatqd {
+            v.insert("spawns".into(), spawned.clone().unwrap_or_default());
+        } else if let Some(Value::Array(a)) = v.get_mut("spawns") {
+            a.retain(|l| l["engine"] != "ps");
+        }
+    };
+    rep.check(&case.edited(&edit), fl, &got);
+}
+
+/// The balloon of a watcher that did not start, the step's pointing at the
+/// PowerShell watcher.
+const NOT_STARTED: &str = "the watcher did not start - data/logs/chatqd.log may say why";
+
+/// The step's balloon text for it, said as Rust says it.
+fn reworded(v: &mut Value) {
+    if let Some(Value::Array(a)) = v.get_mut("say") {
+        for e in a {
+            if e["text"] == "the watcher did not start - chatqrun -Foreground shows why" {
+                e["text"] = json!(NOT_STARTED);
+            }
+        }
+    }
+}
+
+/// Whether the step started a PowerShell watcher in this answer.
+fn starts_powershell(expect: &Value) -> bool {
+    expect["spawns"]
+        .as_array()
+        .is_some_and(|a| a.iter().any(|l| l["engine"] == "ps"))
 }
 
 #[test]
@@ -642,6 +705,24 @@ fn a_job_file_that_holds_a_list_of_one_is_that_job() {
 
 // --- the ask's watcher --------------------------------------------------------
 
+/// A jobs folder that cannot be listed is not read as "nothing queued": it is
+/// said, and no watcher is started.
+#[test]
+fn a_queue_that_cannot_be_listed_is_said_and_starts_no_watcher() {
+    let root = fresh("overlay-actions-watch", 3, Flavour::Core);
+    put(&data(&root).join("queue"), b"a file where the folder is");
+    let mut e = napping(&root);
+    let seen = counting(&mut e);
+    let a = actions::ask_watch(&e, true).unwrap();
+    assert_eq!(a.request, json!({ "watcher": "failed" }));
+    assert_eq!(a.say.len(), 1);
+    assert_eq!(
+        a.say[0]["text"],
+        "the queue folder cannot be listed - the watcher was not checked."
+    );
+    assert!(seen.lock().unwrap().is_empty(), "nothing was started");
+}
+
 fn queued_job(root: &Path) {
     put(
         &data(root).join("queue").join("j1.json"),
@@ -681,27 +762,93 @@ fn a_watcher_that_never_comes_is_failed_after_ten_seconds() {
     assert_eq!(a.say.len(), 1);
     assert_eq!(
         a.say[0]["text"],
-        "the watcher did not start - chatqrun -Foreground shows why"
+        "the watcher did not start - data/logs/chatqd.log may say why"
     );
     assert!(seen.lock().unwrap().is_empty(), "nothing was started");
 }
 
-/// A watcher that was up, gone with a job queued, is started again - once -
-/// and its 10 s begin there: a start that brings no lock is failed 10 s on.
+/// A watcher that was up, gone with a job queued, with no chatqd to start:
+/// nothing is started, chatqd.log says why once, the job stays queued, and it
+/// is failed 10 s on.
 #[test]
-fn a_watcher_gone_with_a_job_queued_is_started_once() {
+fn a_watcher_gone_with_no_chatqd_to_use_is_not_started_and_says_why() {
     let root = fresh("overlay-actions-watch", 1, Flavour::Core);
     queued_job(&root);
     put(&root.join(LOADER), b"$script:ChatVersion = '9.9.9'\n");
     let mut e = napping(&root);
-    e.respawn.ps = r"C:\fake\ps\powershell.exe".into();
     let seen = counting(&mut e);
     let a = actions::ask_watch(&e, true).unwrap();
     assert_eq!(a.request, json!({ "watcher": "failed" }));
-    let v = seen.lock().unwrap();
-    assert_eq!(v.len(), 1, "once");
-    assert!(!v[0].native);
-    assert_eq!(v[0].exe, r"C:\fake\ps\powershell.exe");
+    assert!(seen.lock().unwrap().is_empty(), "nothing was started");
+    let log = fs::read_to_string(data(&root).join("logs").join("chatqd.log")).unwrap();
+    assert_eq!(
+        log.matches("  the watcher was not started: no runnable chatqd at ")
+            .count(),
+        1,
+        "{log}"
+    );
+    assert!(
+        fs::read_dir(data(&root).join("queue")).unwrap().count() > 0,
+        "the job stays"
+    );
+}
+
+/// `CHATQ_ENGINE=ps` and config.json's `watcher: ps` are read as absent:
+/// chatqd is started.
+#[test]
+fn the_words_that_picked_powershell_are_read_as_absent() {
+    for (i, (env_word, config)) in [(Some("ps"), "{}"), (None, r#"{"watcher":"ps"}"#)]
+        .into_iter()
+        .enumerate()
+    {
+        let root = fresh("overlay-actions-engine", i, Flavour::Core);
+        queued_job(&root);
+        put(&data(&root).join("config.json"), config.as_bytes());
+        let mut e = napping(&root);
+        let input = json!({
+            "native": true,
+            "spawn": [],
+            "ps": r"C:\fake\ps\powershell.exe",
+            "env": env_word.map(|w| json!({ "CHATQ_ENGINE": w })),
+        });
+        let _ = rig(&input, &root, &mut e);
+        let seen = counting(&mut e);
+        let _ = actions::ask_watch(&e, true).unwrap();
+        let v = seen.lock().unwrap();
+        assert_eq!(v.len(), 1, "{env_word:?} {config}: {v:?}");
+        assert!(v[0].exe.contains("chatqd"), "{v:?}");
+    }
+}
+
+/// A strike this very start finds does not stop it, there being nothing else
+/// to start; the one that blows the fuse does.
+#[test]
+fn a_strike_just_found_stops_only_the_third_start() {
+    for before in [0, 2] {
+        let root = fresh("overlay-actions-struck", before, Flavour::Core);
+        queued_job(&root);
+        let mut e = napping(&root);
+        let input = json!({ "native": true, "spawn": [], "ps": r"C:\fake\ps\powershell.exe" });
+        let _ = rig(&input, &root, &mut e);
+        let seen = counting(&mut e);
+        for _ in 0..before {
+            let now = (e.now)();
+            chatq_core::launch::record_strike(&e.paths, "9.9.9", "crash", None, now).unwrap();
+        }
+        // a launch long ago that no watcher acked
+        put(
+            &e.paths.pending(),
+            br#"{"version":"9.9.9","at":"2001-01-01T00:00:00.0000000Z"}"#,
+        );
+        let _ = actions::ask_watch(&e, true).unwrap();
+        let log = fs::read_to_string(data(&root).join("logs").join("chatqd.log")).unwrap();
+        assert!(
+            log.contains("fuse strike: a launch was never acked"),
+            "{log}"
+        );
+        let started = seen.lock().unwrap().len();
+        assert_eq!(started, usize::from(before == 0), "{before} before: {log}");
+    }
 }
 
 /// A host with no loader beside it has nothing to start a watcher with: no
@@ -734,9 +881,6 @@ fn a_native_launch_writes_pending_before_the_child_runs() {
         let line_id = Arc::new(Mutex::new(None));
         let on_line = line_id.clone();
         e.respawn.spawn = Arc::new(move |l, before| {
-            if !l.native {
-                return Err("no".into());
-            }
             let n = l.args.len();
             assert_eq!(l.args[n - 2], "--launch-id");
             *on_line.lock().unwrap() = Some(l.args[n - 1].clone());
@@ -766,24 +910,24 @@ fn a_native_launch_writes_pending_before_the_child_runs() {
     }
 }
 
-/// A standing is the host's own; a replies.json or a reply.hours only
-/// PowerShell reads its way is the step's, with nothing written.
+/// A replies.json or a reply.hours that will not read where a standing is
+/// wanted is said, the start fails, and nothing is written.
 #[test]
-fn a_standing_only_powershell_reads_is_the_steps() {
+fn a_standing_that_will_not_read_is_not_started_and_nothing_is_written() {
     const ON: &str = r#"{"reply":{"on":true,"topic":"t","key":"k","listen":"ALWAYS"}}"#;
     let root = fresh("overlay-actions-standing", 0, Flavour::Core);
     put(&data(&root).join("config.json"), ON.as_bytes());
     let e = env_of(&root, Flavour::Core, false);
-    assert!(!actions::startup_needs_step(&e));
+    assert!(!actions::startup_unreadable(&e).is_some());
     // a list where replies.json is an object
     put(&data(&root).join("replies.json"), b"[1]");
-    assert!(actions::startup_needs_step(&e));
+    assert!(actions::startup_unreadable(&e).is_some());
     fs::remove_file(data(&root).join("replies.json")).unwrap();
     put(
         &data(&root).join("config.json"),
         br#"{"reply":{"on":true,"topic":"t","key":"k","listen":"always","hours":"0x10"}}"#,
     );
-    assert!(actions::startup_needs_step(&e));
+    assert!(actions::startup_unreadable(&e).is_some());
     let mut a = |_: String| {};
     let mut q = |_: String| {};
     assert!(

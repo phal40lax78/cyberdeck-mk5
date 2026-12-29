@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The panel's settings, the chip's reload answer, the crash and auto-continue switches and the answered-jobs close as the Rust host does them itself: Invoke-ChatOverlayActStep config, reload-answer, crash-on|off, auto-on|ask|off, auto-notice and answered-jobs, as the done and events they answer and the config.json, auto-continue.json, reload-answer files, job files, jobs.log and log lines they leave",
   "cases": [
     {

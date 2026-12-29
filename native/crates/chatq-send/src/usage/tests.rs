@@ -1,4 +1,4 @@
-//! usage.rs's unit tests, written from src/phone-extras.ps1: the alerts'
+//! usage.rs's unit tests: the alerts'
 //! texts and log lines (what a person reads, spec D11), and the claim's
 //! branches. The keys the file holds after are the vector's
 //! (native/vectors/usage-keys.json).
@@ -27,6 +27,12 @@ struct Fix {
     culture: Culture,
     now: Instant,
     logged: RefCell<Vec<String>>,
+}
+
+impl Drop for Fix {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.paths.root);
+    }
 }
 
 impl Fix {

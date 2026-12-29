@@ -1,13 +1,12 @@
 //! The one shared reader of data/auto: the files the reset ask
 //! and auto-continue's automatic mode leave there, one per cut-off
-//! ([Get-ChatqCutKey](src/queue.ps1)). The ask reads the keys
-//! ([keys], [Read-ChatqAskState](src/queue.ps1)); auto-continue reads the
-//! bodies ([bodies], [Get-ChatqAutoMarkers](src/auto-continue.ps1)). A read
-//! does not prune: a file over 8 days old is only not read. The Rust host's
-//! look deletes them ([prune]), as PowerShell's does; the `.shown` ones it
-//! writes ([add_shown]) when it announces an ask. What the look-queue writes
-//! here: the ask's answers ([save_answer]) and auto-continue's markers
-//! ([new_marker], [set_marker]), whose own prune is [prune_markers].
+//! (named by the cut key). The ask reads the keys ([keys]); auto-continue
+//! reads the bodies ([bodies]). A read does not prune: a file over 8 days old
+//! is only not read. The Rust host's look deletes them ([prune]), as
+//! PowerShell's does; the `.shown` ones it writes ([add_shown]) when it
+//! announces an ask. What the look-queue writes here: the ask's answers
+//! ([save_answer]) and auto-continue's markers ([new_marker], [set_marker]),
+//! whose own prune is [prune_markers].
 
 use crate::types::{CiMap, CiSet};
 use chatq_core::json::{ieq, to_pretty};
@@ -24,20 +23,19 @@ pub use chatq_core::autoscan::marks::{
     MARK, bodies, marker_key, new_marker, prune_exts, prune_markers, set_marker, walk,
 };
 
-/// What [Read-ChatqAskMarks](src/queue.ps1) does without `-NoPrune`, the
-/// host's own look alone: every `.json` and `.shown` file over 8 days old
-/// (`LastWriteTimeUtc`, case-blind extension, any name) deleted. How many
-/// went.
+/// The pruning read of the marks, the host's own look alone: every `.json` and
+/// `.shown` file over 8 days old (`LastWriteTimeUtc`, case-blind extension,
+/// any name) deleted. How many went.
 pub fn prune(dir: &Path, now: Instant) -> usize {
     prune_exts(dir, now, &[".json", ".shown"])
 }
 
-/// [Save-ChatqAskAnswer](src/queue.ps1): what was said about cut-offs, one
-/// `<dir>/<key>.json` each - `at`, `answer`, `source`, `seq` (the key's in
-/// `seqs`, else none), then the key's `extra` fields not already there.
-/// `CreateNew`: one already there was answered first and is left as it is.
-/// The keys written or found answered; a key that does not fit is skipped,
-/// and none go where the folder cannot be made. Never fails.
+/// What was said about cut-offs saved, one `<dir>/<key>.json` each - `at`,
+/// `answer`, `source`, `seq` (the key's in `seqs`, else none), then the key's
+/// `extra` fields not already there. `CreateNew`: one already there was
+/// answered first and is left as it is. The keys written or found answered; a
+/// key that does not fit is skipped, and none go where the folder cannot be
+/// made. Never fails.
 pub fn save_answer(
     dir: &Path,
     keys: &[String],
@@ -84,9 +82,9 @@ pub fn save_answer(
     out
 }
 
-/// [Add-ChatqAskShown](src/queue.ps1): an empty `<dir>/<key>.shown` for each
-/// key that fits a cut-off's key (case-sensitive), made only where there is
-/// none (`CreateNew`). Never fails; the folder is made when it is missing.
+/// An empty `<dir>/<key>.shown` for each key that fits a cut-off's key
+/// (case-sensitive), made only where there is none (`CreateNew`). Never fails;
+/// the folder is made when it is missing.
 pub fn add_shown(dir: &Path, keys: &[String]) {
     if fs::create_dir_all(dir).is_err() {
         return;
@@ -102,9 +100,8 @@ pub fn add_shown(dir: &Path, keys: &[String]) {
     }
 }
 
-/// [Read-ChatqAskState](src/queue.ps1) `-NoPrune`: the key of every
-/// `<dir>/<key><ext>` (`.json` or `.shown`) not over 8 days old that fits a
-/// cut-off's key, as a set.
+/// The read without pruning: the key of every `<dir>/<key><ext>` (`.json` or
+/// `.shown`) not over 8 days old that fits a cut-off's key, as a set.
 pub fn keys(dir: &Path, ext: &str, now: Instant) -> CiSet {
     let mut out = CiSet::new();
     if !(ieq(ext, ".json") || ieq(ext, ".shown")) {

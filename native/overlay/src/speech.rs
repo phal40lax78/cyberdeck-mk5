@@ -1,14 +1,15 @@
 // The speech box's clock and its lines: a skin's line split into its
 // turns, one turn a box, each up CH_MS a character and a reading pause
-// before the next; the last held to the line's own end. A turn is never
-// typed: it flickers in whole (hud::say), wrapped once by whole words.
+// before the next; the last held to the line's own end. A turn's typing is
+// the box's (hud::say), over well inside this time, and wakes nothing here;
+// it is wrapped once by whole words.
 // Pure but for the measure; times are epoch ms from the caller.
 
 use crate::scene::{Font, Measure};
 use crate::talk;
 
 /// A character's share of its turn's time up, before the reading pause:
-/// once its typing time, kept as reading time when the typing went.
+/// reading time, longer than the box takes to type it (hud::typed_at).
 pub const CH_MS: i64 = 18;
 
 /// The hold after a turn that has another after it: 1.2 s and 40 ms a
@@ -221,8 +222,8 @@ mod tests {
         assert!(Speech::new("\n", T, 0).is_none());
     }
 
-    /// A turn is up 18 ms a character, never typed: nothing wakes a lone
-    /// turn, which ends read after that.
+    /// A turn is up 18 ms a character; the typing is the box's: nothing
+    /// wakes a lone turn, which ends read after that.
     #[test]
     fn a_turn_is_up_18_ms_a_character_on_a_fixed_clock() {
         let s = Speech::new("abcde", T, 0).unwrap();

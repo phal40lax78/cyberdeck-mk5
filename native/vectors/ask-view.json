@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatqAskView (src/ask.ps1) over input.lines as the chat's transcript, input.config as config.json and input.requests as data/ask/, the hooks of input.alive still there, the clock 2026-10-15T05:00Z and the zone UTC. -> {view}: null when nothing is pending, else {k, at, more, cut, q} and can with rid, qh, until, or why. Rust: chatq_core::askview",
   "cases": [
     {

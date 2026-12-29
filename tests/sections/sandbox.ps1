@@ -24,6 +24,12 @@ function Copy-SuiteBin([string]$To) {
     if ($suiteChatqd) { Copy-Item -LiteralPath (Join-Path $sb 'tool\bin') -Destination $To -Recurse -Force }
 }
 
+# The run's own $PROFILE from here on, so no chatinstall or chatuninstall in
+# any section can touch the real one, nor the other edition's beside it. Set
+# here, not where it is first used: a run cut down to a few sections once
+# emptied both real profiles (2026-12-29). Set-Variable, as the analyzer reads
+# a plain = as clobbering an automatic.
+Set-Variable -Name PROFILE -Value (Join-Path $sb 'profile.ps1')
 $env:CLAUDE_CONFIG_DIR = $claudeHome
 $env:CODEX_HOME = $codexHome
 # Copilot CLI's home: a real ~/.copilot is never read, and its CLI is the fake
@@ -42,8 +48,7 @@ $env:CHATQ_CODEX = Join-Path $here 'fake-claude.cmd'
 # agy is never found on the PATH or in ~/.gemini/bin here: this fake or none
 $env:CHATQ_ANTIGRAVITY = Join-Path $here 'fake-claude.cmd'
 $env:CHATQ_WATCHER = '1'      # no auto-start from the load below
-# all 25 parts, the overlay's own among them, which a shell's load leaves
-# out - for this run and every child it starts
+# every part at once, where a shell's load takes shell.ps1 alone - for this run and every child it starts
 $env:CHATQ_ALLPARTS = '1'
 # gh's login is this machine's, whatever the sandbox: no run - child
 # processes included - ever reaches it
@@ -484,313 +489,21 @@ $hidLines = @(
 # --- load --------------------------------------------------------------------
 . (Join-Path $sb 'tool\Chat-Session-Agent-Mk5.ps1')
 Set-Location -LiteralPath $projA
-# nothing real leaves the sandbox: no desktop toast, no idle clock (as if
-# nobody were at the PC), no push service, no ghost-watch events
-$script:Toasts = [System.Collections.Generic.List[string]]::new()
-$script:ChatqToastSeam = { param($t, $x) $script:Toasts.Add("$t|$x") }
-# no alert footer: it reads this PC's real usage and chats (Get-ChatqAlertFooter)
-$script:ChatqFooterSeam = { $null }
-$script:ChatqIdleSeam = 99999
-$script:Ntfys = [System.Collections.Generic.List[object]]::new()
-$script:ChatqNtfySeam = { param($server, $body, $headers) $script:Ntfys.Add([pscustomobject]@{ Server = $server; Body = $body; Headers = $headers }) }
-# nor to the phone's down topic (src/phone-down.ps1): the whole answer an
-# alert sends ahead of its push lands here, from the first section on
-$script:Downs = [System.Collections.Generic.List[object]]::new()
-$script:ChatqDownSeam = { param($m, $u, $h, $b) $script:Downs.Add([pscustomobject]@{ Method = $m; Url = $u; Headers = $h; Body = $b }); $null }
+# what the engine's parts defined and a test still reads (old-helpers.ps1)
+. (Join-Path (Join-Path $here 'sections') 'old-helpers.ps1')
+# no ghost-watch events
 $script:ChatNoGhostWatch = $true
-# and no real background watcher: one would outlive the sandbox it runs in
-$script:ChatqSpawn = { $true }
-# Nothing a test does ever ends a process, starts code, reads a real
-# window's title or starts the overlay's child: every chat process's parent
-# is a VS Code window's, ending one only says it is gone, code always works.
-# Sections that need otherwise set their own and put these back.
-$script:ChatStopSeam = { param($e) 'gone' }
-$script:ChatParentSeam = { param($e) @{ Pid = 4242; Name = 'Code'; StartTime = [datetime]::MinValue } }
-$script:ChatCodeSeam = { param($f) [pscustomobject]@{ Ok = $true; Code = 'ok'; Why = $null; Slow = $false } }
-$script:ChatWindowTitlesSeam = { @() }
-$script:ChatCodeExesSeam = { @() }
-$script:ChatCodeProfilesSeam = { @() }
-$script:ChatShowSpawnSeam = { param($c) $null }
-# nor which window is in front: none, so a chat that finishes is marked unread
-$script:ChatForegroundSeam = { 0 }
-# nor does any overlay pass start codex app-server for Codex's usage
-# (Start-ChatqCodexUsageFetch): CHATQ_CODEX is the fake, and a pass would
-# leave one behind per collector. Answered as a codex that is not there -
-# quiet, the rollout's figure kept; 'codex usage live' sets its own.
-$script:ChatOverlayCodexUsageSeam = { param($h) @{ Ok = $false; Why = 'no app-server in the tests'; Quiet = $true } }
-# nor starts agy for its usage (Start-ChatqAgyUsageFetch): CHATQ_ANTIGRAVITY
-# is the fake agent too. Answered as an agy that is not there - quiet;
-# 'antigravity usage' sets its own.
-$script:ChatOverlayAgyUsageSeam = { @{ Ok = $false; Status = 0; Why = 'no agy in the tests'; Quiet = $true } }
-# and no run waits out a window showing its chat: tests run one job after
-# another into the same chat. 'show fresh' checks the wait itself.
-$script:ChatShowHoldSeconds = 0
-# nor asks a window to hand its tab over, and waits seconds for an answer
-# no extension here gives: every chat's parent is a window (above), so every
-# run into a live chat would. The 'handover' section turns it on.
-$script:ChatHandoverOff = $true
-# nor is VS Code's real log read for why a window went (Get-ChatHostEndCause),
-# nor Windows' real memory looked at (Get-ChatMemoryCommit, Get-ChatMemoryTop,
-# Get-ChatMemorySums): no log, plenty free, and no program growing.
-# 'host-work' sets its own.
-$script:ChatHostLogRootsSeam = { @() }
-$script:ChatMemorySeam = { @{ Limit = 32GB; Free = 16GB } }
-$script:ChatMemoryTopSeam = { @() }
-$script:ChatMemorySumsSeam = { @{} }
-$script:SeamsAtStart = @{ Stop = $script:ChatStopSeam; Parent = $script:ChatParentSeam; Code = $script:ChatCodeSeam; Titles = $script:ChatWindowTitlesSeam }
 
-# The sidebar's hub, as far as the overlay's steps call it (docs/provider-core-spec.md 4.4): a
-# loopback listener in a runspace that answers GetCascadeTrajectory,
-# SendUserCascadeMessage, CancelCascadeInvocation and DeleteCascadeTrajectory for the chats of
-# -Chats (id -> @{ BusyFirst; RunPolls; ShortError; NoStart; FailDelete }),
-# writes <home>\daemon\hub_<port>.json for this process, beside stale ones, and
-# records each request as {method, body, tokenOk} in .Seen - never the header.
-# The token is a made-up one. Any other method is a 404, recorded.
-$script:FakeHubToken = 'fake-csrf-0000'
-function Start-FakeAgyHub {
-    param([string]$AgyHome, [hashtable]$Chats = @{}, [switch]$NoFile)
-    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
-    $listener.Start()
-    $port = $listener.LocalEndpoint.Port
-    $daemon = Join-Path $AgyHome 'daemon'
-    $null = New-Item -ItemType Directory -Path $daemon -Force
-    # stale files: a dead pid, this pid with a write time from 2000, a type that is no hub
-    $stale = @(
-        @{ n = 'hub_1.json'; pid = 2147483000; type = 'hub'; at = $null }
-        @{ n = 'hub_2.json'; pid = $PID; type = 'hub'; at = [datetime]'2000-01-01' }
-        @{ n = 'hub_3.json'; pid = $PID; type = 'agent'; at = $null }
-    )
-    foreach ($s in $stale) {
-        $p = Join-Path $daemon $s.n
-        $j = [ordered]@{ pid = $s.pid; httpPort = 1; csrfToken = 'stale-csrf'; subclientType = $s.type } | ConvertTo-Json -Compress
-        [IO.File]::WriteAllText($p, $j, $utf8)
-        if ($s.at) { (Get-Item -LiteralPath $p).LastWriteTime = $s.at }
-    }
-    $file = Join-Path $daemon "hub_$port.json"
-    if (-not $NoFile) {
-        [IO.File]::WriteAllText($file, ([ordered]@{ pid = $PID; httpPort = $port; csrfToken = $script:FakeHubToken; subclientType = 'hub' } | ConvertTo-Json -Compress), $utf8)
-    }
-    $seen = [System.Collections.ArrayList]::Synchronized([System.Collections.ArrayList]::new())
-    $state = [hashtable]::Synchronized(@{})
-    foreach ($id in $Chats.Keys) {
-        $c = $Chats[$id]
-        $state[$id] = [hashtable]::Synchronized(@{
-                Steps = [System.Collections.ArrayList]::new(); Pending = $null
-                BusyFirst = [int]$c.BusyFirst; RunPolls = [int]$(if ($c.ContainsKey('RunPolls')) { $c.RunPolls } else { 1 })
-                ShortError = [string]$c.ShortError; NoStart = [bool]$c.NoStart; FailDelete = [bool]$c.FailDelete
-            })
-    }
-    $rs = [powershell]::Create()
-    $null = $rs.AddScript({
-            param($L, $Home2, $Seen, $State, [string]$Token)
-            $u8 = [Text.UTF8Encoding]::new($false)
-            $stamp = { (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") }
-            # a transcript line in agy's shape, appended to the chat's brain folder
-            $note = {
-                param($Id, [string]$Type, [string]$Content)
-                $dir = Join-Path $Home2 "brain\$Id\.system_generated\logs"
-                $null = New-Item -ItemType Directory -Path $dir -Force
-                $p = Join-Path $dir 'transcript.jsonl'
-                $n = if (Test-Path -LiteralPath $p) { @([IO.File]::ReadAllLines($p, $u8)).Count } else { 0 }
-                $l = [ordered]@{ step_index = $n; source = 'MODEL'; type = $Type; status = 'DONE'; created_at = (& $stamp); model = 'fake-hub-model'; content = $Content } | ConvertTo-Json -Compress
-                [IO.File]::AppendAllText($p, $l + "`n", $u8)
-            }
-            while ($true) {
-                try { $c = $L.AcceptTcpClient() } catch { return }
-                try {
-                    $s = $c.GetStream()
-                    $head = [System.Text.StringBuilder]::new()
-                    while (-not $head.ToString().EndsWith("`r`n`r`n")) { $x = $s.ReadByte(); if ($x -lt 0) { break }; $null = $head.Append([char]$x) }
-                    $h = $head.ToString()
-                    $len = if ($h -match '(?im)^content-length:\s*(\d+)') { [int]$Matches[1] } else { 0 }
-                    $buf = [byte[]]::new($len); $got = 0
-                    while ($got -lt $len) { $r = $s.Read($buf, $got, $len - $got); if ($r -le 0) { break }; $got += $r }
-                    $body = $u8.GetString($buf, 0, $got)
-                    $method = if ($h -match '(?m)^POST\s+\S*/(\w+)\s') { $Matches[1] } else { '' }
-                    $tokenOk = [bool]($h -match "(?im)^x-codeium-csrf-token:\s*$([regex]::Escape($Token))\s*$") -and [bool]($h -match '(?im)^connect-protocol-version:\s*1\s*$')
-                    $null = $Seen.Add([pscustomobject]@{ method = $method; body = $body; tokenOk = $tokenOk })
-                    $code = 200; $out = '{}'
-                    $j = try { $body | ConvertFrom-Json } catch { $null }
-                    $id = if ($j -and $j.PSObject.Properties['cascadeId']) { [string]$j.cascadeId } else { '' }
-                    $chat = $State[$id]
-                    if (-not $tokenOk) { $code = 401 }
-                    elseif ($method -eq 'GetCascadeTrajectory' -and $chat) {
-                        $status = 'CASCADE_RUN_STATUS_IDLE'
-                        if ($chat.BusyFirst -gt 0) { $chat.BusyFirst--; $status = 'CASCADE_RUN_STATUS_RUNNING' }
-                        elseif ($chat.Pending) {
-                            if ($chat.Pending.Left -gt 0) { $chat.Pending.Left--; $status = 'CASCADE_RUN_STATUS_RUNNING' }
-                            elseif ($chat.ShortError) {
-                                $null = $chat.Steps.Add(@{ type = 'CORTEX_STEP_TYPE_ERROR_MESSAGE'; status = 'CORTEX_STEP_STATUS_DONE'; errorMessage = @{ error = @{ shortError = $chat.ShortError } } })
-                                $chat.Pending = $null
-                            }
-                            else {
-                                $reply = "fake reply: $($chat.Pending.Text)"
-                                $null = $chat.Steps.Add(@{ type = 'CORTEX_STEP_TYPE_PLANNER_RESPONSE'; status = 'CORTEX_STEP_STATUS_DONE'; plannerResponse = @{ response = $reply } })
-                                & $note $id 'PLANNER_RESPONSE' $reply
-                                $chat.Pending = $null
-                            }
-                        }
-                        $out = @{ status = $status; numTotalSteps = $chat.Steps.Count; trajectory = @{ steps = @($chat.Steps) } } | ConvertTo-Json -Depth 10 -Compress
-                    }
-                    elseif ($method -eq 'SendUserCascadeMessage' -and $chat) {
-                        $text = [string]$j.items[0].text
-                        if (-not $chat.NoStart) {
-                            $null = $chat.Steps.Add(@{ type = 'CORTEX_STEP_TYPE_USER_INPUT'; status = 'CORTEX_STEP_STATUS_DONE' })
-                            & $note $id 'USER_INPUT' "<USER_REQUEST>`n$text`n</USER_REQUEST>`n<ADDITIONAL_METADATA>`nThe current local time is: 2026-12-06T18:00:00+09:00.`n</ADDITIONAL_METADATA>"
-                            $chat.Pending = @{ Left = $chat.RunPolls; Text = $text }
-                        }
-                    }
-                    elseif ($method -eq 'CancelCascadeInvocation' -and $chat) {
-                        # the running turn ends: its planner step is CANCELED, the chat IDLE
-                        if ($chat.Pending) {
-                            $null = $chat.Steps.Add(@{ type = 'CORTEX_STEP_TYPE_PLANNER_RESPONSE'; status = 'CORTEX_STEP_STATUS_CANCELED' })
-                            $chat.Pending = $null
-                        }
-                    }
-                    elseif ($method -eq 'DeleteCascadeTrajectory' -and $chat) {
-                        if ($chat.FailDelete) { $code = 500 }
-                        else {
-                            Remove-Item -LiteralPath (Join-Path $Home2 "conversations\$id.db") -Force -EA SilentlyContinue
-                            Remove-Item -LiteralPath (Join-Path $Home2 "brain\$id") -Recurse -Force -EA SilentlyContinue
-                            Remove-Item -LiteralPath (Join-Path $Home2 "presence\$id.lock") -Force -EA SilentlyContinue
-                            $State.Remove($id)
-                        }
-                    }
-                    else { $code = 404 }
-                    $b = $u8.GetBytes($out)
-                    $hd = $u8.GetBytes("HTTP/1.1 $code X`r`nContent-Type: application/json`r`nContent-Length: $($b.Length)`r`nConnection: close`r`n`r`n")
-                    $s.Write($hd, 0, $hd.Length); $s.Write($b, 0, $b.Length); $s.Flush()
-                }
-                catch { }
-                finally { $c.Close() }
-            }
-        }).AddArgument($listener).AddArgument($AgyHome).AddArgument($seen).AddArgument($state).AddArgument($script:FakeHubToken)
-    $null = $rs.BeginInvoke()
-    [pscustomobject]@{ Port = $port; Home = $AgyHome; File = $file; Seen = $seen; State = $state; Listener = $listener; Rs = $rs }
+# --- what chatq-cli has for a clipboard ----------------------------------------
+# The program is a process of its own, so a function here stands in for none:
+# CHATQ_CLI_CLIPBOARD names a JSON file of what is on it.
+$cliEdDir = Join-Path $sb 'cli-editor'
+$null = New-Item -ItemType Directory -Path $cliEdDir -Force
+function Set-CliClipboard([string[]]$Files = @(), [string]$Text, [byte[]]$Image) {
+    $c = [ordered]@{ files = @($Files | Where-Object { $_ }) }
+    if ($PSBoundParameters.ContainsKey('Text')) { $c.text = $Text }
+    if ($Image) { $png = Join-Path $cliEdDir 'clip.png'; [System.IO.File]::WriteAllBytes($png, $Image); $c.png = $png }
+    $env:CHATQ_CLI_CLIPBOARD = Join-Path $cliEdDir 'clip.json'
+    [System.IO.File]::WriteAllText($env:CHATQ_CLI_CLIPBOARD, (ConvertTo-Json $c -Compress), $utf8)
 }
-function Stop-FakeAgyHub {
-    param($Hub)
-    $Hub.Listener.Stop()
-    $Hub.Rs.Dispose()
-    Remove-Item -LiteralPath (Join-Path $Hub.Home 'daemon') -Recurse -Force -EA SilentlyContinue
-}
-
-# The Codex sidebar, as far as X1 calls it (docs/provider-core-spec.md 5.5): a
-# runspace that holds each thread's rollout open for writing (shared with
-# readers, so the gate's read-only-sharing open fails and the bridge can read)
-# and polls the fake queue (a JSON list under a .lock file, the file
-# FAKE_CODEX_QUEUE names for the fake app-server) every 200 ms. For each thread of
-# -Threads (id -> @{ Rollout; Take; Error; Abort; BusyFirstSec; NoClose; Drop;
-# DeleteFalse }): Take runs a queued item as the sidebar does - task_started,
-# the user message, an assistant message `fake sidebar reply: <text>`, task_complete -
-# Error <text> ends it with an error event and an empty last_agent_message, Abort with
-# turn_aborted, NoClose leaves it open, Drop lets go of the rollout mid-turn,
-# BusyFirstSec n opens a turn of the user's own for n seconds first, and DeleteFalse
-# takes the item only once the fake app-server is deleting it (the marker file
-# <queue>.race), so the delete answers false. .Took records each item taken.
-function Start-FakeCodexSidebar {
-    param([string]$Queue, [hashtable]$Threads)
-    $took = [System.Collections.ArrayList]::Synchronized([System.Collections.ArrayList]::new())
-    $ctl = [hashtable]::Synchronized(@{ Stop = $false; OwnClosedAt = $null })
-    $rs = [powershell]::Create()
-    $null = $rs.AddScript({
-            param($Queue, $Threads, $Took, $Ctl)
-            $u8 = [Text.UTF8Encoding]::new($false)
-            $files = @{}; $busyUntil = @{}; $n = 0
-            $put = {
-                param($Id, [string]$Kind, $Payload)
-                $l = ([ordered]@{ timestamp = (Get-Date).ToUniversalTime().ToString('o'); type = $Kind; payload = $Payload } | ConvertTo-Json -Compress -Depth 8)
-                $b = $u8.GetBytes($l + "`n")
-                $files[$Id].Write($b, 0, $b.Length); $files[$Id].Flush()
-            }
-            $msg = { param($Id, $Role, $Text, $Type) & $put $Id 'response_item' ([ordered]@{ type = 'message'; role = $Role; content = @([ordered]@{ type = $Type; text = $Text }) }) }
-            try {
-                foreach ($id in $Threads.Keys) {
-                    $files[$id] = [IO.File]::Open($Threads[$id].Rollout, 'Open', 'ReadWrite', 'ReadWrite')
-                    $null = $files[$id].Seek(0, 'End')
-                    if ($Threads[$id].BusyFirstSec) {
-                        & $put $id 'event_msg' ([ordered]@{ type = 'task_started'; turn_id = 't-own' })
-                        $busyUntil[$id] = (Get-Date).AddSeconds([double]$Threads[$id].BusyFirstSec)
-                    }
-                }
-                while (-not $Ctl.Stop) {
-                    Start-Sleep -Milliseconds 200
-                    foreach ($id in @($files.Keys)) {
-                        $c = $Threads[$id]
-                        if ($busyUntil[$id]) {
-                            if ((Get-Date) -lt $busyUntil[$id]) { continue }
-                            & $put $id 'event_msg' ([ordered]@{ type = 'task_complete'; turn_id = 't-own'; last_agent_message = 'mine' })
-                            $busyUntil.Remove($id); $Ctl.OwnClosedAt = Get-Date
-                        }
-                        if (-not $c.Take -or ($c.DeleteFalse -and -not (Test-Path -LiteralPath "$Queue.race"))) { continue }
-                        # the item, taken out of the queue under its lock
-                        $item = $null; $lock = $null
-                        for ($i = 0; $i -lt 100 -and -not $lock; $i++) { try { $lock = [IO.File]::Open("$Queue.lock", 'OpenOrCreate', 'ReadWrite', 'None') } catch { Start-Sleep -Milliseconds 20 } }
-                        if (-not $lock) { continue }
-                        try {
-                            $t = if (Test-Path -LiteralPath $Queue) { [IO.File]::ReadAllText($Queue, $u8).Trim() } else { '' }
-                            # read by assignment, written item by item (Windows PowerShell 5.1 nests and wraps arrays)
-                            $read = if ($t) { ConvertFrom-Json $t }
-                            $all = @($read)
-                            $item = $all | Where-Object { $_.threadId -eq $id } | Select-Object -First 1
-                            if ($item) { [IO.File]::WriteAllText($Queue, ('[' + ((@($all | Where-Object { $_.id -ne $item.id }) | ForEach-Object { ConvertTo-Json -InputObject $_ -Compress -Depth 10 }) -join ',') + ']'), $u8) }
-                        }
-                        finally { $lock.Dispose() }
-                        if (-not $item) { continue }
-                        $text = [string]$item.input[0].text
-                        $null = $Took.Add([pscustomobject]@{ Thread = $id; Text = $text; At = (Get-Date) })
-                        $n++; $turn = "t-$n"
-                        & $put $id 'event_msg' ([ordered]@{ type = 'task_started'; turn_id = $turn })
-                        Start-Sleep -Milliseconds 150
-                        & $msg $id 'user' $text 'input_text'
-                        if ($c.Drop) { $files[$id].Dispose(); $files.Remove($id); continue }
-                        Start-Sleep -Milliseconds 150
-                        if ($c.Error) {
-                            & $put $id 'event_msg' ([ordered]@{ type = 'error'; message = [string]$c.Error })
-                            & $put $id 'event_msg' ([ordered]@{ type = 'task_complete'; turn_id = $turn; last_agent_message = $null })
-                        }
-                        elseif ($c.Abort) { & $put $id 'event_msg' ([ordered]@{ type = 'turn_aborted'; turn_id = $turn }) }
-                        else {
-                            $reply = "fake sidebar reply: $text"
-                            & $msg $id 'assistant' $reply 'output_text'
-                            if (-not $c.NoClose) { & $put $id 'event_msg' ([ordered]@{ type = 'task_complete'; turn_id = $turn; last_agent_message = $reply }) }
-                        }
-                    }
-                }
-            }
-            finally { foreach ($f in $files.Values) { $f.Dispose() } }
-        }).AddArgument($Queue).AddArgument($Threads).AddArgument($took).AddArgument($ctl)
-    $null = $rs.BeginInvoke()
-    [pscustomobject]@{ Queue = $Queue; Took = $took; Ctl = $ctl; Rs = $rs }
-}
-function Stop-FakeCodexSidebar {
-    param($Sidebar)
-    # It runs until told to stop. Over already, something threw: its rollouts
-    # were closed, so every case since found its chat let go. Nothing else says
-    # what threw - a try with no catch ends the runspace as Completed, no
-    # Reason, the error only in its stream.
-    $state = $Sidebar.Rs.InvocationStateInfo.State
-    if ($state -ne 'Running') {
-        $why = @(@($Sidebar.Rs.InvocationStateInfo.Reason) + @($Sidebar.Rs.Streams.Error) | Where-Object { $_ }) -join ' | '
-        Check 'the stand-in Codex sidebar ran until it was told to stop' $false "$state`: $why"
-    }
-    $Sidebar.Ctl.Stop = $true
-    $deadline = (Get-Date).AddSeconds(5)
-    while ($Sidebar.Rs.InvocationStateInfo.State -eq 'Running' -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
-    $Sidebar.Rs.Dispose()
-}
-
-# --- the engine this run is for ----------------------------------------------
-# A stale -Chatqd fails its preflight and every section would quietly be the
-# PowerShell engine's: said here, before any of them
-Section 'the engine this run is for'
-$suiteWe = Get-ChatqWatcherEngine
-$suiteHe = Get-ChatqHookEngine
-if ($suiteChatqd) {
-    Check 'with -Chatqd the watcher and the hooks both pick the staged chatqd' ($suiteWe.Engine -eq 'native' -and $suiteHe.Engine -eq 'native' -and
-        $suiteWe.Exe -eq (Join-Path $suiteBin 'chatqd.exe') -and $suiteHe.Exe -eq $suiteWe.Exe) "watcher: $($suiteWe.Engine), $($suiteWe.Why); hooks: $($suiteHe.Engine), $($suiteHe.Why)"
-}
-else {
-    Check 'without -Chatqd there is no chatqd to pick: both are the PowerShell engine' ($suiteWe.Engine -eq 'ps' -and $suiteHe.Engine -eq 'ps' -and
-        -not (Test-Path -LiteralPath (Join-Path $sb 'tool\bin'))) "watcher: $($suiteWe.Engine), $($suiteWe.Exe); hooks: $($suiteHe.Engine), $($suiteHe.Exe)"
-}
+function Clear-CliClipboard { Remove-Item env:CHATQ_CLI_CLIPBOARD -EA SilentlyContinue }

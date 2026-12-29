@@ -1,5 +1,5 @@
-# The overlay's collector in Rust: Invoke-ChatOverlayCycle's core
-# (src/overlay-data.ps1), ported area by area and pinned by
+# The overlay's collector in Rust: the overlay pass's core,
+# ported area by area and pinned by
 # native/vectors/overlay-*.json. A member of the overlay's workspace
 # (../Cargo.toml), so its `--workspace` clippy and test runs cover it;
 # the overlay bin links it for `--shadow`. It reads data/ and the Claude
@@ -7,13 +7,15 @@
 # the overlay's, bumped with it.
 [package]
 name = "chatq-overlay-collect"
-version = "1.6.48"
+version = "1.6.49"
 edition = "2024"
 publish = false
 
 [dependencies]
 chatq-core = { path = "../../crates/chatq-core" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
+# src/dib.rs: a clipboard's bitmap as a .png, the overlay's own pin
+png = "=0.18.1"
 regex = "1.13.1"
 # the vectors' inputs read into the shared types (src/types.rs)
 serde = { version = "1.0.229", features = ["derive"] }
@@ -21,7 +23,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 # here, not left to chatq-core's feature merge. float_roundtrip: a number
 # is read to the nearest double as .NET reads it - agy's remaining_fraction
 # x 100 is pinned to the last digit (usage_fetch/antigravity.rs)
-serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
+serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip", "raw_value"] }
 # the dying pages' channel secrets, zeroed on drop (src/pager.rs); chatq-core's own
 zeroize = "1.9.1"
 
@@ -30,6 +32,18 @@ zeroize = "1.9.1"
 # Mac's name, the free space, this process's footprint
 libc = "0.2.191"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# src/sys/trash.rs only: NSFileManager's move to the Trash. The overlay's own
+# versions
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "NSError",
+    "NSFileManager",
+    "NSString",
+    "NSURL",
+] }
+
 [target.'cfg(windows)'.dependencies]
 # src/sys only: the process table, the window in front, the drive type,
 # the machine name, the collector's own memory and Windows' (the commit
@@ -37,16 +51,18 @@ libc = "0.2.191"
 # (src/sys/spawn.rs), and a process's session, for the sign-in time
 # (src/sys/procs.rs), and the user's culture for a watcher's launch
 # (src/sys/mod.rs current_culture). And the Recycle Bin
-# (src/remove/recycle.rs)
+# (src/remove/recycle.rs, its COM call in src/sys/trash.rs)
 windows = { version = "0.62.2", features = [
     "Wdk_System_SystemInformation",
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Security",
     "Win32_Storage_FileSystem",
+    "Win32_System_Com",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_JobObjects",
     "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
     "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",

@@ -1,5 +1,5 @@
-//! native/vectors/jobs-log.json: [Get-ChatqLogEntries](src/commands.ps1)
-//! over a log file, answered by chatq_core::joblog. A case gives the file's
+//! native/vectors/jobs-log.json: the entries read of a run's log
+//! file, answered by chatq_core::joblog. A case gives the file's
 //! bytes as parts (`text` or `hex`, each `repeat`ed) and `-MaxBytes`; the
 //! answer is the entries, as the PowerShell of each edition gave them.
 

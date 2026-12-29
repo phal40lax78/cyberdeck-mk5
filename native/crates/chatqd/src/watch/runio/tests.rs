@@ -1198,7 +1198,7 @@ fn a_handover_closes_the_tab_over_the_real_leaves() {
         host_pids: vec![9],
         ..Run::default()
     };
-    let mut io = RunHandover::new(&live, "", true);
+    let mut io = RunHandover::new(&live, "");
     let got = io.run(&job, &entries, &mut run).unwrap();
     window.join().unwrap();
     assert_eq!(
@@ -1248,7 +1248,7 @@ fn a_handover_no_window_answers_judges_the_chat_again() {
         ..Run::default()
     };
     let started = std::time::Instant::now();
-    let got = RunHandover::new(&live, "", true)
+    let got = RunHandover::new(&live, "")
         .run(&job, &entries, &mut run)
         .unwrap();
     assert!(started.elapsed() >= Duration::from_millis(100));
@@ -1355,10 +1355,10 @@ fn two_handovers_one_after_the_other_each_get_their_own_answer() {
     for r in [&mut a, &mut b] {
         r.host_pids = vec![9];
     }
-    let first = RunHandover::new(&live, "", true)
+    let first = RunHandover::new(&live, "")
         .run(&job("j1", SID), &of(SID), &mut a)
         .unwrap();
-    let second = RunHandover::new(&live, "", true)
+    let second = RunHandover::new(&live, "")
         .run(&job("j2", SID2), &of(SID2), &mut b)
         .unwrap();
     window.join().unwrap();
@@ -1409,7 +1409,7 @@ fn the_handover_seams_reach_it() {
     use chatq_core::handover::Waits;
     let w = world("handover-seams");
     let none = w.live();
-    let io = RunHandover::new(&none, "", false);
+    let io = RunHandover::new(&none, "");
     assert_eq!(io.waits(), Waits::default());
     assert!(io.on(&json!({})));
     assert!(!io.on(&json!({"handover": false})));
@@ -1423,7 +1423,7 @@ fn the_handover_seams_reach_it() {
         ..LiveSeams::default()
     };
     let off = w.live().with_seams(seams);
-    let io = RunHandover::new(&off, "", false);
+    let io = RunHandover::new(&off, "");
     assert!(
         !io.on(&json!({})),
         "the seam turns it off whatever the config says"
@@ -1439,7 +1439,7 @@ fn the_handover_seams_reach_it() {
 fn every_run_live_method_is_in_the_spec_and_the_spec_names_only_those() {
     // the methods the spec names, kept here so the test needs no doc
     // file
-    const NAMED: [&str; 34] = [
+    const NAMED: [&str; 35] = [
         "auto_hold",
         "auto_terminal",
         "background_open",
@@ -1467,6 +1467,7 @@ fn every_run_live_method_is_in_the_spec_and_the_spec_names_only_those() {
         "requests",
         "run_state",
         "select_open",
+        "sessions_dir",
         "shell_children",
         "show_args",
         "show_fresh_run",
@@ -1498,4 +1499,17 @@ fn every_run_live_method_is_in_the_spec_and_the_spec_names_only_those() {
             "the list names RunLive::{c}: no such method"
         );
     }
+}
+
+#[test]
+fn a_run_state_still_running_holds_the_chat_for_nothing() {
+    let w = world("showhold-running");
+    let live = w.live();
+    put(
+        PathBuf::from(&w.p.data).join("run-state"),
+        &format!(
+            r#"{{"phase":"running","handoverId":"h1","sessionId":"{SID}","at":"2026-10-15T02:59:55.000Z"}}"#
+        ),
+    );
+    assert_eq!(live.show_hold(SID, at("2026-10-15T03:00:00Z")), None);
 }

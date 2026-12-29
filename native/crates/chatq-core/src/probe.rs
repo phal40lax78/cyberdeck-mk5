@@ -1,11 +1,10 @@
 //! The lane's probe: is the limit really over, or the overload? A throwaway
-//! "ok" that saves no session, asked before any real chat is touched, as
-//! [Invoke-ChatqProbe](src/queue.ps1) asks it, with the Codex account's own
-//! figures asked first with no turn ([live_limit], Get-ChatqCodexLiveLimit).
+//! "ok" that saves no session, asked before any real chat is touched, with the
+//! Codex account's own figures asked first with no turn ([live_limit]).
 //! Pure: what starts a process, reads a clock or asks the app-server is a
 //! [ProbeIo]. Vector: native/vectors/probe.json (set run, livelimit).
 //!
-//! Where PowerShell's probe throws, `probe` says `Err`: a CLI that does not
+//! Where the probe cannot go on, `probe` says `Err`: a CLI that does not
 //! start, a cast in the classification ([crate::outcome]) or in the live
 //! limit's reading ([crate::codexrpc::rate_limits]).
 
@@ -26,8 +25,8 @@ pub const STDIN: &str = "Reply with one word: ok";
 /// `-TimeoutSec 180`
 pub const TIMEOUT: Duration = Duration::from_secs(180);
 
-/// Invoke-ChatqProbe's result. `refused` and `no_turn` are false where
-/// PowerShell's object has no such field.
+/// The probe's result. `refused` and `no_turn` are false where
+/// there is no such field.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Probe {
     pub allowed: bool,
@@ -43,7 +42,7 @@ pub struct Probe {
     pub detail: Option<String>,
 }
 
-/// One Invoke-ChatqProcess call, as the probe makes it.
+/// One process run, as the probe makes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Call {
     pub exe: String,
@@ -77,7 +76,7 @@ impl Stopped {
     }
 }
 
-/// What Invoke-ChatqProcess returns besides the lines.
+/// What a process run returns besides the lines.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Proc {
     pub exit_code: i32,
@@ -98,23 +97,23 @@ pub trait ProbeIo {
     fn now(&mut self) -> Instant;
     fn zone(&self) -> Zone;
     fn flavour(&self) -> Flavour;
-    /// Get-ChatqExePick: None for no CLI.
+    /// The CLI picked: None for no CLI.
     fn find_exe(&mut self, provider: &str) -> Option<Pick>;
-    /// Test-Path -LiteralPath: a file or a folder.
+    /// Is it there: a file or a folder.
     fn exists(&mut self, path: &str) -> bool;
-    /// `$script:ChatqData`
+    /// the data folder
     fn data_dir(&self) -> String;
-    /// `Get-ChatqHomeDir 'codex' home`
+    /// The Codex home over `home`
     fn codex_home(&self, home: &str) -> String;
     /// `account/rateLimits/read`: the reply's result, None for no answer.
     fn rate_limits(&mut self, codex_home: &str) -> Option<Value>;
-    /// Invoke-ChatqProcess. Err: the process did not start.
+    /// The process run. Err: the process did not start.
     fn run(&mut self, call: &Call) -> Result<Ran, String>;
     /// One line for chatqd.log.
     fn log(&mut self, line: &str);
 }
 
-/// Get-ChatqRunModel: the job's `runModel` if it has one, else the chat's
+/// The job's `runModel` if it has one, else the chat's
 /// own `model`, which a resume keeps by itself and so is only ever named to
 /// the probe.
 pub fn run_model(job: &Value) -> String {
@@ -134,7 +133,7 @@ fn flat(error: String) -> Probe {
     }
 }
 
-/// Invoke-ChatqProbe for `job`'s provider (`claude` or `codex`, case-blind).
+/// The probe for `job`'s provider (`claude` or `codex`, case-blind).
 /// Asked with the chat's own model, since a weekly limit can be one model's
 /// alone and haiku would sail through it; `no_model` asks again without it.
 /// `antigravity` is allowed unasked, with no CLI looked for: agy has no
@@ -284,7 +283,7 @@ pub fn probe(io: &mut dyn ProbeIo, job: &Value, no_model: bool) -> Result<Probe,
     })
 }
 
-/// Get-ChatqCodexLiveLimit's decision: whether a Codex account is still
+/// Whether a Codex account is still
 /// limited, from what `account/rateLimits/read` answered (None: no answer).
 /// A probe-shaped answer when it clearly is, else None and the exec probe
 /// asks. Clearly is a window at 100% whose reset is ahead, a limit the server
@@ -295,7 +294,7 @@ pub fn probe(io: &mut dyn ProbeIo, job: &Value, no_model: bool) -> Result<Probe,
 /// login, or a limit that is one model's alone, which only a turn finds.
 /// `until` is the latest full window's reset; with none, None, and Confirm
 /// falls back to the rollout's. A window that does not read is an Err, as
-/// PowerShell's cast throws.
+/// a cast of it fails.
 ///
 /// `Sort-Object ResetsAt` orders two windows with one reset by edition: the
 /// later of them wins in pwsh 7, the earlier in Windows PowerShell 5.1.

@@ -1,7 +1,7 @@
 // Makes tests/fixtures/pair-vector.json: one pairing message, the phone's
 // key sealed to the PC's RSA key, computed by Node's own crypto module
 // (publicEncrypt, RSA-OAEP with SHA-256). It is the reference both sides are
-// held to: tests/sections/phone.ps1 decrypts the message with the private
+// held to: chatq-core's pair_vectors test decrypts the message with the private
 // key given here as .NET's RSAParameters want it, and tests/reply-page-check.js
 // seals with docs/reply.html's WebCrypto code and opens that with Node's
 // privateDecrypt. OAEP is randomized, so the message itself cannot be
@@ -95,7 +95,7 @@ console.log((old && old.private ? 'kept the key; ' : 'a new key; ') + (old && me
     message.length + ' chars: ' + message.slice(0, 40) + '...; code ' + code);
 
 // pair-open.json: more answers sealed to the same key, for what opening one
-// takes and refuses (tests/vectors/pair-crypto.ps1). A case already there is
+// takes and refuses (chatq-core's tests). A case already there is
 // kept, so the file only changes when a case is added; --new-key makes them
 // all again, the old ones being sealed to the old key.
 const openFile = path.join(__dirname, 'pair-open.json');

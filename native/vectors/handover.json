@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The handover (src/watcher.ps1): a queued run takes the place of the tab a window shows the chat in. input.kind: on (Test-ChatqHandoverOn over a config with handover = value where has, ChatHandoverOff = off) -> {on}; handover (Invoke-ChatqHandover over job, live (the act's Live), run {hostPids, oldProcess, away}, waits {ack, leave, pollMs}, the windows' answers as files the clock writes (acks), and a clock only Start-Sleep moves; Write-ChatRunState, Get-ChatParentProcess (parents), Get-ChatqStillThere (stays, leaves), Add-ChatIdleEnded, Get-ChatqLiveSessions (live2), Resolve-ChatqLiveAction (action2), Write-ChatqWatchLog and Start-Sleep stood in for and recorded; Read-ChatRunAck real) -> {threw, result, beside, closed, act, live, run, calls, clockMs}. The generator's head says the rest. Rust: handover",
   "cases": [
     {

@@ -1,6 +1,6 @@
 //! native/vectors/overlay-text.json: what each open chat said last, as
 //! tail.rs and text.rs read it, against Find-ChatTailRecords, the line
-//! readers and Update-ChatOverlayText (tests/vectors/overlay-text.ps1).
+//! readers and Update-ChatOverlayText.
 
 mod common;
 

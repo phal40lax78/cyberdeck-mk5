@@ -1,9 +1,8 @@
 //! The chat index and the reads that go with it, moved out of the overlay
 //! collector so chatqd can use them: the CSV's records ([csv_records]), the
-//! index's rows ([IndexRow], [index_rows]; [Get-ChatIndex](src/core.ps1)),
-//! [to_int] (PowerShell's `[int]` and `[int64]` casts of a value read from
-//! JSON), [last_stamp] ([Get-ChatLastStamp](src/core.ps1)) and [read_tail]
-//! (`Read-ChatqTail`).
+//! index's rows ([IndexRow], [index_rows]), [to_int] (PowerShell's `[int]`
+//! and `[int64]` casts of a value read from JSON), [last_stamp] and
+//! [read_tail].
 
 use crate::json::{ieq, to_ps_string};
 use crate::live::tail::{get_string, open_read};
@@ -16,7 +15,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::LazyLock;
 
-/// `$script:ChatIndexSep`: the unit separator between a row's previews.
+/// The unit separator between a row's previews.
 const SEP: char = '\u{1F}';
 
 static STAMP: LazyLock<Regex> =
@@ -144,7 +143,7 @@ pub fn to_int(v: &Value, ty: &str, lo: i64, hi: i64, fl: Flavour) -> Result<i64,
 
 // ---------------------------------------------------------------- the index
 
-/// One row of chat-index.csv as `$script:ChatIndexRead` makes it.
+/// One row of chat-index.csv as the read makes it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct IndexRow {
     pub provider: String,
@@ -189,7 +188,7 @@ pub fn cast_int64(s: Option<&str>, fl: Flavour) -> Result<i64, String> {
 }
 
 /// `Import-Csv`'s rows made into [IndexRow]s. None where a Size or an Mtime
-/// is no number: that throws out of the whole read, which Get-ChatIndex
+/// is no number: that throws out of the whole read, which the reader
 /// takes for no rows.
 pub fn read_index(bytes: &[u8], fl: Flavour) -> Option<Vec<IndexRow>> {
     let (text, _) = crate::utf8::read_text(bytes, fl);
@@ -227,8 +226,8 @@ pub fn read_index(bytes: &[u8], fl: Flavour) -> Option<Vec<IndexRow>> {
     Some(out)
 }
 
-/// [Get-ChatIndex](src/core.ps1) without its cache: the rows of
-/// data/chat-index.csv, none where there is no file or it cannot be read.
+/// The rows of data/chat-index.csv, uncached, none where there is no file or
+/// it cannot be read.
 pub fn index_rows(p: &Paths, fl: Flavour) -> Vec<IndexRow> {
     let Ok(bytes) = std::fs::read(join(&p.data, "chat-index.csv")) else {
         return Vec::new();
@@ -258,8 +257,8 @@ pub fn dto_try_parse(s: &str, fl: Flavour) -> Option<Instant> {
     parse_stamp_in(s, fl, utc)
 }
 
-/// The last `"timestamp"` of `text` that is a time ([Get-ChatLastStamp](src/core.ps1)
-/// with no cap): None where the last one is not.
+/// The last `"timestamp"` of `text` that is a time, with no cap: None where
+/// the last one is not.
 pub fn last_stamp(text: &str, fl: Flavour) -> Option<Instant> {
     let mut end = text.len();
     while let Some(at) = text[..end].rfind("\"timestamp\"") {
@@ -271,7 +270,7 @@ pub fn last_stamp(text: &str, fl: Flavour) -> Option<Instant> {
     None
 }
 
-/// `Read-ChatqTail`: the last `size` bytes as text; None where the file will
+/// The last `size` bytes as text; None where the file will
 /// not open.
 pub fn read_tail(path: &Path, size: u64, fl: Flavour) -> Option<String> {
     let mut f = open_read(path).ok()?;

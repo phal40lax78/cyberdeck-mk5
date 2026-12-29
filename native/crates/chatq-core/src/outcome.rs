@@ -1,19 +1,17 @@
 //! What a finished CLI run was, read from its stream state and its process:
-//! [Get-ChatqClaudeOutcome](src/queue.ps1) and
-//! [Get-ChatqCodexOutcome](src/queue.ps1) with the probe's inputs (no refused,
+//! Claude's and Codex's outcomes with the probe's inputs (no refused,
 //! unanswered or hook-denied ids), the three classifier patterns they add to
-//! [stream]'s two, [ConvertFrom-ChatqLimitText](src/queue.ps1) on a fixed
-//! grammar, and the text helpers they share ([excerpt], [auth_words],
-//! [auth_detail]). Vector: native/vectors/probe.json (set run, limittext).
+//! [stream]'s two, a limit's reset time on a fixed grammar ([limit_text]),
+//! and the text helpers they share ([excerpt], [auth_words], [auth_detail]).
+//! Vector: native/vectors/probe.json (set run, limittext).
 //!
-//! [run] is [Get-ChatqRunOutcome](src/queue.ps1): the same outcome, once the
-//! run has ended and the process and the files it left are read as well (the
-//! hook's denials and the work cut off, [crate::runread]; the phone's answers;
-//! the bridge that never came up). Vector: native/vectors/run-outcome.json.
+//! [run] is the same outcome, once the run has ended and the process and the
+//! files it left are read as well (the hook's denials and the work cut off,
+//! [crate::runread]; the phone's answers; the bridge that never came up).
+//! Vector: native/vectors/run-outcome.json.
 //!
-//! Where PowerShell throws a cast (`[int]`, `[int64]`, `FromUnixTimeSeconds`,
-//! `AddMinutes`) a function says `Err`, and only where PowerShell's
-//! short-circuit evaluation reaches it.
+//! Where a cast (`[int]`, `[int64]`, `FromUnixTimeSeconds`, `AddMinutes`)
+//! would throw, a function says `Err`, and only where the value is reached.
 //!
 //! A pattern runs as .NET runs it over the text's stand-in ([stream::stand_in]):
 //! what each non-ASCII character is to `\s`, `\d` and `\b` is kept, and the
@@ -38,24 +36,19 @@ use serde_json::Value;
 use std::path::Path;
 use std::sync::LazyLock;
 
-/// `$script:ChatqNetworkRx` (src/queue.ps1): a CLI's words for a network
-/// that dropped. tests/rx_sync.rs holds it to queue.ps1.
+/// A CLI's words for a network that dropped.
 pub const NETWORK_RX: &str = "(?i)ECONNRESET|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up|Connection error|fetch failed|network error|stream disconnected|error sending request|Premature close|connection reset";
 
-/// `$script:ChatqAuthRx` (src/queue.ps1): a CLI's words for a login it
-/// turned down. tests/rx_sync.rs holds it to queue.ps1.
+/// A CLI's words for a login it turned down.
 pub const AUTH_RX: &str = "(?i)OAuth token (has )?expired|invalid (api key|x-api-key|bearer token)|authentication_error|not logged in|please (run )?/login|401 Unauthorized|403 Forbidden";
 
-/// `$script:ChatqCodexOverloadRx` (src/queue.ps1): Codex's words for a server
-/// that cannot take the turn. tests/rx_sync.rs holds it to queue.ps1.
+/// Codex's words for a server that cannot take the turn.
 pub const CODEX_OVERLOAD_RX: &str = r"(?i)at capacity|high demand|Flex capacity unavailable|(unexpected status|last status:?)\s*5\d\d|\boverloaded\b|server_error";
 
-/// `$script:ChatqCodexWriterRx` (src/queue.ps1): Codex's words for a thread
-/// VS Code's Codex extension has loaded. tests/rx_sync.rs holds it to
-/// queue.ps1.
+/// Codex's words for a thread VS Code's Codex extension has loaded.
 pub const CODEX_WRITER: &str = "(?i)already has an active writer";
 
-/// `$script:ChatqEllipsis`
+/// The mark of a cut.
 const ELLIPSIS: &str = "\u{2026}";
 
 fn rx(p: &str) -> Regex {
@@ -94,12 +87,10 @@ static DATE_TIME: LazyLock<Regex> = LazyLock::new(|| {
 /// `h:mm tt`, the time Codex prints for the same day.
 static TIME_ONLY: LazyLock<Regex> = LazyLock::new(|| rx(r"^([0-9]{1,2}):([0-9]{2}) ([AaPp][Mm])$"));
 
-/// `$script:ChatqHookDenyRx` (src/queue.ps1): a tool result's text that says
-/// a hook denied the call. tests/rx_sync.rs holds it to queue.ps1.
+/// A tool result's text that says a hook denied the call.
 pub const HOOK_DENY_RX: &str = r"(?i)^(Error: )?PreToolUse:\S+ hook error";
 
-/// [Test-ChatqPermitStartFailed](src/permit.ps1)'s pattern, inline there: the
-/// words a run that never reached the bridge ends with.
+/// The words a run that never reached the bridge ends with.
 const PERMIT_START_RX: &str = r"(?i)chatqpermit|permission[ -]prompt[ -]tool";
 
 static HOOK_DENY: LazyLock<Regex> = LazyLock::new(|| rx(HOOK_DENY_RX));
@@ -131,12 +122,10 @@ impl<T: ProbeIo + ?Sized> LimitClock for T {
     }
 }
 
-/// A run's outcome: PowerShell's outcome object, each field as the run's
-/// end and the probe read it. `kind` is `done`, `limited`, `overloaded`,
-/// `auth`, `network`, `needs-input` or `failed`. The last four fields are
-/// the ones PowerShell adds to the object only where it has them
-/// (`Set-ChatqProp` or `$o['note']`): None, and false for `permitFailed`,
-/// where it has not.
+/// A run's outcome, each field as the run's end and the probe read it. `kind`
+/// is `done`, `limited`, `overloaded`, `auth`, `network`, `needs-input` or
+/// `failed`. The last four fields are added to the written object only where
+/// it has them: None, and false for `permitFailed`, where it has not.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Outcome {
     pub kind: &'static str,
@@ -188,7 +177,7 @@ fn unrolled(names: &[String]) -> Value {
 
 impl Outcome {
     /// The outcome as the post-run reads it (`$out`): the thirteen fields,
-    /// and the four PowerShell adds only where it has them.
+    /// and the four that are added only where it has them.
     pub fn to_json(&self) -> Value {
         let mut m = serde_json::Map::new();
         m.insert("kind".into(), self.kind.into());
@@ -386,7 +375,7 @@ fn said(s: &Option<String>) -> bool {
     s.as_deref().is_some_and(|s| !s.is_empty())
 }
 
-/// Get-ChatqExcerpt: the end of a reply, where the summary or the question
+/// The end of a reply, where the summary or the question
 /// is, up to `max` characters, fences and headers dropped, cut on a paragraph.
 pub fn excerpt(text: &str, max: usize) -> String {
     if text.is_empty() {
@@ -422,7 +411,7 @@ pub fn excerpt(text: &str, max: usize) -> String {
     out
 }
 
-/// Get-ChatqAuthWords: what the CLI said when it turned the login down, the
+/// What the CLI said when it turned the login down, the
 /// API's own message when the error carries one, else the text itself, cut
 /// short. `status` is the error's code, None where PowerShell's is false.
 /// `fl` reads the message's JSON string as its PowerShell does.
@@ -469,7 +458,7 @@ pub fn auth_words(text: &str, status: Option<&str>, fl: Flavour) -> String {
     msg
 }
 
-/// Get-ChatqAuthDetail: the error text whole, on one line, for the log.
+/// The error text whole, on one line, for the log.
 pub fn auth_detail(text: &str) -> String {
     let t = collapse(text);
     if units(&t) > 1000 {
@@ -520,7 +509,7 @@ fn int32(v: &PsVal) -> Result<i64, String> {
 /// The first three denials, the names among them each once.
 fn denial_names(den: &[PsVal], fl: Flavour) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    // Select-Object -Unique -First 3 takes three before it drops a repeat
+    // three are taken before a repeat is dropped
     for d in den.iter().take(3) {
         let name = ps_string(&get(d, "tool_name"), fl);
         let input = get(d, "tool_input");
@@ -552,11 +541,10 @@ fn denial_names(den: &[PsVal], fl: Flavour) -> Vec<String> {
     out
 }
 
-/// What Get-ChatqClaudeOutcome is given besides the stream and the process:
-/// the tool_use ids the phone refused and the ones nobody answered
-/// ([Close-ChatqPermitRun](src/permit.ps1)'s), and the ones a hook denied
-/// ([Find-ChatqHookDenials](src/queue.ps1)'s). A hook's deny asks nobody
-/// anything: the turn reads the hook's words and goes on without the call.
+/// What [claude_said] is given besides the stream and the process: the
+/// tool_use ids the phone refused and the ones nobody answered, and the ones a
+/// hook denied. A hook's deny asks nobody anything: the turn reads the hook's
+/// words and goes on without the call.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Said<'a> {
     /// `-Refused`
@@ -572,17 +560,15 @@ fn is_in(id: &str, list: &[String]) -> bool {
     list.iter().any(|x| ieq(x, id))
 }
 
-/// Get-ChatqClaudeOutcome as the probe asks it: no id of the phone's or a
-/// hook's. See [claude_said].
+/// [claude_said] as the probe asks it: no id of the phone's or a hook's.
 pub fn claude(st: &St, proc: &Proc, fl: Flavour) -> Result<Outcome, String> {
     claude_said(st, proc, fl, Said::default())
 }
 
-/// Get-ChatqClaudeOutcome. Limited and overloaded come before failed, failed
-/// before needs-input. `fl` is the PowerShell the stream's lines were read as
-/// (the plan's `mode` is a parameter PowerShell's function never reads, and
-/// is left out). A run whose every denial was the user's own Deny is done,
-/// not waiting on them.
+/// A Claude run's outcome. Limited and overloaded come before failed, failed
+/// before needs-input. `fl` is the PowerShell the stream's lines were read as.
+/// A run whose every denial was the user's own Deny is done, not waiting on
+/// them.
 pub fn claude_said(st: &St, proc: &Proc, fl: Flavour, said_by: Said) -> Result<Outcome, String> {
     let res = result_of(st, fl);
     let has_res = res.as_ref().is_some_and(is_true);
@@ -594,7 +580,7 @@ pub fn claude_said(st: &St, proc: &Proc, fl: Flavour, said_by: Said) -> Result<O
         json::to_ps_string(Some(&st.last_text))
     };
     let mut o = Outcome::new(excerpt(&text, 300), st.assistant);
-    // Select-Object -Unique: strings differing in case are two
+    // unique names: strings differing in case are two
     for d in &st.denied {
         if !o.denied.contains(d) {
             o.denied.push(d.clone());
@@ -775,7 +761,7 @@ fn legacy_digits(text: &str) -> Option<String> {
 
 // --- Codex ----------------------------------------------------------------
 
-/// Get-ChatqCodexOutcome. `io` gives the clock and the zone [limit_text]
+/// A Codex run's outcome. `io` gives the clock and the zone [limit_text]
 /// reads a reset in, and takes its log line.
 pub fn codex<I: LimitClock + ?Sized>(st: &St, proc: &Proc, io: &mut I) -> Result<Outcome, String> {
     let fl = io.flavour();
@@ -861,7 +847,7 @@ pub fn codex<I: LimitClock + ?Sized>(st: &St, proc: &Proc, io: &mut I) -> Result
 
 // --- Antigravity ----------------------------------------------------------
 
-/// Get-ChatqAgyOutcome: what an `agy -p` run left. Done is a result of
+/// What an `agy -p` run left. Done is a result of
 /// SUCCESS and exit 0, both, needs-input where that result lists
 /// `denied_actions`; anything else is failed, or a network drop,
 /// with the result's error for the reason, else the stderr's `AGY_ERROR`
@@ -1044,11 +1030,11 @@ pub fn copilot(st: &St, proc: &Proc, mode: &str, fl: Flavour) -> Result<Outcome,
     Ok(o.end("failed", Some(why)))
 }
 
-/// Get-ChatqAgyDenied: what agy refused itself in a result (`res`, the
+/// What agy refused itself in a result (`res`, the
 /// `result` member), each name once, the first three.
 pub(crate) fn agy_denied(res: &PsVal, fl: Flavour) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    // Select-Object -Unique -First 3 takes three before it drops a repeat
+    // three are taken before a repeat is dropped
     for d in pipe(field(res, "denied_actions"))
         .into_iter()
         .filter(|d| *d != PsVal::Null)
@@ -1070,7 +1056,7 @@ pub(crate) fn agy_denied(res: &PsVal, fl: Flavour) -> Vec<String> {
     names
 }
 
-/// Test-ChatqAsks: a reply ending on a question - the alert says so, but it
+/// A reply ending on a question - the alert says so, but it
 /// is not treated as needs-input: most replies end on an offer ("want me to
 /// also ...?"). The last line that is not blank, trailing `*`, `_` and `)`
 /// off, ends on `?`, or on the full-width one.
@@ -1103,7 +1089,7 @@ fn trim_ws(c: char) -> bool {
 /// pwsh 7's (ICU) controls, format characters and combining marks of the
 /// scripts that join or shape text, and Windows PowerShell 5.1's (NLS) format
 /// characters. As both answer for the characters the vectors name
-/// (tests/vectors/run-outcome.ps1, "asks:"): NLS also skips every code point
+/// (native/vectors/run-outcome.json, "asks:"): NLS also skips every code point
 /// its Unicode table has no character at, which is not listed here.
 /// Deferred: DEFERRED.md "PowerShell's culture compares, approximated"
 fn ignored(c: char, fl: Flavour) -> bool {
@@ -1149,7 +1135,7 @@ const DESKTOP_IGNORED: &[(u32, u32)] = &[
     (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF), (0xFFF9, 0xFFFB), (0xE0100, 0xE01EF),
 ];
 
-/// `$t -match $script:ChatqHookDenyRx`: a tool result's text that says a
+/// [HOOK_DENY_RX]'s match: a tool result's text that says a
 /// hook denied the call.
 pub(crate) fn hook_denies(t: &str) -> bool {
     Net::new(t).is_match(&HOOK_DENY)
@@ -1165,9 +1151,9 @@ pub struct PermitEnd<'a> {
     pub seen: usize,
 }
 
-/// [Get-ChatqRunOutcome](src/queue.ps1)'s inputs, besides the clock: what the
-/// run's process left. `log` is the run's `data/logs/<id>.jsonl`, `path` the
-/// job's chat transcript (None for none), `run_at` the launch's `RunAt`.
+/// [run]'s inputs, besides the clock: what the run's process left. `log` is
+/// the run's `data/logs/<id>.jsonl`, `path` the job's chat transcript (None
+/// for none), `run_at` the launch's `RunAt`.
 #[derive(Clone, Copy, Debug)]
 pub struct Ended<'a> {
     pub cli: Cli,
@@ -1181,7 +1167,7 @@ pub struct Ended<'a> {
     pub run_at: Option<Instant>,
 }
 
-/// Test-ChatqPermitStartFailed: did the run fail because the bridge never
+/// Did the run fail because the bridge never
 /// came up? As S35 saw it, the run starts all the same - init lists the
 /// bridge as "failed" - and the first prompt ends it, exit 1 and no result,
 /// with "MCP tool mcp__chatqpermit__decide (passed via
@@ -1202,7 +1188,7 @@ pub fn permit_start_failed(o: &Outcome, std_err: &str, st: &St, seen: usize) -> 
     Net::new(&t).is_match(&PERMIT_START)
 }
 
-/// Get-ChatqRunOutcome: what a run's process left, read as an outcome.
+/// What a run's process left, read as an outcome.
 /// Codex's is [codex] alone, Antigravity's [agy], Copilot CLI's [copilot].
 /// Claude's reads the hook's denials first (only
 /// when the run had a result), then [claude_said] with what the phone
@@ -1263,10 +1249,9 @@ pub fn run<C: LimitClock + ?Sized>(e: &Ended, clock: &mut C) -> Result<Outcome, 
 
 // --- the reset in prose ---------------------------------------------------
 
-/// ConvertFrom-ChatqLimitText: the time Codex says to try again, which it
-/// writes in prose only.
+/// The time Codex says to try again, which it writes in prose only.
 ///
-/// `try again in N minute|min|hour|hr|day` is PowerShell's own branch, ported
+/// `try again in N minute|min|hour|hr|day` is one branch, read
 /// whole, its throws included (`N` past Int32, a sum past year 9999). An
 /// absolute time is read in the two shapes codex-rs prints, `MMM d, yyyy h:mm
 /// tt` and `h:mm tt`, as a wall time in the zone of `io` (the second on
@@ -1532,7 +1517,7 @@ mod tests {
         assert_eq!(got, Ok(Some(t0() + TimeDelta::hours(2))));
         let (got, _) = at(0, "try again in 3 days");
         assert_eq!(got, Ok(Some(t0() + TimeDelta::days(3))));
-        // PowerShell's casts and AddMinutes throw, and so does this
+        // a cast or AddMinutes past its range throws, and so does this
         assert!(at(0, "try again in 99999999999 minutes.").0.is_err());
         assert!(at(0, "try again in 2000000000 days.").0.is_err());
     }

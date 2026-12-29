@@ -1,13 +1,11 @@
-//! The phone setup window's `read` op (docs/phone-setup-slint-spec.md 4.4),
-//! [Get-ChatqPhoneSetupRead](src/phone-setup.ps1): every value the form
-//! shows and what the replies line says, with
-//! [Get-ChatqPhoneStatusText](src/phone.ps1); and the config readers it
-//! shares with the overlay, one copy each. Nothing here writes or sends. No
-//! secret, pairing link or topic is in a payload, and a decline names no
-//! value. Vector: native/vectors/phone-read.json.
+//! The phone setup window's `read` op (docs/phone-setup-slint-spec.md 4.4):
+//! every value the form shows and what the replies line says; and the config
+//! readers it shares with the overlay, one copy each. Nothing here writes or
+//! sends. No secret, pairing link or topic is in a payload, and a decline
+//! names no value. Vector: native/vectors/phone-read.json.
 //!
 //! [read] declines where a PowerShell could read the files another way than
-//! this does: the caller leaves the op to PowerShell then.
+//! this does.
 
 use crate::askhook::config::ask_config;
 use crate::culture::Culture;
@@ -26,8 +24,8 @@ use std::fs;
 // ---------------------------------------------------------------------------
 // the config readers the overlay shares
 
-/// [Test-ChatqPhoneChannel](src/phone.ps1): Join, ntfy, a browser that takes
-/// push, or a command carrying the reply link (Test-ChatqCommandLinks).
+/// A way to the phone: Join, ntfy, a browser that takes push, or a command
+/// carrying the reply link.
 pub fn channel(cfg: &Value) -> bool {
     let c = Some(cfg);
     truthy(get(c, "join"))
@@ -36,21 +34,19 @@ pub fn channel(cfg: &Value) -> bool {
         || permitrun::command_links(cfg)
 }
 
-/// [Test-ChatqLiveAlertsOn](src/phone.ps1): on unless liveAlerts is set to
+/// Are live alerts on: unless liveAlerts is set to
 /// false.
 pub fn live_alerts_on(cfg: &Value) -> bool {
     !get(Some(cfg), "liveAlerts").is_some_and(eq_false)
 }
 
-/// [Test-ChatqPhoneWhilePresent](src/alerts.ps1): config `phoneWhilePresent`.
+/// config `phoneWhilePresent`.
 pub fn while_present(cfg: &Value) -> bool {
     truthy(get(Some(cfg), "phoneWhilePresent"))
 }
 
-/// config usage.at's thresholds, as
-/// [ConvertTo-ChatqUsageThresholds](src/phone-extras.ps1) reads them - one to
-/// three whole percents from 1 to 99, a list or a comma-separated text -
-/// ascending; else 90.
+/// config usage.at's thresholds - one to three whole percents from 1 to 99, a
+/// list or a comma-separated text - ascending; else 90.
 pub fn thresholds(config: &Value) -> Vec<i64> {
     // `if (... $Cfg.usage) { $Cfg.usage }` hands on a list of one as its item
     let usage = unroll(get(Some(config), "usage"));
@@ -92,7 +88,7 @@ pub fn thresholds(config: &Value) -> Vec<i64> {
     out
 }
 
-/// [Get-ChatqTaskAlertConfig](src/phone-extras.ps1): `alerts` and
+/// The task alerts' config: `alerts` and
 /// `minSeconds` of config `tasks`, on and 30 where it says nothing usable.
 pub fn task_config(cfg: &Value) -> (bool, i64) {
     let t = unroll(get(Some(cfg), "tasks")).filter(|t| truthy(Some(t)));
@@ -109,9 +105,7 @@ pub fn task_config(cfg: &Value) -> (bool, i64) {
 // ---------------------------------------------------------------------------
 // the device list
 
-/// One of Join's lines of the device list:
-/// [Get-ChatqPhoneSetupDeviceList](src/phone-setup.ps1)'s `Rows`. `kind` is
-/// `type`.
+/// One of Join's lines of the device list. `kind` is `type`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Row {
     pub id: String,
@@ -154,16 +148,15 @@ pub fn is_group(id: &str) -> bool {
         .is_some_and(|p| p.eq_ignore_ascii_case("group."))
 }
 
-/// Join's fixed groups, as [Get-ChatqPhoneSetupGroups](src/phone-setup.ps1)
-/// lists them: offered before any lookup. The vector's `deviceList` rows end
-/// with them, so they are not read from anywhere.
+/// Join's fixed groups: offered before any lookup. The vector's `deviceList`
+/// rows end with them, so they are not read from anywhere.
 pub const GROUPS: [(&str, &str); 3] = [
     ("group.phone", "all phones"),
     ("group.android", "all Android"),
     ("group.all", "every device"),
 ];
 
-/// [Split-ChatqJoinDevice](src/phone-setup.ps1): a target or a comma list.
+/// A saved Join device value: a target or a comma list.
 pub fn split_join_device(s: &str) -> Vec<String> {
     s.split(',')
         .map(|p| p.trim().to_string())
@@ -171,7 +164,7 @@ pub fn split_join_device(s: &str) -> Vec<String> {
         .collect()
 }
 
-/// [Get-ChatqPhoneSetupDeviceList](src/phone-setup.ps1): the rows, and the
+/// The device list's rows, and the
 /// indexes to tick.
 pub fn device_list(
     found: &[Row],
@@ -227,9 +220,9 @@ pub fn device_list(
 }
 
 // ---------------------------------------------------------------------------
-// what only PowerShell is left to read
+// what is declined
 
-/// Why a read is PowerShell's: no value of a file is in it.
+/// Why a read is declined: no value of a file is in it.
 pub type Decline = &'static str;
 
 const DATE_TEXT: Decline = "a date where pwsh 7 reads text";
@@ -273,7 +266,7 @@ fn ascii_digits(v: Option<&Value>) -> Result<(), Decline> {
     if found { Err(DIGITS) } else { Ok(()) }
 }
 
-/// config.json as Get-ChatqConfig reads it, `{}` where there is none.
+/// config.json, `{}` where there is none.
 /// A file that does not parse, or that had to be repaired, is declined.
 fn config(paths: &Paths, fl: Flavour) -> Result<Value, Decline> {
     const UNREADABLE: Decline = "config.json did not read as written";
@@ -308,7 +301,7 @@ fn config(paths: &Paths, fl: Flavour) -> Result<Value, Decline> {
     }
 }
 
-/// `[string][int](Get-ChatqQuietMinutes $Cfg)`, for null, a bool, a number
+/// The quiet minutes as `[string][int]` casts them, for null, a bool, a number
 /// and a plain decimal text; any other cast is declined.
 fn quiet(cfg: &Value) -> Result<String, Decline> {
     const OTHER: Decline = "quietMinutes is read by PowerShell's cast alone";
@@ -375,8 +368,39 @@ fn when(t: Instant, now: Instant, zone: Zone, culture: &Culture) -> String {
     }
 }
 
-/// [Get-ChatqPhoneStatusText](src/phone.ps1) with
-/// [Get-ChatqBoardStatusParts](src/phone-board.ps1). `state` is None where
+/// [status] of config and replies.json as they are read: chatnotify's replies
+/// line.
+pub fn status_line(
+    cfg: &Value,
+    state: Option<&ReplyState>,
+    fl: Flavour,
+    zone: Zone,
+    now: Instant,
+    culture: &Culture,
+) -> String {
+    let rc = replyconfig::read_in(cfg, now, fl, zone);
+    let waiting = match (&rc.pair_id, state) {
+        (Some(id), Some(st)) => st.waiting_candidates(id).len(),
+        _ => 0,
+    };
+    let rp = reply_block(cfg);
+    let phone = get(rp, "phone")
+        .filter(|v| !v.is_null())
+        .map(|v| to_ps_string(Some(v)));
+    status(
+        &rc,
+        state,
+        waiting,
+        pairing::trusted_in(cfg, now, fl, zone),
+        phone.as_deref(),
+        date_of_in(get(rp, "pairedAt"), fl, zone),
+        now,
+        zone,
+        culture,
+    )
+}
+
+/// The replies line. `state` is None where
 /// replies.json cannot be read; `waiting` the answers to the open pairing.
 #[allow(clippy::too_many_arguments)]
 fn status(
@@ -448,7 +472,7 @@ fn status(
 
 /// The `read` op's `{ form, reply }` for the data folder `paths`, as the
 /// PowerShell `fl` builds it at `now` in `zone`, the status line's today in
-/// `culture`. Err where the answer is PowerShell's to give.
+/// `culture`. Err where the read is declined.
 pub fn read(
     paths: &Paths,
     fl: Flavour,
@@ -460,11 +484,7 @@ pub fn read(
         return Err("not Windows");
     }
     let cfg = config(paths, fl)?;
-    let state = match replystate::read(&paths.replies(), fl, zone) {
-        Ok(s) => Some(s),
-        Err(replystate::Error::PsOnly(_)) => return Err("replies.json did not read as written"),
-        Err(_) => None,
-    };
+    let state = replystate::read(&paths.replies(), fl, zone).ok();
     if matches!(
         replystate::reply_hours(&cfg),
         Err(replystate::Error::PsOnly(_))

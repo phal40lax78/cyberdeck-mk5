@@ -1,9 +1,7 @@
-//! native/vectors/checkpoint.json: [chatq_core::checkpoint] against
-//! src/queue.ps1's Get-ChatqContinuePrompt and Get-ChatqCheckpointNote,
-//! under both PowerShells. The PowerShell side writes each case's
-//! transcript under a data folder of its own
-//! (`claude/projects/<folder>/<id>.jsonl`), as tests/vectors/run-live.ps1
-//! does, and so does this one. The zone is Korea Standard Time.
+//! native/vectors/checkpoint.json: [chatq_core::checkpoint] against the frozen
+//! answers of both PowerShells: the continue prompt and the checkpoint note.
+//! Each case's transcript is written under a data folder of its own
+//! (`claude/projects/<folder>/<id>.jsonl`). The zone is Korea Standard Time.
 //!
 //! The PowerShell paths are Windows ones, so this runs only there.
 

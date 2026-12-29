@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The auto-continue streak a run's end steps (src/auto-continue.ps1). input.kind: streak (Step-ChatqAutoStreak of job, over data/auto-continue.json holding auto and data/config.json holding config, null for no file; Get-ChatqLastTurn stood in for by last {kind none, throws or turn, limit, overloaded, uuid, at}, Write-ChatqWatchLog recorded; hold keeps data/auto-continue.lock open) -> {returned, calls, written (the file's text changed), file (read back, as plain values), chatNames, streakNames (in the file's order)}; text (Get-ChatqAutoStopText of job) -> {value}. The zone is Korea Standard Time. Rust: autostreak",
   "cases": [
     {

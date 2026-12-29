@@ -1,0 +1,432 @@
+{
+  "frozen": "1.6.48",
+  "about": "chatcache: Get-ChatCacheState: native/overlay/cli/src/cmd/cache.rs (tests/vectors/cli-cache.ps1)",
+  "cases": [
+    {
+      "name": "busy, then warm by time left, then cold",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "chats": [
+          {
+            "at": "c/warm5.jsonl",
+            "provider": "claude",
+            "id": "cwarm5jsonl",
+            "group": "D--work-app",
+            "title": "warm five",
+            "ago": 120,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:57:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:58:00.500Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":900,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/warm60.jsonl",
+            "provider": "claude",
+            "id": "cwarm60jsonl",
+            "group": "D--work-app",
+            "title": "warm hour",
+            "ago": 1800,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:20:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:21:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":5000,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_1h_input_tokens\":5000}}}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:29:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:30:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":10,\"cache_read_input_tokens\":5000,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/cold5.jsonl",
+            "provider": "claude",
+            "id": "ccold5jsonl",
+            "group": "D--work-app",
+            "title": "cold five",
+            "ago": 900,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:44:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:45:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":1,\"cache_read_input_tokens\":2,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/nothing.jsonl",
+            "provider": "claude",
+            "id": "cnothingjsonl",
+            "group": "D--work-app",
+            "title": "nothing cached",
+            "ago": 100,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/noreply.jsonl",
+            "provider": "claude",
+            "id": "cnoreplyjsonl",
+            "group": "D--work-app",
+            "title": "no reply",
+            "ago": 100,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}"
+            ]
+          },
+          {
+            "at": "c/skip.jsonl",
+            "provider": "claude",
+            "id": "cskipjsonl",
+            "group": "D--work-app",
+            "title": "left out records",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:55:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:56:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":7,\"cache_read_input_tokens\":3,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}",
+              "{\"type\":\"user\",\"isSidechain\":true,\"timestamp\":\"2026-11-02T02:58:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"isSidechain\":true,\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":9,\"cache_read_input_tokens\":9,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}",
+              "{\"type\":\"assistant\",\"model\":\"<synthetic>\",\"timestamp\":\"2026-11-02T02:59:30Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":9,\"cache_read_input_tokens\":9,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/cut.jsonl",
+            "provider": "claude",
+            "id": "ccutjsonl",
+            "group": "D--work-app",
+            "title": "a cut record",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"usage\":{\"cache_creation_input_tokens\":11,\"cache_read_input_tokens\":22,\"cache_creation\":{\"ephemeral_1h_input_tokens\":11"
+            ]
+          },
+          {
+            "at": "c/notsent.jsonl",
+            "provider": "claude",
+            "id": "cnotsentjsonl",
+            "group": "D--work-app",
+            "title": "no request in the file",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":5,\"cache_read_input_tokens\":5,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/hours.jsonl",
+            "provider": "claude",
+            "id": "choursjsonl",
+            "group": "D--work-app",
+            "title": "over an hour, not read",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T01:00:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":5,\"cache_read_input_tokens\":5,\"cache_creation\":{\"ephemeral_1h_input_tokens\":5}}}}"
+            ]
+          },
+          {
+            "at": "c/days.jsonl",
+            "provider": "claude",
+            "id": "cdaysjsonl",
+            "group": "D--work-app",
+            "title": "over a day, left out",
+            "ago": 90000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "c/busyold.jsonl",
+            "provider": "claude",
+            "id": "cbusyoldjsonl",
+            "group": "D--work-app",
+            "title": "at work, however old",
+            "ago": 90000,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-01T02:00:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-01T02:00:05Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":1,\"cache_read_input_tokens\":1,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/busy.jsonl",
+            "provider": "claude",
+            "id": "cbusyjsonl",
+            "group": "D--work-app",
+            "title": "at work",
+            "ago": 5,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:59:50Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:55Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":2000,\"cache_read_input_tokens\":30000,\"cache_creation\":{\"ephemeral_1h_input_tokens\":2000}}}}"
+            ]
+          },
+          {
+            "at": "c/twin-b.jsonl",
+            "provider": "claude",
+            "id": "ctwinbjsonl",
+            "group": "D--work-app",
+            "title": "twin",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "c/twin-a.jsonl",
+            "provider": "claude",
+            "id": "ctwinajsonl",
+            "group": "D--work-app",
+            "title": "twin",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "c/hidden.jsonl",
+            "provider": "claude",
+            "id": "chiddenjsonl",
+            "group": "D--work-app",
+            "title": "hidden",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "hidden": true
+          },
+          {
+            "at": "c/other.jsonl",
+            "provider": "claude",
+            "id": "cotherjsonl",
+            "group": "D--other",
+            "title": "another project",
+            "ago": 60,
+            "mtimeAgo": 3600
+          }
+        ],
+        "busy": ["cbusyjsonl", "cbusyoldjsonl"]
+      },
+      "expect": [
+        ["cbusyjsonl", "busy", "2026-11-02 11:59:55", "60", "2026-11-02 12:59:50", 3590, "32000"],
+        ["cbusyoldjsonl", "busy", "2026-11-01 11:00:05", "5", "2026-11-01 11:05:00", 0, "2"],
+        ["cwarm5jsonl", "warm", "2026-11-02 11:58:00", "5", "2026-11-02 12:02:00", 120, "1000"],
+        ["cnotsentjsonl", "warm", "2026-11-02 11:59:00", "5", "2026-11-02 12:04:00", 240, "10"],
+        ["cwarm60jsonl", "warm", "2026-11-02 11:30:00", "60", "2026-11-02 12:29:00", 1740, "5010"],
+        ["ccutjsonl", "warm", "2026-11-02 11:59:00", "60", "2026-11-02 12:59:00", 3540, "33"],
+        ["cnothingjsonl", "cold", "2026-11-02 11:59:00", "5", "2026-11-02 12:04:00", 240, "0"],
+        ["cnoreplyjsonl", "cold", "2026-11-02 11:58:20", "", "", 0, ""],
+        ["cskipjsonl", "cold", "2026-11-02 11:56:00", "5", "2026-11-02 12:00:00", 0, "10"],
+        ["ccold5jsonl", "cold", "2026-11-02 11:45:00", "5", "2026-11-02 11:49:00", 0, "3"],
+        ["choursjsonl", "cold", "2026-11-02 10:00:00", "", "", 0, ""],
+        ["ctwinajsonl", "cold", "2026-11-02 10:00:00", "", "", 0, ""],
+        ["ctwinbjsonl", "cold", "2026-11-02 10:00:00", "", "", 0, ""]
+      ]
+    },
+    {
+      "name": "-AllProjects",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "allProjects": true,
+        "chats": [
+          {
+            "at": "c/warm5.jsonl",
+            "provider": "claude",
+            "id": "cwarm5jsonl",
+            "group": "D--work-app",
+            "title": "warm five",
+            "ago": 120,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:57:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:58:00.500Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":900,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/warm60.jsonl",
+            "provider": "claude",
+            "id": "cwarm60jsonl",
+            "group": "D--work-app",
+            "title": "warm hour",
+            "ago": 1800,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:20:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:21:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":5000,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_1h_input_tokens\":5000}}}}",
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:29:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:30:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":10,\"cache_read_input_tokens\":5000,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/cold5.jsonl",
+            "provider": "claude",
+            "id": "ccold5jsonl",
+            "group": "D--work-app",
+            "title": "cold five",
+            "ago": 900,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:44:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:45:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":1,\"cache_read_input_tokens\":2,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/nothing.jsonl",
+            "provider": "claude",
+            "id": "cnothingjsonl",
+            "group": "D--work-app",
+            "title": "nothing cached",
+            "ago": 100,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/noreply.jsonl",
+            "provider": "claude",
+            "id": "cnoreplyjsonl",
+            "group": "D--work-app",
+            "title": "no reply",
+            "ago": 100,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}"
+            ]
+          },
+          {
+            "at": "c/skip.jsonl",
+            "provider": "claude",
+            "id": "cskipjsonl",
+            "group": "D--work-app",
+            "title": "left out records",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:55:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:56:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":7,\"cache_read_input_tokens\":3,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}",
+              "{\"type\":\"user\",\"isSidechain\":true,\"timestamp\":\"2026-11-02T02:58:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"isSidechain\":true,\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":9,\"cache_read_input_tokens\":9,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}",
+              "{\"type\":\"assistant\",\"model\":\"<synthetic>\",\"timestamp\":\"2026-11-02T02:59:30Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":9,\"cache_read_input_tokens\":9,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/cut.jsonl",
+            "provider": "claude",
+            "id": "ccutjsonl",
+            "group": "D--work-app",
+            "title": "a cut record",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"usage\":{\"cache_creation_input_tokens\":11,\"cache_read_input_tokens\":22,\"cache_creation\":{\"ephemeral_1h_input_tokens\":11"
+            ]
+          },
+          {
+            "at": "c/notsent.jsonl",
+            "provider": "claude",
+            "id": "cnotsentjsonl",
+            "group": "D--work-app",
+            "title": "no request in the file",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":5,\"cache_read_input_tokens\":5,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/hours.jsonl",
+            "provider": "claude",
+            "id": "choursjsonl",
+            "group": "D--work-app",
+            "title": "over an hour, not read",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T01:00:00Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":5,\"cache_read_input_tokens\":5,\"cache_creation\":{\"ephemeral_1h_input_tokens\":5}}}}"
+            ]
+          },
+          {
+            "at": "c/days.jsonl",
+            "provider": "claude",
+            "id": "cdaysjsonl",
+            "group": "D--work-app",
+            "title": "over a day, left out",
+            "ago": 90000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "c/busyold.jsonl",
+            "provider": "claude",
+            "id": "cbusyoldjsonl",
+            "group": "D--work-app",
+            "title": "at work, however old",
+            "ago": 90000,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-01T02:00:00Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-01T02:00:05Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":1,\"cache_read_input_tokens\":1,\"cache_creation\":{\"ephemeral_1h_input_tokens\":0}}}}"
+            ]
+          },
+          {
+            "at": "c/busy.jsonl",
+            "provider": "claude",
+            "id": "cbusyjsonl",
+            "group": "D--work-app",
+            "title": "at work",
+            "ago": 5,
+            "mtimeAgo": 3600,
+            "lines": [
+              "{\"type\":\"user\",\"timestamp\":\"2026-11-02T02:59:50Z\",\"message\":{\"role\":\"user\",\"content\":\"go\"}}",
+              "{\"type\":\"assistant\",\"timestamp\":\"2026-11-02T02:59:55Z\",\"message\":{\"role\":\"assistant\",\"usage\":{\"cache_creation_input_tokens\":2000,\"cache_read_input_tokens\":30000,\"cache_creation\":{\"ephemeral_1h_input_tokens\":2000}}}}"
+            ]
+          },
+          {
+            "at": "c/twin-b.jsonl",
+            "provider": "claude",
+            "id": "ctwinbjsonl",
+            "group": "D--work-app",
+            "title": "twin",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "c/twin-a.jsonl",
+            "provider": "claude",
+            "id": "ctwinajsonl",
+            "group": "D--work-app",
+            "title": "twin",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "c/hidden.jsonl",
+            "provider": "claude",
+            "id": "chiddenjsonl",
+            "group": "D--work-app",
+            "title": "hidden",
+            "ago": 60,
+            "mtimeAgo": 3600,
+            "hidden": true
+          },
+          {
+            "at": "c/other.jsonl",
+            "provider": "claude",
+            "id": "cotherjsonl",
+            "group": "D--other",
+            "title": "another project",
+            "ago": 60,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": [
+        ["cwarm5jsonl", "warm", "2026-11-02 11:58:00", "5", "2026-11-02 12:02:00", 120, "1000"],
+        ["cnotsentjsonl", "warm", "2026-11-02 11:59:00", "5", "2026-11-02 12:04:00", 240, "10"],
+        ["cwarm60jsonl", "warm", "2026-11-02 11:30:00", "60", "2026-11-02 12:29:00", 1740, "5010"],
+        ["ccutjsonl", "warm", "2026-11-02 11:59:00", "60", "2026-11-02 12:59:00", 3540, "33"],
+        ["cbusyjsonl", "warm", "2026-11-02 11:59:55", "60", "2026-11-02 12:59:50", 3590, "32000"],
+        ["cotherjsonl", "cold", "2026-11-02 11:59:00", "", "", 0, ""],
+        ["cnothingjsonl", "cold", "2026-11-02 11:59:00", "5", "2026-11-02 12:04:00", 240, "0"],
+        ["cnoreplyjsonl", "cold", "2026-11-02 11:58:20", "", "", 0, ""],
+        ["cskipjsonl", "cold", "2026-11-02 11:56:00", "5", "2026-11-02 12:00:00", 0, "10"],
+        ["ccold5jsonl", "cold", "2026-11-02 11:45:00", "5", "2026-11-02 11:49:00", 0, "3"],
+        ["choursjsonl", "cold", "2026-11-02 10:00:00", "", "", 0, ""],
+        ["ctwinajsonl", "cold", "2026-11-02 10:00:00", "", "", 0, ""],
+        ["ctwinbjsonl", "cold", "2026-11-02 10:00:00", "", "", 0, ""]
+      ]
+    }
+  ]
+}

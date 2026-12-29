@@ -944,7 +944,7 @@ Add-ConsoleScenario 'console-open-delete.1' 'Open on a chat starts the VS Code t
     Send-ConsoleDrive "click open:session:$cid"
     $null = Wait-ConsoleFor { [IO.File]::Exists($script:CS.OpenSeam) -and (Get-ConsoleVerbs "opened s:$cid 0") -eq 1 } 6000
     $seam = if ([IO.File]::Exists($script:CS.OpenSeam)) { [IO.File]::ReadAllText($script:CS.OpenSeam) } else { '' }
-    Assert-Console $id ($seam -like "*Show-ChatFresh -Via chip -SessionId '$cid' -Cwd '$($script:CS.Data)'*" -and $seam -like "*-ConfigDir '$(Join-Path $script:CS.Data 'claude')'*" -and (Get-ConsoleVerbs "opened s:$cid 0") -eq 1 -and (Get-ConsoleText 'status') -like "now tracking*") "Open: the seam has the chat's id and folder and the claude home, the host is told opened, status [$(Get-ConsoleText 'status')]"
+    Assert-Console $id ($seam -like "*open -SessionId '$cid' -Cwd '$($script:CS.Data)'*" -and $seam -like "*-ConfigDir '$(Join-Path $script:CS.Data 'claude')'*" -and (Get-ConsoleVerbs "opened s:$cid 0") -eq 1 -and (Get-ConsoleText 'status') -like "now tracking*") "Open: the seam has the chat's id and folder and the claude home, the host is told opened, status [$(Get-ConsoleText 'status')]"
     # a chat is deleted on the panel, never here
     $file = $c[0].Path
     $was = Get-ConsoleText 'status'

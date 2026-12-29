@@ -1,6 +1,6 @@
-//! [Wait-ChatqUntil](src/watcher.ps1): wall-clock, in short steps, so a
-//! machine that slept wakes up past the time and goes straight on, and
-//! `stop` or a new `wake` cut it short.
+//! The loop's wait: wall-clock, in short steps, so a machine that slept wakes
+//! up past the time and goes straight on, and `stop` or a new `wake` cut it
+//! short.
 
 use chatq_core::paths::Paths;
 use chatq_core::time::Instant;
@@ -20,15 +20,15 @@ pub fn mtime(path: &Path) -> Option<SystemTime> {
 }
 
 /// `min(30, max(1, secs to when))` seconds, ending on `stop` or a change to
-/// `wake`'s mtime.
-pub fn wait_until(p: &Paths, when: Instant) {
+/// `wake`'s mtime, or once `early`, asked each step, says so.
+pub fn wait_until(p: &Paths, when: Instant, mut early: impl FnMut() -> bool) {
     let wake = mtime(&p.wake());
     let secs = (when - Utc::now()).num_milliseconds() as f64 / 1000.0;
     let end = secs.clamp(1.0, MAX_SECS);
     let t0 = Utc::now();
     while ((Utc::now() - t0).num_milliseconds() as f64 / 1000.0) < end {
         sleep(STEP);
-        if p.stop().exists() || mtime(&p.wake()) != wake {
+        if p.stop().exists() || mtime(&p.wake()) != wake || early() {
             return;
         }
     }

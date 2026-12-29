@@ -33,13 +33,12 @@ with its number and the words as its tooltip. A green dot at the left says the
 watcher runs (rest on it for the words); a watcher that is stopped or starting
 says so beside the dot.
 
-With the native panel (**The panel in Rust**, under
-[The overlay](guide-overlay.md#the-overlay)), the column is the overlay's own
-program run again (`chatq-overlay.exe --console`), with no PowerShell window
-behind it: the overlay starts it as the column opens, and it ends as the column
-goes. It is up in about 0.3 s cold and 0.2 s warm, and holds about 8 MB while
-open. A job button or a send that it does not write itself still starts Windows
-PowerShell behind it, about 2 s. If it cannot start, the overlay says so (a
+The column is the overlay's own program run again
+(`chatq-overlay.exe --console`), and it writes its jobs itself: the overlay
+starts it as the column opens, and it ends as the column goes (see **The panel
+and host in Rust**, under [The overlay](guide-overlay.md#the-overlay)). It is
+up in about 0.3 s cold and 0.2 s warm, and holds about 8 MB while open. A job
+it cannot decide is left as it is. If it cannot start, the overlay says so (a
 balloon and a line in `overlay.log`, "the console could not start -
 data/logs/overlay-console.log says why") after one more try, and the panel's
 button goes back to closed.

@@ -1,14 +1,12 @@
-//! The overlay's settings: ports [Get-ChatOverlayConfig](src/overlay-data.ps1)
-//! (over [Get-ChatqConfig](src/alerts.ps1), and [Get-ChatqAutoContinue](src/queue.ps1)
-//! and [Get-ChatqAutoContinueCrash](src/queue.ps1) for the top level),
-//! the object the snapshot carries as `config`.
+//! The overlay's settings: config.json's `overlay` block and the top-level
+//! auto-continue settings, the object the snapshot carries as `config`.
 //!
 //! The casts are PowerShell's: `[int]` rounds half to even and parses a
 //! string, `[double]` parses one, and the two editions parse strings
 //! differently (pwsh 7 also takes its own number literals: `1kb`, `0b101`,
 //! `-0x10`, `7u`). A cast PowerShell refuses fails the whole
-//! `[pscustomobject]@{...}` statement, so Get-ChatOverlayConfig returns
-//! `$null` (or throws into a caller's `try`): [overlay_config] is None then.
+//! `[pscustomobject]@{...}` statement, so the config is `$null` (or throws
+//! into a caller's `try`): [overlay_config] is None then.
 
 use chatq_core::json;
 use chatq_core::time::Flavour;
@@ -23,7 +21,7 @@ pub struct Plat {
     pub mac: bool,
 }
 
-/// Get-ChatOverlayConfig's pscustomobject, field for field, in its order.
+/// The settings, field for field, in the snapshot's order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OverlayConfig {
     /// `width`, [260, 800], 380
@@ -92,7 +90,7 @@ pub struct OverlayConfig {
     /// Windows), ps (the PowerShell one: deprecated on Windows, the default
     /// elsewhere), or shadow (this collector beside the PowerShell one)
     pub host: String,
-    /// `usageAt`: config usage.at as ConvertTo-ChatqUsageThresholds reads it
+    /// `usageAt`: config usage.at as the usage thresholds are read
     /// ([crate::host::extras::thresholds]), else [90]; a list even for one
     pub usage_at: Vec<i64>,
 }
@@ -101,7 +99,7 @@ pub struct OverlayConfig {
 /// is its item, more stay a list, and a list of none is no output at all
 /// (None) - which `[int]`, `[double]` and `[bool]` read as `$null`, but
 /// `[string]` turns into `$null`, not "", so a method called on it
-/// throws. `& $get` outputs `$o.$n`, and Get-ChatField `return`s it, so
+/// throws. `& $get` outputs `$o.$n`, and a field read `return`s it, so
 /// both hand on this.
 fn unrolled(v: &Value) -> Option<Value> {
     match v {
@@ -111,7 +109,7 @@ fn unrolled(v: &Value) -> Option<Value> {
     }
 }
 
-/// Get-ChatOverlayConfig over config.json's whole object as
+/// The settings over config.json's whole object as
 /// [chatq_core::config::read_config] gives it: its `overlay` block clamped
 /// and defaulted, and the top-level auto settings. None where PowerShell
 /// throws: a cast it refuses, or a method called on the `$null` an empty
@@ -147,7 +145,11 @@ pub fn overlay_config(cfg: &Value, plat: Plat, fl: Flavour) -> Option<OverlayCon
         Some(one_of(&text(n, d)?, words, fl))
     };
     let panel = word("panel", "", &["ps", "native"])?;
-    let d = if plat.windows { "rust" } else { "ps" };
+    let d = if plat.windows || plat.mac {
+        "rust"
+    } else {
+        "ps"
+    };
     Some(OverlayConfig {
         width: int("width", 380, 260, 800)?,
         max_rows: int("maxRows", 8, 1, 30)?,
@@ -226,15 +228,15 @@ pub fn disk_limits(cfg: &Value, fl: Flavour) -> (f64, f64) {
     (gb("diskWarnGB", 5.0), gb("diskUrgentGB", 1.0))
 }
 
-/// `Get-ChatField $Cfg $name`: a missing member is `$null`, a list of none
+/// A top-level field: a missing member is `$null`, a list of none
 /// no output (None, on which `([string]$v).Trim()` throws).
 fn top_field(cfg: &Value, name: &str) -> Option<Value> {
     json::get(Some(cfg), name).map_or(Some(Value::Null), unrolled)
 }
 
-/// [Get-ChatqAutoContinue](src/queue.ps1): a bool is ask (true) or off;
-/// else the text trimmed and lowercased: off and false are off, on is on,
-/// anything else (missing too) is ask. None where it throws.
+/// `autoContinue`: a bool is ask (true) or off; else the text trimmed and
+/// lowercased: off and false are off, on is on, anything else (missing too) is
+/// ask. None where it throws.
 pub(crate) fn auto_continue(cfg: &Value, fl: Flavour) -> Option<&'static str> {
     let v = top_field(cfg, "autoContinue")?;
     if let Value::Bool(b) = v {
@@ -250,10 +252,9 @@ pub(crate) fn auto_continue(cfg: &Value, fl: Flavour) -> Option<&'static str> {
     })
 }
 
-/// [Get-ChatqAutoContinueCrash](src/queue.ps1): a bool as it is, else the
-/// text trimmed and lowercased: on and true are on, off and false are off;
-/// anything else (missing too) is on unless `autoContinue` is off. None
-/// where it throws.
+/// `autoContinueCrash`: a bool as it is, else the text trimmed and lowercased:
+/// on and true are on, off and false are off; anything else (missing too) is
+/// on unless `autoContinue` is off. None where it throws.
 pub(crate) fn auto_continue_crash(cfg: &Value, fl: Flavour) -> Option<bool> {
     let v = top_field(cfg, "autoContinueCrash")?;
     if let Value::Bool(b) = v {
@@ -301,7 +302,7 @@ fn net_max(a: f64, b: f64) -> f64 {
     }
 }
 
-/// The snapshot's `config`: every key in Get-ChatOverlayConfig's order. A
+/// The snapshot's `config`: every key in [OverlayConfig]'s order. A
 /// NaN opacity or leakGB is the string pwsh 7's ConvertTo-Json writes
 /// (5.1 writes a bare `NaN`, which is no JSON).
 pub fn config_value(c: &OverlayConfig) -> Value {
@@ -787,6 +788,21 @@ mod tests {
             mac: false,
         };
         overlay_config(&cfg, plat, Flavour::Core).unwrap().usage_at
+    }
+
+    #[test]
+    fn the_chips_delay_is_held_to_100_to_3000() {
+        let plat = Plat {
+            windows: true,
+            mac: false,
+        };
+        let held = |ms: i32| {
+            let cfg = json!({ "overlay": { "chipDelayMs": ms } });
+            overlay_config(&cfg, plat, Flavour::Core)
+                .unwrap()
+                .chip_delay_ms
+        };
+        assert_eq!([held(5), held(250), held(90_000)], [100, 250, 3000]);
     }
 
     /// The disk limits default to 5 and 1, are clamped to [0, 100000] and

@@ -1,6 +1,5 @@
 //! What the Claude transcripts say was spent, a day or a project at a time:
-//! [Get-ChatUsageHistory](src/chatrm.ps1) ([usage_history_in]) and
-//! [Format-ChatUsageCount](src/chatrm.ps1) ([format_count]), with
+//! the rows ([usage_history_in]) and their count text ([format_count]), with
 //! [turns_in], the same pass handed back turn by turn and carrying what
 //! the PowerShell has no use for: the model and the 1-hour part of a cache
 //! write. Vector: native/vectors/usage-history.json (the sum and the count
@@ -64,7 +63,7 @@ pub struct Row {
 }
 
 /// What [usage_history_in] and [turns_in] are asked: the parameters of
-/// Get-ChatUsageHistory, with `now` where the PowerShell reads the clock.
+/// a usage history, with `now` where the PowerShell reads the clock.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Query<'a> {
     /// `-Days`: today and the days before it; under 1 is 1
@@ -155,7 +154,7 @@ static TEXT_RX: LazyLock<[Regex; 8]> = LazyLock::new(|| {
     .map(|p| Regex::new(p).expect("a pattern"))
 });
 
-/// [Get-ChatUsageHistory](src/chatrm.ps1): the rows, a day or (by project) a
+/// The rows, a day or (by project) a
 /// project each, in the order it returns them: by day, oldest first; by
 /// project, the largest total first. A day or project with no turn has no
 /// row. Err where the PowerShell throws: a figure that is no whole number,
@@ -244,7 +243,7 @@ pub fn turns_in(q: &Query<'_>, fl: Flavour, zone: Zone) -> Result<Vec<Turn>, Str
     scan(&q, fl, zone).map(|(turns, _)| turns)
 }
 
-/// [Format-ChatUsageCount](src/chatrm.ps1): 950, 12.3k, 123k, 4.1M. .NET
+/// A count as text: 950, 12.3k, 123k, 4.1M. .NET
 /// rounds a double's custom format (`0.0`, `0`) halves away from zero on its
 /// 15 digits, so 12350 is 12.4k, which `{:.1}` would not say; whole numbers
 /// make the same rounding exact here.
@@ -329,11 +328,11 @@ impl Scan {
 }
 
 /// The project folders of the root the query reads, in the order read:
-/// Get-ChatProjectScope.
+/// the current folder's own where it has one.
 fn project_dirs(q: &Query<'_>, fl: Flavour) -> Vec<String> {
     let mut dirs = list_dirs(q.root, fl);
     if !q.all_projects && !dirs.is_empty() {
-        // Get-ChatProjectScope: the cwd less its trailing slashes, as a slug
+        // The cwd less its trailing slashes, as a slug
         let slug = slug_in(q.cwd.trim_end_matches(['\\', '/']), fl);
         let mine: Vec<String> = dirs.iter().filter(|n| ieq(n, &slug)).cloned().collect();
         if !mine.is_empty() {

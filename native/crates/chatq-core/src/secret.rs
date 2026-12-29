@@ -1,20 +1,19 @@
-//! Secrets as [Unprotect-ChatqSecret](src/alerts.ps1) opens them: DPAPI on
-//! Windows, plain text elsewhere (SPEC 2.8). Checked live, since DPAPI keys
-//! are per user: tests/vectors/live.ps1 and `chatqd vector dpapi`.
+//! Secrets as they are opened: DPAPI on Windows, plain text elsewhere (SPEC
+//! 2.8). Checked live, since DPAPI keys are per user: tests/vectors/live.ps1
+//! and `chatqd vector dpapi`.
 
 use crate::json;
 use serde_json::Value;
 use zeroize::Zeroizing;
 
-/// SecureString's cap in UTF-16 units: [Unprotect-ChatqSecret](src/alerts.ps1)
-/// gives $null for a longer text, as its SecureString cannot hold it.
+/// SecureString's cap in UTF-16 units: [unprotect] gives None for a longer
+/// text, as a SecureString cannot hold it.
 const SECURE_STRING_MAX: usize = 65_536;
 
-/// [Unprotect-ChatqSecret](src/alerts.ps1): the text a `{value, protected}`
-/// object holds, zeroed on drop, or None where it gives $null: no object, a
-/// falsy `value`, or a protected one that does not open here ([open_hex]).
-/// Names match case-blind, `value` is read as `[string]` and `protected` as
-/// `if` reads it, so the string "false" counts as protected.
+/// The text a `{value, protected}` object holds, zeroed on drop, or None: no
+/// object, a falsy `value`, or a protected one that does not open here
+/// ([open_hex]). Names match case-blind, `value` is read as `[string]` and
+/// `protected` as `if` reads it, so the string "false" counts as protected.
 /// Deferred: DEFERRED.md "A list where chatq writes an object"
 pub fn unprotect(secret: Option<&Value>) -> Option<Zeroizing<String>> {
     // `-not $Secret` adds nothing: only an object has a value here (an
@@ -31,11 +30,11 @@ pub fn unprotect(secret: Option<&Value>) -> Option<Zeroizing<String>> {
     }
 }
 
-/// [Protect-ChatqSecret](src/alerts.ps1): `text` sealed as
-/// `ConvertFrom-SecureString` writes it, the lowercase hex of its UTF-16LE
-/// units under DPAPI (this user, no entropy), which [open_hex] and PowerShell
-/// both open. None for an empty text, which would not open, or when DPAPI
-/// fails. Off Windows the hex is the text's own units, as [open_hex] reads it.
+/// `text` sealed as `ConvertFrom-SecureString` writes it, the lowercase hex of
+/// its UTF-16LE units under DPAPI (this user, no entropy), which [open_hex] and
+/// PowerShell both open. None for an empty text, which would not open, or when
+/// DPAPI fails. Off Windows the hex is the text's own units, as [open_hex]
+/// reads it.
 pub fn protect(text: &str) -> Option<String> {
     if text.is_empty() {
         return None;
@@ -48,11 +47,11 @@ pub fn protect(text: &str) -> Option<String> {
     Some(blob.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// The protected half of [Unprotect-ChatqSecret](src/alerts.ps1):
-/// `ConvertTo-SecureString`'s hex, `ConvertFrom-SecureString`'s output, opened
-/// to its UTF-16LE text, zeroed on drop. On Windows that is the DPAPI blob,
-/// opened as `ProtectedData.Unprotect(blob, null, CurrentUser)`; off Windows
-/// pwsh has no DPAPI and its hex is the text's own bytes. None on any failure.
+/// The protected half of [unprotect]: `ConvertTo-SecureString`'s hex,
+/// `ConvertFrom-SecureString`'s output, opened to its UTF-16LE text, zeroed on
+/// drop. On Windows that is the DPAPI blob, opened as
+/// `ProtectedData.Unprotect(blob, null, CurrentUser)`; off Windows pwsh has no
+/// DPAPI and its hex is the text's own bytes. None on any failure.
 pub fn open_hex(hex: &str) -> Option<Zeroizing<String>> {
     let blob = parse_hex(hex)?;
     let plain = dpapi(&blob)?;
@@ -131,11 +130,11 @@ mod win {
     use windows::core::PCWSTR;
     use zeroize::{Zeroize, Zeroizing};
 
-    /// The DPAPI step of [Unprotect-ChatqSecret](src/alerts.ps1)'s
-    /// `ConvertTo-SecureString`: `ProtectedData.Unprotect(blob, null,
-    /// CurrentUser)` as .NET makes the call: no UI, an empty entropy blob for
-    /// null, and the result copied out, wiped and freed. A null result, which
-    /// .NET turns into an OutOfMemoryException, is None as a failed call is.
+    /// The DPAPI step behind `ConvertTo-SecureString`:
+    /// `ProtectedData.Unprotect(blob, null, CurrentUser)` as .NET makes the
+    /// call: no UI, an empty entropy blob for null, and the result copied out,
+    /// wiped and freed. A null result, which .NET turns into an
+    /// OutOfMemoryException, is None as a failed call is.
     pub fn unprotect(blob: &[u8]) -> Option<Zeroizing<Vec<u8>>> {
         let input = CRYPT_INTEGER_BLOB {
             cbData: u32::try_from(blob.len()).ok()?,

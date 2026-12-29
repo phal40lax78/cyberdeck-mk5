@@ -158,16 +158,7 @@ mod unix {
         let r = root("session");
         let dir = r.to_str().unwrap();
         let args = ["5".to_string()];
-        let pid = launch(
-            Kind::Native,
-            "/bin/sleep",
-            &args,
-            dir,
-            dir,
-            false,
-            &mut |_| {},
-        )
-        .unwrap() as libc::pid_t;
+        let pid = launch("/bin/sleep", &args, dir, dir, false, &mut |_| {}).unwrap() as libc::pid_t;
         // SAFETY: getsid only reads, and the signal goes to the sleep this
         // test started.
         let session = unsafe { libc::getsid(pid) };

@@ -382,6 +382,8 @@ struct Scripted {
     killer: fn(u32),
     /// written while `wait` runs: a cancel that comes in the exit wait
     on_wait: Option<PathBuf>,
+    /// what `kill` says of the run's own cancel
+    kill_said: Option<String>,
 }
 
 fn nobody(_: u32) {}
@@ -410,6 +412,7 @@ impl Scripted {
             waited: Waited::default(),
             killer: nobody,
             on_wait: None,
+            kill_said: None,
         }
     }
 
@@ -446,11 +449,12 @@ impl RunProc for Scripted {
     fn cut(&self) {
         self.events.lock().unwrap().push("cut".into());
     }
-    fn kill(&self) {
+    fn kill(&self) -> Option<String> {
         self.events.lock().unwrap().push("kill".into());
         if let Some(tx) = self.tx.lock().unwrap().take() {
             let _ = tx.send(Ev::End(self.key));
         }
+        self.kill_said.clone()
     }
     fn wait(&mut self) -> Waited {
         self.events.lock().unwrap().push("wait".into());
@@ -1525,6 +1529,114 @@ fn a_real_run_ends_with_its_exit() {
     assert!(String::from_utf8_lossy(&seen_in).contains("say hi"));
 }
 
+const CHAT: &str = "11111111-2222-4333-8444-555555555555";
+
+/// `j1` as a prompt for a chat that is at work in this test's own process,
+/// under a config dir of its own.
+fn queue_for_open_chat(c: &mut Ctx) {
+    // not a process named claude
+    c.seams.alive = Some(true);
+    queue_job(c, "do it");
+    let home = Path::new(&c.args.root).join("home");
+    let pid = std::process::id();
+    let entry = json!({"pid": pid, "sessionId": CHAT, "status": "busy", "kind": "interactive",
+        "entrypoint": "claude-vscode", "name": "the chat", "messagingSocketPath": "p"});
+    fs::create_dir_all(home.join("sessions")).unwrap();
+    fs::write(
+        home.join("sessions").join(format!("{pid}.json")),
+        entry.to_string(),
+    )
+    .unwrap();
+    let chat = home.join("chat.jsonl");
+    fs::write(&chat, "").unwrap();
+    edit_job(c, |j| {
+        j["kind"] = json!("resume");
+        j["sessionId"] = json!(CHAT);
+        j["home"] = json!(home.to_string_lossy());
+        j["path"] = json!(chat.to_string_lossy());
+    });
+}
+
+/// The run of `j1` with `script` played in place of `chatqd live-run`; the
+/// arguments it was to start with.
+fn live_go(c: &Ctx, h: &mut StubHost, script: &str) -> Vec<String> {
+    let mut start = fake(c, script);
+    let seen = RefCell::new(Vec::new());
+    let mut spawn = |at: &SpawnAt| {
+        let mut l = at.launch.clone();
+        seen.borrow_mut().clone_from(&l.args);
+        l.exe = fakecli::exe().to_string_lossy().into_owned();
+        l.cmd_line = format!("\"{}\"", l.exe);
+        start(&SpawnAt { launch: &l, ..*at })
+    };
+    go(c, h, &mut spawn, &[], None);
+    seen.into_inner()
+}
+
+#[test]
+fn a_prompt_for_a_chat_at_work_goes_into_it() {
+    let mut c = ctx("live-ok");
+    queue_for_open_chat(&mut c);
+    let mut h = StubHost::new(&c);
+    let script = format!("wait-stdin\nout-text {INIT}\\n\nout-text {DONE}\\n\nexit 0\n");
+    let args = live_go(&c, &mut h, &script);
+    assert_eq!(args[0], "live-run", "{args:?}");
+    let j = job_file(&c);
+    assert_eq!(j["state"], "done", "{j}");
+    assert_eq!(j["liveOff"], Value::Null);
+    let why = j["history"][0]["why"].as_str().unwrap();
+    assert_eq!(why, "attempt 1 - sent into the open chat");
+    let seen_in = fs::read(Path::new(&c.args.root).join("fake/rec/stdin.bin")).unwrap();
+    assert_eq!(seen_in, b"do it");
+}
+
+/// One try: the job is back as it was, and the next look waits for the chat.
+#[test]
+fn a_prompt_that_did_not_get_in_waits_for_the_chat() {
+    let mut c = ctx("live-not-sent");
+    queue_for_open_chat(&mut c);
+    let mut h = StubHost::new(&c);
+    live_go(
+        &c,
+        &mut h,
+        "wait-stdin\nerr-text no agent of that name\\n\nexit 80\n",
+    );
+    let j = job_file(&c);
+    assert_eq!((&j["state"], &j["attempts"]), (&json!("queued"), &json!(0)));
+    assert_eq!(j["liveOff"], true, "{j}");
+    assert_eq!(
+        j["history"][1]["why"],
+        "not sent into the open chat (no agent of that name) - waits for it"
+    );
+    assert!(
+        !h.seen.sent.iter().any(|(_, a, _)| a.event == "failed"),
+        "no alert of it"
+    );
+
+    let args = live_go(&c, &mut h, "exit 0\n");
+    assert!(args.is_empty(), "it is not tried again: {args:?}");
+    let j = job_file(&c);
+    assert_eq!(j["state"], "queued");
+    assert!(j["deferUntil"].is_string(), "{j}");
+}
+
+#[test]
+fn a_prompt_that_may_have_got_in_is_never_sent_again() {
+    for (code, state) in [(81, "needs-input"), (82, "failed")] {
+        let mut c = ctx(&format!("live-{code}"));
+        queue_for_open_chat(&mut c);
+        let mut h = StubHost::new(&c);
+        live_go(
+            &c,
+            &mut h,
+            &format!("err-text look there\\n\nexit {code}\n"),
+        );
+        let j = job_file(&c);
+        assert_eq!(j["state"], state, "{j}");
+        assert_eq!(j["result"]["reason"], "look there");
+    }
+}
+
 #[test]
 fn the_cancel_file_ends_a_real_run() {
     let c = ctx("real-cancel");
@@ -2047,6 +2159,23 @@ fn only_a_job_that_ended_asks_for_its_next_copy() {
     assert!(repeat::owed(&c.p, c.fl).is_empty(), "nothing ended");
 }
 
+/// A run's end keeps how long its chat's transcript was then.
+#[test]
+fn a_jobs_end_keeps_its_transcripts_length() {
+    use chatq_core::runpost::PostIo;
+    let c = ctx("endlen");
+    queue_job(&c, "say hi");
+    let chat = c.p.queue_dir().join("chat.jsonl");
+    fs::write(&chat, "0123456789").unwrap();
+    let mut h = StubHost::new(&c);
+    let mut io = RunWorld::new(&mut h, &c);
+    let mut job = job_file(&c);
+    job["path"] = json!(chat.to_str().unwrap());
+    let result = json!({"kind": "done"});
+    PostIo::complete_job(&mut io, &mut job, "done", &result, "finished");
+    assert_eq!(job["endLen"], json!(10));
+}
+
 #[test]
 fn a_resume_with_no_journal_does_nothing() {
     let c = ctx("resume-none");
@@ -2057,45 +2186,293 @@ fn a_resume_with_no_journal_does_nothing() {
 }
 
 #[test]
-fn only_a_hub_bridge_launch_has_a_hub_cancel() {
+fn only_a_hub_or_sidebar_run_has_a_cancel_of_its_own() {
     let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    let bridge = Launch {
-        exe: "pwsh.exe".into(),
-        args: args(&[
-            "-NoProfile",
-            "-File",
-            "R\\src\\agy-hub-run.ps1",
-            "-AgyHome",
-            "H",
-            "-Port",
-            "4321",
-            "-Id",
-            "c1",
-        ]),
+    for word in ["hub-run", "sidebar-run"] {
+        let l = Launch {
+            exe: "chatqd.exe".into(),
+            args: args(&[word, "--root", "R", "--id", "c1"]),
+            ..Launch::default()
+        };
+        let (exe, a) = hub_cancel_of(&l).expect(word);
+        assert_eq!(exe, "chatqd.exe");
+        assert_eq!(a.last().map(String::as_str), Some("--cancel"));
+        assert_eq!(a[..a.len() - 1], l.args[..]);
+    }
+    // a CLI's own line, one that only holds the word, and no line
+    for other in [
+        &["-p", "hub-run"][..],
+        &["exec", "resume", "sidebar-run", "-"],
+        &[],
+    ] {
+        let l = Launch {
+            exe: "agy.exe".into(),
+            args: args(other),
+            ..Launch::default()
+        };
+        assert!(hub_cancel_of(&l).is_none(), "{other:?}");
+    }
+}
+
+/// [LiveProc::kill] of a hub or sidebar run starts its `--cancel`: a copy of
+/// fake-cli stands for the exe, and the script beside it records the call.
+#[test]
+fn a_killed_runs_own_cancel_is_started() {
+    let c = ctx("hub-cancel");
+    let root = Path::new(&c.args.root);
+    let dir = root.join("cancel");
+    fs::create_dir_all(&dir).unwrap();
+    let exe = dir.join(format!("canceller{}", std::env::consts::EXE_SUFFIX));
+    fs::copy(fakecli::exe(), &exe).unwrap();
+    fs::write(dir.join("fake-script"), "exit 0\n").unwrap();
+    // the run itself hangs until it is killed
+    let hang = dir.join("hang.txt");
+    fs::write(&hang, "hang\n").unwrap();
+    let exe_text = exe.to_string_lossy().into_owned();
+    let launch = Launch {
+        exe: exe_text.clone(),
+        args: ["hub-run", "--id", "c1"].map(String::from).into(),
+        cmd_line: format!("\"{exe_text}\" hub-run --id c1"),
+        cwd: c.args.root.clone(),
+        set_env: vec![(
+            "FAKE_SCRIPT".into(),
+            Some(hang.to_string_lossy().into_owned()),
+        )],
+        log: root.join("run.jsonl"),
         ..Launch::default()
     };
-    let (exe, a) = hub_cancel_of(&bridge).expect("a bridge");
-    assert_eq!(exe, "pwsh.exe");
-    assert_eq!(a.last().map(String::as_str), Some("-Cancel"));
-    assert_eq!(a.len(), bridge.args.len() + 1);
-    let agy = Launch {
-        exe: "agy.exe".into(),
-        args: args(&["-p", "hi", "--output-format", "stream-json"]),
-        ..Launch::default()
+    let events = Events::new();
+    let mut proc = spawn_live(&SpawnAt {
+        launch: &launch,
+        events: &events,
+        stdin: &dir.join("run.stdin"),
+        spool: &dir.join("run.err"),
+        fl: c.fl,
+    })
+    .unwrap();
+    proc.cut();
+    proc.kill();
+    proc.wait();
+    let calls = fs::read_to_string(dir.join("fake-calls.txt")).unwrap_or_default();
+    assert_eq!(
+        calls.lines().collect::<Vec<_>>(),
+        ["hub-run\t--id\tc1\t--cancel"]
+    );
+}
+
+/// A cancel that fails says so, and nothing of its arguments is in the words.
+#[test]
+fn a_cancel_that_fails_is_told_without_its_arguments() {
+    let c = ctx("hub-cancel-fails");
+    let dir = Path::new(&c.args.root).join("cancel");
+    fs::create_dir_all(&dir).unwrap();
+    let exe = dir.join(format!("canceller{}", std::env::consts::EXE_SUFFIX));
+    let exe_text = exe.to_string_lossy().into_owned();
+    let args = ["hub-run", "--cancel"].map(String::from);
+    let wait = Duration::from_secs(30);
+
+    // no such program
+    let none = dir.join("gone").to_string_lossy().into_owned();
+    assert_eq!(
+        send_cancel(&none, &args, wait),
+        Some("did not start".into())
+    );
+
+    fs::copy(fakecli::exe(), &exe).unwrap();
+    fs::write(dir.join("fake-script"), "exit 3\n").unwrap();
+    assert_eq!(send_cancel(&exe_text, &args, wait), Some("ended 3".into()));
+
+    // it ends by itself after the wait has given up
+    fs::write(dir.join("fake-script"), "sleep 2000\nexit 0\n").unwrap();
+    assert_eq!(
+        send_cancel(&exe_text, &args, Duration::from_millis(100)),
+        Some("has not ended after 0 s".into())
+    );
+}
+
+#[test]
+fn a_failed_cancel_is_one_line_of_the_log() {
+    let c = ctx("hub-cancel-logged");
+    queue_job(&c, "say hi");
+    let events = Log::default();
+    let mut p = Scripted::new(7061, &[INIT], true, &events);
+    p.kill_said = Some("did not start".into());
+    let asked = Rc::default();
+    let mut start = once(p, &asked);
+    let cancel = c.p.queue_dir().join(format!("{ID}.cancel"));
+    // the pre-run removes a stale cancel file, so it is made at the spawn
+    let mut spawn = |at: &SpawnAt| {
+        fs::write(&cancel, "").unwrap();
+        start(at)
     };
-    assert!(hub_cancel_of(&agy).is_none());
-    let sidebar = Launch {
-        exe: "pwsh.exe".into(),
-        args: args(&[
-            "-NoProfile",
-            "-File",
-            "R\\src\\codex-sidebar-run.ps1",
-            "-Thread",
-            "t1",
-        ]),
-        ..Launch::default()
+    let mut h = StubHost::new(&c);
+    go(&c, &mut h, &mut spawn, &[], None);
+
+    let said: Vec<_> = h
+        .seen
+        .dlog
+        .iter()
+        .filter(|l| l.contains("its cancel"))
+        .collect();
+    assert_eq!(said, [&format!("run #{SEQ}: its cancel did not start")]);
+}
+
+/// The end of a run as its windows read it: a job still running is said
+/// failed, the handover's id stays only where a window closed the chat's tab,
+/// and the run's own record is left as it was.
+#[test]
+fn the_ended_state_says_failed_and_keeps_the_handover_id_only_for_a_closed_tab() {
+    let c = ctx("ended");
+    let mut h = StubHost::new(&c);
+    let mut io = RunWorld::new(&mut h, &c);
+    let job = json!({"id": "j1", "seq": 7, "state": "running", "sessionId": "s1"});
+    let mut run = chatq_core::runstate::Run {
+        host_pids: vec![4242],
+        handover_id: Some("h-13".into()),
+        ..Default::default()
     };
-    let (exe, a) = hub_cancel_of(&sidebar).expect("a Codex sidebar bridge");
-    assert_eq!(exe, "pwsh.exe");
-    assert_eq!(a.last().map(String::as_str), Some("-Cancel"));
+    let ended = || chatq_core::runstate::read(&c.p, c.fl, "j1").expect("a run-state");
+    chatq_core::runpost::PostIo::write_ended(&mut io, &job, &run);
+    let a = ended();
+    assert_eq!(a["phase"], "ended");
+    assert_eq!(a["state"], "failed");
+    assert!(a["handoverId"].is_null(), "no tab closed: {a}");
+    run.tab_closed = true;
+    chatq_core::runpost::PostIo::write_ended(&mut io, &job, &run);
+    assert_eq!(ended()["handoverId"], "h-13");
+    assert!(run.tab_closed && run.handover_id.as_deref() == Some("h-13"));
+    assert_eq!(job["state"], "running", "the caller's job is left to it");
+    let queued = json!({"id": "j1", "seq": 7, "state": "queued", "sessionId": "s1"});
+    chatq_core::runpost::PostIo::write_ended(&mut io, &queued, &run);
+    assert_eq!(ended()["state"], "queued");
+}
+
+#[test]
+fn no_reset_alert_for_a_job_no_longer_queued_as_its_run_starts() {
+    let c = ctx("gate-gone");
+    queue_job(&c, "say hi");
+    edit_job(&c, |j| j["state"] = json!("removed"));
+    queue_job_as(&c, ("j2", "8"), "one");
+    queue_job_as(&c, ("j3", "9"), "two");
+    let events = Log::default();
+    let asked = Rc::default();
+    let mut spawn = once(Scripted::new(7030, &[], false, &events), &asked);
+    let mut h = StubHost::new(&c);
+    let was = Blocked {
+        until: Utc::now(),
+        kind: json!("limit"),
+        source: Value::Null,
+        at: None,
+    };
+    go(&c, &mut h, &mut spawn, &[], Some(&was));
+    assert!(h.seen.resets.is_empty(), "{:?}", h.seen.resets);
+}
+
+#[test]
+fn a_refused_launch_leaves_no_permit_folder() {
+    let c = ctx("refused-permit");
+    queue_job(&c, "say hi");
+    let events = Log::default();
+    let asked = Rc::default();
+    let mut spawn = once(Scripted::new(7031, &[], false, &events), &asked);
+    let mut h = StubHost::new(&c);
+    let mut w = WatchState::default();
+    let mut io = RunWorld::new(&mut h, &c);
+    io.set_seq(SEQ);
+    let Pre::Go(plan) = runpre::plan(&mut io, &mut w, ID) else {
+        panic!("the job goes");
+    };
+    let mut plan = *plan;
+    let dir = c.p.permit_dir().join(ID);
+    fs::create_dir_all(&dir).unwrap();
+    plan.permit = Some(PermitPlan {
+        run_id: "runR".into(),
+        dir: dir.clone(),
+        mcp_path: dir.join("mcp.json"),
+        settings_path: dir.join("settings.json"),
+        wait_minutes: 10,
+        timeout_ms: 780_000,
+    });
+    plan.launch.out = Some(json!({"kind": "failed", "reason": "cannot be handed a quote"}));
+    let a = Pick {
+        id: ID,
+        seq: SEQ,
+        was: None,
+        alerts: &[],
+    };
+    let got = launch(
+        &mut io,
+        &Events::new(),
+        &mut spawn,
+        &Disk,
+        &mut w,
+        &a,
+        plan,
+        RunSeams::default(),
+    );
+    assert!(matches!(got, Started::Done));
+    assert!(asked.borrow().is_empty(), "no process");
+    assert!(!dir.exists(), "the permit's folder is gone");
+}
+
+#[test]
+fn a_run_whose_process_does_not_start_takes_its_settings_file_with_it() {
+    let c = ctx("ownset-nostart");
+    queue_job(&c, "say hi");
+    let mut h = StubHost::new(&c);
+    let mut w = WatchState::default();
+    let mut io = RunWorld::new(&mut h, &c);
+    io.set_seq(SEQ);
+    let Pre::Go(plan) = runpre::plan(&mut io, &mut w, ID) else {
+        panic!("the job goes");
+    };
+    let mut plan = *plan;
+    let own = Path::new(&c.p.data)
+        .join("run-settings")
+        .join(format!("{ID}.json"));
+    fs::create_dir_all(own.parent().unwrap()).unwrap();
+    fs::write(&own, "{}").unwrap();
+    plan.launch.own_set = Some(own.clone());
+    let there = own.clone();
+    let mut spawn = move |_: &SpawnAt| -> io::Result<Box<dyn RunProc>> {
+        assert!(there.exists(), "it was there for the process");
+        Err(io::Error::other("no such program"))
+    };
+    let a = Pick {
+        id: ID,
+        seq: SEQ,
+        was: None,
+        alerts: &[],
+    };
+    launch(
+        &mut io,
+        &Events::new(),
+        &mut spawn,
+        &Disk,
+        &mut w,
+        &a,
+        plan,
+        RunSeams::default(),
+    );
+    assert!(!own.exists());
+}
+
+#[test]
+fn the_deadline_ends_a_codex_run_too() {
+    let c = ctx("deadline-codex");
+    queue_job(&c, "say hi");
+    edit_job(&c, |j| j["provider"] = json!("codex"));
+    let events = Log::default();
+    let asked = Rc::default();
+    let mut spawn = once(Scripted::new(7032, &[], true, &events), &asked);
+    let mut h = StubHost::new(&c);
+    h.timeout = Some(Duration::from_secs(3600));
+    h.late = Some(TimeDelta::days(30));
+    go(&c, &mut h, &mut spawn, &[], None);
+    assert!(
+        h.logged("stopped timeout, byStop false"),
+        "{:?}",
+        h.seen.dlog
+    );
+    assert_ne!(job_file(&c)["state"], "running");
 }

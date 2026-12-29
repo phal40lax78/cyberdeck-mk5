@@ -4,8 +4,10 @@
 
 use super::handover::RunHandover;
 use super::world::RunWorld;
+use crate::livecli;
 use crate::watch::looping::complete;
-use crate::watch::probe::parent_env;
+use crate::watch::probe::{self, parent_env};
+use chatq_core::argline::arg_line_for;
 use chatq_core::attach;
 use chatq_core::attachsync;
 use chatq_core::board::read_prompt;
@@ -22,6 +24,7 @@ use chatq_core::live::signals::noise;
 use chatq_core::live::stop::{Judged, StopAsk};
 use chatq_core::live::tail::Chunk;
 use chatq_core::live::types::Entry;
+use chatq_core::livesend;
 use chatq_core::log::add_log_line;
 use chatq_core::paths::{self, Paths, join};
 use chatq_core::permitrun::{self, BridgeEnv, PermitIo, PermitRun};
@@ -46,7 +49,7 @@ fn text(job: &Value, name: &str) -> String {
 }
 
 impl RunWorld<'_> {
-    /// A line of jobs.log, as [Write-ChatqJobLog](src/queue.ps1) writes it.
+    /// A line of jobs.log.
     pub(super) fn jobs_log(&self, line: &str) {
         let _ = add_log_line(&self.ctx.p.log_dir(), "jobs.log", line, Utc::now());
     }
@@ -65,10 +68,9 @@ impl RunWorld<'_> {
         )
     }
 
-    /// [Save-ChatqJob](src/queue.ps1) `-Existing`: `job` written over the
-    /// file that holds it, which a job removed meanwhile is not made again.
+    /// `job` written over the file that holds it, which a job removed
+    /// meanwhile is not made again.
     pub(super) fn save_existing(&mut self, job: &Value) -> bool {
-        self.fresh = false;
         let id = text(job, "id");
         let ctx = self.ctx;
         let whole = job.clone();
@@ -90,8 +92,8 @@ impl RunWorld<'_> {
         }
     }
 
-    /// [Stop-ChatIdleProcess](src/live-chats.ps1) of the job's chat over
-    /// `live`, with no grace and no window of its own.
+    /// The idle processes of the job's chat stopped, over `live`, with no
+    /// grace and no window of its own.
     fn stop_with(&self, job: &Value, live: &[Entry], judge_only: bool) -> Result<Judged, String> {
         let sid = text(job, "sessionId");
         let transcript = Some(text(job, "path")).filter(|p| !p.is_empty());
@@ -111,11 +113,10 @@ impl RunWorld<'_> {
         )
     }
 
-    /// [Write-ChatqRunEnded](src/watcher.ps1)'s own write: the run's `ended`
-    /// state with away judged again now (`Get-ChatqAwayAtEnd`, the start's
-    /// judgement standing where it cannot be made) and the handover's id
-    /// only where a window closed the chat's tab (`TabClosed`), as the
-    /// run's own record is left as it started.
+    /// The run's `ended` state with away judged again now (the start's
+    /// judgement standing where it cannot be made) and the handover's id only
+    /// where a window closed the chat's tab (`tab_closed`), as the run's own
+    /// record is left as it started.
     pub(super) fn write_ended_state(&mut self, job: &Value, run: &Run) {
         let mut end = run.clone();
         let cfg = self.live.config();
@@ -124,11 +125,11 @@ impl RunWorld<'_> {
             end.handover_id = None;
         }
         // the job as the file holds it now
-        self.write_state(&ended_job(job), Phase::Ended, &end, true);
+        self.write_state(&ended_job(job), Phase::Ended, &end);
     }
 
-    /// `Write-ChatRunState`/`Write-ChatqRunEnded` over the job and the run.
-    pub(super) fn write_state(&mut self, job: &Value, phase: Phase, run: &Run, read: bool) {
+    /// The run state written over the job and the run.
+    pub(super) fn write_state(&mut self, job: &Value, phase: Phase, run: &Run) {
         let ctx = self.ctx;
         let at = Stamp {
             id: new_guid(),
@@ -136,14 +137,12 @@ impl RunWorld<'_> {
             now: Utc::now(),
             zone: Zone::Local,
             job_path: self.job_path(&text(job, "id")),
-            read,
         };
         runstate::write(&ctx.p, ctx.fl, job, phase, run, &at);
     }
 }
 
-/// [Write-ChatqRunEnded](src/watcher.ps1)'s `if ($end.state -eq 'running')
-/// { Set-ChatqProp $end 'state' 'failed' }`: a run that was thrown from
+/// The job an `ended` run state is written over: a run that was thrown from
 /// leaves its job `running` for the watch loop to fail, and its `ended`
 /// run-state says failed already.
 pub(super) fn ended_job(job: &Value) -> Value {
@@ -154,12 +153,12 @@ pub(super) fn ended_job(job: &Value) -> Value {
     j
 }
 
-/// [Test-ChatqAgyPresence](src/watcher.ps1)'s open: the presence lock opened
-/// for read and write with no sharing and let go at once. Antigravity keeps it
-/// open without sharing while it has the chat, so a sharing violation (32) is
-/// held; no file or folder is free; any other refusal is `Err` with its words,
-/// for the caller to log and run as free. The open can keep an agy that starts
-/// in that instant from the file for a moment.
+/// The agy presence check's open: the presence lock opened for read and write
+/// with no sharing and let go at once. Antigravity keeps it open without
+/// sharing while it has the chat, so a sharing violation (32) is held; no file
+/// or folder is free; any other refusal is `Err` with its words, for the
+/// caller to log and run as free. The open can keep an agy that starts in that
+/// instant from the file for a moment.
 /// Deferred: DEFERRED.md "The Antigravity hold: one look before launch, and any holder"
 fn presence_of(lock: &str) -> Result<Presence, String> {
     #[cfg(windows)]
@@ -212,7 +211,6 @@ impl PreIo for RunWorld<'_> {
 
     fn find_job(&mut self, id: &str) -> Option<Value> {
         self.id = id.to_string();
-        self.fresh = true;
         self.h.job(id)
     }
 
@@ -277,11 +275,11 @@ impl PreIo for RunWorld<'_> {
 
     fn agy_home(&mut self) -> String {
         // agy itself ignores GEMINI_CLI_HOME; chatq's reads follow it
-        let base = std::env::var("GEMINI_CLI_HOME")
-            .ok()
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| self.live.user_home.to_string_lossy().into_owned());
-        join(&join(&base, ".gemini"), "antigravity-cli")
+        let gemini = probe::gemini_home(
+            std::env::var("GEMINI_CLI_HOME").ok(),
+            &self.live.user_home.to_string_lossy(),
+        );
+        join(&gemini.to_string_lossy(), "antigravity-cli")
     }
 
     fn agy_presence(&mut self, lock: &str) -> Presence {
@@ -297,10 +295,12 @@ impl PreIo for RunWorld<'_> {
     }
 
     fn copilot_home(&mut self) -> String {
-        std::env::var("COPILOT_HOME")
-            .ok()
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| join(&self.live.user_home.to_string_lossy(), ".copilot"))
+        probe::copilot_home(
+            std::env::var("COPILOT_HOME").ok(),
+            &self.live.user_home.to_string_lossy(),
+        )
+        .to_string_lossy()
+        .into_owned()
     }
 
     fn copilot_held(&mut self, dir: &str) -> bool {
@@ -361,7 +361,7 @@ impl PreIo for RunWorld<'_> {
 
     fn handover(&mut self, job: &Value, live: &[Entry], run: &mut Run) -> Result<Handed, String> {
         let path = self.job_path(&text(job, "id"));
-        RunHandover::new(&self.live, &path, self.fresh).run(job, live, run)
+        RunHandover::new(&self.live, &path).run(job, live, run)
     }
 
     fn complete_job(
@@ -372,7 +372,6 @@ impl PreIo for RunWorld<'_> {
         why: &str,
         _existing: bool,
     ) -> bool {
-        self.fresh = false;
         let id = text(job, "id");
         let seq = self.seq.clone();
         let done = json!({"state": state, "why": why, "result": result});
@@ -386,13 +385,12 @@ impl PreIo for RunWorld<'_> {
     }
 
     fn set_job_state(&mut self, job: &mut Value, state: &str, why: &str, _existing: bool) -> bool {
-        self.fresh = false;
         let id = text(job, "id");
         let ctx = self.ctx;
         let now = Utc::now();
         let mut moved = job.clone();
         move_state(&mut moved, state, why, now);
-        // Set-ChatqJobState saves the object it was given, with what the
+        // the move saves the object it was given, with what the
         // caller set on it before (a deferral's deferUntil), not the file's
         let edit = |f: &mut Value| {
             *f = moved;
@@ -438,8 +436,7 @@ impl PreIo for RunWorld<'_> {
     }
 
     fn write_run_state(&mut self, job: &Value, phase: Phase, run: &Run) {
-        let read = self.fresh;
-        self.write_state(job, phase, run, read);
+        self.write_state(job, phase, run);
     }
 
     fn write_ended(&mut self, job: &Value, run: &Run) {
@@ -465,13 +462,13 @@ impl PreIo for RunWorld<'_> {
         let cfg = self.live.config();
         let whole = job.clone();
         // the hooks' decision (native/SPEC.md 5.5.4), made at each run's start
-        // as Get-ChatqPermitLaunch makes it: the bridge's launch is chatqd's
-        // own binary or PowerShell, and not asked at all when a permitExe
-        // seam names the exe (a preflight there would write verified.json)
+        // for this run: the bridge's launch is chatqd's own binary or
+        // PowerShell, and not asked at all when a permitExe seam names the exe
+        // (a preflight there would write verified.json)
         let native = if ctx.seams.permit_exe.is_some() {
             None
         } else {
-            launch::hooks_exe(&ctx.p, crate::VERSION, Utc::now(), &cfg)
+            launch::hooks_exe(&ctx.p, crate::VERSION, Utc::now())
         };
         let mut io = PermitAdapter {
             w: self,
@@ -483,12 +480,11 @@ impl PreIo for RunWorld<'_> {
             ctx.fl,
             &cfg,
             &whole,
-            &ctx.args.script,
             // the harness's permitWait and permitExe
             ctx.seams.permit_wait.unwrap_or(0),
             ctx.seams.permit_exe.as_deref(),
             native.as_deref(),
-            &BridgeEnv::process(&ctx.args.ps),
+            &BridgeEnv::process(),
         );
         // runId and permitWaiting, as the adapter saved them
         *job = io.job;
@@ -525,6 +521,58 @@ impl PreIo for RunWorld<'_> {
             &carry.into(),
         )
     }
+
+    fn live_into(&mut self, job: &Value, act: &LiveAction) -> Option<i32> {
+        let e = livesend::holder(&act.live)?;
+        if !livesend::takes(job, &PreIo::read_prompt(self, job)?) {
+            return None;
+        }
+        let dir = self.live.sessions_dir(&text(job, "home"));
+        livecli::name_of(&dir, e.pid, &text(job, "sessionId"))
+            .ok()
+            .map(|_| e.pid)
+    }
+
+    /// claude's own launch, for its prompt, environment and refusals, with
+    /// chatqd put in claude's place.
+    fn live_launch(
+        &mut self,
+        job: &Value,
+        prompt: &str,
+        files: &[String],
+        pid: i32,
+    ) -> Result<Launch, String> {
+        let mut l = self.new_run_launch(job, prompt, files, None, &RunCarry::default())?;
+        if l.out.is_some() {
+            return Ok(l);
+        }
+        let ctx = self.ctx;
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let exe = exe.to_string_lossy().into_owned();
+        // the same text whatever the job, so one file does for all
+        let settings = ctx.p.native_file("live-relay.json");
+        fsx::save_text(&settings, &livesend::relay_settings(&exe)).map_err(|e| e.to_string())?;
+        // removed with the run, a killed one's too
+        let msg = ctx.p.run_settings_file(&text(job, "id"));
+        l.args = livecli::args(
+            &self.live.sessions_dir(&text(job, "home")),
+            &text(job, "sessionId"),
+            pid,
+            &text(job, "path"),
+            &settings,
+            &l.exe,
+        );
+        l.set_env.push((
+            livecli::MSG_ENV.into(),
+            Some(msg.to_string_lossy().into_owned()),
+        ));
+        l.own_set = Some(msg);
+        l.arg_line =
+            arg_line_for(&l.args, &exe, ctx.fl).map_err(|no| String::from_utf16_lossy(&no))?;
+        l.cmd_line = format!("\"{exe}\" {}", l.arg_line);
+        l.exe = exe;
+        Ok(l)
+    }
 }
 
 /// [PermitIo] for the run: the run id kept on the job, and saved.
@@ -556,8 +604,8 @@ impl PermitIo for PermitAdapter<'_, '_> {
     }
 }
 
-/// [Get-ChatAgyHub](src/agyhub.ps1) over the machine's processes: a pid
-/// runs when a fresh snapshot lists it, as `Get-Process -Id` does.
+/// The agy hub over the machine's processes: a pid runs when a fresh snapshot
+/// lists it, as `Get-Process -Id` does.
 fn live_hub(home: &str) -> Option<AgyHub> {
     let list = procs::snapshot()?;
     agy_hub(home, &|pid| {
@@ -568,10 +616,10 @@ fn live_hub(home: &str) -> Option<AgyHub> {
     })
 }
 
-/// [Test-ChatCodexSidebar](src/codex-appserver.ps1): the thread's rollout is
+/// Whether the Codex sidebar has the thread: the thread's rollout is
 /// held open for writing and an extension's app-server runs (the seam
-/// `codexSidebarProcs`, true or false, stands in for the second, as
-/// `$script:ChatCodexSidebarProcsSeam` does). Windows only.
+/// `codexSidebarProcs`, true or false, stands in for the second).
+/// Windows only.
 /// Deferred: DEFERRED.md "Codex sidebar delivery is Windows-only"
 fn live_codex_sidebar(rollout: &str, procs_seam: Option<bool>) -> bool {
     cfg!(windows)
@@ -579,6 +627,13 @@ fn live_codex_sidebar(rollout: &str, procs_seam: Option<bool>) -> bool {
         && fsx::write_held(Path::new(rollout))
         && procs_seam
             .unwrap_or_else(|| procs::snapshot().is_some_and(|l| procs::codex_sidebar_of(&l)))
+}
+
+/// The permit's settings.json saved whole from the rules in memory, with
+/// Ultracode on: never read back, so a file lost or spoilt since costs no
+/// deny rule.
+fn save_ultracode(p: &PermitRun) -> Result<(), String> {
+    fsx::save_text(&p.settings_path, &p.settings_with_ultracode()).map_err(|e| e.to_string())
 }
 
 /// [LaunchIo] for the run: the CLI chatqd finds, jobs.log and the run's own
@@ -593,27 +648,14 @@ impl LaunchIo for LaunchAdapter<'_, '_> {
         live_hub(home)
     }
 
-    fn hub_bridge(&mut self) -> (String, String) {
-        (
-            self.w.ctx.args.ps.clone(),
-            self.w.ctx.p.agy_hub_run().to_string_lossy().into_owned(),
-        )
+    fn own_exe(&mut self) -> String {
+        std::env::current_exe()
+            .map(|e| e.to_string_lossy().into_owned())
+            .unwrap_or_default()
     }
 
     fn codex_sidebar(&mut self, rollout: &str) -> bool {
         live_codex_sidebar(rollout, self.w.ctx.seams.codex_sidebar_procs)
-    }
-
-    fn codex_bridge(&mut self) -> (String, String) {
-        (
-            self.w.ctx.args.ps.clone(),
-            self.w
-                .ctx
-                .p
-                .codex_sidebar_run()
-                .to_string_lossy()
-                .into_owned(),
-        )
     }
 
     fn exe(&mut self, provider: &str) -> Result<ExeFound, String> {
@@ -640,8 +682,7 @@ impl LaunchIo for LaunchAdapter<'_, '_> {
         let Some(p) = self.permit else {
             return Ok(());
         };
-        fsx::save_text(&p.settings_path, &p.settings_with_ultracode(self.w.ctx.fl))
-            .map_err(|e| e.to_string())
+        save_ultracode(p)
     }
 
     fn close_permit(&mut self) {
@@ -660,9 +701,9 @@ mod tests {
     use super::*;
     use std::os::windows::fs::OpenOptionsExt;
 
-    /// [Test-ChatqAgyPresence](src/watcher.ps1)'s three answers over a real
-    /// lock: no file is free, a file nobody holds is free, one a session
-    /// holds open with no sharing is held, and free again once it lets go.
+    /// The presence check's three answers over a real lock: no file is free, a
+    /// file nobody holds is free, one a session holds open with no sharing is
+    /// held, and free again once it lets go.
     #[test]
     fn a_presence_lock_is_free_unless_a_session_holds_it_open() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -688,5 +729,59 @@ mod tests {
         assert_eq!(presence_of(&name), Ok(Presence::Held));
         drop(session);
         assert_eq!(presence_of(&name), Ok(Presence::Free));
+    }
+
+    /// A refusal that is no sharing violation is "cannot tell": a folder
+    /// cannot be opened for writing.
+    #[test]
+    fn a_lock_refused_for_another_reason_is_neither_free_nor_held() {
+        let d = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data")
+            .join("chatqd-presence-folder");
+        std::fs::create_dir_all(&d).expect("scratch");
+        let got = presence_of(&d.to_string_lossy());
+        let _ = std::fs::remove_dir(&d);
+        assert!(got.is_err(), "{got:?}");
+    }
+
+    /// [save_ultracode] over a permit settings file deleted or spoilt since
+    /// its making: the four deny rules and Ultracode all the same.
+    #[test]
+    fn a_lost_or_spoilt_permit_settings_file_is_saved_whole_again() {
+        let d = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data")
+            .join("chatqd-permit-settings");
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let deny = json!(["AskUserQuestion", "Edit(x)", "Write(x)", "NotebookEdit(x)"]);
+        let p = PermitRun {
+            job_id: "j1".into(),
+            run_id: "r1".into(),
+            dir: d.clone(),
+            mcp_path: d.join("mcp.json"),
+            settings_path: d.join("settings.json"),
+            settings: json!({"permissions": {"deny": deny}}),
+            wait_minutes: 1,
+            timeout_ms: 240_000,
+            bridge: permitrun::Bridge {
+                exe: String::new(),
+                args: Vec::new(),
+                env: Vec::new(),
+            },
+        };
+        for spoilt in [None, Some(r#"{"permissions":{"deny":["#)] {
+            match spoilt {
+                None => {
+                    let _ = std::fs::remove_file(&p.settings_path);
+                }
+                Some(text) => std::fs::write(&p.settings_path, text).unwrap(),
+            }
+            save_ultracode(&p).unwrap();
+            let text = std::fs::read_to_string(&p.settings_path).unwrap();
+            let got: serde_json::Value =
+                serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap();
+            assert_eq!(got["permissions"]["deny"], deny, "{text}");
+            assert_eq!(got["ultracode"], true, "{text}");
+        }
     }
 }

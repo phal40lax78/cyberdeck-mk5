@@ -1,13 +1,10 @@
-//! The scan for a lane's limit in the files the CLIs leave: ports
-//! [Get-ChatqClaudeBlock](src/queue.ps1), [Read-ChatqUsageCache](src/queue.ps1),
-//! [Get-ChatqCodexBlock](src/queue.ps1), [Get-ChatqAgyBlock](src/queue.ps1)
-//! and [Get-ChatqHomeDir](src/queue.ps1), and the scan
-//! [Get-ChatqBlocks](src/alerts.ps1) makes with them ([lanes]),
-//! with the readers they stand on (`Read-ChatqTail`, `Read-ChatqJsonObjectAt`)
+//! The scan for a lane's limit in the files the CLIs leave: the Claude,
+//! Codex and Antigravity looks, the usage cache and a job's home, the scan
+//! made of them over the lanes ([lanes]), the readers they stand on
 //! and the casts PowerShell makes of what it reads. Moved here from the
 //! overlay's collector, which calls them as the probe's block
 //! fallback does. Pinned by native/vectors/overlay-jobs.json (through
-//! Get-ChatqBlocks), the `blocks` set of native/vectors/probe.json and, for
+//! [lanes]), the `blocks` set of native/vectors/probe.json and, for
 //! the agy one, native/vectors/reserve.json.
 //!
 //! The conversions say `Err` where PowerShell's `[int64]`, `[int]`,
@@ -66,7 +63,7 @@ fn instant_of(t: SystemTime) -> Instant {
     DateTime::<Utc>::from(t)
 }
 
-/// Get-ChatqHomeDir of a Claude or Codex job: the job's home, else `$HOME`'s,
+/// The home of a Claude or Codex job: the job's home, else `$HOME`'s,
 /// never the configured Claude or Codex home. Its callers name one of the
 /// two; [provider_home] is the one that answers for any provider.
 pub fn home_dir(provider: &str, over: &str, user_home: &Path) -> String {
@@ -74,7 +71,7 @@ pub fn home_dir(provider: &str, over: &str, user_home: &Path) -> String {
         .unwrap_or_else(|| join(&user_home.to_string_lossy(), ".claude"))
 }
 
-/// Get-ChatqHomeDir: the job's home, else `$HOME`'s for Claude or Codex.
+/// A job's home: the job's home, else `$HOME`'s for Claude or Codex.
 /// Antigravity has no config-dir env and any other provider no home chatq
 /// knows: None, never the Claude one it once fell to.
 pub fn provider_home(provider: &str, over: &str, user_home: &Path) -> Option<String> {
@@ -100,7 +97,7 @@ fn limit(until: Instant, kind: Value, source: &str, at: Option<Instant>) -> Bloc
     }
 }
 
-/// The scan of [Get-ChatqBlocks](src/alerts.ps1), where no running watcher's
+/// The scan of every lane, where no running watcher's
 /// state says it: the plain `claude` and `codex` lanes and each queued job's
 /// `provider|home`, a lane like `codex*` from its newest Codex rollout and
 /// any other from its Claude transcripts and usage cache. `jobs` is the
@@ -120,7 +117,7 @@ pub fn lanes(jobs: &[Value], now: Instant, env: &Env) -> Result<Vec<(String, Blo
     };
     let mut out = Vec::new();
     for (name, home) in lanes.iter() {
-        // agy has no limit chatq can read (Get-ChatqBlocks skips it too)
+        // agy has no limit chatq can read
         // nor does Copilot CLI's say when one lifts
         if like(name, "antigravity") || like(name, "copilotcli") {
             continue;
@@ -137,7 +134,7 @@ pub fn lanes(jobs: &[Value], now: Instant, env: &Env) -> Result<Vec<(String, Blo
     Ok(out)
 }
 
-/// The limit on `provider`'s lane, by the job's `home` (Update-ChatqBlock). An
+/// The limit on `provider`'s lane, by the job's `home`. An
 /// Antigravity job's is the overlay's weekly figure, `usage` read only then:
 /// it leaves no transcript or rollout with a limit in it.
 /// Deferred: DEFERRED.md "The Antigravity block reads the overlay's figure"
@@ -186,7 +183,7 @@ pub fn timestamp_of(line: &str) -> Option<&str> {
     None
 }
 
-/// Get-ChatqRecordTime: the `timestamp` of the JSONL record that holds
+/// The `timestamp` of the JSONL record that holds
 /// byte `at` of `text`, None when it has none. `fl` is how a stamp with no
 /// zone is read; chatq-send's footer calls this too, with its own.
 pub fn record_time(text: &str, at: usize, fl: Flavour) -> Option<Instant> {
@@ -195,7 +192,7 @@ pub fn record_time(text: &str, at: usize, fl: Flavour) -> Option<Instant> {
     parse_text(timestamp_of(&text[s..e])?, fl)
 }
 
-/// Get-ChatqClaudeBlock: the latest future reset of a wide limit
+/// The Claude block: the latest future reset of a wide limit
 /// "rejected" in the tails of the 30 transcripts written last in 8 days
 /// (and their subagents' of the last 6 h), or the usage cache's
 /// ([usage_cache]) where it is later. `config_dir` is the job's home, `''`
@@ -278,7 +275,7 @@ fn wide(kind: &str) -> bool {
     WIDE_LIMITS.iter().any(|w| ieq(w, kind))
 }
 
-/// Read-ChatqUsageCache over Read-ChatqCachedUtilization: a wide limit
+/// The usage cache's block: a wide limit
 /// `.claude.json`'s `cachedUsageUtilization` saw full, its reset (to the
 /// minute) still ahead and within 7 days of the fetch.
 pub fn usage_cache(config_dir: &str, now: Instant, env: &Env) -> Result<Option<Blocked>, String> {
@@ -332,7 +329,7 @@ pub fn usage_cache(config_dir: &str, now: Instant, env: &Env) -> Result<Option<B
     Ok(best)
 }
 
-/// ConvertTo-ChatqResetDate's rounding: to the nearest minute, in UTC.
+/// The reset date's rounding: to the nearest minute, in UTC.
 pub fn to_minute(t: Instant) -> Instant {
     let x = t + Duration::seconds(30);
     Utc.timestamp_opt(x.timestamp().div_euclid(60) * 60, 0)
@@ -345,7 +342,7 @@ pub static CODEX_LIMITS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#""rate_limits"\s*:\s*\{"#).expect("the rate_limits pattern is valid")
 });
 
-/// Get-ChatqCodexBlock: the newest rollout snapshot of the 10 rollouts
+/// The Codex block: the newest rollout snapshot of the 10 rollouts
 /// written last (one with no window stops the walk: `-Newest`), and of
 /// its windows the full one that resets latest, after now.
 /// [codex_block_at] without the record's time.
@@ -397,7 +394,7 @@ pub fn codex_block_at(
     Ok(best)
 }
 
-/// Get-ChatqAgyBlock: agy leaves no rollout to read, so the block is the
+/// The Antigravity block: agy leaves no rollout to read, so the block is the
 /// overlay's figure (`usage`, `header.usage[]`) for it: of its full `week`
 /// windows whose reset is ahead, the latest, with the figure's own time as
 /// its `At`. None for a figure that is stale or over 30 minutes old
@@ -408,7 +405,7 @@ pub fn agy_block(usage: &[Value], now: Instant) -> Option<Blocked> {
     let at = reserve::at_of(json::get(Some(e), "at"));
     let mut best: Option<Blocked> = None;
     for w in reserve::windows(e).iter().filter(|w| json::truthy(Some(w))) {
-        // limited, not percent: see Get-ChatqAgyBlock (the percent is rounded)
+        // limited, not percent: see [agy_block] (the percent is rounded)
         if !json::to_ps_string(json::get(Some(w), "label")).eq_ignore_ascii_case("week")
             || !json::truthy(json::get(Some(w), "limited"))
         {
@@ -427,7 +424,7 @@ pub fn agy_block(usage: &[Value], now: Instant) -> Option<Blocked> {
 /// The windows of a snapshot and the time of its record.
 type Snapshot = (Vec<codexrpc::Window>, Option<Instant>);
 
-/// Read-ChatqCodexLimitSnapshot `-Newest`: the windows of the newest
+/// With `-Newest`: the windows of the newest
 /// snapshot that parses, none at all included, and its `At`; None for no
 /// snapshot.
 fn newest_windows(text: &str, env: &Env) -> Result<Option<Snapshot>, String> {
@@ -483,7 +480,7 @@ pub fn jsonl_files(dir: &Path, recurse: bool) -> Vec<(PathBuf, Instant)> {
     out
 }
 
-/// Read-ChatqTail: the last `size` bytes as UTF-8; None where the file
+/// The last `size` bytes as UTF-8; None where the file
 /// will not open.
 pub fn read_tail(path: &Path, size: u64) -> Option<String> {
     let mut f = File::open(path).ok()?;
@@ -498,7 +495,7 @@ pub fn read_tail(path: &Path, size: u64) -> Option<String> {
     Some(String::from_utf8_lossy(&buf).into_owned())
 }
 
-/// Read-ChatqJsonObjectAt: the `{...}` starting at `start`, braces matched
+/// The `{...}` starting at `start`, braces matched
 /// outside strings.
 pub fn object_at(text: &str, start: usize) -> Option<&str> {
     let b = text.as_bytes();

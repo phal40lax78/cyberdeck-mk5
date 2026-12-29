@@ -44,6 +44,8 @@ const lv_area_t kArea = {14, 222, 444, 390};
 
 const Look* g_look = nullptr;
 uint32_t g_from = 0;
+uint32_t g_waitsAt = 0;  // since when a page or the dark glass holds it up; 0: it runs
+bool g_still = false;    // the animations are off: its hold alone, for as long
 int g_step = -1;
 char g_head[32];
 char g_nums[4][8];
@@ -490,7 +492,9 @@ void bannerStart(const char* kind, const char* key, const char* title) {
     if (strcmp(k.kind, kind)) continue;
     g_look = &k;
     g_from = g.ms;
-    g_step = 0;
+    g_waitsAt = 0;
+    g_still = !g.anim;
+    g_step = g_still ? kHeld : 0;
     address(key);
     strlcpy(g_title, title, sizeof(g_title));
     for (char* p = g_title; *p; p++) *p = toupper(*p);
@@ -500,20 +504,35 @@ void bannerStart(const char* kind, const char* key, const char* title) {
   }
 }
 
-bool bannerOn() { return g_look != nullptr; }
+bool bannerOn() { return g_look && !g_waitsAt; }
+bool bannerHeld() { return g_look && g_waitsAt; }
 const char* bannerMood() { return g_look->mood; }
 
 void bannerStop() {
   if (!g_look) return;
   g_look = nullptr;
+  g_waitsAt = 0;
+  glass::dirty(glass::Base);
+}
+
+// banner_hold() and banner_resume() in native/overlay/src/app/stage.rs: it stops
+// where it is, and goes on from there.
+void bannerHold(bool hold) {
+  if (!g_look || hold == (g_waitsAt != 0)) return;
+  if (hold) {
+    g_waitsAt = max<uint32_t>(g.ms, 1);
+  } else {
+    g_from += g.ms - g_waitsAt;
+    g_waitsAt = 0;
+  }
   glass::dirty(glass::Base);
 }
 
 void bannerTick() {
-  if (!g_look) return;
+  if (!bannerOn()) return;
   const int step = static_cast<int>((g.ms - g_from) * 30 / 1000), was = g_step;
   if (step >= g_look->end) return bannerStop();
-  if (step == was) return;
+  if (g_still || step == was) return;
   g_step = step;
   // between coming and leaving nothing in it moves; the done one's shield
   // loses its inset two frames before it leaves

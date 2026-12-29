@@ -1,4 +1,4 @@
-//! A CLI's version, as [Get-ChatqCliVersion](src/queue.ps1) reads it, and the
+//! A CLI's version, as it is read, and the
 //! cache of what was read. The cache lives in chatqd's memory for chatqd's
 //! life; PowerShell's is carried between steps in a CLIXML file only
 //! PowerShell reads, so the two do not share.

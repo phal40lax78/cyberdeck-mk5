@@ -1,8 +1,7 @@
 //! What a Claude run left on disk that its outcome is read from after the
-//! process ended: [Find-ChatqHookDenials](src/queue.ps1) with
-//! [Get-ChatqHookDenials](src/queue.ps1), and
-//! [Get-ChatqRunCutOff](src/queue.ps1). [crate::outcome::run] asks both.
-//! Vector: native/vectors/run-outcome.json (kinds `hook` and `cutoff`).
+//! process ended: the hooks' denials and the run's cut-off.
+//! [crate::outcome::run] asks both. Vector: native/vectors/run-outcome.json
+//! (kinds `hook` and `cutoff`).
 //!
 //! Files are read as PowerShell's `ReadLines` and `ReadAllText` read them:
 //! a BOM dropped, CR, LF and CRLF ending a line. A file that cannot be read
@@ -31,9 +30,9 @@ use std::sync::LazyLock;
 static STATUS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#""status":"([a-z_]+)""#).expect("status regex"));
 
-/// Get-ChatField: a property of an object, null of anything else. It is a
-/// function, so what it returns is enumerated: a list of one comes back as
-/// its item, a list of none as null.
+/// A property of an object, null of anything else. It is enumerated as a
+/// PowerShell function's return is: a list of one comes back as its item, a
+/// list of none as null.
 fn field(v: &PsVal, name: &str) -> PsVal {
     let got = match v {
         PsVal::Obj(m) => m
@@ -49,11 +48,11 @@ fn field(v: &PsVal, name: &str) -> PsVal {
     }
 }
 
-/// Get-ChatqHookDenials: the tool_use ids in one parsed user record whose
-/// result is a hook's deny. Deliberately wider than PowerShell: a hook that
-/// answers in JSON gets its bare reason as the result, but the transcript's
-/// record says `permissionDecision.source` is `hook`, and that counts too
-/// (native/SPEC.md §8 "A hook's JSON deny is a hook's deny").
+/// The tool_use ids in one parsed user record whose result is a hook's deny.
+/// Deliberately wider than PowerShell: a hook that answers in JSON gets its
+/// bare reason as the result, but the transcript's record says
+/// `permissionDecision.source` is `hook`, and that counts too (native/SPEC.md
+/// §8 "A hook's JSON deny is a hook's deny").
 fn record_denials(o: &PsVal, fl: Flavour) -> Vec<String> {
     let m = field(o, "message");
     if !is_true(&m) {
@@ -123,15 +122,14 @@ fn jsonl_under(dir: &Path, since: Option<Instant>, zone: Zone) -> Vec<PathBuf> {
     out
 }
 
-/// Find-ChatqHookDenials: the denials in a run's result (`st`'s) that a hook
-/// made, read after the run: the turn's own in the
-/// run's log (`log`), and a workflow's or an agent's in the transcripts under
-/// the chat's `subagents/` folder (`path` is the chat's transcript), the only
-/// place their results are written, and the chat's own transcript, the only
-/// place a JSON deny's `permissionDecision.source` is written (the run's log
-/// has none). Only subagent files written since `since`, and only lines
-/// that name both an id and a hook (`PreToolUse:` or `"source":"hook"`).
-/// The ids found, in the order they were found.
+/// The denials in a run's result (`st`'s) that a hook made, read after the run:
+/// the turn's own in the run's log (`log`), and a workflow's or an agent's in
+/// the transcripts under the chat's `subagents/` folder (`path` is the chat's
+/// transcript), the only place their results are written, and the chat's own
+/// transcript, the only place a JSON deny's `permissionDecision.source` is
+/// written (the run's log has none). Only subagent files written since `since`,
+/// and only lines that name both an id and a hook (`PreToolUse:` or
+/// `"source":"hook"`). The ids found, in the order they were found.
 pub fn hook_denials(
     st: &St,
     log: &Path,
@@ -192,7 +190,7 @@ pub fn hook_denials(
     found
 }
 
-/// Get-ChatqRunCutOff: the workflows and agents a print run started that
+/// The run's cut-off: the workflows and agents a print run started that
 /// were still at work as it ended, and so cut off: print mode waits for them
 /// only up to its ceiling, then exits and kills them, with no word in its
 /// result. A workflow's run record (`workflows/<run id>.json`) says "killed"

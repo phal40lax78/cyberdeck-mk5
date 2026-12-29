@@ -1,19 +1,13 @@
 // Files that go with a prompt (K33 to K35): pasted, dropped, staged, shown as
-// chips and taken in with the Send. The WPF console's `Get-ChatConsoleClipboard`
-// is what a paste reads (clip.rs, sys.rs), `Add-ChatConsoleDrop`
-// what a drop and a paste of files do, `Add-ChatConsoleFiles`
-// and `Add-ChatConsoleImage` what stages them,
-// `Update-ChatConsoleStaging` and
-// `Remove-ChatConsoleFile` what keeps the staging and takes
-// a file out of it, `Update-ChatConsoleFiles` the chips, and
-// `Restore-ChatConsoleDraft` the staged files a draft names
-// and the sweep of the ones it does not.
+// chips and taken in with the Send. A paste reads the clipboard (clip.rs,
+// sys.rs); a drop and a paste of files are staged the same way; the draft
+// names the staged files, and the ones no draft names are swept.
 //
 // A file is copied into `data/console/draft/<12 hex>/<its name>` - the
 // original may move or change before the job sends - each in a folder of its
-// own so it keeps its name. These are the WPF console's folders, and the draft
-// names them as it does (`files`: Name, Path, Dir, Size), so a draft crosses
-// from one console to the other with its files. The copy runs on a thread of
+// own so it keeps its name. The folders are the WPF console's, and the draft
+// names them as it did (`files`: Name, Path, Dir, Size), so a draft left by
+// it still has its files. The copy runs on a thread of
 // its own and the chip says `copying` until it ends; Send waits for every one.
 // A pasted bitmap is encoded to a .png on a thread as well; a pasted PNG, as
 // the Snipping Tool writes it, is written at once, as WPF does.
@@ -43,14 +37,13 @@ use super::{Shell, sys, with_shell};
 use crate::model::{n, s};
 use crate::selflog;
 
-/// `$script:ChatqAttachWarnCount` and `$script:ChatqAttachWarnBytes`
-/// ([queue.ps1](src/queue.ps1)): past either, the chips say it is a lot.
+/// Past either of these, the chips say it is a lot.
 const WARN_COUNT: usize = 10;
 const WARN_BYTES: i64 = 20 * 1024 * 1024;
 const LOT: &str = "that is a lot for one run - every file costs context, and usage";
 
 /// Whether the files staged are a lot for one run: more than ten, or more than
-/// 20 MB together (`Update-ChatConsoleFiles`'s `-gt`).
+/// 20 MB together, each a strict more-than.
 fn a_lot(count: usize, bytes: i64) -> bool {
     count > WARN_COUNT || bytes > WARN_BYTES
 }
@@ -61,7 +54,7 @@ type Done = Result<Option<i64>, String>;
 /// A copy's own place for its answer, none until it has ended.
 type Task = Arc<Mutex<Option<Done>>>;
 
-/// One staged file (`Add-ChatConsoleFiles`'s `Staged` entry).
+/// One staged file.
 pub(super) struct Staged {
     /// the staging folder's name, what the chip's x gives
     pub key: String,
@@ -136,7 +129,7 @@ fn grouped(v: f64, decimals: usize) -> String {
     out
 }
 
-/// A file's size as its chip says it (`Update-ChatConsoleFiles`):
+/// A file's size as its chip says it:
 /// megabytes with a decimal from 1 MB, else kilobytes, a file never less than 1 KB.
 pub fn size_label(size: i64) -> String {
     const MB: i64 = 1024 * 1024;
@@ -147,8 +140,7 @@ pub fn size_label(size: i64) -> String {
     }
 }
 
-/// What a chip says (`Update-ChatConsoleFiles`): the name, the
-/// size, and `copying` or why the copy failed.
+/// What a chip says: the name, the size, and `copying` or why the copy failed.
 fn chip_text(s: &Staged) -> String {
     let what = match (&s.error, &s.task) {
         (Some(e), _) => format!(" - {e}"),
@@ -158,8 +150,8 @@ fn chip_text(s: &Staged) -> String {
     format!("{} ({}){what}", s.name, size_label(s.size))
 }
 
-/// A pasted picture's name (`Add-ChatConsoleImage`): `clip.png`,
-/// then `clip-2.png` for a second, by how many `clip*.png` are staged now.
+/// A pasted picture's name: `clip.png`, then `clip-2.png` for a second, by how
+/// many `clip*.png` are staged now.
 pub fn clip_name<'a>(names: impl Iterator<Item = &'a str>) -> String {
     let n = names
         .filter(|n| {
@@ -174,7 +166,7 @@ pub fn clip_name<'a>(names: impl Iterator<Item = &'a str>) -> String {
     }
 }
 
-/// An OS error as PowerShell's message has it, without Rust's own tail.
+/// An OS error's words, without Rust's own "(os error N)" tail.
 fn why(e: &std::io::Error) -> String {
     let t = e.to_string();
     match t.rfind(" (os error ") {
@@ -239,8 +231,8 @@ fn ended(t: &Task) -> bool {
     t.lock().map_or(true, |g| g.is_some())
 }
 
-/// The staged files a draft's `files` names that are still there
-/// (`Restore-ChatConsoleDraft`), and the folders they keep.
+/// The staged files a draft's `files` names that are still there, and the
+/// folders they keep.
 fn restored(files: &Value) -> (Vec<Staged>, HashSet<String>) {
     let list: Vec<&Value> = match files {
         Value::Array(a) => a.iter().collect(),
@@ -294,7 +286,7 @@ fn sweep(root: &Path, keep: &HashSet<String>) -> Vec<PathBuf> {
 }
 
 impl Shell {
-    /// `data/console/draft`, where the WPF console stages too.
+    /// `data/console/draft`, where drafts are staged.
     fn stage_root(&self) -> PathBuf {
         self.data.join("console").join("draft")
     }
@@ -312,8 +304,8 @@ impl Shell {
         });
     }
 
-    /// The draft's staged files back (`Restore-ChatConsoleDraft`),
-    /// and the folders no draft names swept, with a draft or without one.
+    /// The draft's staged files back, and the folders no draft names swept,
+    /// with a draft or without one.
     pub(super) fn stage_restore(&self, files: &Value) {
         let (list, keep) = restored(files);
         for gone in sweep(&self.stage_root(), &keep) {
@@ -326,8 +318,8 @@ impl Shell {
         self.stage_now();
     }
 
-    /// The draft's `files`, as `Save-ChatConsoleDraft` writes
-    /// them: the ones copied whole, not those still copying or failed.
+    /// The draft's `files`: the ones copied whole, not those still copying or
+    /// failed.
     pub(super) fn draft_files(&self) -> Value {
         Value::Array(
             self.stage
@@ -345,9 +337,9 @@ impl Shell {
         )
     }
 
-    /// What was dropped or pasted (`Add-ChatConsoleDrop`):
-    /// files go with the new chat's prompt, or are turned away where no form
-    /// is open; a folder is the new chat's, its form opened where it is not.
+    /// What was dropped or pasted: files go with the new chat's prompt, or are
+    /// turned away where no form is open; a folder is the new chat's, its form
+    /// opened where it is not.
     pub(super) fn drop_paths(&self, paths: &[PathBuf]) {
         let mut files = Vec::new();
         for p in paths {
@@ -381,8 +373,7 @@ impl Shell {
         self.drop_paths(&[p]);
     }
 
-    /// `Add-ChatConsoleFiles`: each file copied into a folder
-    /// of its own, off this thread.
+    /// Each file copied into a folder of its own, off this thread.
     fn stage_files(&self, paths: &[PathBuf]) {
         let root = self.stage_root();
         let slow = self.stage.borrow().slow;
@@ -427,8 +418,7 @@ impl Shell {
         self.stage_now();
     }
 
-    /// `Add-ChatConsoleImage`: a pasted screenshot, kept as
-    /// `clip.png` - `clip-2.png` for a second.
+    /// A pasted screenshot, kept as `clip.png` - `clip-2.png` for a second.
     fn stage_image(&self, img: Image) {
         let name = clip_name(self.stage.borrow().staged.iter().map(|s| s.name.as_str()));
         let slow = self.stage.borrow().slow;
@@ -476,10 +466,9 @@ impl Shell {
         self.stage_now();
     }
 
-    /// `Update-ChatConsoleStaging`: the copies that have
-    /// ended, or failed, since the last look - the draft is saved again with
-    /// them, or a crash now would sweep them away; a file x'd out while it was
-    /// still copying is deleted once the copy lets go.
+    /// The copies that have ended, or failed, since the last look - the draft
+    /// is saved again with them, or a crash now would sweep them away; a file
+    /// x'd out while it was still copying is deleted once the copy lets go.
     pub(super) fn stage_poll(&self) {
         let mut moved = false;
         {
@@ -517,7 +506,7 @@ impl Shell {
         }
     }
 
-    /// The chip's x (`Remove-ChatConsoleFile`).
+    /// The chip's x.
     fn unstage(&self, key: &str) -> Answered {
         let gone = {
             let mut st = self.stage.borrow_mut();
@@ -552,8 +541,7 @@ impl Shell {
         Answered::Shown
     }
 
-    /// The chips and the warning drawn from what is staged
-    /// (`Update-ChatConsoleFiles`).
+    /// The chips and the warning drawn from what is staged.
     pub(super) fn stage_now(&self) {
         let st = self.stage.borrow();
         let chips: Vec<StageChip> = st
@@ -583,9 +571,8 @@ impl Shell {
         (what == "unstage").then(|| self.unstage(key))
     }
 
-    /// Ctrl+V in the prompt (`Invoke-ChatConsolePaste`): true
-    /// when the paste was files or a picture, which the box would take
-    /// neither of; false for text, which it pastes itself.
+    /// Ctrl+V in the prompt: true when the paste was files or a picture, which
+    /// the box would take neither of; false for text, which it pastes itself.
     pub(super) fn paste_key(&self) -> bool {
         let seam = self.stage.borrow().seam.clone();
         let got = match &seam {
@@ -598,7 +585,7 @@ impl Shell {
         let got = match got {
             Ok(c) => c,
             Err(e) => {
-                // Get-ChatConsoleClipboard logs and returns nothing: the box pastes
+                // a clipboard that will not read is logged, and the box pastes
                 selflog::line(&format!("console: clipboard: {e}"));
                 self.stage.borrow_mut().pasted = "error".into();
                 return seamed;
@@ -629,8 +616,8 @@ impl Shell {
         self.stage.borrow_mut().seam = (word != "real").then(|| PathBuf::from(word));
     }
 
-    /// What Send takes of the staged files (`Invoke-ChatConsoleSend`'s
-    /// first two checks): their paths in order, or the words of the refusal.
+    /// What Send takes of the staged files, its first two checks: their paths
+    /// in order, or the words of the refusal.
     /// An Ok marks them as going with the Send: [stage_sent] is told how it ended.
     pub(super) fn stage_for_send(&self) -> Result<Vec<String>, &'static str> {
         self.stage_poll();

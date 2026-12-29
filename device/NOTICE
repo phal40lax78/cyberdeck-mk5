@@ -24,6 +24,8 @@ from native/overlay/fonts/, a subset of the characters), with the licence
 file beside them:
 
   Rajdhani                  Medium, SemiBold, Bold  src/ui/fonts
+      (SemiBold also as a web font, for the hotspot's page:
+      src/sys/hotspot_font.h, made by tools/font_to_page.py)
       licence: SIL Open Font License 1.1, "Copyright (c) 2014, Indian Type
       Foundry" (Rajdhani-OFL.txt)
   Barlow Semi Condensed     Medium                  src/ui/fonts

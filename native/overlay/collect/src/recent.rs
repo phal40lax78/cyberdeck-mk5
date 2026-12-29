@@ -1,12 +1,8 @@
 //! Deferred: DEFERRED.md "The transcript readers' copies kept apart"
 //!
-//! Recent chats: ports [Update-ChatOverlayRecent](src/overlay-data.ps1),
-//! its listing, [Read-ChatOverlayRecentItem](src/overlay-data.ps1),
-//! [Test-ChatOverlayNetworkPath](src/overlay-data.ps1),
-//! [Test-ChatOverlayFolder](src/overlay-data.ps1),
-//! [Split-ChatOverlayRecent](src/overlay-data.ps1) and the cycle's stateText
-//! loop ([Get-ChatAge](src/core.ps1)). Pinned by
-//! native/vectors/overlay-recent.json (tests/vectors/overlay-recent.ps1).
+//! Recent chats: the listing, one transcript's item, the network-path and
+//! folder tests, the split into shown and rest, and the cycle's stateText
+//! loop. Pinned by native/vectors/overlay-recent.json.
 //!
 //! The transcript readers the item needs (the head chunk, the tail block's
 //! ActiveAt and titles, the first prompt) are ported here, private, in the
@@ -29,15 +25,15 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
-/// `$script:ChatOverlayFolderTtlSeconds`: a folder asked once in this long.
+/// A folder is asked once in this many seconds.
 pub const FOLDER_TTL_S: i64 = 180;
 /// What `$Ctx.RecentPool` builds whatever overlay.recent says.
 pub const POOL: i32 = 20;
-/// `Format-ChatTitle ... 80`
+/// The title's width, in columns
 const TITLE_WIDTH: usize = 80;
-/// Read-ChatChunk's -Size, as Read-ChatOverlayRecentItem asks it
+/// The head's size: what one item reads from the start of a transcript
 const HEAD: u64 = 65536;
-/// Find-ChatTailRecords' -Budget, as Read-ChatOverlayRecentItem asks it
+/// The tail's budget: what one item reads from the end of a transcript
 const TAIL: u64 = 262144;
 
 /// The settings the recent list reads.
@@ -66,7 +62,7 @@ pub struct Listed {
     pub ticks: i64,
 }
 
-/// What Read-ChatOverlayRecentItem makes of one transcript.
+/// What [read_item] makes of one transcript.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Item {
     /// `Id`: the BaseName
@@ -75,7 +71,7 @@ pub struct Item {
     pub cwd: String,
     /// `Title`: a rename, the sidecar's, Claude's own, the first prompt, or None
     pub title: Option<String>,
-    /// `ConvertTo-ChatOverlayMs $Mtime`: LastWriteTime through the local wall clock
+    /// LastWriteTime through the local wall clock, epoch ms
     pub mtime_ms: i64,
     /// `ActiveAt`: the tail block's last timestamp, epoch ms
     pub active_at: Option<i64>,
@@ -119,15 +115,15 @@ pub struct RecentState {
     pub files: Option<Vec<Listed>>,
     /// `RecentListAt`
     pub list_at: Option<NaiveDateTime>,
-    /// `$script:ChatOverlayRecentReads`
+    /// transcript reads made so far
     pub reads: u64,
-    /// `$script:ChatOverlayRecentLists`
+    /// listings made so far
     pub lists: u64,
 }
 
 // ---------------------------------------------------------------- listing
 
-/// The listing in [Update-ChatOverlayRecent](src/overlay-data.ps1): every
+/// The listing: every
 /// `<36 hex-or-dash>.jsonl` straight under `<claudeHome>/projects/*/`,
 /// newest first by `[Array]::Sort` of `-LastWriteTimeUtc.Ticks` (as `fl`'s
 /// .NET sorts, so ties come out as it leaves them: [ps_sort]). A folder that
@@ -197,7 +193,7 @@ fn local_ms(t: Instant, _zone: Zone) -> i64 {
 
 // ---------------------------------------------------------------- the item
 
-/// [Read-ChatOverlayRecentItem](src/overlay-data.ps1): None for a side
+/// One transcript's item: None for a side
 /// transcript, an empty one (64 KB or less, by the listing's length, with no
 /// user or assistant record), one that names no cwd, or one that cannot be
 /// opened, or one a /clear started that has no real prompt yet.
@@ -262,7 +258,7 @@ fn is_set(t: &Option<String>) -> bool {
     t.as_deref().is_some_and(|s| !s.is_empty())
 }
 
-/// Read-ChatChunk's Head at -Size 64 KB: the whole file when its fresh
+/// The head at a 64 KB size: the whole file when its fresh
 /// length is 128 KB or less, else the first 64 KB; `UTF8.GetString`.
 fn read_head(path: &Path, fl: Flavour) -> Option<String> {
     let mut f = File::open(path).ok()?;
@@ -297,7 +293,7 @@ fn get_string(bytes: &[u8], fl: Flavour) -> String {
     out
 }
 
-/// What Find-ChatTailRecords at -Budget 256 KB gives Recent.
+/// What the tail read at a 256 KB budget gives Recent.
 #[derive(Default)]
 struct TailFields {
     active_at: Option<i64>,
@@ -305,7 +301,7 @@ struct TailFields {
     custom_title: Option<String>,
 }
 
-/// [Find-ChatTailRecords](src/overlay-data.ps1) at -Budget 262144: one
+/// The tail's fields at a 262144 budget: one
 /// block of the last 256 KB, the part up to its first LF dropped unless it
 /// starts the file, nothing at all when it holds no LF.
 fn tail_fields(path: &Path, env: &Env) -> TailFields {
@@ -351,7 +347,7 @@ fn tail_fields(path: &Path, env: &Env) -> TailFields {
     out
 }
 
-/// [Find-ChatRecordBack](src/overlay-data.ps1): the newest line holding
+/// The newest line holding
 /// `marker` (ordinal) that `take` makes a value of, `tries` lines back at most.
 fn record_back(
     text: &str,
@@ -380,17 +376,17 @@ fn record_back(
     None
 }
 
-// `"cwd":"..."` and [Convert-ChatJsonEscaped](src/core.ps1): the one copy is
+// `"cwd":"..."` and its unescaping: the one copy is
 // in chatq-core
 pub(crate) use chatq_core::transcript::{CWD, unescape_json};
 
-// [Get-ChatLastStamp](src/core.ps1) and its DateTimeOffset.TryParse live
+// A line's last stamp and its DateTimeOffset parse live
 // in chatq_core::live::index (the one copy; chatqd uses it too).
 pub(crate) use chatq_core::live::index::dto_try_parse;
 use chatq_core::live::index::last_stamp;
 
-/// The first of [Get-ChatCwds](src/core.ps1): each `"cwd":"..."` match in
-/// order, unescaped by [Convert-ChatJsonEscaped](src/core.ps1), an empty one
+/// The first cwd of a head: each `"cwd":"..."` match in
+/// order, unescaped, an empty one
 /// skipped.
 fn first_cwd(head: &str, fl: Flavour) -> Option<String> {
     for c in CWD.captures_iter(head) {
@@ -402,7 +398,7 @@ fn first_cwd(head: &str, fl: Flavour) -> Option<String> {
     None
 }
 
-/// [Get-ChatJsonLines](src/core.ps1) forward: up to `count` whole lines
+/// Forward: up to `count` whole lines
 /// holding `marker` (ordinal), past the long ones and the tool results,
 /// meta lines and reminders. Its line ends are found with the string
 /// overloads, a culture search: on pwsh 7 (ICU) an LF of a CRLF never
@@ -479,7 +475,7 @@ fn one_space(t: &str) -> String {
     out
 }
 
-/// [Test-ChatNoise](src/core.ps1)
+/// Whether a prompt's text is noise, not something typed.
 fn is_noise(t: &str) -> bool {
     t.starts_with('<')
         || t.starts_with("Caveat")
@@ -492,7 +488,7 @@ fn is_noise(t: &str) -> bool {
 pub(crate) use chatq_core::autoscan::read::PsLine;
 pub(crate) use chatq_core::transcript::{member as get_kv, step as ptr_key};
 
-/// Find-ChatTailRecords' `$field`: a line's `$n`, when truthy, as
+/// A field of the tail: a line's `$n`, when truthy, as
 /// `([string]$o.$n -replace '\s+', ' ').Trim()`; an empty result is none.
 fn field(line: &str, name: &str, env: &Env) -> Option<String> {
     let p = PsLine::parse(line, env.fl, env.zone)?;
@@ -518,7 +514,7 @@ pub(crate) fn sidecar_raw(path: &Path, sid: &str, env: &Env) -> Option<(String, 
     chatq_core::autoscan::read::sidecar_raw_in(path, sid, env.fl, env.zone)
 }
 
-/// [Read-ClaudePrompt](src/providers.ps1): a typed prompt's text, or None
+/// A typed prompt's text, or None
 /// for a tool result, a meta line, a reminder, noise, or a line not a user
 /// record.
 fn claude_prompt(line: &str, env: &Env) -> Option<String> {
@@ -578,7 +574,7 @@ fn claude_prompt(line: &str, env: &Env) -> Option<String> {
 
 // ---------------------------------------------------------------- folders
 
-/// [Test-ChatOverlayNetworkPath](src/overlay-data.ps1): a UNC path, or one
+/// A UNC path, or one
 /// on a mapped network drive.
 pub fn is_network_path(path: &str, seams: &Seams) -> bool {
     let b = path.as_bytes();
@@ -598,7 +594,7 @@ pub fn is_network_path(path: &str, seams: &Seams) -> bool {
     crate::sys::is_network_drive(letter)
 }
 
-/// [Test-ChatOverlayFolder](src/overlay-data.ps1): whether a Recent chat's
+/// Whether a Recent chat's
 /// folder is there; one on another machine is never asked, and is.
 pub fn folder_there(path: &str, seams: &Seams) -> bool {
     if path.is_empty() {
@@ -615,8 +611,8 @@ pub fn folder_there(path: &str, seams: &Seams) -> bool {
 
 // ---------------------------------------------------------------- the build
 
-/// [Update-ChatOverlayRecent](src/overlay-data.ps1): `skip` are the chats
-/// with a row of their own. Some(message) where PowerShell would throw
+/// The Recent list's update: `skip` are the chats
+/// with a row of their own. Some(message) where the update failed
 /// (`header.error = "recent: <message>"`), the lists then left as they were.
 pub fn update_recent(
     st: &mut RecentState,
@@ -824,7 +820,7 @@ pub fn project_leaf(cwd: &str, fl: Flavour) -> Result<String, String> {
     Ok(p.rsplit('\\').next().unwrap_or("").to_string())
 }
 
-/// [Split-ChatOverlayRecent](src/overlay-data.ps1): the first `count`, and
+/// The first `count`, and
 /// the rest.
 pub fn split_recent(rows: &[RecentRow], count: i32) -> (Vec<RecentRow>, Vec<RecentRow>) {
     let k = (count.max(0) as usize).min(rows.len());
@@ -832,7 +828,7 @@ pub fn split_recent(rows: &[RecentRow], count: i32) -> (Vec<RecentRow>, Vec<Rece
 }
 
 /// The cycle's loop after the build: every row with a `since` gets
-/// `stateText = Get-ChatAge (FromUnixTimeMilliseconds(since).LocalDateTime)`,
+/// `stateText` = the age of `since` as local time,
 /// against `now_ms` - also as local time, as `[datetime]::Now` is.
 pub fn age_recent(rows: &mut [RecentRow], now_ms: i64, zone: Zone) {
     let Some(now) = crate::types::wall_of_ms(now_ms, zone) else {
@@ -846,7 +842,7 @@ pub fn age_recent(rows: &mut [RecentRow], now_ms: i64, zone: Zone) {
     }
 }
 
-/// [Get-ChatAge](src/core.ps1) of an age in seconds.
+/// An age in seconds, in words.
 pub fn chat_age(s: f64) -> String {
     let f = |d: f64| (s / d).floor() as i64;
     if s < 60.0 {

@@ -6,7 +6,7 @@ use chatq_core::requeue::{self, Env};
 pub use chatq_core::requeue::{Reset, refusal};
 use std::io;
 
-/// [Reset-ChatqJob](src/commands.ps1) of the job with this id.
+/// Puts the job with this id back in the queue.
 pub fn reset_job(act: &ActEnv, id: &str) -> io::Result<Reset> {
     let env = Env {
         p: &act.paths,

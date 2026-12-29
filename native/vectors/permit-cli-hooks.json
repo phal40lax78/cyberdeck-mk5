@@ -1,0 +1,1545 @@
+{
+  "frozen": "1.6.48",
+  "about": "Sync-ChatqPermitCliHooks (src/permit.ps1): Codex's hooks.json and Copilot CLI's chatq-permit.json after each run, the .bak beside each and the lines said.",
+  "cases": [
+    {
+      "name": "no files",
+      "input": {
+        "codex": null,
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no files, chats off from the start",
+      "input": {
+        "codex": null,
+        "copilot": null,
+        "rounds": [{"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              }
+            ],
+            "codex": null,
+            "codexBak": null,
+            "copilot": null,
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "the user's hook in the same event",
+      "input": {
+        "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CRLF and other events alone",
+      "input": {
+        "codex": "{\r\n    \"hooks\": {\r\n        \"Stop\": []\r\n    }\r\n}\r\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\r\n    \"hooks\": {\r\n        \"Stop\": [],\r\n        \"PermissionRequest\": [\r\n            {\r\n                \"matcher\": \"*\",\r\n                \"hooks\": [\r\n                    {\r\n                        \"type\": \"command\",\r\n                        \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\r\n                        \"timeout\": 43260\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}\r\n",
+            "codexBak": "{\r\n    \"hooks\": {\r\n        \"Stop\": []\r\n    }\r\n}\r\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\r\n    \"hooks\": {\r\n        \"Stop\": [],\r\n        \"PermissionRequest\": [\r\n            {\r\n                \"matcher\": \"*\",\r\n                \"hooks\": [\r\n                    {\r\n                        \"type\": \"command\",\r\n                        \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\r\n                        \"timeout\": 43260\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}\r\n",
+            "codexBak": "{\r\n    \"hooks\": {\r\n        \"Stop\": []\r\n    }\r\n}\r\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\r\n    \"hooks\": {\r\n        \"Stop\": []\r\n    }\r\n}\r\n",
+            "codexBak": "{\r\n    \"hooks\": {\r\n        \"Stop\": [],\r\n        \"PermissionRequest\": [\r\n            {\r\n                \"matcher\": \"*\",\r\n                \"hooks\": [\r\n                    {\r\n                        \"type\": \"command\",\r\n                        \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\r\n                        \"timeout\": 43260\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}\r\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no hooks at all",
+      "input": {
+        "codex": "{\n  \"description\": \"d\"\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n  \"description\": \"d\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"d\"\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n  \"description\": \"d\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"d\"\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\n  \"description\": \"d\"\n}\n",
+            "codexBak": "{\n  \"description\": \"d\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "one line",
+      "input": {
+        "codex": "{\"hooks\":{\"PermissionRequest\":[{\"hooks\":[]}]}}",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"hooks\":[]},{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"hooks\":[]}]}}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"hooks\":[]},{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"hooks\":[]}]}}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"hooks\":[]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"hooks\":[]},{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tabs, no newline at the end",
+      "input": {
+        "codex": "{\n\t\"hooks\": {\n\t\t\"PermissionRequest\": [\n\t\t\t{\"hooks\": [{\"type\": \"command\", \"command\": \"x\"}]}\n\t\t]\n\t}\n}",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n\t\"hooks\": {\n\t\t\"PermissionRequest\": [\n\t\t\t{\"hooks\": [{\"type\": \"command\", \"command\": \"x\"}]},\n\t\t\t{\n\t\t\t\t\"matcher\": \"*\",\n\t\t\t\t\"hooks\": [\n\t\t\t\t\t{\n\t\t\t\t\t\t\"type\": \"command\",\n\t\t\t\t\t\t\"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n\t\t\t\t\t\t\"timeout\": 43260\n\t\t\t\t\t}\n\t\t\t\t]\n\t\t\t}\n\t\t]\n\t}\n}",
+            "codexBak": "{\n\t\"hooks\": {\n\t\t\"PermissionRequest\": [\n\t\t\t{\"hooks\": [{\"type\": \"command\", \"command\": \"x\"}]}\n\t\t]\n\t}\n}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n\t\"hooks\": {\n\t\t\"PermissionRequest\": [\n\t\t\t{\"hooks\": [{\"type\": \"command\", \"command\": \"x\"}]},\n\t\t\t{\n\t\t\t\t\"matcher\": \"*\",\n\t\t\t\t\"hooks\": [\n\t\t\t\t\t{\n\t\t\t\t\t\t\"type\": \"command\",\n\t\t\t\t\t\t\"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n\t\t\t\t\t\t\"timeout\": 43260\n\t\t\t\t\t}\n\t\t\t\t]\n\t\t\t}\n\t\t]\n\t}\n}",
+            "codexBak": "{\n\t\"hooks\": {\n\t\t\"PermissionRequest\": [\n\t\t\t{\"hooks\": [{\"type\": \"command\", \"command\": \"x\"}]}\n\t\t]\n\t}\n}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\n\t\"hooks\": {\n\t\t\"PermissionRequest\": [\n\t\t\t{\"hooks\": [{\"type\": \"command\", \"command\": \"x\"}]}\n\t\t]\n\t}\n}",
+            "codexBak": "{\n\t\"hooks\": {\n\t\t\"PermissionRequest\": [\n\t\t\t{\"hooks\": [{\"type\": \"command\", \"command\": \"x\"}]},\n\t\t\t{\n\t\t\t\t\"matcher\": \"*\",\n\t\t\t\t\"hooks\": [\n\t\t\t\t\t{\n\t\t\t\t\t\t\"type\": \"command\",\n\t\t\t\t\t\t\"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n\t\t\t\t\t\t\"timeout\": 43260\n\t\t\t\t\t}\n\t\t\t\t]\n\t\t\t}\n\t\t]\n\t}\n}",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an indent wider than four",
+      "input": {
+        "codex": "{\n        \"hooks\": {}\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n        \"hooks\": {\n          \"PermissionRequest\": [\n            {\n              \"matcher\": \"*\",\n              \"hooks\": [\n                {\n                  \"type\": \"command\",\n                  \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n                  \"timeout\": 43260\n                }\n              ]\n            }\n          ]\n        }\n}\n",
+            "codexBak": "{\n        \"hooks\": {}\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n        \"hooks\": {\n          \"PermissionRequest\": [\n            {\n              \"matcher\": \"*\",\n              \"hooks\": [\n                {\n                  \"type\": \"command\",\n                  \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n                  \"timeout\": 43260\n                }\n              ]\n            }\n          ]\n        }\n}\n",
+            "codexBak": "{\n        \"hooks\": {}\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": "{\n        \"hooks\": {\n          \"PermissionRequest\": [\n            {\n              \"matcher\": \"*\",\n              \"hooks\": [\n                {\n                  \"type\": \"command\",\n                  \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n                  \"timeout\": 43260\n                }\n              ]\n            }\n          ]\n        }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a BOM",
+      "input": {
+        "codex": "\ufeff{\n  \"description\": \"d\"\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "\ufeff{\n  \"description\": \"d\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "\ufeff{\n  \"description\": \"d\"\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "\ufeff{\n  \"description\": \"d\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "\ufeff{\n  \"description\": \"d\"\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "\ufeff{\n  \"description\": \"d\"\n}\n",
+            "codexBak": "\ufeff{\n  \"description\": \"d\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a blank file",
+      "input": {
+        "codex": " \r\n ",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": " \r\n ",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": " \r\n ",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty object",
+      "input": {
+        "codex": "{}",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ours among others in one group",
+      "input": {
+        "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"first\"},\n          {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1},\n          {\"type\": \"command\", \"command\": \"last\"}\n        ]\n      }\n    ]\n  }\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"first\"},\n          {\"type\": \"command\", \"command\": \"last\"}\n        ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"first\"},\n          {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1},\n          {\"type\": \"command\", \"command\": \"last\"}\n        ]\n      }\n    ]\n  }\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"first\"},\n          {\"type\": \"command\", \"command\": \"last\"}\n        ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"first\"},\n          {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1},\n          {\"type\": \"command\", \"command\": \"last\"}\n        ]\n      }\n    ]\n  }\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"first\"},\n          {\"type\": \"command\", \"command\": \"last\"}\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\"type\": \"command\", \"command\": \"first\"},\n          {\"type\": \"command\", \"command\": \"last\"}\n        ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ours twice, and a flat one",
+      "input": {
+        "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\"hooks\": [{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}, {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]},\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"keep\"}]},\n      {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}\n    ]\n  }\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"keep\"}]},\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\"hooks\": [{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}, {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]},\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"keep\"}]},\n      {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}\n    ]\n  }\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"keep\"}]},\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\"hooks\": [{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}, {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]},\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"keep\"}]},\n      {\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}\n    ]\n  }\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"keep\"}]}\n    ]\n  }\n}\n",
+            "codexBak": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"keep\"}]},\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an older exe's entry renewed, alone in the file",
+      "input": {
+        "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]}]}}",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]}]}}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]}]}}",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "chatsIn emptied takes it out",
+      "input": {
+        "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": []}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "codex alone",
+      "input": {
+        "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              }
+            ],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "codexBak": "{\n  \"description\": \"mine\",\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [ { \"type\": \"command\", \"command\": \"a.cmd \\\"[\\\"\" } ]\n      },\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ],\n    \"Stop\": []\n  }\n}\n",
+            "copilot": null,
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "copilot alone, another's hook beside",
+      "input": {
+        "codex": null,
+        "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\mine.exe\"}\n    ]\n  }\n}\n",
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\mine.exe\"},\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\mine.exe\"}\n    ]\n  }\n}\n"
+          },
+          {
+            "lines": [],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\mine.exe\"},\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\mine.exe\"}\n    ]\n  }\n}\n"
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\mine.exe\"}\n    ]\n  }\n}\n",
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\mine.exe\"},\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copilot file of the user's with no hooks",
+      "input": {
+        "codex": null,
+        "copilot": "{\"version\":1,\"x\":true}",
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\"version\":1,\"x\":true,\"hooks\":{\"permissionRequest\":[{\"type\":\"command\",\"matcher\":\"bash|powershell\",\"exec\":\"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\"args\":[\"permit-hook\",\"--root\",\"C:\\\\chat q\",\"--provider\",\"copilotcli\"],\"timeoutSec\":43260}]}}",
+            "copilotBak": "{\"version\":1,\"x\":true}"
+          },
+          {
+            "lines": [],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\"version\":1,\"x\":true,\"hooks\":{\"permissionRequest\":[{\"type\":\"command\",\"matcher\":\"bash|powershell\",\"exec\":\"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\"args\":[\"permit-hook\",\"--root\",\"C:\\\\chat q\",\"--provider\",\"copilotcli\"],\"timeoutSec\":43260}]}}",
+            "copilotBak": "{\"version\":1,\"x\":true}"
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\"version\":1,\"x\":true}",
+            "copilotBak": "{\"version\":1,\"x\":true,\"hooks\":{\"permissionRequest\":[{\"type\":\"command\",\"matcher\":\"bash|powershell\",\"exec\":\"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\"args\":[\"permit-hook\",\"--root\",\"C:\\\\chat q\",\"--provider\",\"copilotcli\"],\"timeoutSec\":43260}]}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copilot's own file with an older entry",
+      "input": {
+        "codex": null,
+        "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\old\\\\chatqd.exe\", \"args\": [\"permit-hook\", \"--root\", \"r\", \"--provider\", \"copilotcli\"]}\n    ]\n  }\n}\n",
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["copilotcli"]}},
+          {"permit": {"chats": true, "chatsIn": ["copilotcli"]}},
+          {"permit": {"chats": false, "chatsIn": ["copilotcli"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\old\\\\chatqd.exe\", \"args\": [\"permit-hook\", \"--root\", \"r\", \"--provider\", \"copilotcli\"]}\n    ]\n  }\n}\n"
+          },
+          {
+            "lines": [],
+            "codex": null,
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\"type\": \"command\", \"exec\": \"C:\\\\old\\\\chatqd.exe\", \"args\": [\"permit-hook\", \"--root\", \"r\", \"--provider\", \"copilotcli\"]}\n    ]\n  }\n}\n"
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Copilot CLI chats off - chatq's hook taken out of <copilot>\\hooks\\chatq-permit.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": null,
+            "copilot": null,
+            "copilotBak": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "another tool's entry for the other provider stays",
+      "input": {
+        "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider copilotcli\",\"timeout\":1}]}]}}",
+        "copilot": null,
+        "rounds": [
+          {"permit": {"chats": true, "chatsIn": ["codex"]}},
+          {"permit": {"chats": true, "chatsIn": ["codex"]}},
+          {"permit": {"chats": false, "chatsIn": ["codex"]}}
+        ],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider copilotcli\",\"timeout\":1}]},{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider copilotcli\",\"timeout\":1}]}]}}",
+            "copilot": null,
+            "copilotBak": null
+          },
+          {
+            "lines": [],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider copilotcli\",\"timeout\":1}]},{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider copilotcli\",\"timeout\":1}]}]}}",
+            "copilot": null,
+            "copilotBak": null
+          },
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider copilotcli\",\"timeout\":1}]}]}}",
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider copilotcli\",\"timeout\":1}]},{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\"timeout\":43260}]}]}}",
+            "copilot": null,
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "not a JSON object",
+      "input": {
+        "codex": "[1]",
+        "copilot": null,
+        "rounds": [{"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats: <codex>\\hooks.json was left alone: it is not a JSON object",
+                "tone": "warn",
+                "code": "permit-in-kept"
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "[1]",
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "hooks no object",
+      "input": {
+        "codex": "{\"hooks\":[]}",
+        "copilot": null,
+        "rounds": [{"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats: <codex>\\hooks.json was left alone: its hooks are no object",
+                "tone": "warn",
+                "code": "permit-in-kept"
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\"hooks\":[]}",
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "the event no list",
+      "input": {
+        "codex": "{\"hooks\":{\"PermissionRequest\":{}}}",
+        "copilot": null,
+        "rounds": [{"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats: <codex>\\hooks.json was left alone: its PermissionRequest is no list",
+                "tone": "warn",
+                "code": "permit-in-kept"
+              },
+              {
+                "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                "tone": "warn",
+                "code": "permit-in-copilot"
+              }
+            ],
+            "codex": "{\"hooks\":{\"PermissionRequest\":{}}}",
+            "codexBak": null,
+            "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\chat q\\\\bin\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "copilot's event no list",
+      "input": {
+        "codex": null,
+        "copilot": "{\"hooks\":{\"permissionRequest\":1}}",
+        "rounds": [{"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex chats on, only while you are away from the PC - Codex runs no new hook until you trust it: start codex and pick it under /hooks",
+                "tone": "ok",
+                "code": null
+              },
+              {
+                "text": "approvals in Copilot CLI chats: <copilot>\\hooks\\chatq-permit.json was left alone: its permissionRequest is no list",
+                "tone": "warn",
+                "code": "permit-in-kept"
+              }
+            ],
+            "codex": "{\n  \"hooks\": {\n    \"PermissionRequest\": [\n      {\n        \"matcher\": \"*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cmd.exe /d /c call \\\"C:\\\\chat q\\\\bin\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\chat q\\\" --provider codex\",\n            \"timeout\": 43260\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+            "codexBak": null,
+            "copilot": "{\"hooks\":{\"permissionRequest\":1}}",
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a folder Codex cannot be given",
+      "input": {
+        "codex": null,
+        "copilot": null,
+        "rounds": [{"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\a&b\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "rounds": [
+            {
+              "lines": [
+                {
+                  "text": "approvals in Codex chats: <codex>\\hooks.json was left alone: chatq's folder has a character no command line carries",
+                  "tone": "warn",
+                  "code": "permit-in-kept"
+                },
+                {
+                  "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                  "tone": "warn",
+                  "code": "permit-in-copilot"
+                }
+              ],
+              "codex": null,
+              "codexBak": null,
+              "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\a\\u0026b\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+              "copilotBak": null
+            }
+          ]
+        },
+        "Core": {
+          "rounds": [
+            {
+              "lines": [
+                {
+                  "text": "approvals in Codex chats: <codex>\\hooks.json was left alone: chatq's folder has a character no command line carries",
+                  "tone": "warn",
+                  "code": "permit-in-kept"
+                },
+                {
+                  "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                  "tone": "warn",
+                  "code": "permit-in-copilot"
+                }
+              ],
+              "codex": null,
+              "codexBak": null,
+              "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\a&b\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\chat q\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+              "copilotBak": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "characters 5.1 escapes, and Hangul",
+      "input": {
+        "codex": null,
+        "copilot": null,
+        "rounds": [{"permit": {"chats": true, "chatsIn": ["copilotcli"]}}],
+        "exe": "C:\\it's <q> \ud55c\\chatqd.exe",
+        "root": "C:\\it's <q> \ud55c"
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "rounds": [
+            {
+              "lines": [
+                {
+                  "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                  "tone": "warn",
+                  "code": "permit-in-copilot"
+                }
+              ],
+              "codex": null,
+              "codexBak": null,
+              "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\it\\u0027s \\u003cq\\u003e \ud55c\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\it\\u0027s \\u003cq\\u003e \ud55c\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+              "copilotBak": null
+            }
+          ]
+        },
+        "Core": {
+          "rounds": [
+            {
+              "lines": [
+                {
+                  "text": "approvals in Copilot CLI chats on, only while you are away - restart copilot. Its hook runs before its own rules: a command it would have run or refused unasked is held and sent to the phone too, and an Allow there goes past a deny rule of yours",
+                  "tone": "warn",
+                  "code": "permit-in-copilot"
+                }
+              ],
+              "codex": null,
+              "codexBak": null,
+              "copilot": "{\n  \"version\": 1,\n  \"hooks\": {\n    \"permissionRequest\": [\n      {\n        \"type\": \"command\",\n        \"matcher\": \"bash|powershell\",\n        \"exec\": \"C:\\\\it's <q> \ud55c\\\\chatqd.exe\",\n        \"args\": [\n          \"permit-hook\",\n          \"--root\",\n          \"C:\\\\it's <q> \ud55c\",\n          \"--provider\",\n          \"copilotcli\"\n        ],\n        \"timeoutSec\": 43260\n      }\n    ]\n  }\n}\n",
+              "copilotBak": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chatsIn with chats off",
+      "input": {
+        "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]}]}}",
+        "copilot": null,
+        "rounds": [{"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]}]}}",
+            "copilot": null,
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "no chatqd",
+      "input": {
+        "codex": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]}]}}",
+        "copilot": null,
+        "rounds": [{"permit": {"chats": true, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats need chatqd, which is not in use here - no hook added",
+                "tone": "warn",
+                "code": "permit-in-no-chatqd"
+              },
+              {
+                "text": "approvals in Codex chats off - chatq's hook taken out of <codex>\\hooks.json",
+                "tone": "dim",
+                "code": null
+              }
+            ],
+            "codex": null,
+            "codexBak": "{\"hooks\":{\"PermissionRequest\":[{\"matcher\":\"*\",\"hooks\":[{\"type\":\"command\",\"command\":\"cmd.exe /d /c call \\\"C:\\\\old\\\\chatqd.exe\\\" permit-hook --root \\\"C:\\\\old\\\" --provider codex\",\"timeout\":1}]}]}}",
+            "copilot": null,
+            "copilotBak": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "off, a broken file that names no hook",
+      "input": {
+        "codex": "{ \"hooks\": ",
+        "copilot": null,
+        "rounds": [{"permit": {"chats": false, "chatsIn": ["codex", "copilotcli"]}}],
+        "exe": "C:\\chat q\\bin\\chatqd.exe",
+        "root": "C:\\chat q\\"
+      },
+      "expect": {
+        "rounds": [
+          {
+            "lines": [
+              {
+                "text": "approvals in Codex and Copilot CLI chats start with chatnotify -PermitChats on",
+                "tone": "warn",
+                "code": "permit-in-off"
+              }
+            ],
+            "codex": "{ \"hooks\": ",
+            "codexBak": null,
+            "copilot": null,
+            "copilotBak": null
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,10 +1,9 @@
-//! Auto-continue's states for the rows ([src/auto-continue.ps1](src/auto-continue.ps1)):
-//! [Get-ChatqAutoConfig] ([AutoConfigWatch]), [Get-ChatqAutoState]
-//! ([state]), [Get-ChatqAutoRowStates] ([row_states]) and the overlay pass's
-//! cadence, [Update-ChatOverlayAuto] ([AutoCtx::pass]). The config and the
-//! state itself are chatq-core's `autoscan` (re-exported below), the same code
-//! chatqd's scan queues by; the rows' states and the pass are the panel's.
-//! A thrown cast is an Err, and the pass's `auto-continue: ` error.
+//! Auto-continue's states for the rows: the config ([AutoConfigWatch]), one
+//! chat's state ([state]), the rows' states ([row_states]) and the overlay
+//! pass's cadence ([AutoCtx::pass]). The config and the state itself are
+//! chatq-core's `autoscan` (re-exported below), the same code chatqd's scan
+//! queues by; the rows' states and the pass are the panel's. A thrown cast is
+//! an Err, and the pass's `auto-continue: ` error.
 //!
 //! Deferred: DEFERRED.md "Auto-continue and a registry entry that names no entrypoint"
 
@@ -19,8 +18,8 @@ use serde_json::Value;
 use std::fs;
 use std::path::Path;
 
-// What the states are made of - the config the files give, the checks of
-// Get-ChatqAutoState and the words they carry - is chatq-core's `autoscan`,
+// What the states are made of - the config the files give, the checks of a
+// chat's state and the words they carry - is chatq-core's `autoscan`,
 // which chatqd's auto scan runs too: one copy. Here stay the panel's own
 // readers of it.
 pub use chatq_core::autoscan::conf::{
@@ -29,8 +28,8 @@ pub use chatq_core::autoscan::conf::{
 pub use chatq_core::autoscan::cutoff::cut_id;
 pub use chatq_core::autoscan::state::{format_time, seq_of, seqs_of, sid_of, state, state_with};
 
-/// [Get-ChatqAutoStamp](src/auto-continue.ps1): `<write time ticks>|<length>`,
-/// `0` for no file (a folder too), `-1` where it cannot be told.
+/// The file's stamp: `<write time ticks>|<length>`, `0` for no file (a folder
+/// too), `-1` where it cannot be told.
 pub fn stamp(p: &Path) -> String {
     match fs::metadata(p) {
         Ok(m) if m.is_file() => match m.modified() {
@@ -43,9 +42,9 @@ pub fn stamp(p: &Path) -> String {
     }
 }
 
-/// `$script:ChatqAutoCache`: [Get-ChatqAutoConfig](src/auto-continue.ps1),
-/// read again only when either file's stamp moved. A read that throws is no
-/// cache; one that finds nothing (an unreadable file) is, as the defaults.
+/// The config's cache: the auto-continue config, read again only when either
+/// file's stamp moved. A read that throws is no cache; one that finds nothing
+/// (an unreadable file) is, as the defaults.
 #[derive(Clone, Debug, Default)]
 pub struct AutoConfigWatch {
     sig: Option<String>,
@@ -111,7 +110,7 @@ impl<'a> Every<'a> {
         }
     }
 
-    /// `Get-ChatqJobs`: every job, not only the open ones the pass keeps.
+    /// Every job, not only the open ones the pass keeps.
     pub fn get(&mut self) -> &[Value] {
         self.jobs
             .get_or_insert_with(|| get_jobs(self.dir, self.fl, self.zone))
@@ -119,8 +118,7 @@ impl<'a> Every<'a> {
 }
 
 /// The jobs a marker names that the pass does not keep (`open`, by id) -
-/// ended ones, which say failed or declined
-/// ([Update-ChatOverlayAutoMarkers](src/auto-continue.ps1)): with a jobId,
+/// ended ones, which say failed or declined (the marker rules): with a jobId,
 /// its file in the queue; with a seq list, the chat's jobs of those numbers.
 pub fn marker_jobs(
     m: &Value,
@@ -157,8 +155,7 @@ pub fn marker_jobs(
         .collect()
 }
 
-/// [Get-ChatqAutoRowStates](src/auto-continue.ps1): each cut-off's state
-/// for its row, by session id.
+/// Each cut-off's state for its row, by session id.
 #[allow(clippy::too_many_arguments)]
 pub fn row_states(
     cut: &[CutOff],
@@ -269,7 +266,7 @@ pub struct PassIn<'a> {
 }
 
 /// `AutoMarkers`, `AutoEnded` and `AutoStates` of the context, and
-/// Get-ChatqAutoConfig's cache.
+/// the config's cache.
 #[derive(Clone, Debug, Default)]
 pub struct AutoCtx {
     pub watch: AutoConfigWatch,
@@ -285,7 +282,7 @@ pub struct AutoCtx {
 }
 
 impl AutoCtx {
-    /// [Test-ChatqAutoWanted](src/auto-continue.ps1) on the cached config;
+    /// Whether auto-continue is wanted, on the cached config;
     /// a read that throws wants nothing.
     pub fn wanted(&mut self, cfg_path: &Path, auto_path: &Path, fl: Flavour, zone: Zone) -> bool {
         self.watch
@@ -293,11 +290,10 @@ impl AutoCtx {
             .is_ok_and(wanted)
     }
 
-    /// [Update-ChatOverlayAuto](src/auto-continue.ps1) without the scan:
-    /// not wanted, no marker read and the idle states; wanted, the markers
-    /// read again on a look (or none yet), and the states over the open
-    /// jobs and the ended ones. An Err (a config cast that throws) leaves
-    /// the states as they were.
+    /// The pass without the scan: not wanted, no marker read and the idle
+    /// states; wanted, the markers read again on a look (or none yet), and the
+    /// states over the open jobs and the ended ones. An Err (a config cast
+    /// that throws) leaves the states as they were.
     pub fn pass(&mut self, i: &PassIn) -> Result<(), String> {
         let cfg = self
             .watch
@@ -331,9 +327,8 @@ impl AutoCtx {
         Ok(())
     }
 
-    /// [Update-ChatOverlayAutoMarkers](src/auto-continue.ps1): the markers
-    /// of the chats cut off now, and the jobs they name that the pass does
-    /// not keep.
+    /// The markers of the chats cut off now, and the jobs they name that the
+    /// pass does not keep.
     pub fn read_markers(&mut self, i: &PassIn) {
         let all = crate::marks::bodies(i.auto_dir, i.clock, i.fl);
         let mut want = CiSet::new();

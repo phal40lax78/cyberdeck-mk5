@@ -14,6 +14,7 @@
 
 #include "../skin/store.h"
 #include "../sys/guard.h"
+#include "../sys/hotspot.h"
 #include "../sys/log.h"
 #include "../sys/nvs.h"
 #include "../sys/trace.h"
@@ -123,6 +124,7 @@ uint32_t g_bleTried = 0;
 std::atomic<bool> g_noWifi{false};  // the dev build's `wifi 0`
 std::atomic<bool> g_wifiAsked{false};
 std::atomic<bool> g_carrierAsked{false};
+std::atomic<bool> g_hotspot{false};
 
 SemaphoreHandle_t g_lock = nullptr;
 View g_view{};
@@ -217,6 +219,7 @@ void sendStat() {
   Stat s{};
   s.id = c.id;
   s.fw = cable::kFwVersion;
+  s.ui = cable::kUi;
   s.proto = cable::kProto;
   s.ip = ip;
   s.freeBytes = g_fsFree;
@@ -422,6 +425,7 @@ void onMessage(JsonObjectConst msg) {
       strlcpy(g_view.host, c.host, sizeof(g_view.host));
       strlcpy(g_view.skin, c.skin, sizeof(g_view.skin));
       g_view.rest = c.rest;
+      if (c.hasLook) g_view.hasLook = true, g_view.look = c.look;
       *g_cfg = c;
       g_haveCfg = true;
       break;
@@ -704,11 +708,33 @@ void switchCarrier() {
   switchWifi();
 }
 
+// The hotspot has the radio to itself: no session, no Bluetooth, no network.
+void openHotspot() {
+  for (int i = 0; i < kSlots; i++) drop(i);
+  ble::stop();
+  wlan::use(nullptr, 0);
+  spot::open();
+}
+
 void task(void*) {
   esp_task_wdt_add(nullptr);
   listenOn();
   for (;;) {
     esp_task_wdt_reset();
+    if (g_hotspot != spot::on()) {
+      if (g_hotspot) {
+        openHotspot();
+      } else {
+        spot::close();
+        g_changed = true;
+      }
+    }
+    if (spot::on()) {
+      wlan::poll();
+      spot::poll();
+      count();
+      continue;
+    }
     if (g_changed.exchange(false)) readSettings();
     if (g_wifiAsked.exchange(false)) switchWifi();
     if (g_carrierAsked.exchange(false)) switchCarrier();
@@ -899,6 +925,7 @@ void changed() {
   g_changed = true;
 }
 void carrier() { g_carrierAsked = true; }
+void hotspot(bool on) { g_hotspot = on; }
 void noWifi(bool on) {
   g_noWifi = on;
   g_wifiAsked = true;

@@ -18,9 +18,9 @@ extension's page in VS Code.
 ```
 ```
 
-**Windows and PowerShell versions**
+**Windows (or macOS) and PowerShell versions**
 
-Paste `$PSVersionTable.PSVersion` and the Windows version.
+Paste `$PSVersionTable.PSVersion` and the Windows or macOS version.
 
 Do not paste tokens or the contents of `~/.claude/.credentials.json`.
 Vulnerabilities go through SECURITY.md, not here.

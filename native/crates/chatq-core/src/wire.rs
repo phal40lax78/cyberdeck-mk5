@@ -1,9 +1,9 @@
-//! Inbound phone messages as [Test-ChatqReplyMessage](src/phone.ps1) triages
-//! them, up to and including the MAC check, and the confirmation code
+//! Inbound phone messages triaged, up to and including the MAC check, and
+//! the confirmation code
 //! (SPEC 2.8, 3.7). chatqd never decrypts. Vectors:
 //! native/vectors/wire.json, native/vectors/reply-triage.json.
 //!
-//! Then [Invoke-ChatqReplyPoll](src/phone.ps1) over a fetched batch that
+//! Then the reply poll over a fetched batch that
 //! holds nothing but junk: what it logs, the throttles and caches it keeps,
 //! and what it saves (SPEC 3.7 step 4). A batch holding a candidate goes
 //! whole to a `reply` step and is not touched here.
@@ -23,8 +23,8 @@ use std::collections::BTreeMap;
 use subtle::ConstantTimeEq;
 use zeroize::{Zeroize, Zeroizing};
 
-/// base64url as [ConvertFrom-ChatqB64Url](src/phone.ps1) reads it once it is
-/// padded: .NET's FromBase64String lets non-zero trailing bits by.
+/// base64url as it is read once padded: .NET's FromBase64String lets
+/// non-zero trailing bits by.
 const B64URL: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,
     GeneralPurposeConfig::new()
@@ -33,14 +33,14 @@ const B64URL: GeneralPurpose = GeneralPurpose::new(
         .with_decode_allow_trailing_bits(true),
 );
 
-/// [ConvertTo-ChatqB64Url](src/phone.ps1): base64url with the `=` trimmed.
+/// base64url with the `=` trimmed.
 pub fn b64url_encode(bytes: &[u8]) -> String {
     B64URL.encode(bytes)
 }
 
-/// [ConvertFrom-ChatqB64Url](src/phone.ps1): the bytes, or None for text
+/// The bytes, or None for text
 /// that is not base64url - a character outside `[A-Za-z0-9_-]`, padding
-/// included, or a length of 4n+1. Its regex's `$` also lets one final line
+/// included, or a length of 4n+1. A regex's `$` would also let one final line
 /// feed through, but no text ending in one decodes, so it is refused here.
 pub fn b64url_decode(text: &str) -> Option<Vec<u8>> {
     let alphabet = |b: u8| b.is_ascii_alphanumeric() || b == b'-' || b == b'_';
@@ -50,15 +50,14 @@ pub fn b64url_decode(text: &str) -> Option<Vec<u8>> {
     B64URL.decode(text).ok()
 }
 
-/// [Get-ChatqHmac](src/phone.ps1): HMAC-SHA256.
+/// HMAC-SHA256.
 pub fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
     let mut m = Hmac::<Sha256>::new_from_slice(key).expect("HMAC takes a key of any length");
     m.update(data);
     m.finalize().into_bytes().into()
 }
 
-/// One message's keys, as [Get-ChatqLabelKeys](src/phone-down.ps1) makes
-/// them (and [Get-ChatqReplyKeys](src/phone.ps1) for a reply's label).
+/// One message's keys (a sealed message's, and a reply's by its label).
 /// Zeroed on drop.
 pub struct LabelKeys {
     /// `.K`: `HMAC(D, UTF8(label + id))`
@@ -78,7 +77,7 @@ impl Drop for LabelKeys {
     }
 }
 
-/// [Get-ChatqLabelKeys](src/phone-down.ps1): `k = HMAC(D, UTF8(label + id))`
+/// `k = HMAC(D, UTF8(label + id))`
 /// from the phone's key D, then `enc = HMAC(k, "enc")`, `mac = HMAC(k, "mac")`.
 pub fn label_keys(master: &[u8], label: &str, id: &str) -> LabelKeys {
     let mut keys = LabelKeys {
@@ -91,12 +90,12 @@ pub fn label_keys(master: &[u8], label: &str, id: &str) -> LabelKeys {
     keys
 }
 
-/// [Test-ChatqSameBytes](src/phone.ps1): equal, in constant time.
+/// Equal, in constant time.
 pub fn same_bytes(a: &[u8], b: &[u8]) -> bool {
     bool::from(a.ct_eq(b))
 }
 
-/// [Get-ChatqPairCode](src/phone.ps1): the confirmation code of the phone's
+/// The confirmation code of the phone's
 /// key D, the first 4 bytes of `HMAC(D, "chatq-confirm")` big-endian mod
 /// 1000000, as six digits.
 pub fn pair_code(d: &[u8]) -> String {
@@ -107,24 +106,24 @@ pub fn pair_code(d: &[u8]) -> String {
     )
 }
 
-/// [Get-ChatqPairCode](src/phone.ps1) `-Spaced`, as shown: "123 456".
+/// [pair_code] as shown: "123 456".
 pub fn pair_code_spaced(d: &[u8]) -> String {
     let s = pair_code(d);
     format!("{} {}", &s[..3], &s[3..])
 }
 
 /// The sealed messages that reach the reply topic, as
-/// [Open-ChatqSealed](src/phone-down.ps1)'s inbound callers open them.
+/// [open_sealed] takes them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sealed {
-    /// `chatq1`, a reply to an alert: [Unprotect-ChatqReplyMessage](src/phone.ps1)
+    /// `chatq1`, a reply to an alert
     Reply,
-    /// `chatq3c`, the phone about no alert: [Unprotect-ChatqComposeMessage](src/phone-down.ps1)
+    /// `chatq3c`, the phone about no alert
     Compose,
 }
 
 impl Sealed {
-    /// [Open-ChatqSealed](src/phone-down.ps1)'s `-Prefix`, the first part.
+    /// The first part of the message.
     pub fn prefix(self) -> &'static str {
         match self {
             Sealed::Reply => "chatq1",
@@ -132,7 +131,7 @@ impl Sealed {
         }
     }
 
-    /// [Open-ChatqSealed](src/phone-down.ps1)'s `-Label`, the keys' label.
+    /// The label of the message's keys.
     pub fn label(self) -> &'static str {
         match self {
             Sealed::Reply => "chatq-alert:",
@@ -140,7 +139,7 @@ impl Sealed {
         }
     }
 
-    /// [Open-ChatqSealed](src/phone-down.ps1)'s `-NotText`: the error of a
+    /// The error of a
     /// message of another shape.
     pub fn not_text(self) -> &'static str {
         match self {
@@ -150,7 +149,7 @@ impl Sealed {
     }
 }
 
-/// How far [Open-ChatqSealed](src/phone-down.ps1) got with a message it
+/// How far [open_sealed] got with a message it
 /// refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refusal {
@@ -162,10 +161,9 @@ pub struct Refusal {
     pub id: Option<String>,
 }
 
-/// [Open-ChatqSealed](src/phone-down.ps1) up to its MAC check: the
+/// A sealed message opened up to its MAC check: the
 /// message's id when the MAC checks out under `master`, the phone's key D -
-/// the stage decrypt or ok of [Unprotect-ChatqReplyMessage](src/phone.ps1)
-/// and [Unprotect-ChatqComposeMessage](src/phone-down.ps1), a candidate -
+/// a candidate for decryption -
 /// else how far it got. The prefix is compared as `-cne` compares it, by
 /// the collation of `fl`'s PowerShell, not ordinally.
 pub fn open_sealed(
@@ -235,9 +233,8 @@ fn is_ntfy_id(s: &str) -> bool {
     (1..=40).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
-/// What [Test-ChatqReplyMessage](src/phone.ps1) reads of
-/// [Get-ChatqReplyConfig](src/phone.ps1)'s answer, and whether
-/// [Get-ChatqPairKey](src/phone.ps1) opened the pairing's key. Built by
+/// What triage reads of the reply config, and whether the pairing's key
+/// opened. Built by
 /// [ReplyConfig::triage](crate::replyconfig::ReplyConfig::triage).
 pub struct TriageConfig {
     /// `Topic`: every Handled tag starts with it. Zeroed on drop
@@ -248,7 +245,7 @@ pub struct TriageConfig {
     /// `PairId`: the pairing waiting for the phone, set only until it
     /// expires
     pub pair_id: Option<String>,
-    /// [Get-ChatqPairKey](src/phone.ps1) gave the pairing's private key, a
+    /// The pairing's private key was had, a
     /// text that is not empty
     pub pair_key: bool,
 }
@@ -269,15 +266,15 @@ impl std::fmt::Debug for TriageConfig {
 /// What a message is once it passed triage: which step goes on with it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
-    /// `chatq1`, for [Receive-ChatqReply](src/phone.ps1)
+    /// `chatq1`, a reply to an alert
     Reply,
-    /// `chatq3c`, for [Receive-ChatqCompose](src/phone-board.ps1)
+    /// `chatq3c`, about no alert
     Compose,
-    /// `chatq2p`, for [Receive-ChatqPairing](src/phone.ps1)
+    /// `chatq2p`, an answer to a pairing
     Pair,
 }
 
-/// [Test-ChatqReplyMessage](src/phone.ps1)'s answer, as far as chatqd goes.
+/// The triage's answer, as far as chatqd goes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Verdict {
     /// What anyone could have posted, refused at `stage` (format, mac or
@@ -290,14 +287,14 @@ pub enum Verdict {
     Candidate(Kind),
 }
 
-/// [Test-ChatqReplyMessage](src/phone.ps1), decrypting nothing. A message
+/// Triage, decrypting nothing. A message
 /// that starts `chatq3c.` once white space is trimmed from its front is
 /// opened as a compose message
-/// ([Test-ChatqComposeMessage](src/phone-board.ps1)), one that starts
+/// (its MAC checked), one that starts
 /// `chatq2p.` is a pairing answer, anything else is opened as a reply.
 /// Either sealed kind past its MAC is a candidate, as it is to PowerShell
 /// whatever its decryption makes of it. A pairing answer past
-/// [Unprotect-ChatqPairMessage](src/phone.ps1)'s checks before RSA is a
+/// `pair_sealed`'s checks before RSA is a
 /// candidate, whatever RSA would make of it.
 pub fn triage(message: &str, rc: &TriageConfig, fl: Flavour) -> Verdict {
     let head = message.trim_start();
@@ -318,8 +315,7 @@ pub fn triage(message: &str, rc: &TriageConfig, fl: Flavour) -> Verdict {
     }
 }
 
-/// [Test-ChatqReplyMessage](src/phone.ps1)'s `chatq2p.` branch, through
-/// [Unprotect-ChatqPairMessage](src/phone.ps1)'s checks before RSA. The id
+/// The `chatq2p.` branch, through `pair_sealed`'s checks before RSA. The id
 /// is compared with `PairId` exactly, where PowerShell's `-cne` collates:
 /// both are ten of `[a-z2-7]` unless config.json was edited by hand.
 fn pairing(message: &str, rc: &TriageConfig) -> Verdict {
@@ -337,7 +333,7 @@ fn pairing(message: &str, rc: &TriageConfig) -> Verdict {
     }
 }
 
-/// [Unprotect-ChatqPairMessage](src/phone.ps1)'s checks before RSA, in its
+/// The checks of a pairing answer before RSA, in their
 /// order: the sealed bytes of an answer to the pairing `pair_id`, or its
 /// refusal.
 pub(crate) fn pair_sealed(message: &str, pair_id: Option<&str>) -> Result<Vec<u8>, &'static str> {
@@ -354,7 +350,7 @@ pub(crate) fn pair_sealed(message: &str, pair_id: Option<&str>) -> Result<Vec<u8
     }
 }
 
-/// [Write-ChatqReplyJunk](src/phone.ps1)'s record of one stage.
+/// The junk log's record of one stage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct JunkEntry {
     /// `At`: when the stage's line was last logged
@@ -363,9 +359,8 @@ pub struct JunkEntry {
     pub count: u64,
 }
 
-/// [Invoke-ChatqReplyPoll](src/phone.ps1)'s `$script:ChatqReplyHandled`:
-/// the `topic|id` tags of the messages this process has recorded. A
-/// PowerShell hashtable, so case-blind: a tag is found whatever the case of
+/// The `topic|id` tags of the messages this process has recorded. Matched as
+/// a PowerShell hashtable would, case-blind: a tag is found whatever the case of
 /// its id, and keeps the spelling it was first added with. (Ids are ASCII; a
 /// Turkish culture's I, which PowerShell would not match with i, is not
 /// followed.)
@@ -378,7 +373,7 @@ impl Handled {
         self.0.contains_key(&tag.to_ascii_lowercase())
     }
 
-    /// `$script:ChatqReplyHandled[$tag] = $true`
+    /// Records `tag`.
     pub fn add(&mut self, tag: &str) {
         self.0
             .entry(tag.to_ascii_lowercase())
@@ -393,27 +388,26 @@ impl Handled {
     }
 }
 
-/// [Invoke-ChatqReplyPoll](src/phone.ps1)'s `$script:` caches, kept for the
-/// process's life.
+/// The poll's caches, kept for the process's life.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PollCaches {
-    /// `ChatqReplyPolledAt`: the caller sets it as it fetches
+    /// When the last poll began: the caller sets it as it fetches
     pub polled_at: Option<Instant>,
-    /// `ChatqReplyErrAt`: a failed fetch last logged
+    /// When a failed fetch last logged
     pub err_at: Option<Instant>,
-    /// `ChatqReplyBadIdAt`: a message whose id is not ntfy's shape last
+    /// When a message whose id is not ntfy's shape was last
     /// logged
     pub bad_id_at: Option<Instant>,
-    /// `ChatqReplySavedAt`: where polling got to last saved
+    /// When where polling got to was last saved
     pub saved_at: Option<Instant>,
-    /// `ChatqReplyJunkLog`, by stage
+    /// The junk log's records, by stage
     pub junk_log: BTreeMap<String, JunkEntry>,
-    /// `ChatqReplyHandled`
+    /// The messages already recorded
     pub handled: Handled,
 }
 
 impl PollCaches {
-    /// [Invoke-ChatqReplyPoll](src/phone.ps1) once a [Save::LastId] is
+    /// What the poll does once a [Save::LastId] is
     /// written: its tags are handled, and that save is the latest.
     pub fn saved(&mut self, tags: &[String], now: Instant) {
         for t in tags {
@@ -423,7 +417,7 @@ impl PollCaches {
     }
 }
 
-/// What a fetch of the reply topic brought ([Get-ChatqReplyFeed](src/phone.ps1)).
+/// What a fetch of the reply topic brought.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Feed<'a> {
     /// The body: ntfy's poll, one JSON object per line
@@ -432,8 +426,7 @@ pub enum Feed<'a> {
     Failed(&'a str),
 }
 
-/// What [Invoke-ChatqReplyPoll](src/phone.ps1) writes to replies.json, with
-/// [Use-ChatqReplyState](src/phone.ps1), after a batch holding no candidate.
+/// What the poll writes to replies.json after a batch holding no candidate.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Save {
     /// Nothing
@@ -447,7 +440,7 @@ pub enum Save {
     PolledAt,
 }
 
-/// What [Invoke-ChatqReplyPoll](src/phone.ps1) comes to over one fetched
+/// What the poll comes to over one fetched
 /// batch, as far as chatqd takes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pass {
@@ -455,8 +448,8 @@ pub enum Pass {
     /// the caches are as they were
     Candidate,
     /// Junk only, or a failed fetch, and nothing acted on: the lines for
-    /// replies.log, each made one line as [Write-ChatqReplyLog](src/phone.ps1)
-    /// makes it (watcher.log gets each after "phone: "), and what to save
+    /// replies.log, each made one line (watcher.log gets each after "phone: "),
+    /// and what to save
     Done { log: Vec<String>, save: Save },
 }
 
@@ -495,14 +488,14 @@ impl std::fmt::Debug for Line {
 }
 
 /// The junk and the handled ids passed over since the last save: the
-/// `$junkId` and `$junkTags` of [Invoke-ChatqReplyPoll](src/phone.ps1).
+/// The poll's junk id and junk tags.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Passed {
     pub id: Option<String>,
     pub tags: Vec<String>,
 }
 
-/// One line of the body as [Invoke-ChatqReplyPoll](src/phone.ps1) reads it,
+/// One line of the body as the poll reads it,
 /// changing nothing: None for a blank line and for what is not a message
 /// event.
 pub fn look_line(line: &str, rc: &TriageConfig, handled: &Handled, fl: Flavour) -> Option<Line> {
@@ -573,7 +566,7 @@ pub fn note_line(
     }
 }
 
-/// The save at the end of [Invoke-ChatqReplyPoll](src/phone.ps1): the junk
+/// The save at the end of a poll: the junk
 /// since the last save, else, when nothing was `acted` on, the time of the
 /// poll at most every 5 minutes (`saved_at` moved here).
 pub fn end_save(
@@ -600,11 +593,11 @@ pub fn end_save(
     }
 }
 
-/// [Invoke-ChatqReplyPoll](src/phone.ps1) from its fetch on, for a batch
+/// The poll from its fetch on, for a batch
 /// with no candidate. The lines in order: what is not a message event is
 /// skipped, an id not ntfy's shape is skipped and logged at most every 10
 /// minutes, a tag already handled is passed over, and each junk message is
-/// logged per [Write-ChatqReplyJunk](src/phone.ps1). A failed fetch is
+/// logged per [write_junk]. A failed fetch is
 /// logged at most every 10 minutes. Times are compared as PowerShell
 /// subtracts two `Get-Date`s, by wall clock in `zone`, and a junk line's
 /// "since" is that wall clock in `culture`. The caller sets `polled_at`
@@ -652,7 +645,7 @@ pub fn poll_batch(
     Pass::Done { log, save }
 }
 
-/// [Write-ChatqReplyJunk](src/phone.ps1): a stage's line at most every 5
+/// A stage's line at most every 5
 /// minutes, with how many went unlogged since the last. The line to log, or
 /// None when it was only counted. A pairing answer's refusals past triage
 /// come here from chatqd's poll.
@@ -724,7 +717,7 @@ fn since(zone: Zone, then: Instant, now: Instant) -> TimeDelta {
     zone.wall(now) - zone.wall(then)
 }
 
-/// [Write-ChatqReplyLog](src/phone.ps1)'s `-replace '[\r\n]+', ' '`: an
+/// Line breaks become one space: an
 /// error with a line break must not pass for a second entry.
 fn one_line(text: &str) -> String {
     let mut out = String::with_capacity(text.len());

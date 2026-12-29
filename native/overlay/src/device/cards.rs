@@ -16,7 +16,7 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 
 use chatq_core::askhook::gates::alive_by_lock;
-use chatq_core::askhook::questions;
+use chatq_core::askhook::questions::{self, Question};
 use chatq_core::fsx;
 use chatq_core::json::{get, parse_tolerant_in, to_ps_string, truthy};
 use chatq_core::permitbridge::digest;
@@ -64,6 +64,25 @@ const HEAD: usize = 60;
 const TEXT: usize = 600;
 const LABEL: usize = 120;
 const DESC: usize = 240;
+
+/// A question set as the device holds it, for `cards.ask` and for the chat's
+/// card (card.rs): what is past the caps is left off.
+pub(super) fn questions_json(all: &[Question]) -> Vec<Value> {
+    all.iter()
+        .take(QUESTIONS)
+        .map(|q| {
+            let o: Vec<Value> =
+                q.o.iter()
+                    .take(OPTIONS)
+                    .map(|(l, d)| json!({"l": cut(l, LABEL), "d": cut_but(d, DESC, "\n")}))
+                    .collect();
+            json!({
+                "head": cut(&q.h, HEAD), "text": cut_but(&q.t, TEXT, "\n"),
+                "multi": q.m, "o": o,
+            })
+        })
+        .collect()
+}
 
 /// One card, and what orders it.
 struct Card {
@@ -406,37 +425,29 @@ impl Pending {
                 continue;
             }
             let cut_off = all.len() > QUESTIONS || all.iter().any(|q| q.o.len() > OPTIONS);
-            let q: Vec<Value> = all
-                .iter()
-                .take(QUESTIONS)
-                .map(|q| {
-                    let o: Vec<Value> =
-                        q.o.iter()
-                            .take(OPTIONS)
-                            .map(|(l, d)| json!({"l": cut(l, LABEL), "d": cut_but(d, DESC, "\n")}))
-                            .collect();
-                    json!({
-                        "head": cut(&q.h, HEAD), "text": cut_but(&q.t, TEXT, "\n"),
-                        "multi": q.m, "o": o,
-                    })
-                })
-                .collect();
+            let q = questions_json(&all);
             let session = field(&req, "session");
-            let chat = overlay
+            let row = overlay
                 .into_iter()
                 .flat_map(|f| model::list(f, "rows"))
-                .find(|r| !session.is_empty() && model::s(r, "sessionId") == session)
-                .map_or(String::new(), |r| cut(&model::s(r, "title"), ROW_TITLE));
+                .find(|r| !session.is_empty() && model::s(r, "sessionId") == session);
+            let chat = row.map_or(String::new(), |r| cut(&model::s(r, "title"), ROW_TITLE));
+            // whole, or none: a cut key would name nothing
+            let k = row.map_or(String::new(), |r| model::s(r, "key"));
             let sid8: String = session.chars().take(8).collect();
+            let mut body = json!({
+                "rid": rid, "qh": qh, "sid8": sid8, "until": until,
+                "btn": btn(&req) && !cut_off,
+                "chat": chat, "k": k, "why": cut(&field(&req, "badAnswer"), WHY), "q": q,
+            });
+            if let Some(at) = date_of(get(Some(&req), "at"), fl) {
+                body["at"] = json!(at.timestamp_millis());
+            }
             out.push(Card {
                 until,
                 rid: rid.clone(),
                 permit: false,
-                body: json!({
-                    "rid": rid, "qh": qh, "sid8": sid8, "until": until,
-                    "btn": btn(&req) && !cut_off,
-                    "chat": chat, "why": cut(&field(&req, "badAnswer"), WHY), "q": q,
-                }),
+                body,
             });
         }
     }
@@ -476,6 +487,12 @@ impl Pending {
             }
         }
         json!({"t": "cards", "permit": permit, "ask": ask})
+    }
+
+    /// Whether the `cards` last sent holds a question of the chat of row `key`.
+    pub fn has_ask(&self, key: &str) -> bool {
+        let asks = self.sent.as_ref().and_then(|c| c["ask"].as_array());
+        asks.is_some_and(|a| a.iter().any(|c| c["k"] == key))
     }
 
     /// The `cards` body to send, if it is not the one last sent; the first

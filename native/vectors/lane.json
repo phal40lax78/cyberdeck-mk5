@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Confirm-ChatqAllowed (src/watcher.ps1), the lane's gate before a job, with Enter-ChatqOutage, Test-ChatqOutageOver, Send-ChatqOutageReminder and Block-ChatqLogin as it calls them, over scripted stand-ins: Invoke-ChatqProbe, Get-ChatqClaudeBlock, Get-ChatqCodexBlock and Get-ChatqClaudeStatus pop their scripts (the probe and the page move the clock on by the seconds the case gives); the log, the alerts, Complete-ChatqJob, Send-ChatqUsageReset and the two auto-outage calls record theirs. kind confirm: a list of passes that carry W (pairs by key, null and false pairs kept in their spelling), each answered {result, threw, calls, w}, under UTC, India and SA Pacific with en-US and fi-FI. kind status: Get-ChatqClaudeStatus on a seam file. kind autogate: the real Clear-ChatqAutoOutage, then Enter-ChatqAutoOutage, over a queue, a marker and a transcript of the case's own, answered {clear, enter, log, w}.",
   "cases": [
     {

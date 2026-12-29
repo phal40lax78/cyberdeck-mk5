@@ -683,7 +683,7 @@ $sc['host-native-paths.3'] = @{ What = 'The look queue in the host: auto-continu
         # the one-time notice for turning it on, once
         $notice = @($evs.Values | Where-Object { $_ -match 'now continues chats the usage limit cuts off' })
         Check $id ($notice.Count -eq 1) "one balloon for turning it on ($($notice.Count) of $($evs.Count) event(s) seen): $(($evs.Values | ForEach-Object { if ($_.Length -gt 60) { $_.Substring(0, 60) } else { $_ } }) -join ' | ')"
-        Hand $id 'S42.1 by hand: a real limit reached, the phone getting a limited alert with Don''t continue, and the watcher.log line "held: auto-continue waits until" (that line is the PowerShell watcher''s, Invoke-ChatqJob, not run here; tests/sections/auto-continue.ps1 stands in with moved clocks)'
+        Hand $id 'S42.1 by hand: a real limit reached, the phone getting a limited alert with Don''t continue, and the watcher.log line "held: auto-continue waits until" (that line is the watcher''s, native/crates/chatq-core/src/runpre.rs, not run here; tests/sections/auto-continue.ps1 stands in with moved clocks)'
         Hand $id 'S42.6 by hand: the one-time balloon on the real desktop (the host''s event is read here)'
         Remove-HaRig $rig } }
 
@@ -874,7 +874,7 @@ $sc['console-front.2'] = @{ What = 'H3e: cyberdeck -Console with the overlay sto
         $id = 'console-front.2'
         $rig = New-HaRig 'consoleopen' @{ recent = 3 } $null @{ CHATQ_CONSOLE = 'native' }
         $c = New-HaChat $rig 'open console chat' 'consoleopenproj' 20
-        $ver = (Invoke-HaPs $rig 'ver' 'Write-Output (Get-ChatOverlayPanelVersion)').Out.Trim()
+        $ver = (Invoke-HaPs $rig 'ver' 'Write-Output $script:ChatVersion').Out.Trim()
         $exe = Get-LiveOverlayExe -Exe $script:Exe
         $stage = Join-Path $rig.Tool "bin\$ver\x86_64-pc-windows-msvc"
         New-Item -ItemType Directory -Force $stage | Out-Null

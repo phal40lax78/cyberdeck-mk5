@@ -1,5 +1,4 @@
-//! The memory restart, as the PowerShell headless host times it
-//! ([Start-ChatOverlayHeadlessHost](src/overlay-host.ps1)'s CompactAt): a
+//! The memory restart's timing: a
 //! look at the host's own private memory 3 minutes in and every 5 minutes
 //! after, each fed to the shared rule ([crate::restart::restart_over]).
 //! PowerShell compacts its heap first and looks at what is left; the Rust

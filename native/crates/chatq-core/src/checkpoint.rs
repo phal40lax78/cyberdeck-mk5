@@ -1,7 +1,5 @@
 //! The checkpoint note a chat wrote before a usage limit cut it off, read
-//! back from its transcript, and the text a continue sends with it:
-//! [Get-ChatqCheckpointNote](src/queue.ps1) and
-//! [Get-ChatqContinuePrompt](src/queue.ps1).
+//! back from its transcript, and the text a continue sends with it.
 //! The pre-run's `PreIo::continue_prompt` is [continue_prompt]. Vector:
 //! native/vectors/checkpoint.json.
 
@@ -30,7 +28,7 @@ pub struct Note {
     pub at: Option<Instant>,
 }
 
-/// `Limit-ChatqText $t $max -Ellipsis`: at most `max` UTF-16 units, never
+/// At most `max` UTF-16 units, never
 /// between the halves of an emoji, a cut marked by an ellipsis.
 pub fn limit_text(t: &str, max: usize) -> String {
     let u: Vec<u16> = t.encode_utf16().collect();
@@ -58,7 +56,7 @@ fn is_word(v: &Value, name: &str, word: &str) -> bool {
     ieq(&to_ps_string(get(Some(v), name)), word)
 }
 
-/// [Test-ChatqRealPrompt](src/phone-down.ps1): a transcript line that is
+/// A transcript line that is
 /// something typed, a user record that is not a side chat's, not Claude
 /// Code's own (`isMeta`), whose content is text: a string, or blocks with
 /// text in them and no tool result.
@@ -148,7 +146,7 @@ fn note_in(text: &str, partial: bool, fl: Flavour, zone: Zone) -> Option<Note> {
     None
 }
 
-/// [Get-ChatqCheckpointNote](src/queue.ps1) of a transcript: None for no
+/// The note of a transcript: None for no
 /// file, no note, or a read that fails (it never throws).
 pub fn note(path: &Path, fl: Flavour, zone: Zone) -> Option<Note> {
     if path.as_os_str().is_empty() || !path.exists() {
@@ -159,10 +157,10 @@ pub fn note(path: &Path, fl: Flavour, zone: Zone) -> Option<Note> {
     note_in(&t, TAIL < len, fl, zone)
 }
 
-/// [Get-ChatqContinuePrompt](src/queue.ps1) of a job: for a Claude chat that
+/// The continue text of a job: for a Claude chat that
 /// wrote a note before it was cut off, the continue text and the note,
 /// quoted; else the plain text. `at` is the note's time as the text says it
-/// (`Format-ChatqClockTime`, against `now`), `note_at` as the start's log
+/// (the clock time, against `now`), `note_at` as the start's log
 /// line has it (`HH:mm`).
 pub fn continue_prompt(job: &Value, fl: Flavour, zone: Zone, now: Instant) -> ContinuePrompt {
     let plain = || ContinuePrompt {

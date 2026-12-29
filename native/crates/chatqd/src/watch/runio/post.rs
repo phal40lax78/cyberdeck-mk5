@@ -16,6 +16,7 @@ use chatq_core::fsx;
 use chatq_core::jobs::{self, Updated, set_prop};
 use chatq_core::json::{get, to_ps_string, truthy};
 use chatq_core::lane::Alert;
+use chatq_core::livesend;
 use chatq_core::log::{add_log_line, write_reply_log};
 use chatq_core::outcome::{self, Ended, LimitClock, PermitEnd};
 use chatq_core::permitrun::{self, json_text};
@@ -55,8 +56,8 @@ impl LimitClock for Clock<'_> {
     }
 }
 
-/// [Complete-ChatqJob](src/watcher.ps1)'s `endLen`: the length of the file the
-/// job's `path` names, or null when it names none.
+/// A completed job's `endLen`: the length of the file the job's `path` names,
+/// or null when it names none.
 fn end_len(job: &Value) -> Value {
     let path = text(job, "path");
     if path.is_empty() {
@@ -69,9 +70,9 @@ fn end_len(job: &Value) -> Value {
 }
 
 impl RunWorld<'_> {
-    /// [Close-ChatqPermitRun](src/permit.ps1)'s write: the run's open
-    /// requests end, one line each as Write-ChatqPermitLine writes it
-    /// (`phone: ` in watcher.log, and replies.log), and its folder goes.
+    /// A permission run's close, the file side: the run's open requests end,
+    /// one line each (`phone: ` in watcher.log, and replies.log), and its
+    /// folder goes.
     pub(super) fn close_permit_files(&mut self, run_id: &str, dir: &Path) {
         let ctx = self.ctx;
         let now = Utc::now();
@@ -159,6 +160,12 @@ impl PostIo for RunWorld<'_> {
             .cloned()
             .ok_or("the run left no end to read")?;
         let proc = end.proc.clone().ok_or("the run left no process to read")?;
+        if plan.kept.into
+            && proc.stopped.is_none()
+            && let Some(v) = livesend::verdict(proc.exit_code, &proc.std_err)
+        {
+            return Ok(v);
+        }
         let closed = plan.permit.as_ref().and_then(|pp| {
             permitrun::close_read(&ctx.p, ctx.fl, Zone::Local, Utc::now(), &pp.run_id, &pp.dir)
                 .map_err(|e| ctx.dlog(&format!("run #{}: the permit's close read: {e}", plan.seq)))
@@ -219,7 +226,7 @@ impl PostIo for RunWorld<'_> {
         let body = json!({"at": stamp_utc(Utc::now()), "seq": seq, "why": why});
         let _ = fsx::save_text(
             &ctx.p.permit_dir().join("bridge-failed.json"),
-            &json_text(&body, ctx.fl),
+            &json_text(&body, Flavour::Desktop),
         );
     }
 
@@ -296,7 +303,7 @@ impl PostIo for RunWorld<'_> {
     fn write_job(&mut self, job: &Value, _took: &str) {
         let (ctx, id) = (self.ctx, text(job, "id"));
         let moved = self.moved.take();
-        // Set-ChatqJobState's moves end no job
+        // a move that is not a completion ends no job
         let ended = moved.as_ref().filter(|m| m.result.is_some());
         if let Some(m) = ended {
             repeat::owe(&ctx.p, job, &m.why);
@@ -308,7 +315,7 @@ impl PostIo for RunWorld<'_> {
         }) {
             Ok(Updated::Saved(now)) => {
                 if let Some(m) = &moved {
-                    // the move's line, as Complete-ChatqJob writes it: no took
+                    // the move's line, as a completion writes it: no took
                     self.jobs_log(&Self::move_line(job, &m.state, &m.why));
                 }
                 if let Some(m) = ended {
@@ -334,7 +341,6 @@ impl PostIo for RunWorld<'_> {
                 self.seq
             ));
         }
-        self.fresh = false;
     }
 
     fn write_ended(&mut self, job: &Value, run: &Run) {

@@ -1,11 +1,9 @@
-//! The rows: ports [Get-ChatOverlayRows](src/overlay-data.ps1) and the
-//! header's counts from [Invoke-ChatOverlayCycle](src/overlay-data.ps1).
+//! The rows and the header's counts.
 //!
-//! A row is the pscustomobject PowerShell builds, its keys in their written
-//! order; keys added later (`background`, `auto`, `resetsAt`, `stop`,
-//! `stateWords`)
-//! go at the end, as Set-ChatqProp adds them, and a key set again keeps its
-//! place. Pinned by native/vectors/overlay-rows.json.
+//! A row is a JSON object with its keys in their written order; keys added
+//! later (`background`, `auto`, `resetsAt`, `stop`, `stateWords`) go at the
+//! end, and a key set again keeps its place. Pinned by
+//! native/vectors/overlay-rows.json.
 
 use crate::types::{
     AutoState, BgInfo, CiMap, CiSet, CutOff, Entry, Env, JobView, OpenTab, PENDING_TEXT, Row,
@@ -21,7 +19,7 @@ use chatq_core::time::{Flavour, Instant, date_of_in};
 use serde_json::{Value, json};
 use std::cmp::Ordering;
 
-/// What Get-ChatOverlayRows reads.
+/// What [rows] reads.
 #[derive(Clone, Copy)]
 pub struct RowsIn<'a> {
     /// `-Sessions`: `$live`, the alive interactive registry entries in
@@ -83,11 +81,11 @@ fn some_text(s: &Option<String>) -> Option<&str> {
     s.as_deref().filter(|t| !t.is_empty())
 }
 
-/// Get-ChatOverlayRows. `age_now` is the instant the stateText ages are
-/// told from: PowerShell's Get-ChatAge reads `[datetime]::Now`, not -Now.
+/// The rows. `age_now` is the instant the stateText ages are told from: the
+/// wall clock as they are made, not the pass's `now`.
 pub fn rows(i: &RowsIn, age_now: Instant, env: &Env) -> Vec<Row> {
     let zone = env.zone;
-    // A local DateTime made by ToLocalTime (Get-Date, ConvertTo-ChatqDate,
+    // A local DateTime made by ToLocalTime (the clock, a parsed date,
     // a SendAt) keeps .NET's repeated-hour bit, so its ms are the instant's
     // own, as a text's Mtime (an instant) does.
     let now_ms = i.now.timestamp_millis();

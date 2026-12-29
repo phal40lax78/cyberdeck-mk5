@@ -1,4 +1,4 @@
-//! The memory restart's fuse: ports [Update-ChatOverlayRestartDue](src/overlay-host.ps1),
+//! The memory restart's fuse.
 //! The rule is shared: [restart_over] settles the figure and says whether it
 //! is over the limit. [restart_due] adds PowerShell's text, "after the heap
 //! compacted" and all, held to PowerShell's by the vector

@@ -586,7 +586,7 @@ def end_on_close(data):
     global _CLOSER
     if os.name != "nt":
         return None
-    if _CLOSER is not None:  # once: the menu's promo plays through run_live
+    if _CLOSER is not None:  # once: the menu's scene plays through run_live
         return _CLOSER
     import ctypes
     from ctypes import wintypes
@@ -1399,7 +1399,7 @@ def run_live(scene, scene_path, start, args):
     return 0
 
 
-# ---- the trigger menu (Demo mode from the tray)
+# ---- the trigger menu (Demo mode from the Settings window)
 
 def menu_target(data):
     """(chat key, its title, provider, window) the menu's triggers are about: the
@@ -1484,7 +1484,7 @@ def print_menu(items, title):
             print(f"  {s}:")
             sec = s
         print(f"    {k}  {label}")
-    print("  0  back to real data   p  play the promo scene   ?  this list   q/Esc  end",
+    print("  0  back to real data   p  play a scene   ?  this list   q/Esc  end",
           flush=True)
 
 
@@ -1549,8 +1549,10 @@ def run_menu(args):
                     print("0  back to real data", flush=True)
                 elif k == "p":
                     queue.clear()
-                    print("p  the promo scene (q ends it, back to this menu)", flush=True)
+                    print("p  a scene (q ends it, back to this menu)", flush=True)
                     scene_path = ROOT / "design" / "skippy" / "demo" / "promo.json"
+                    if not scene_path.is_file():  # private: only the author's checkout has it
+                        scene_path = ROOT / "tools" / "scenes" / "example.json"
                     pa = argparse.Namespace(**vars(args))
                     pa.selftest, pa.start_from = False, None
                     run_live(load_scene(scene_path), scene_path, 0, pa)

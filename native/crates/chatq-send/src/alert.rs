@@ -1,8 +1,8 @@
-//! Alert, Outcome, Caller and Sender::send: Send-ChatqAlert (spec 4.1), with
-//! the held summary and the usage alerts that send through it. Each step's
-//! number below is the spec's. The sender never panics on a bad file or a
-//! failed channel: what PowerShell leaves in `$script:` variables is the
-//! [Outcome], and what it carries between calls is the [Carry].
+//! Alert, Outcome, Caller and Sender::send: the one alert sender (spec 4.1),
+//! with the held summary and the usage alerts that send through it. Each
+//! step's number below is the spec's. The sender never panics on a bad file or
+//! a failed channel: what it says about a send is the [Outcome], and what it
+//! carries between calls is the [Carry].
 
 use crate::env::Env;
 use crate::footer::Footer;
@@ -30,7 +30,7 @@ use serde_json::Value;
 use std::cell::Cell;
 use std::path::PathBuf;
 
-/// Send-ChatqAlert's parameters, all of them.
+/// What one alert is, all of it.
 #[derive(Clone, Debug, Default)]
 pub struct Alert {
     /// `-Event`
@@ -88,24 +88,22 @@ impl Alert {
     }
 }
 
-/// What Send-ChatqAlert leaves behind: its return value and its four script
-/// variables.
+/// What a send leaves behind: whether it went and what is said about it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
     /// The return value
     pub sent: bool,
     /// The Web Push channel took it: at least one browser's push service did
     pub pushed: bool,
-    /// `$script:ChatqAlertReport`, in order
+    /// The report's lines, in order
     pub report: Vec<String>,
-    /// `$script:ChatqLastAlertError`. PowerShell does not reset it at the top,
-    /// but every return either sets it or passes the reset before the channel
-    /// loop, so no return leaves the previous call's value (spec 3.3): each
-    /// outcome starts at None and is exact.
+    /// The last alert error. Every return either sets it or passes the reset
+    /// before the channel loop, so no return leaves the previous call's value
+    /// (spec 3.3): each outcome starts at None and is exact.
     pub last_error: Option<String>,
-    /// `$script:ChatqLastAlertAid`
+    /// The alert id the send made
     pub last_aid: Option<String>,
-    /// `$script:ChatqLastPairVia`
+    /// Where a pairing alert went
     pub last_pair_via: Vec<String>,
     /// D10: why there is no link, for the caller's log; PowerShell logs
     /// neither the throw nor the `$null`
@@ -126,22 +124,21 @@ pub struct Caller {
     pub kind: CallerKind,
     /// The exe `(Get-Process -Id $PID).Path` names today
     pub ps: PathBuf,
-    /// `$script:ChatqAlertJob`, `#<seq>` (CHATQ_JOB)
+    /// The job's `#<seq>` (CHATQ_JOB)
     pub job_tag: Option<String>,
 }
 
-/// The process-wide state Send-ChatqAlert and its neighbours keep in
-/// `$script:` variables. A watcher keeps one for its life; the CLI and the
-/// host one per process.
+/// The process-wide state the sender and its neighbours keep. A watcher keeps
+/// one for its life; the CLI and the host one per process.
 #[derive(Clone, Debug, Default)]
 pub struct Carry {
-    /// `ChatqSummaryTriedAt`
+    /// When the held summary was last tried
     pub summary_tried_at: Option<Instant>,
-    /// `ChatqSoonTriedAt`
+    /// When the soon alert's claim last threw
     pub soon_tried_at: Option<Instant>,
-    /// `ChatqUsageSent`'s keys
+    /// The usage heads-ups' keys sent
     pub usage_sent: Vec<String>,
-    /// Write-ChatqDownError's once per 10 minutes
+    /// A failed down send is logged once per 10 minutes
     pub down_error_at: Option<Instant>,
 }
 
@@ -154,7 +151,7 @@ pub struct Sender<'a> {
     pub fl: Flavour,
     /// HH:mm's separator, ToTitleCase
     pub culture: &'a Culture,
-    /// Write-ChatqWatchLog's file: the caller's
+    /// The watcher log's file: the caller's
     pub log: &'a dyn Fn(&str),
 }
 
@@ -165,7 +162,7 @@ struct Linked {
     link: String,
 }
 
-/// `if ($script:ChatqAlertReport)`: a list is true when it has two items or
+/// Whether the report says anything: a list is true when it has two items or
 /// more, or one that is true itself (so a list of one empty string is not).
 fn report_truthy(r: &[String]) -> bool {
     match r {
@@ -182,19 +179,19 @@ fn user_home() -> PathBuf {
 }
 
 impl Sender<'_> {
-    /// Send-ChatqAlert. Never panics on a bad file or a failed channel.
+    /// Sends one alert. Never panics on a bad file or a failed channel.
     pub fn send(&self, carry: &mut Carry, a: &Alert) -> Outcome {
         self.send_in(carry, a, &Cell::new(false))
     }
 
-    /// Send-ChatqHeldSummary [-Force]: true when a summary went.
+    /// The held summary, `force` or not: true when a summary went.
     pub fn held_summary(&self, carry: &mut Carry, force: bool) -> bool {
         self.held_summary_in(carry, force, &Cell::new(false), &mut None)
     }
 
-    /// The summary [Complete-ChatqNotifyExtras](src/phone-extras.ps1) sends
+    /// The held summary sent
     /// once quiet hours go off: None with nothing held, else Ok where it went
-    /// and Err with `$script:ChatqLastAlertError` where it did not.
+    /// and Err with the last alert error where it did not.
     pub fn held_summary_said(&self, carry: &mut Carry) -> Option<Result<(), String>> {
         if !self.held_waiting() {
             return None;
@@ -208,7 +205,7 @@ impl Sender<'_> {
         })
     }
 
-    /// Send-ChatqUsageSoon's send half, for one due key from
+    /// The send half of a usage heads-up, for one due key from
     /// [gates::usage_soon]: the claim in usage-alerts.json, the text, the
     /// alert. Ok(true) sent, Ok(false) already claimed, Err the claim threw.
     /// `slots` is the N the watcher runs with: the words say how they go.
@@ -236,7 +233,7 @@ impl Sender<'_> {
         r
     }
 
-    /// Send-ChatqUsageReset: true when the reset alert went.
+    /// The usage reset alert: true when the reset alert went.
     pub fn usage_reset(&self, carry: &mut Carry, job: &Value, was: &Value, jobs: &[Value]) -> bool {
         let cfg = self.config();
         let cx = self.usage_ctx();
@@ -256,7 +253,7 @@ impl Sender<'_> {
         }
     }
 
-    /// `Send-ChatqAlert 'usage' $text <priority> -UsageKind <kind>`: no job.
+    /// A `usage` alert of this text, priority and kind: no job.
     fn send_usage(&self, carry: &mut Carry, text: &str, priority: i32, kind: &str) {
         let a = Alert {
             usage_kind: Some(kind.to_string()),
@@ -269,14 +266,14 @@ impl Sender<'_> {
         read_config(&self.paths.config(), self.fl)
     }
 
-    /// Test-ChatqQuietIn: quiet hours on, and now inside them.
+    /// Quiet hours on, and now inside them.
     fn quiet_in(&self, cfg: &Value) -> bool {
         gates::quiet_hours(cfg)
             .is_some_and(|q| gates::quiet_now(&q, self.env.quiet_now(), self.env.zone()).inside)
     }
 
-    /// [Send-ChatqHeldSummary](src/phone-extras.ps1) over the held module's
-    /// flag, `$script:ChatqSendingSummary`, which the summary's own send
+    /// The held summary over the held
+    /// module's sending flag, which the summary's own send
     /// raises so that it does not go looking for a summary.
     fn held_summary_in(
         &self,
@@ -309,7 +306,7 @@ impl Sender<'_> {
         went
     }
 
-    /// Test-ChatqHeldWaiting
+    /// Whether held alerts wait to be summed up.
     fn held_waiting(&self) -> bool {
         let random = |b: &mut [u8]| self.env.random(b);
         held::waiting(&held::Ctx {
@@ -323,7 +320,7 @@ impl Sender<'_> {
         })
     }
 
-    /// [Get-ChatqAlertFooter](src/alerts.ps1): the seam, else the usage and
+    /// The footer: the seam, else the usage and
     /// the chats at work.
     fn footer(&self) -> Option<String> {
         if let Some(f) = self.env.footer() {
@@ -354,7 +351,7 @@ impl Sender<'_> {
         })
     }
 
-    /// Invoke-ChatqAlertCommand's return: None when no command is set or it
+    /// The alert command's answer: None when no command is set or it
     /// ran cleanly, else `command: <what went wrong>`.
     fn command_err(&self, cfg: &Value, f: &command::Fields) -> Option<String> {
         let plan = command::plan(self.caller, cfg, f)?;
@@ -423,7 +420,7 @@ impl Sender<'_> {
     }
 
     /// The send, and in the watcher its line onto outbox.log
-    /// (Write-ChatqAlertResult): what became of the alert, which nothing
+    /// there: what became of the alert, which nothing
     /// else keeps. None where no phone channel is set.
     fn send_in(&self, carry: &mut Carry, a: &Alert, sending: &Cell<bool>) -> Outcome {
         let (title, out) = self.send_body(carry, a, sending);
@@ -624,7 +621,7 @@ impl Sender<'_> {
         } else if !a.no_reply {
             let mut c = replyconfig::read_in(&cfg, self.env.now(), self.fl, self.env.zone());
             // a seam's server stands in for the default one only, as
-            // $script:ChatqReplyServer does; the down topic is its one reader
+            // the reply server's default does; the down topic is its one reader
             if c.server_default
                 && let Some(s) = self.env.reply_server()
             {

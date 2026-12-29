@@ -78,6 +78,7 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
     };
     let words = said(&input["text"]);
     let ask = Ask {
+        noun: "message",
         row: &row,
         kind: Kind::Prompt,
         text: &words,
@@ -88,7 +89,7 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> Value {
     };
     let var = |name: &str| opt(&input["env"], name);
     let zone = Zone::Local;
-    let Some(plan) = plan_prompt(&p, &ask, || Some(info), &var, fl) else {
+    let Ok(plan) = plan_prompt(&p, &ask, || Some(info), &var, fl) else {
         return json!({ "refused": true });
     };
     let made = match plan.make(&p, fl, zone, Utc::now()) {

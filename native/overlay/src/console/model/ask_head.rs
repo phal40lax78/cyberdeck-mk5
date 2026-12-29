@@ -1,6 +1,5 @@
 // What the reset ask is about and how many chats it holds:
-// [Format-ChatqAskHead](src/queue.ps1) and [Format-ChatqAskCount](src/queue.ps1)
-// ported. The panel and the tray already say both from the same snapshot ask
+// the ask's head and count. The panel and the tray already say both from the same snapshot ask
 // (crate::model::ask_head, ask_count), so the console reuses those ports and
 // pins them again from its own vector instead of keeping a second copy. The
 // clock time's day and weekday come from `wall`, the caller's zone.

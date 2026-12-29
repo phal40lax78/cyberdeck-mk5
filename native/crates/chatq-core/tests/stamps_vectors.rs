@@ -1,4 +1,4 @@
-//! native/vectors/stamps.json (tests/vectors/stamps.ps1), under both
+//! native/vectors/stamps.json, under both
 //! flavours: Get-ChatqStamp's and Add-ChatqLogLine's stamps of an instant in
 //! a zone, through [stamp_utc] and [stamp_in]; and ConvertTo-ChatqDate of
 //! the `at` of a JSON file as Read-ChatqJson reads it, through [date_of_in].

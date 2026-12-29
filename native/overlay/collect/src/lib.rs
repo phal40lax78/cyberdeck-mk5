@@ -1,8 +1,6 @@
-//! The overlay's collector, [Invoke-ChatOverlayCycle](src/overlay-data.ps1)'s
-//! core in Rust: the host itself, `chatq-overlay --host` ([host], SPEC 3.10),
-//! started by [Start-ChatOverlayProcess](src/overlay.ps1). Its cycle builds
-//! the snapshot every 2 s; its steps, the work that needs PowerShell, run by
-//! [ostep].
+//! The overlay's collector, the pass's core in Rust: the host itself,
+//! `chatq-overlay --host` ([host], SPEC 3.10). Its cycle builds the snapshot
+//! every 2 s. No pass or verb starts a PowerShell script.
 //!
 //! One module per area of the pass, called by [cycle] in the PowerShell
 //! order; [types] holds what more than one area uses. Every OS call is in
@@ -27,6 +25,7 @@ pub mod text;
 
 pub mod background;
 pub mod bgstore;
+pub mod boardscan;
 
 pub mod card;
 
@@ -66,8 +65,10 @@ pub mod consolejob;
 pub mod cutoff;
 pub mod cycle;
 pub mod daemons;
+pub mod dib;
 pub mod diff;
 pub mod host;
+pub mod hotkey;
 pub mod index;
 pub mod jobrow;
 pub mod live_chats;

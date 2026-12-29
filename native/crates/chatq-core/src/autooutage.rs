@@ -1,9 +1,8 @@
 //! The outage an auto-continue after a 529 stands for: its lane is taken as
 //! overloaded from the cut-off on, as if the watcher had seen the 529 itself.
-//! [Clear-ChatqAutoOutage](src/auto-continue.ps1), then
-//! [Enter-ChatqAutoOutage](src/auto-continue.ps1), as
-//! [Confirm-ChatqAllowed](src/watcher.ps1) runs them before the lane's gate
-//! ([crate::lane::gate]).
+//! The lane gate ([crate::lane::gate]) is preceded by two passes: an outage
+//! made here ends once its job no longer waits on it, then a new one is
+//! entered where an auto job's cut-off was a 529.
 //! Vector: native/vectors/lane.json, its `autogate` cases.
 
 use crate::autostreak::{cut_id, cut_key};
@@ -39,7 +38,7 @@ pub fn check(env: &Env, w: &mut WatchState, job: &Value, log: &mut dyn FnMut(&st
     enter(env, w, job, log);
 }
 
-/// [Get-ChatqAutoCutTurn](src/auto-continue.ps1): the last turn of an auto
+/// The last turn of an auto
 /// job's chat while that is still the cut-off the job was queued for. None
 /// where the chat is gone or moved on: retried in the panel, or cut off
 /// again since.
@@ -60,7 +59,7 @@ fn overloaded_still(env: &Env, job: &Value) -> bool {
     cut_turn(env, job).is_some_and(|t| t.overloaded)
 }
 
-/// [Clear-ChatqAutoOutage](src/auto-continue.ps1): the outage [enter] made
+/// The outage [enter] made
 /// ends once the job it was for no longer waits on it: removed, run,
 /// skipped, or its chat moved on. One a probe has since met a 529 in is the
 /// watcher's own ([crate::lane::enter_outage] drops `auto_job`) and stays.
@@ -87,7 +86,7 @@ pub fn clear(env: &Env, w: &mut WatchState, job: &Value, log: &mut dyn FnMut(&st
     true
 }
 
-/// [Enter-ChatqAutoOutage](src/auto-continue.ps1). Not when the lane is in
+/// Enters the outage. Not when the lane is in
 /// an outage already, nor when a probe said allowed since the 529, nor when
 /// the chat no longer stands where the 529 left it: that one is about to be
 /// skipped as already continued, and must not hold the account's other

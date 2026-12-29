@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "ConvertTo-ChatqArgLine and Get-ChatqCmdArgRefusal (src/queue.ps1) for an exe and a .cmd or .bat target, on an adversarial corpus: {exe, args} -> {refusal, line}, line null where it threw the refusal; text with a lone surrogate as UTF-16 code units. Titles: Invoke-ChatqRun's --name for a fresh chat, the cmd title scrub for a .cmd: {exe, title} -> {name, args, line}",
   "cases": [
     {

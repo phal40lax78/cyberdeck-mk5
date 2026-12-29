@@ -1,5 +1,5 @@
-//! native/vectors/overlay-live-alert.json
-//! (tests/vectors/overlay-live-alert.ps1): one alert about a chat you run
+//! native/vectors/overlay-live-alert.json:
+//! one alert about a chat you run
 //! yourself, as the PowerShell step sends it and the host does itself
 //! ([chatq_overlay_collect::phonesteps::live_alert]).
 //!
@@ -14,7 +14,7 @@ mod common;
 use chatq_core::paths::Paths;
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_overlay_collect::actions::{ActEnv, Out};
-use chatq_overlay_collect::host::act::{Follow, Job, NativeOp, Run, needs_step};
+use chatq_overlay_collect::host::act::{NativeOp, refusal};
 use chatq_overlay_collect::phonesteps;
 use chrono::{FixedOffset, TimeZone, Utc};
 use common::{Case, Report, load};
@@ -58,6 +58,7 @@ fn env_of(root: &Path, fl: Flavour, starts: &Arc<Mutex<usize>>) -> ActEnv {
         Zone::Fixed(FixedOffset::east_opt(0).unwrap()),
     );
     e.now = Arc::new(pinned);
+    common::chatqd(root, pinned());
     e.respawn.env = Arc::new(|n| (n == "USERPROFILE").then(|| HOME.to_string()));
     let n = starts.clone();
     e.outbox.spawn = Arc::new(move |_, _| {
@@ -157,20 +158,14 @@ fn a_live_alert_answers_as_the_step_does() {
     r.finish();
 }
 
-/// A config only PowerShell reads, or a jobs folder that will not list - a
-/// held title must never be passed over for the first prompt - has the step.
+/// A config that will not read, or a jobs folder that will not list - a held
+/// title must never be passed over for the first prompt - sends nothing.
 #[test]
-fn what_only_powershell_reads_is_the_steps() {
+fn what_will_not_read_sends_nothing_and_says_why() {
     let root = fresh("needs");
     let starts = Arc::new(Mutex::new(0));
     let env = env_of(&root, Flavour::Desktop, &starts);
-    let job = Job {
-        op: "live-alert".into(),
-        args: json!({}),
-        run: Run::Native(NativeOp::LiveAlert),
-        follow: Follow::Alert("s1".into(), "done".into()),
-    };
-    let asks = || needs_step(NativeOp::LiveAlert, &job, &env);
+    let asks = || refusal(NativeOp::LiveAlert, &env).is_some();
     assert!(!asks());
     let data = root.join("data");
     put(&data.join("config.json"), b"[1, 2]");

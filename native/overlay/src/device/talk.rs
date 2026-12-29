@@ -509,8 +509,8 @@ mod tests {
         l
     }
 
-    /// The built-in words worn with one line of small talk, which they have
-    /// none of.
+    /// The built-in words worn with one line of small talk in place of
+    /// theirs.
     fn chatty(l: &mut Lines) {
         crate::device::fake::small_skin(&l.data, "chatty");
         let words = include_str!("../../../../skins/default/lines.json");
@@ -803,8 +803,11 @@ mod tests {
         step(&mut l, &snap("busy", now), now);
         l.end(now);
         let back = now + 3 * 3_600_000;
-        assert!(step(&mut l, &snap("waiting", now + 1000), back).is_empty());
-        assert!(step(&mut l, &snap("waiting", now + 1000), back + 1000).is_empty());
+        // small talk may come, the chat's wait not
+        for at in [back, back + 1000] {
+            let got = step(&mut l, &snap("waiting", now + 1000), at);
+            assert!(got.iter().all(|b| b["pri"] != "P1"), "{got:?}");
+        }
         // a short drop carries on
         let mut l = lines("talk-blip", now);
         step(&mut l, &snap("busy", now), now);

@@ -1,4 +1,4 @@
-//! The user's idle time as [Get-ChatqIdleSeconds](src/alerts.ps1) tells it:
+//! The user's idle time as chatq tells it:
 //! the system's clock ([seconds]), and on macOS the reading of
 //! `ioreg -c IOHIDSystem` (SPEC 3.5). Vector: native/vectors/idle.json.
 
@@ -6,7 +6,7 @@ use crate::time::Flavour;
 use regex::Regex;
 use std::sync::LazyLock;
 
-/// [Get-ChatqIdleSeconds](src/alerts.ps1) for this system (SPEC 3.6): the
+/// The idle time for this system (SPEC 3.6): the
 /// seconds since the last keyboard or mouse input in this login session, or
 /// None when that cannot be told. It only asks; it injects nothing.
 ///
@@ -51,7 +51,7 @@ pub fn seconds(_fl: Flavour) -> Option<f64> {
     None
 }
 
-/// [Get-ChatqIdleSeconds](src/alerts.ps1) on macOS, from what
+/// The idle time on macOS, from what
 /// `ioreg -c IOHIDSystem` printed: the first line that `-match
 /// 'HIDIdleTime'` (`names_idle_time`), and in it the first `=\s*(\d+)`,
 /// nanoseconds, as seconds. None where that line has none, or where

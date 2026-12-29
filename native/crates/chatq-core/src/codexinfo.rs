@@ -1,10 +1,9 @@
 //! What a job of a Codex or an Antigravity chat is given of the chat, and
 //! which reader a chat's info comes from.
 //!
-//! A Codex chat's info ([codex_info], the Codex branch of
-//! [Get-ChatqJobInfo](src/commands.ps1) over [Get-ChatqCodexMeta] and
-//! [ConvertTo-ChatqCodexSandbox](src/queue.ps1)) is read from the rollout as
-//! they read it, and [chat_info] picks by provider. Its row is
+//! A Codex chat's info ([codex_info]: the job info, over the rollout's meta
+//! and the sandbox words) is read from the rollout as PowerShell read it, and
+//! [chat_info] picks by provider. Its row is
 //! [row_by_id](crate::autoscan::row::row_by_id)'s: for a Codex chat the
 //! index's only, no transcript is looked for. Where Rust cannot be sure it
 //! reads what PowerShell reads, [codex_info] answers None, and its caller has
@@ -37,7 +36,7 @@ use serde_json::Value;
 use std::path::Path;
 use std::sync::LazyLock;
 
-/// [ConvertTo-ChatqCodexSandbox](src/queue.ps1): a sandbox word as codex's
+/// A sandbox word as codex's
 /// sandbox_mode takes it - the three kebab words whatever their case, the
 /// app-server's camelCase turned into them - and, for any other word
 /// (`managed`, `externalSandbox`), workspace-write with the word kept.
@@ -69,7 +68,7 @@ pub fn convert_codex_sandbox(value: &str) -> Option<(&'static str, Option<String
     })
 }
 
-/// [Get-ChatqCodexSandboxRank](src/queue.ps1): how wide a sandbox word is,
+/// How wide a sandbox word is,
 /// -1 for anything else. Exact: case and spaces count.
 pub fn sandbox_rank(sandbox: &str) -> i32 {
     match sandbox {
@@ -80,7 +79,7 @@ pub fn sandbox_rank(sandbox: &str) -> i32 {
     }
 }
 
-/// Whether [Get-ChatqCodexStickSay](src/commands.ps1) has words for a Codex
+/// Whether there are words for a Codex
 /// job given `run` as its sandbox in a chat whose own is `chat`: two ranks
 /// that differ, both known.
 pub fn sandbox_sticks(chat: &str, run: &str) -> bool {
@@ -100,7 +99,7 @@ pub fn turn_rights(payload: Option<&Value>) -> (Option<&str>, Option<&Value>) {
     )
 }
 
-/// What [Get-ChatqCodexMeta](src/queue.ps1) reads of a rollout's last
+/// What is read of a rollout's last
 /// `turn_context` (less `Approval`, which nothing keeps).
 #[derive(Default)]
 struct Turn {
@@ -151,7 +150,7 @@ fn text_of(v: Option<&Value>) -> Result<Option<String>, Leave> {
     }
 }
 
-/// The part of [Get-ChatqCodexMeta](src/queue.ps1) that reads the
+/// The part of the meta read that takes the
 /// `turn_context` line: `$lines[0] | ConvertFrom-Json` (a line that does not
 /// parse is `$null`, and all of it null), then the payload's members.
 fn read_turn(line: &str, fl: Flavour) -> Result<Turn, Leave> {
@@ -189,8 +188,7 @@ fn read_turn(line: &str, fl: Flavour) -> Result<Turn, Leave> {
     Ok(t)
 }
 
-/// [Get-ChatqJobInfo](src/commands.ps1)'s Codex branch over
-/// [Get-ChatqCodexMeta](src/queue.ps1): the folder (the first `cwd` of the
+/// A Codex chat's job info: the folder (the first `cwd` of the
 /// rollout's first 256 KB, else the last turn's own), the sandbox as codex
 /// takes it with the word it could not (`sandbox_unknown`) kept, the
 /// network, the model and the effort, as the rollout's last `turn_context`
@@ -211,7 +209,7 @@ pub fn codex_info(row: &NewRow, env: &Env) -> Option<Result<Info, String>> {
     let mut head_cwd = None;
     let mut turn = Turn::default();
     // a path that is a folder opens as nothing, as for PowerShell's
-    // Read-ChatChunk
+    // chunk read
     let chunk = if path.is_file() {
         read_chunk_in(path, 262_144, fl)
     } else {
@@ -254,7 +252,7 @@ pub fn codex_info(row: &NewRow, env: &Env) -> Option<Result<Info, String>> {
 static AGY_MODEL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#""model"\s*:\s*"([^"]+)""#).expect("agy model regex"));
 
-/// [Get-ChatqJobInfo](src/commands.ps1)'s Antigravity branch: the folder agy's
+/// An Antigravity chat's job info: the folder agy's
 /// summaries name for the chat ([agysums::summary]) and the model of the last
 /// step that names one. No mode is recorded, so it is `default`. None where
 /// they name no folder: the console's step says so in its words, and a repeat
@@ -292,7 +290,28 @@ fn copilot_info(row: &NewRow, fl: Flavour) -> Option<Info> {
     })
 }
 
-/// [Get-ChatqJobInfo](src/commands.ps1) of a chat of any provider; None
+/// The job info of an Antigravity or Copilot CLI
+/// chat whose own store names no folder: the index row's `cwd` then, and the
+/// model its record at `row.path` names. Err in words for the user where
+/// neither names a folder.
+pub fn row_folder_info(row: &NewRow, cwd: &str, fl: Flavour) -> Result<Info, String> {
+    let (model, name) = if ieq(&row.provider, "antigravity") {
+        (&AGY_MODEL, "Antigravity")
+    } else {
+        (&COPILOT_MODEL, "Copilot CLI")
+    };
+    if cwd.is_empty() {
+        return Err(format!("can't tell which folder this {name} chat ran in"));
+    }
+    Ok(Info {
+        cwd: cwd.into(),
+        mode: Some("default".into()),
+        model: find_tail_match(Path::new(&row.path), model, fl),
+        ..Info::default()
+    })
+}
+
+/// The job info of a chat of any provider; None
 /// where only PowerShell can say ([codex_info], [agy_info]). A Claude chat's
 /// is always answered.
 pub fn chat_info(p: &Paths, row: &NewRow, env: &Env) -> Option<Result<Info, String>> {
@@ -310,6 +329,19 @@ pub fn chat_info(p: &Paths, row: &NewRow, env: &Env) -> Option<Result<Info, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sandbox_sticks_only_between_two_known_words_that_differ() {
+        assert!(sandbox_sticks("read-only", "danger-full-access"));
+        assert!(sandbox_sticks("danger-full-access", "read-only"));
+        assert!(!sandbox_sticks("read-only", "read-only"));
+        // a chat whose own is not known, or none picked
+        assert!(!sandbox_sticks("", "workspace-write"));
+        assert!(!sandbox_sticks("read-only", ""));
+        // a word that is no sandbox
+        assert!(!sandbox_sticks("read-only", "gpt-5.6"));
+        assert!(!sandbox_sticks("gpt-5.6", "read-only"));
+    }
 
     #[test]
     fn a_sandbox_word_is_one_codex_takes_or_workspace_write_with_the_word_kept() {

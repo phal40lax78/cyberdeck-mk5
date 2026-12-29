@@ -1,6 +1,6 @@
 //! What the setup window's Save does to config.json, against the PowerShell
-//! that wrote the answers: native/vectors/phone-save.json
-//! (tests/vectors/phone-save.ps1). The plan, the edit under config.json's
+//! that wrote the answers: native/vectors/phone-save.json.
+//! The plan, the edit under config.json's
 //! lock and what is left to do after it, put together as the save op
 //! answers. An input marked `declines` is one this side hands back.
 #![cfg(windows)]
@@ -110,6 +110,9 @@ fn save(p: &Paths, i: &Value, fl: Flavour) -> Option<Value> {
                         warn = e.warn.as_ref().map_or(Value::Null, line);
                         if e.due.held_summary {
                             calls.push("held");
+                        }
+                        if e.due.permit_chats.is_some() {
+                            calls.push("permit-chats");
                         }
                         match e.due.cursor {
                             Some(Cursor::Close) => calls.push("cursor-close"),

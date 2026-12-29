@@ -1,14 +1,14 @@
 //! `chatqd permit` as a process, the way claude starts a stdio MCP server:
 //! piped stdio, JSON lines on stdin (native/SPEC.md 5.5.2, 5.5.8). Throwaway roots
 //! under native/target/test-data (never %TEMP%). Calls the rule engine denies
-//! at once need no phone, so every case here ends by closing stdin; the
-//! answers of a held request are the bridge twin's (tests/sections/permit.ps1).
-#![cfg(windows)]
+//! at once need no phone, so every case here ends by closing stdin.
+#![cfg(any(windows, target_os = "macos"))]
 
 use chatq_core::paths::Paths;
 use serde_json::{Value, json};
 use std::fs;
 use std::io::Write;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -19,7 +19,13 @@ const BIN: &str = match option_env!("CHATQD_TEST_BIN") {
     Some(b) => b,
     None => env!("CARGO_BIN_EXE_chatqd"),
 };
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// No console window for a child on Windows.
+fn quiet(cmd: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    cmd
+}
 
 fn root(name: &str, config: &Value) -> PathBuf {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -57,8 +63,8 @@ fn bridge_with(
         .args(more)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW);
+        .stderr(Stdio::piped());
+    quiet(&mut cmd);
     if thin_env {
         // what claude hands a server: not even USERPROFILE or COMPUTERNAME
         cmd.env_clear();
@@ -184,6 +190,7 @@ fn eof_with_a_request_waiting_leaves_it_asked_and_exits_0() {
     assert_eq!(o["toolUseId"], "toolu_7");
 }
 
+#[cfg(windows)]
 #[test]
 fn a_stripped_env_still_guards_the_data_folder() {
     let r = root("thin", &json!({}));
@@ -216,14 +223,49 @@ fn a_stripped_env_still_guards_the_data_folder() {
     ));
 }
 
+/// A Mac's forms of the data folder, the server's env empty: a full path, one
+/// that steps over a name with a colon, and `~`, whose home only the OS knows
+/// then.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_stripped_env_still_guards_the_data_folder() {
+    let r = root("thin", &json!({}));
+    let data = r
+        .join("data")
+        .join("config.json")
+        .to_string_lossy()
+        .into_owned();
+    let mut lines = vec![
+        call(1, "Edit", &json!({"file_path": format!("/x:/..{data}")})),
+        call(2, "Bash", &json!({"command": format!("cat \"{data}\"")})),
+    ];
+    let home = std::env::var("HOME").unwrap();
+    if let Some(rest) = data.strip_prefix(&format!("{}/", home.trim_end_matches('/'))) {
+        lines.push(call(
+            3,
+            "Bash",
+            &json!({"command": format!("cat ~/{rest}")}),
+        ));
+    }
+    let (code, out, _, _) = bridge(&r, &lines, true);
+    assert_eq!(code, 0);
+    assert_eq!(out.len(), lines.len(), "{out:?}");
+    assert!(
+        verdict_message(&out[0])
+            .starts_with("chatq never lets the phone approve an edit of chatq's own files")
+    );
+    for l in &out[1..] {
+        assert!(verdict_message(l).starts_with(
+            "chatq never lets the phone approve a command that names chatq's data folder"
+        ));
+    }
+}
+
 #[test]
 fn a_bad_argv_exits_64() {
     let run = |args: &[&str]| {
-        Command::new(BIN)
-            .arg("permit")
-            .args(args)
+        quiet(Command::new(BIN).arg("permit").args(args))
             .stdin(Stdio::null())
-            .creation_flags(CREATE_NO_WINDOW)
             .output()
             .unwrap()
             .status
@@ -264,14 +306,11 @@ fn wait_replaces_the_configs_minutes() {
 #[test]
 fn a_line_that_arrives_in_two_parts_is_one_line() {
     let r = root("parts", &json!({}));
-    let mut child = Command::new(BIN)
-        .args(["permit", "--root"])
-        .arg(&r)
+    let mut child = quiet(Command::new(BIN).args(["permit", "--root"]).arg(&r))
         .args(["--job", "j1", "--run", "r1"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();

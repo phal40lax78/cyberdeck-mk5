@@ -1,11 +1,6 @@
 //! Reading a Claude transcript as the post-run's leaves read it:
-//! the last turn
-//! ([Get-ChatqLastTurn](src/queue.ps1)), the prompt that landed
-//! ([Test-ChatqPromptLanded](src/queue.ps1)), the title Claude gave a chat
-//! (the claude `Describe` of [src/providers.ps1], as far as
-//! [Update-ChatqHeldTitle](src/queue.ps1) reads it) and whether Claude Code
-//! lists a chat ([Get-ChatUnlistedWhy](src/live-chats.ps1) and the two
-//! it calls).
+//! the last turn of a job's chat, the prompt that landed, the title Claude
+//! gave a chat (rename or AI title) and whether Claude Code lists a chat.
 //!
 //! This is the one copy of the last turn ([last_turn]), of the prompt that
 //! landed ([prompt_landed] and [prompt_landed_judged]) and of the unlisted
@@ -296,15 +291,15 @@ pub fn typed_parts(o: &mut Rec, ptr: &str, c: &Value, word: &str) -> String {
     parts.join(" ")
 }
 
-/// Get-ChatJsonLines' keep: under 200000 UTF-16 units and none of the skip
-/// words.
+/// The lines [json_lines_back] keeps: under 200000 UTF-16 units and none of
+/// the skip words.
 pub(crate) fn kept(line: &str, skip: &[&str], fl: Flavour) -> bool {
     line.encode_utf16().count() < 200000 && !skip.iter().any(|w| like_has(line, w, fl))
 }
 
-/// Get-ChatJsonLines `-FromEnd` over `markers` (the first one the text holds
-/// is the one looked for) with the caller's `-Skip` words: the last `max`
-/// whole lines holding it, kept in file order, found back from the end.
+/// The last `max` whole lines holding one of `markers` (the first one the
+/// text holds is the one looked for) and none of the `skip` words, kept in
+/// file order, found back from the end.
 pub fn json_lines_back(
     text: &str,
     markers: &[&str],
@@ -366,7 +361,7 @@ static AGY_REQUEST: LazyLock<Regex> = LazyLock::new(|| {
 pub(crate) static AGY_PLAN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^/plan(?:\s+|$)").expect("plan regex"));
 
-/// [Read-AgyPrompt](src/providers.ps1) of an Antigravity record: a
+/// The prompt of an Antigravity record: a
 /// USER_INPUT step's content, the prompt inside `<USER_REQUEST>` (else what
 /// comes before `<ADDITIONAL_METADATA>`) with a plan run's `/plan ` taken off
 /// and white space as one space; empty where it is no prompt (another step,
@@ -419,7 +414,7 @@ fn copilot_text(rec: &mut Rec) -> String {
     s.clone()
 }
 
-/// [Test-ChatqPromptLanded](src/queue.ps1): whether one of the last 40 user
+/// Whether one of the last 40 user
 /// records of the transcript, written at or after `since` less 5 s, begins
 /// with the prompt's first 60 characters (a Codex one only holds them). `since`
 /// None is no time to hold it to. A record that is a list is read as far as
@@ -502,7 +497,7 @@ pub fn codex_text(rec: &mut Rec, lists: Lists) -> Option<String> {
 /// What the IDE puts before the prompt it wraps in a context block.
 const CODEX_WRAPPER: &str = "## My request for Codex:";
 
-/// [Read-CodexPrompt](src/providers.ps1) of a Codex record: what the user
+/// A Codex record's prompt: what the user
 /// typed, the IDE's context block taken off, white space as one space; None
 /// for another role, no text, or a message the harness wrote (AGENTS.md,
 /// the IDE's context, noise, which a tag first is). Text of white space
@@ -618,6 +613,29 @@ fn landed(
             }
         }
     }
+    // A prompt chatqd sent into the open chat is a message from another
+    // session there, whose record holds it as `origin.body` (Rust only:
+    // PowerShell sends none, [crate::livesend])
+    if cli == Cli::Claude {
+        for line in json_lines_back(&text, &["\"kind\":\"peer\""], 40, &[], fl) {
+            let Some(rec) = Rec::parse(line.as_bytes(), fl, zone) else {
+                continue;
+            };
+            let at = date_of_in(member(&rec.v, "timestamp").map(|m| m.1), fl, zone);
+            let late = since.is_none_or(|s| {
+                at.is_some_and(|a| zone.wall(a) >= zone.wall(s) - chrono::Duration::seconds(5))
+            });
+            let body = crate::livesend::peer_body(&rec.v).map(squash);
+            if late
+                && body.is_some_and(|b| {
+                    let b: Vec<u16> = net_trim(&b).encode_utf16().collect();
+                    b.starts_with(&want)
+                })
+            {
+                return Some(true);
+            }
+        }
+    }
     Some(false)
 }
 
@@ -632,8 +650,8 @@ static CMD_ARGS: LazyLock<Regex> = LazyLock::new(|| {
 
 // ---------------------------------------------------------------- last turn
 
-/// What [Get-ChatqLastTurn](src/queue.ps1) answers. The overlay collector's
-/// `cutoff::Last` is this type.
+/// The last turn of a transcript, as [last_turn] answers it. The overlay
+/// collector's `cutoff::Last` is this type.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Last {
     /// `Uuid`
@@ -692,9 +710,8 @@ fn rx_text(t: &str) -> String {
     t.split('\n').map(stand_in).collect::<Vec<_>>().join("\n")
 }
 
-/// [Convert-ChatJsonEscaped](src/core.ps1): the text of a JSON string taken
-/// from a file, unescaped; the text itself where it holds no backslash or does
-/// not parse.
+/// The text of a JSON string taken from a file, unescaped; the text itself
+/// where it holds no backslash or does not parse.
 pub fn unescape_json(raw: &str, fl: Flavour) -> String {
     if !raw.contains('\\') {
         return raw.to_string();
@@ -706,8 +723,8 @@ pub fn unescape_json(raw: &str, fl: Flavour) -> String {
     }
 }
 
-/// [Get-ChatCwds](src/core.ps1): every `"cwd"` in `text`, unescaped, in
-/// file order, the empty ones left out.
+/// Every `"cwd"` in `text`, unescaped, in file order, the empty ones left
+/// out.
 pub fn cwds(text: &str, fl: Flavour) -> Vec<String> {
     CWD.captures_iter(text)
         .map(|c| unescape_json(&c[1], fl))
@@ -715,7 +732,7 @@ pub fn cwds(text: &str, fl: Flavour) -> Vec<String> {
         .collect()
 }
 
-/// `Get-ChatCwds`, the last one of `text`.
+/// The last of [cwds] in `text`.
 fn last_cwd(text: &str, fl: Flavour) -> Option<String> {
     CWD.captures_iter(text)
         .map(|c| unescape_json(&c[1], fl))
@@ -741,7 +758,7 @@ fn local_ms(ms: i64, zone: Zone) -> i64 {
     }
 }
 
-/// [Get-ChatqLastTurn](src/queue.ps1): the last record carrying a message,
+/// The last record carrying a message,
 /// looked for in a 64 KB, a 256 KB and a 4 MB window from the end. None where
 /// there is none or the file will not open; Err where a value in the record
 /// cannot be cast (which PowerShell lets throw).
@@ -882,8 +899,8 @@ fn turn_of(
 
 // ---------------------------------------------------------------- title
 
-/// [Get-ChatJsonString](src/core.ps1): the raw text of the last `"key":"`
-/// (either spacing) up to its closing quote.
+/// The raw text of the last `"key":"` (either spacing) up to its closing
+/// quote.
 pub fn get_json_string(text: &str, key: &str) -> Option<String> {
     if text.is_empty() {
         return None;
@@ -903,7 +920,7 @@ pub fn get_json_string(text: &str, key: &str) -> Option<String> {
 /// The title the claude `Describe` gives a chat when it is Claude's own - the
 /// rename (`customTitle`) or the AI's (`aiTitle`) in the tail or head of the
 /// transcript, else the panel's sidecar `<id>/custom-title.json` - as
-/// [Format-ChatTitle](src/core.ps1) words it. None where there is none (the
+/// one line, cut to width. None where there is none (the
 /// first prompt is no title of Claude's) or the file will not read.
 // Deferred: DEFERRED.md "The post-run's transcript readers"
 pub fn claude_title(path: &Path, fl: Flavour) -> Option<String> {
@@ -938,16 +955,16 @@ pub fn claude_title(path: &Path, fl: Flavour) -> Option<String> {
 
 // ---------------------------------------------------------------- unlisted
 
-/// `$script:ChatListSpan`
+/// How much of a transcript's head and tail the listed check reads.
 pub const SPAN: u64 = 65536;
 
-/// `$script:ChatSdkEntrypoints`
+/// The entrypoints Claude Code leaves out of its chat list.
 pub use crate::live::background::SDK_ENTRYPOINTS;
 
 /// The text of the JSON string that starts at byte `at`, just past its opening
 /// quote, up to the closing one, and the index of that quote: decoded as JSON
 /// where it holds a `\`, raw otherwise (and raw where the decoding fails).
-/// None where the text ends first. Read-ChatJsonStringAt.
+/// None where the text ends first.
 fn string_at(text: &str, at: usize) -> Option<(String, usize)> {
     let b = text.as_bytes();
     let mut i = at;
@@ -974,15 +991,15 @@ fn string_at(text: &str, at: usize) -> Option<(String, usize)> {
     None
 }
 
-/// [string_at] without the closing quote's index: what Read-ChatJsonStringAt
-/// answers, for the overlay collector's vector of it.
+/// [string_at] without the closing quote's index, for the overlay
+/// collector's vector of it.
 pub fn json_string_at(text: &str, at: usize) -> Option<String> {
     string_at(text, at).map(|(v, _)| v)
 }
 
 /// The first `"entrypoint"` value in the text, or with `last` the last one,
 /// found by its key with or without a space after the colon. None for none,
-/// Some("") for an empty one. Get-ChatEntrypointIn.
+/// Some("") for an empty one.
 pub fn entrypoint_in(text: &str, last: bool) -> Option<String> {
     let mut found = None;
     let mut at: Option<usize> = None;
@@ -1017,8 +1034,8 @@ pub enum Unlisted {
     Tail,
 }
 
-/// Get-ChatUnlistedWhy by a chat's first and last 64 KB. The match is
-/// case-sensitive, as `-cin` is.
+/// Whether Claude Code lists a chat, by its first and last 64 KB. The match
+/// is case-sensitive.
 // Deferred: DEFERRED.md "New chats Claude Code never lists"
 pub fn unlisted_why(head: &str, tail: &str) -> Unlisted {
     let sdk = |e: &str| SDK_ENTRYPOINTS.contains(&e);
@@ -1035,7 +1052,7 @@ pub fn unlisted_why(head: &str, tail: &str) -> Unlisted {
     }
 }
 
-/// A transcript's first and last 64 KB (Read-ChatHeadTail).
+/// A transcript's first and last 64 KB.
 pub struct HeadTail {
     pub head: String,
     pub tail: String,
@@ -1151,6 +1168,27 @@ mod tests {
         assert!(landed("PLAIN hello"));
         assert!(!landed("stub says"));
         assert!(!landed("<current_datetime>"));
+    }
+
+    #[test]
+    fn a_prompt_sent_into_the_open_chat_has_landed() {
+        let f = transcript_of(
+            "peer-landed",
+            &[
+                r#"{"type":"queue-operation","origin":{"kind":"peer","body":"not read yet"},"timestamp":"2026-12-24T15:31:40.000Z"}"#,
+                r#"{"type":"user","message":{"content":"typed"},"timestamp":"2026-12-24T15:31:40.000Z"}"#,
+                r#"{"type":"attachment","attachment":{"origin":{"kind":"peer","body":"fix  the\nbuild"}},"timestamp":"2026-12-24T15:31:48.000Z"}"#,
+            ],
+        );
+        let at = |s: &str| {
+            let t = DateTime::parse_from_rfc3339(s).unwrap();
+            Some(t.with_timezone(&Utc))
+        };
+        let landed = |p: &str, since| prompt_landed(&f, p, since, "claude", Flavour::Core, utc());
+        assert!(landed("fix the build", None));
+        assert!(landed("fix the build", at("2026-12-24T15:31:30Z")));
+        assert!(!landed("fix the build", at("2026-12-24T15:32:30Z")));
+        assert!(!landed("not read yet", None));
     }
 
     #[test]

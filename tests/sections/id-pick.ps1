@@ -2,26 +2,41 @@
 # never on its own - it uses what the runner and the sections before it set.
 
 # Part of an id that several chats hold asks which, as a title does: chatrm and
-# chatarchive used to take every one of them. The picker is the real one, on
-# its numbered list - no VT here, and Read-Host answers $script:IdAnswer.
+# chatarchive used to take every one of them. The picker is chatq-cli's: with
+# no console it lists and takes none; an answer is typed into a pseudo-console.
 Section 'part of an id'
+# every check here drives chatq-cli
+if (-not $suiteCli) { Write-Host '  skip  id pick: every check runs chatq-cli - no -Cli <exe> given' -ForegroundColor Yellow }
+else {
 
-$ipVT = ${function:Test-ChatVT}
-function Test-ChatVT { $false }
-function Read-Host { param($Prompt) $script:IdAsked++; $script:IdAnswer }
+. (Join-Path $here 'pty.ps1')
 function Invoke-IdTake([string]$Cmd, [object[]]$Ids, [string]$Answer = '', [switch]$Force) {
-    $script:IdAsked = 0
-    $script:IdAnswer = $Answer
-    (& $Cmd @Ids -Force:$Force -NoWait *>&1 | Out-String)
+    if (-not $Answer) {
+        $said = (& $Cmd @Ids -Force:$Force -NoWait *>&1 | Out-String)
+        $script:IdAsked = [regex]::Matches($said, 'which one\? not asked').Count
+        return $said
+    }
+    $how = @(Get-ChatCliArgs (ConvertTo-ChatCliRequest $Cmd @{ Target = [string[]]$Ids; NoWait = [switch]$true }))
+    $pty = [ChatqTestPty]::new("`"$suiteCli`" $($how[0]) `"$($how[1])`"", $sb)
+    try {
+        $script:IdAsked = [int]$pty.WaitFor('1/2', 15000)
+        if ($Answer -eq '2') { $pty.Send("$([char]27)[B") }
+        $pty.Send("`r")
+        $null = $pty.Exit(30000)
+        return $pty.Text
+    }
+    finally { $pty.Dispose() }
 }
 function New-IdClaude([string]$Id, [string]$Proj = $projA) { New-FakeChat $Proj $Id "Id pick $Id" 1 @("id pick $Id") }
 function New-IdCodex([string]$Id) {
     $path = Join-Path $codexHome "sessions\2026\09\20\rollout-2026-09-20T10-00-00-$Id.jsonl"
     $lines = @(
-        ([ordered]@{ timestamp = $now.ToString('o'); type = 'session_meta'; payload = [ordered]@{ id = $Id; cwd = $projA } } | ConvertTo-Json -Compress -Depth 6)
-        ([ordered]@{ timestamp = $now.ToString('o'); type = 'response_item'; payload = [ordered]@{ type = 'message'; role = 'user'; content = @([ordered]@{ type = 'input_text'; text = "id pick $Id" }) } } | ConvertTo-Json -Compress -Depth 6)
+        ([ordered]@{ timestamp = $now.AddHours(-1).ToString('o'); type = 'session_meta'; payload = [ordered]@{ id = $Id; cwd = $projA } } | ConvertTo-Json -Compress -Depth 6)
+        ([ordered]@{ timestamp = $now.AddHours(-1).ToString('o'); type = 'response_item'; payload = [ordered]@{ type = 'message'; role = 'user'; content = @([ordered]@{ type = 'input_text'; text = "id pick $Id" }) } } | ConvertTo-Json -Compress -Depth 6)
     )
     [System.IO.File]::WriteAllText($path, ($lines -join "`n") + "`n", $utf8)
+    # not one written a moment ago, which a delete keeps
+    [System.IO.File]::SetLastWriteTimeUtc($path, [datetime]::UtcNow.AddHours(-1))
     return $path
 }
 function Get-IdLeft([string[]]$Paths) { @($Paths | Where-Object { Test-Path -LiteralPath $_ }).Count }
@@ -124,7 +139,7 @@ try {
     $ipOne = New-IdClaude '00000000-0000-4000-8000-dddddddddd04'
     $ipOut = Invoke-IdTake chatrm 'dddddddd04'
     Check 'an Antigravity chat hidden as killed does not count: the one other goes, unasked' (
-        (Get-AgySummaries)[$agK].Killed -and (Test-Path -LiteralPath $agPathK) -and -not (Test-Path -LiteralPath $ipOne) -and
+        (Test-Path -LiteralPath $agPathK) -and -not (Test-Path -LiteralPath $ipOne) -and
         $script:IdAsked -eq 0 -and $ipOut -notlike '*cannot read*') "asked $($script:IdAsked): $ipOut"
     Remove-Item -LiteralPath $ipOne -Force -EA SilentlyContinue
 
@@ -142,8 +157,7 @@ try {
     Check 'chatarchive -Force of part of an id archives both' ((Get-IdLeft $ipPair) -eq 0 -and $script:IdAsked -eq 0) "$(Get-IdLeft $ipPair) left, asked $($script:IdAsked): $ipOut"
 }
 finally {
-    ${function:Test-ChatVT} = $ipVT
-    Remove-Item function:Read-Host
     Get-ChildItem -LiteralPath (Join-Path $claudeHome 'projects'), (Join-Path $codexHome 'sessions') -Recurse -File -Filter '*abcde?00-*.jsonl' -EA SilentlyContinue | Remove-Item -Force
-    $null = Sync-ChatIndex
+    $null = chatindex *> $null
+}
 }

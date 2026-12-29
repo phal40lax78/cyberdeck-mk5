@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The keys the usage alerts leave in data/usage-alerts.json: Use-ChatqUsageAlertState's claim (op claim: the key, with the file as it was in file {json|text}), Send-ChatqUsageSoon (op soon: blocked [{lane, until, at, type}], queued jobs, usageSent the keys this process has recorded, soonTriedAgoMinutes, slots (a case that has it answers each sent alert's text too)) and Send-ChatqUsageReset (op reset: job, was {until, type}, jobs the queue as read then), with Send-ChatqAlert stubbed. lockHeld takes data/usage-alerts.lock before the call. Each case is KST at now (12:00Z) over a config.json (usage block). claim answers {go (null when it threw), error (the lock's words, else failed), file}; soon {sent [{event, priority, usageKind}], usageSent (the keys, ordinal case-blind order), triedAt none|now|unchanged, file}; reset {returned, sent, file}. file is usage-alerts.json parsed: the pruned, sorted state. The texts and log lines are Rust unit tests.",
   "cases": [
     {

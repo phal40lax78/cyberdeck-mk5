@@ -1,17 +1,17 @@
-//! native/vectors/run-start.json: [runpre::plan] against src/watcher.ps1's
-//! Start-ChatqJobRun, under both PowerShells.
+//! native/vectors/run-start.json: [runpre::plan] against the frozen answers of
+//! both PowerShells' job start.
 //!
-//! The PowerShell side runs the real Start-ChatqJobRun with every function
-//! that has a vector of its own, or that touches a file or a process of this
-//! PC, stood in for: its answer is the case's and its call is recorded in
-//! order with what it was given. [Scripted] stands in for the same functions
-//! through [PreIo], so what is compared is the whole of what the start does:
-//! the calls, the alerts, the job as it ends, the plan.
+//! PowerShell ran the start with every function that has a vector of its own,
+//! or that touches a file or a process of the PC, stood in for: its answer is
+//! the case's and its call is recorded in order with what it was given.
+//! [Scripted] stands in for the same functions through [PreIo], so what is
+//! compared is the whole of what the start does: the calls, the alerts, the
+//! job as it ends, the plan.
 //!
 //! The case's data folder is made as the case lists it (`files`), and the
 //! answer has it as `%D%`. The only call the two sides do not make alike is
-//! `Get-ChatqLiveSessions -RegistryOnly` (native asks the registry alone):
-//! the stand-in records no switch.
+//! the live sessions, asked of the registry alone natively: the stand-in
+//! records no switch.
 
 #![cfg(windows)]
 
@@ -172,7 +172,7 @@ struct Scripted {
     finds: u32,
     /// the job as the last call that held it left it
     job: Value,
-    /// what the last Resolve-ChatqLiveAction said to do
+    /// what the last live action resolved said to do
     action: String,
 }
 
@@ -375,7 +375,7 @@ impl PreIo for Scripted {
     }
 
     fn agy_home(&mut self) -> String {
-        // `$script:ChatAgyHome`: the case's, else the sandbox's
+        // Antigravity's home: the case's, else the sandbox's
         match self.input.get("agyHome").and_then(Value::as_str) {
             Some(h) => h.to_string(),
             None => format!("{}\\agyhome", self.paths.data),
@@ -667,7 +667,6 @@ impl PreIo for Scripted {
                 exe: String::new(),
                 args: Vec::new(),
                 env: Vec::new(),
-                command: String::new(),
             },
         })
     }
@@ -858,4 +857,18 @@ fn every_start_as_powershell_makes_it() {
         }
     }
     report.finish();
+}
+
+/// A chat a live Copilot CLI holds is not run, and no try is counted.
+#[test]
+fn a_copilot_job_whose_chat_the_cli_holds_waits_with_no_try_counted() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/run_start_held");
+    let mut input = load("run-start")[0].input.clone();
+    input["job"]["provider"] = "copilotcli".into();
+    input["ans"]["copilotHeld"] = true.into();
+    let got = start(&root, Flavour::Desktop, &input);
+    assert_eq!(got["outcome"], "nogo", "{got}");
+    assert_eq!(got["job"]["state"], "queued");
+    assert_eq!(got["job"]["deferWhy"], "copilotcli-held");
+    assert_eq!(got["job"]["attempts"], 0);
 }

@@ -1,7 +1,6 @@
-//! Windows' memory: the commit figures [Get-ChatMemoryCommit](src/overlay-data.ps1)
-//! reads (`GlobalMemoryStatusEx`) and the walk of every process's private
-//! bytes [Get-ChatMemorySums](src/overlay-data.ps1) takes through .NET's
-//! `Process.GetProcesses()`, which is one
+//! Windows' memory: the commit figures the memory warning reads
+//! (`GlobalMemoryStatusEx`) and the walk of every process's private bytes,
+//! as .NET's `Process.GetProcesses()` takes it, which is one
 //! `NtQuerySystemInformation(SystemProcessInformation)`. Neither opens a
 //! process, so the walk sees what .NET sees: System, Registry, Memory
 //! Compression and the rest.

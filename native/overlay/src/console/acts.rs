@@ -14,19 +14,17 @@
 //   Don't continue          in this process, jobstore::remove_job by "the
 //                           console" (D18)
 //   Open, Watch             in this process: a thread that opens it
-//                           (open_native.rs) unless CHATQ_OPEN=ps, else
-//                           open::command and open::spawn (D17), which is
-//                           also where a native open that cannot answer goes;
-//                           `opened <key> <code>` to the host for a snapshot
-//                           row, the words on the status line for all
+//                           (open_native.rs); `opened <key> <code>` to the
+//                           host for a snapshot row, the words on the status
+//                           line for all
 //
 // No button and no key here deletes a chat: this is the queue's window, and a
 // chat's bin where a job's stands was clicked for the job's. The panel, the
 // boards and chatrm delete chats.
 //
-// Test seams: CHATQ_CONSOLE_OPEN=<file> takes the open's command line instead
-// of starting it (its child ends at once, with CHATQ_CONSOLE_OPEN_EXIT, 0 if
-// none), so a test sees the line and starts no VS Code.
+// Test seams: CHATQ_CONSOLE_OPEN=<file> takes a line naming the open instead
+// of starting it (it ends at once, with CHATQ_CONSOLE_OPEN_EXIT, 0 if none),
+// so a test sees the line and starts no VS Code.
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -58,11 +56,10 @@ const CONTINUE_WAIT: Duration = Duration::from_secs(20);
 /// How often an open's child is looked at.
 const POLL: Duration = Duration::from_millis(100);
 
-/// An open's child: the native worker's steps, PowerShell, or the test's
-/// seam, which has ended already.
+/// An open under way: the worker's steps, or the test's seam, which has ended
+/// already.
 enum Kid {
     Native(Receiver<Step>),
-    Real(open::Child),
     Seam(i64),
 }
 
@@ -71,7 +68,7 @@ enum Kid {
 enum Look {
     Going,
     Ended(i64),
-    /// the native open could not answer and wrote nothing: PowerShell may
+    /// the open could not be answered and wrote nothing
     Fell(String),
 }
 
@@ -79,16 +76,14 @@ impl Kid {
     fn look(&self) -> Look {
         match self {
             Kid::Native(rx) => native_look(rx),
-            Kid::Real(c) => c.exited().map_or(Look::Going, Look::Ended),
             Kid::Seam(code) => Look::Ended(*code),
         }
     }
 }
 
 /// The native worker's steps taken up: `Judged` is for the panel, which looks
-/// for the window from there (the console raises none), `Done` is the exit the
-/// PowerShell child would have had, and a worker that went without one ended
-/// with 1.
+/// for the window from there (the console raises none), `Done` is the open's
+/// exit code, and a worker that went without one ended with 1.
 fn native_look(rx: &Receiver<Step>) -> Look {
     loop {
         match rx.try_recv() {
@@ -112,9 +107,6 @@ fn end_words(title: &str, code: i64) -> (Say, Option<String>) {
 struct Opening {
     kid: Kid,
     at: Instant,
-    /// the PowerShell child's script and command line, for a Fallback
-    script: String,
-    cmd: String,
     /// the snapshot row's key, "" for a pool row: `opened` is for the first
     row_key: String,
     sid8: String,
@@ -181,8 +173,7 @@ pub(super) fn continue_verb(ids: &[String]) -> Option<String> {
 }
 
 /// `ask-leave <keys>`: the keys the ask carries, as drawn
-/// (`Invoke-ChatOverlayAskAnswer` of the WPF overlay, 'leave' on the
-/// header button's tag).
+/// (the header's 'leave' button).
 pub(super) fn leave_verb(ask: &Value) -> Option<String> {
     let keys: Vec<&str> = get(ask, "keys")?
         .as_array()?
@@ -271,8 +262,7 @@ impl Shell {
     }
 
     /// Continue all: every chat of the Cut off list as drawn, the search's
-    /// pick of them (`Invoke-ChatConsoleContinue` on
-    /// `Con.ChatItems` of kind cutoff).
+    /// pick of them.
     fn continue_all(&self) -> Answered {
         let ids: Vec<String> = {
             let st = self.list.borrow();
@@ -359,10 +349,9 @@ impl Shell {
         self.dont_continue(&job, &f.id)
     }
 
-    /// [Invoke-ChatConsoleDontContinue](src/auto-continue.ps1): the continue
-    /// auto-continue queued, by its job id, else the chat's first one, taken
-    /// out of the queue by "the console" - its marker stays, so the cut-off is
-    /// not queued again. The one entry for a row and for a queued job
+    /// The continue auto-continue queued, by its job id, else the chat's first
+    /// one, taken out of the queue by "the console" - its marker stays, so the
+    /// cut-off is not queued again. The one entry for a row and for a queued job
     /// (`session_id` may be empty then).
     pub(super) fn dont_continue(&self, job_id: &str, session_id: &str) -> Answered {
         let env = Env::real(Flavour::Desktop);
@@ -415,9 +404,8 @@ impl Shell {
 
     // ---- K25: Open, Watch --------------------------------------------------
 
-    /// The row's open (`Invoke-ChatOverlayOpen`):
-    /// the open on a thread of this process (open_native.rs), or with
-    /// CHATQ_OPEN=ps the hidden PowerShell that runs Show-ChatFresh; waited
+    /// The row's open:
+    /// the open on a thread of this process (open_native.rs); waited
     /// for 60 s at most. The window is not brought forward as the panel's
     /// raise does: the console is the window the user works in, so a native
     /// open's `Judged` is let go by.
@@ -429,10 +417,8 @@ impl Shell {
     }
 
     /// The open of a chat's row: a list line's, or a job's own
-    /// (`Get-ChatConsoleJobRow`: provider, session, folder and
-    /// title). `row_key` is the snapshot row's, "" where there is none. Native
-    /// unless CHATQ_OPEN=ps or the CHATQ_CONSOLE_OPEN seam is set; a native open
-    /// that falls back starts the PowerShell child (open_poll).
+    /// (provider, session, folder and
+    /// title). `row_key` is the snapshot row's, "" where there is none.
     pub(super) fn open_chat(&self, row: Value, title: String, row_key: String) -> Answered {
         let f = Found {
             id: s(&row, "sessionId"),
@@ -453,13 +439,10 @@ impl Shell {
         if self.acts.borrow().opening.is_some() {
             return self.answer("a moment - an open is running", "dim");
         }
-        let (script, home) = {
+        let home = {
             let feed = self.feed.borrow();
             let ui = feed.raw().and_then(|r| get(r, "ui"));
-            (
-                ui.map(|u| s(u, "script")).unwrap_or_default(),
-                ui.map(|u| s(u, "claudeHome")).unwrap_or_default(),
-            )
+            ui.map(|u| s(u, "claudeHome")).unwrap_or_default()
         };
         let home = if home.is_empty() {
             self.claude_home().to_string_lossy().into_owned()
@@ -468,35 +451,25 @@ impl Shell {
         };
         let sid = s(&f.row, "sessionId");
         let pids = nv::row_terminal_pids(&f.row);
-        // "" for a terminal's open: PowerShell has no such chat (open_fell)
-        let cmd = if pids.is_empty() {
-            open::command(
-                &script,
-                &sid,
-                &s(&f.row, "cwd"),
-                &f.title,
-                &home,
-                &open::env_now(),
-            )
-        } else {
-            String::new()
-        };
         let sid8: String = sid.chars().take(8).collect();
         let kid = match std::env::var_os("CHATQ_CONSOLE_OPEN") {
             Some(file) => {
-                if let Err(e) = fsx::append(Path::new(&file), &format!("{cmd}\n")) {
+                let line = format!(
+                    "open -SessionId '{sid}' -Cwd '{}' -ConfigDir '{home}'\n",
+                    s(&f.row, "cwd")
+                );
+                if let Err(e) = fsx::append(Path::new(&file), &line) {
                     selflog::line(&format!("console: the open's seam not written: {e}"));
                 }
                 let code = std::env::var("CHATQ_CONSOLE_OPEN_EXIT")
                     .ok()
                     .and_then(|c| c.trim().parse().ok())
                     .unwrap_or(0);
-                Some(Kid::Seam(code))
+                Kid::Seam(code)
             }
-            None if open_native::wanted_for(&nv::row_watch_job(&f.row), &pids) => {
+            None => {
                 open::grant(&open::code_pids());
-                selflog::line(&format!("console: open: {sid8} native"));
-                Some(Kid::Native(open_native::start(ChipIn {
+                Kid::Native(open_native::start(ChipIn {
                     sid: sid.clone(),
                     cwd: s(&f.row, "cwd"),
                     title: f.title.clone(),
@@ -504,19 +477,9 @@ impl Shell {
                     data: self.paths.data(),
                     watch_job: nv::row_watch_job(&f.row),
                     pids,
-                })))
+                    transcript: None,
+                }))
             }
-            None => {
-                open::grant(&open::code_pids());
-                open::spawn(&script, &cmd).map(Kid::Real)
-            }
-        };
-        let Some(kid) = kid else {
-            selflog::line("console: open: its child did not start");
-            let say = open_say(&f.title, "nostart", 0);
-            let said = self.answer(&say.text, say.tone);
-            self.opened(&f.row_key, "nostart");
-            return said;
         };
         selflog::line(&format!("console: open: {sid8}"));
         self.say(
@@ -527,8 +490,6 @@ impl Shell {
         st.opening = Some(Opening {
             kid,
             at: Instant::now(),
-            script,
-            cmd,
             row_key: f.row_key,
             sid8,
             title: f.title,
@@ -560,9 +521,8 @@ impl Shell {
         }
     }
 
-    /// Update-ChatOverlayOpen: the child's end taken at once, or 60 s of
-    /// waiting given up. A native open that fell back goes on as the
-    /// PowerShell child, under the same 60 s.
+    /// The open's end taken at once, or 60 s of
+    /// waiting given up.
     fn open_poll(&self) {
         let look = {
             let st = self.acts.borrow();
@@ -600,30 +560,15 @@ impl Shell {
         }
     }
 
-    /// Native cannot answer, and wrote nothing: the PowerShell child opens it.
+    /// The open cannot be answered, and nothing was written.
     fn open_fell(&self, why: &str) {
-        let Some(mut o) = self.acts.borrow_mut().opening.take() else {
+        let Some(o) = self.acts.borrow_mut().opening.take() else {
             return;
         };
-        selflog::line(&format!(
-            "console: open: {} native fell back - {why}",
-            o.sid8
-        ));
-        let child = (!o.cmd.is_empty())
-            .then(|| open::spawn(&o.script, &o.cmd))
-            .flatten();
-        match child {
-            Some(child) => {
-                o.kid = Kid::Real(child);
-                self.acts.borrow_mut().opening = Some(o);
-            }
-            None => {
-                selflog::line("console: open: its child did not start");
-                let say = open_say(&o.title, "nostart", 0);
-                self.say(&say.text, say.tone);
-                self.opened(&o.row_key, "nostart");
-            }
-        }
+        selflog::line(&format!("console: open: {} not opened - {why}", o.sid8));
+        let say = open_say(&o.title, "nostart", 0);
+        self.say(&say.text, say.tone);
+        self.opened(&o.row_key, "nostart");
     }
 
     fn claude_home(&self) -> PathBuf {
@@ -783,7 +728,7 @@ mod tests {
     }
 
     #[test]
-    fn a_native_fallback_asks_for_the_powershell_child() {
+    fn a_native_fallback_is_seen_as_one() {
         let (_tx, kid) = native(&[Step::Fallback("no transcript".into())]);
         assert_eq!(kid.look(), Look::Fell("no transcript".into()));
     }

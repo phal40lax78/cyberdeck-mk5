@@ -1,6 +1,5 @@
-//! The codex provider of [src/providers.ps1](src/providers.ps1): its
-//! `Discover`, `Describe` and `IsEmpty`, [Read-CodexPrompt] and
-//! [Get-CodexThreadNames].
+//! The codex provider of the index: its `Discover`, `Describe` and
+//! `IsEmpty`, the prompt read and the thread names.
 
 use super::Rec;
 use super::scan::{self, Found};
@@ -59,7 +58,7 @@ pub(crate) fn rollouts(home: &Path) -> Vec<(String, PathBuf)> {
         .collect()
 }
 
-/// Get-CodexThreadNames: Codex names a thread itself and keeps the name in
+/// The thread names: Codex names a thread itself and keeps the name in
 /// `session_index.jsonl`, never in the rollout. Read as UTF-8, a line at a
 /// time; the last line for an id wins.
 pub(crate) fn thread_names(home: &Path, fl: Flavour) -> Names {
@@ -80,8 +79,8 @@ pub(crate) fn thread_names(home: &Path, fl: Flavour) -> Names {
     map
 }
 
-/// Read-CodexPrompt: what the user typed on a `role: user` line, or None
-/// ([codex_prompt], which the phone's turns read with too).
+/// What the user typed on a `role: user` line, or None ([codex_prompt], which
+/// the phone's turns read with too).
 pub(crate) fn read_prompt(line: &str, fl: Flavour, zone: Zone) -> Option<String> {
     codex_prompt(&mut Line::parse(line.as_bytes(), fl, zone)?, fl)
 }

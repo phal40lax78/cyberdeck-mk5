@@ -4,7 +4,7 @@
 // <data folder>/logs/overlay-panel.log, a sample a minute, so its host's
 // data folder holds all it writes (main.rs). Past 1 MB a log is moved to
 // <name>.1, over the one before, and begun again, as the tool's own logs
-// are (Add-ChatqLogLine, src/queue.ps1): two of them at most.
+// are: two of them at most.
 // The figures a sample gives are the system's own: selflog/win.rs on Windows,
 // mac/selflog.rs on a Mac.
 
@@ -25,7 +25,7 @@ pub use sys::counts;
 pub(crate) use sys::thread_count;
 
 const MB: f64 = 1024.0 * 1024.0;
-/// Past this a log is moved aside (Add-ChatqLogLine's 1 MB).
+/// Past this a log is moved aside (the tool's logs' 1 MB).
 const ROLL: u64 = 1024 * 1024;
 
 #[derive(Debug)]

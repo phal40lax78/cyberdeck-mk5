@@ -30,7 +30,7 @@ use crate::fsx;
 use crate::live::procs;
 use crate::live::types::Proc;
 use crate::paths::Paths;
-use crate::runenv;
+use crate::runenv::{self, System};
 use crate::time::{Flavour, Instant, Zone, parse_stamp, stamp_utc};
 use chrono::{Datelike, Timelike};
 use cli::Refusal;
@@ -56,8 +56,7 @@ pub const KEEP_ENDED: usize = 20;
 /// Ended logs beyond this many bytes in all are removed, oldest first.
 pub const LOG_BYTES_MAX: u64 = 200 * 1024 * 1024;
 /// How far a command's start may differ from the recorded one for it to be
-/// the same process: the 30 s of
-/// [Test-ChatqClaudeProcess](src/watcher.ps1), in FILETIME ticks.
+/// the same process: 30 s, in FILETIME ticks.
 pub const START_TOLERANCE_TICKS: u64 = 30 * 10_000_000;
 /// The log is read in chunks this big.
 pub const CHUNK: usize = 64 * 1024;
@@ -212,9 +211,9 @@ pub struct View {
     pub unwatched: bool,
 }
 
-/// [Test-ChatqClaudeProcess](src/watcher.ps1)'s start test: a start that is
-/// unknown on either side passes, as everywhere here; else the two agree to
-/// within [START_TOLERANCE_TICKS].
+/// The start test of a Claude process: a start that is unknown on either side
+/// passes, as everywhere here; else the two agree to within
+/// [START_TOLERANCE_TICKS].
 pub fn start_matches(recorded: Option<u64>, actual: Option<u64>) -> bool {
     match (recorded, actual) {
         (Some(a), Some(b)) => a.abs_diff(b) <= START_TOLERANCE_TICKS,
@@ -738,7 +737,8 @@ pub fn mcp_env_filter(env: &[(String, String)]) -> Vec<(String, String)> {
 
 /// The environment block of a run's command, from its supervisor's own `env`:
 /// [without_run_vars], then [mcp_env_filter] for an MCP run, as
-/// [runenv::block] writes it.
+/// [runenv::block] writes it on Windows, where alone a command is run
+/// (DEFERRED.md "Runs off Windows"): the filters above read names case-blind.
 pub fn child_block(env: &[(String, String)], by: By) -> Vec<String> {
     let env = without_run_vars(env);
     let env = if by == By::Mcp {
@@ -746,7 +746,7 @@ pub fn child_block(env: &[(String, String)], by: By) -> Vec<String> {
     } else {
         env
     };
-    runenv::block(&env, Flavour::Core)
+    runenv::block(&env, Flavour::Core, System::Windows)
 }
 
 /// The command line of the shell that runs a command, built by hand so

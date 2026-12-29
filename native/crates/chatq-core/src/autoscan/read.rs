@@ -1,5 +1,5 @@
 //! What the auto scan reads that the rest of the core does not: the transcript
-//! text readers the collector's [Describe](src/providers.ps1) of a chat uses
+//! text readers the collector's describing of a chat uses
 //! (over this crate's own [crate::transcript] ones), the sidecar title file,
 //! and the sort PowerShell's `Sort-Object` runs.
 //!
@@ -59,7 +59,7 @@ fn culture_starts(text: &str, needle: &str, fl: Flavour) -> bool {
     let mut h = text.chars().filter(|&c| !ignorable(c, fl));
     needle.chars().all(|n| h.next() == Some(n)) && !h.next().is_some_and(combining)
 }
-/// A whole file as [Read-ChatAllText](src/core.ps1)'s `StreamReader` reads
+/// A whole file as PowerShell's `StreamReader` read
 /// it, where its first bytes are a UTF-16 or UTF-32 mark: the mark dropped
 /// and the rest decoded as that mark names. None for any other file, which
 /// the caller reads as it always did (a UTF-8 mark and none alike).
@@ -85,7 +85,7 @@ pub fn ne_word(v: Option<&Value>, word: &str) -> bool {
         Some(_) => true,
     }
 }
-/// Test-ChatNoise under the PowerShell `fl`: its `-like` folds case as
+/// The noise test under the PowerShell `fl`: its `-like` folds case as
 /// that edition's does.
 pub fn is_noise_in(text: &str, fl: Flavour) -> bool {
     culture_starts(text, "<", fl)
@@ -93,7 +93,7 @@ pub fn is_noise_in(text: &str, fl: Flavour) -> bool {
         || like_has(text, "system-reminder", fl)
         || like_starts(text, "[Request interrupted", fl)
 }
-/// Read-ClaudePrompt with pwsh 7's dates made in `zone`.
+/// The typed-prompt reader with pwsh 7's dates made in `zone`.
 pub fn read_claude_prompt_in(line: &str, fl: Flavour, zone: Zone) -> Option<String> {
     if like_has(line, "\"tool_result\"", fl)
         || like_has(line, "\"isMeta\":true", fl)
@@ -127,7 +127,7 @@ pub fn read_claude_prompt_in(line: &str, fl: Flavour, zone: Zone) -> Option<Stri
 pub fn content_parts(o: &mut Rec, ptr: &str, c: &Value) -> String {
     typed_parts(o, ptr, c, "text")
 }
-/// Get-ChatJsonLines under the PowerShell `fl`: its line ends are a culture
+/// The JSONL line reader under the PowerShell `fl`: its line ends are a culture
 /// search (pwsh 7 takes no LF of a CRLF), its skip words `-like`.
 pub fn json_lines_in(text: &str, marker: &str, max: usize, fl: Flavour) -> Vec<String> {
     let mut out = Vec::new();
@@ -153,10 +153,10 @@ pub fn json_lines_in(text: &str, marker: &str, max: usize, fl: Flavour) -> Vec<S
     out
 }
 
-/// Get-ChatJsonLines' own `-Skip` words.
+/// The line reader's own skip words.
 const SKIP: [&str; 3] = ["\"tool_result\"", "\"isMeta\":true", "system-reminder"];
 
-/// Get-ChatJsonLines `-FromEnd`: the last `max` whole lines holding
+/// The line reader from the end: the last `max` whole lines holding
 /// `marker`, kept in file order, found back from the end.
 pub fn json_lines_back_in(text: &str, marker: &str, max: usize, fl: Flavour) -> Vec<String> {
     json_lines_back(text, &[marker], max, &SKIP, fl)

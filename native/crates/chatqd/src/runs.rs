@@ -13,7 +13,7 @@
 //! stderr on the run's log file, which the command writes itself, so the log
 //! outlives the supervisor.
 
-use crate::sys::{self, Kind};
+use crate::sys;
 use chatq_core::fsx;
 use chatq_core::live::procs;
 use chatq_core::paths::Paths;
@@ -163,8 +163,7 @@ fn launch_held(p: &Paths, id: &str, exe: &Path) -> io::Result<u32> {
         .filter(|h| !h.is_empty())
         .unwrap_or_else(|| p.root.clone());
     let exe = exe.to_string_lossy();
-    let start =
-        |breakaway| sys::launch(Kind::Native, &exe, &args, &home, "", breakaway, &mut |_| {});
+    let start = |breakaway| sys::launch(&exe, &args, &home, "", breakaway, &mut |_| {});
     match start(true) {
         Err(e) if e.raw_os_error() == Some(ACCESS_DENIED) => start(false),
         r => r,

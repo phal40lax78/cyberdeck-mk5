@@ -145,6 +145,7 @@ struct Shared {
     free: u64,
     /// the firmware it took and runs since
     fw: Option<String>,
+    ui: Option<String>,
     /// the last `cfg`'s skin, and the pack on show
     wanted: String,
     wears: String,
@@ -158,6 +159,9 @@ impl Shared {
         stat["free"] = json!(self.free);
         if let Some(fw) = &self.fw {
             stat["fw"] = json!(fw);
+        }
+        if let Some(ui) = &self.ui {
+            stat["ui"] = json!(ui);
         }
         stat["packs"] = self
             .packs
@@ -574,6 +578,7 @@ fn store(offer: &Value, got: Vec<u8>, o: &FakeOpts, g: &mut Shared) -> &'static 
     if offer["name"] == FIRMWARE {
         if !o.back {
             g.fw = offer["fw"].as_str().map(str::to_string);
+            g.ui = offer["ui"].as_str().map(str::to_string);
         }
         g.stored.push((FIRMWARE.into(), got));
         return "";

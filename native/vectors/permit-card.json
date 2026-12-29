@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "New-ChatqPermitCardJson and Get-ChatqPermitPushText (src/permit.ps1) of a request: input.tool, the excerpt {what, detail, hidden}, the job {title, cwd, seq}, input.until, the digest '0123456789abcdefghijkl' -> {card (its text), push (in a zone of UTC+9, en-US)}. Rust: permitcard",
   "cases": [
     {

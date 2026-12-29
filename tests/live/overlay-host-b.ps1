@@ -608,8 +608,8 @@ $sc['open-wait-logs.1'] = @{ What = 'five opens from the tiles (idle with tab, i
             $got += , @($s[0], $m1.Success, $m2.Success, $laps)
             Check $id ($ended -and $m1.Success -and $m2.Success) "$($s[0]): panel log '$($m1.Value)', watcher.log '$($m2.Groups[2].Value)' in $($m2.Groups[3].Value) ms ($($m2.Groups[4].Value)); the wait is held by '$($top.Key)' ($($top.Value) ms of $($m1.Groups[2].Value))"
             if ($m1.Success -and $m2.Success) {
-                Check $id ([int]$m1.Groups[2].Value -ge [int]$m2.Groups[3].Value) "$($s[0]): the child's whole run ($($m1.Groups[2].Value) ms, its process start included) is not shorter than Show-ChatFresh's own ($($m2.Groups[3].Value) ms)"
-                # the native chip open (chip.rs) leads its laps with a bare 'native' where Show-ChatFresh writes 'start N'; the lap parser above drops 'native' (no number), so the lead is matched on the raw text
+                Check $id ([int]$m1.Groups[2].Value -ge [int]$m2.Groups[3].Value) "$($s[0]): the child's whole run ($($m1.Groups[2].Value) ms, its process start included) is not shorter than the show line's own ($($m2.Groups[3].Value) ms)"
+                # the native chip open (chip.rs) leads its laps with a bare 'native'; the lap parser above drops 'native' (no number), so the lead is matched on the raw text
                 Check $id (($m2.Groups[4].Value -match '^(native|start \d+)') -and $laps.Contains('find') -and $laps.Contains('live')) "$($s[0]): the line names the steps it went through (native or start, find, live): $($m2.Groups[4].Value)"
             }
             $null = Send-HbDrive $ov 'hover -' -SettleMs 700
@@ -669,7 +669,7 @@ $sc['panel-usage-refresh.1'] = @{ What = 'the gauge click: live usage off says s
         Check $id ($w4.Seen -contains 'just asked') "a second click within 20 s says just asked: $($w4.Seen -join ' | ')"
         Check $id ((Get-HbLog $rig) -match 'usage: the login expired') "overlay.log says why nothing was fetched: $(((Get-HbLog $rig) -split "`r?`n" | Where-Object { $_ -match 'usage:' } | Select-Object -First 1))"
         Stop-HbHost $rig
-        Write-Host "TIER0 $id : the words 'checked HH:mm:ss' (10 s after an answer) and 'not asked - wait' (inside a named wait): native/vectors/overlay-usage-live.json (cases checked and not asked - wait) through tests/vectors/overlay-usage-live.ps1 and the usage.rs note tests (cargo test -p chatq-overlay-collect usage)"
+        Write-Host "TIER0 $id : the words 'checked HH:mm:ss' (10 s after an answer) and 'not asked - wait' (inside a named wait): native/vectors/overlay-usage-live.json (cases checked and not asked - wait) through the usage.rs note tests (cargo test -p chatq-overlay-collect usage)"
         Hand $id 'by hand: "checked HH:mm:ss" after a real answer and "not asked - wait" in a real 429 Retry-After wait: this PC''s expired login never answers and the endpoint is never asked here; Codex''s last run is read from a fake rollout file, Copilot with a real gh login'
         # cyberdeck -Print with gh logged in: Copilot's line, its time moves
         $rig2 = New-HbRig 'usage40-print' @{ liveUsage = $false; copilotUsage = $true; codexUsage = $false; antigravityUsage = $false }
@@ -1067,11 +1067,6 @@ $sc['under-way-hold.1'] = @{ What = 'the loader''s version bumped on a running h
         $ended = $rig.Host.WaitForExit(30000)
         Check $id $ended "the host process ended to restart (exit $(if ($rig.Host.HasExited) { $rig.Host.ExitCode } else { 'still running' }); no exe is staged in bin\1.3.99, so nothing relaunched in this sandbox)"
         Stop-HbHost $rig -Kill
-        # CHATQ_RUST_HOST=0: ignored on Windows since 0.12.0, said once a version
-        $rig2 = New-HbRig 'hold-ps' @{ recent = 5 } $null @{ CHATQ_RUST_HOST = '0' }
-        $r = Invoke-HbPs $rig2 'psnote' 'Write-ChatOverlayPsHostNote'
-        $line = @((Get-HbLog $rig2) -split "`r?`n" | Where-Object { $_ -match 'is ignored on Windows since 0\.12\.0' }) | Select-Object -First 1
-        Check $id ($r.Exit -eq 0 -and $line -match 'CHATQ_RUST_HOST=0 is ignored on Windows since 0\.12\.0') "not a repeat of the hold (the PowerShell host was removed in 0.12.0): Write-ChatOverlayPsHostNote with CHATQ_RUST_HOST=0 logs '$(([string]$line) -replace '^\S+\s+', '')'"
         Write-Host "TIER0 $id : the 10 minute bound (held 10 min by the panel): cargo test -p chatq-overlay-collect host::life CodeHold and host::tests with code_wait_max 0"
         Hand $id 'by hand: the real 10 minute bound (the loader hold here is 5 s), Win+L clearing the pointer ("ui: nothing under way"), and the headless PowerShell host (obsolete: removed in 0.12.0)' } }
 

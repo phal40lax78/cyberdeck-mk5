@@ -15,7 +15,7 @@ it.
 - The output of `chatdoctor`.
 - The version: run `chat` and read the last lines, or take it from the
   extension's page in VS Code.
-- Your Windows and PowerShell versions (`$PSVersionTable`).
+- Your Windows (or macOS) and PowerShell versions (`$PSVersionTable`).
 - What you did, what you expected and what happened.
 
 Do not paste tokens or the contents of `~/.claude/.credentials.json`.

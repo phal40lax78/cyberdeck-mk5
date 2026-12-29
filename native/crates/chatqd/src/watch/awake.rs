@@ -1,9 +1,9 @@
-//! [Set-ChatqKeepAwake](src/watcher.ps1): hold off system sleep for a wait
+//! Hold off system sleep for a wait
 //! worth holding it for. The display may still turn off.
 
 use crate::sys::Awake;
 
-/// `None` until the first call, as `$script:ChatqAwake` starts unset, so the
+/// `None` until the first call, so the
 /// first "off" still goes out; after that a repeat changes nothing.
 #[derive(Default)]
 pub struct KeepAwake {

@@ -25,14 +25,13 @@
 // so the list is also looked at once after activation, and a window that
 // came back up older than what is installed gets the notice.
 //
-// "Working" is the script's word (Get-ChatHostWork, src/host-work.ps1): the
+// "Working" is chatq-cli host-work's word: the
 // chats whose claude runs under this extension host, each one busy, waiting
 // on a prompt, with a workflow or background agent out, or with a queued
-// run going into it - Test-ChatIdle's judgement, made of one window. The
+// run going into it - the idle judgement, made of one window. The
 // reloads chatq itself asks for go through the same word (guardReload).
 const fs = require('fs');
 const path = require('path');
-const cp = require('child_process');
 const setup = require('./setup');
 
 // lazily: the tests load this file with the vscode module stubbed out
@@ -76,7 +75,7 @@ const texts = {
     settling: '$(debug-restart) Chat Manager: reloads once the chats here stay idle a minute',
     tasks: '$(debug-restart) Chat Manager: reloads when the queued tasks are done',
     unchecked: '$(debug-restart) Chat Manager: reload waits - the chats here could not be checked',
-    tooOld: '$(debug-restart) Chat Manager: reload waits - the scripts in the tool folder are too old to check the chats here',
+    tooOld: '$(debug-restart) Chat Manager: reload waits - the program in the tool folder is too old to check the chats here',
     waitTip: v => 'Cyberdeck Mk.5 ' + v + ' loads when this window reloads. That waits until no chat here works. Click to cancel.',
     cancelled: v => 'The reload is off. Cyberdeck Mk.5 ' + v + ' loads the next time this window reloads.',
     failed: v => 'Cyberdeck Mk.5 ' + (v || '') + ' is installed, but this window could not be reloaded to load it. Try again, or reload it yourself (Developer: Reload Window).',
@@ -94,8 +93,8 @@ let running = null;
 const said = new Set();
 // the wait for idle chats, while there is one
 let wait = null;
-// why the last look gave nothing: 'old' when the tool folder's scripts have
-// no Get-ChatHostWork, 'failed' otherwise, '' after one that answered
+// why the last look gave nothing: 'old' when the tool folder's chatq-cli has
+// no host-work, 'failed' otherwise, '' after one that answered
 let lookWhy = '';
 
 // ~/.vscode/extensions/extensions.json - VS Code's own list of what is
@@ -160,46 +159,26 @@ function apiNow() {
     return x && x.packageJSON && x.packageJSON.version ? { version: String(x.packageJSON.version), stamp: null } : null;
 }
 
-// What the look runs after the loader: Get-ChatHostWork for this host, in
-// the Claude home this window's Claude extension uses, printed as one line.
-// Scripts older than 0.9.0 have no Get-ChatHostWork, and PowerShell would
-// only say so on stderr and exit 0: they say so on stdout instead.
-// Every look also leaves its note of what works here (Save-ChatHostWorkNote,
-// data/host-work/<host pid>.json), with when this host started (hostStart,
-// epoch ms) so the note is not read for another process given its pid: a
-// reload that goes ahead under working chats - Reload now, Reload anyway -
-// leaves the note behind, and the overlay offers to continue what it cut
-// off. Scripts without that function look as before.
-const TOO_OLD = 'chatq: no Get-ChatHostWork';
-function hostWorkCommand(hostPid, home, hostStart) {
-    const start = Number.isFinite(hostStart) && hostStart > 0 ? Math.trunc(hostStart) : 0;
-    return 'if (-not (Get-Command Get-ChatHostWork -EA SilentlyContinue)) { [Console]::Out.WriteLine(\'' + TOO_OLD + '\') } else { ' +
-        'Remove-Variable r -EA SilentlyContinue; $r = Get-ChatHostWork -HostPid ' + Math.trunc(hostPid) +
-        (home ? ' -ConfigDir ' + setup.psQuote(home) : '') + '; [Console]::Out.WriteLine((ConvertTo-ChatHostWorkJson $r)); ' +
-        'if (Get-Command Save-ChatHostWorkNote -EA SilentlyContinue) { Save-ChatHostWorkNote $r -HostStart ' + start + ' } }';
+// What the look asks chatq-cli for: host-work for this host, in the Claude
+// home this window's Claude extension uses. Every look also leaves its note
+// of what works here (data/host-work/<host pid>.json), with when this host
+// started (hostStart, epoch ms) so the note is not read for another process
+// given its pid: a reload that goes ahead under working chats - Reload now,
+// Reload anyway - leaves the note behind, and the overlay offers to continue
+// what it cut off.
+function hostWorkArgs(hostPid, home, start) {
+    const a = ['host-work', '--host-pid', String(Math.trunc(hostPid)), '--host-start', String(Number.isFinite(start) && start > 0 ? Math.trunc(start) : 0)];
+    if (home) a.push('--claude', home);
+    return a;
 }
 
 // When this extension host started, in epoch ms: what the note names it by
-// beside its pid (Test-ChatHostAlive allows 5 s either way)
+// beside its pid (the reader allows 5 s either way)
 function hostStart() { return Math.round(Date.now() - process.uptime() * 1000); }
 
-// Why a look gave nothing, for the log and the status bar: the tool
-// folder's scripts too old to have Get-ChatHostWork - one set up before
-// 0.9.0, or a git checkout, which setup never copies into - else the error
-// and the first line PowerShell wrote to stderr. Pure.
-function lookFailure(err, stdout, stderr) {
-    if (String(stdout || '').split(/\r?\n/).some(l => l.trim() === TOO_OLD)) {
-        return { old: true, text: 'the scripts in the tool folder are older than 0.9.0 (no Get-ChatHostWork) - set the tool folder up again, or update it' };
-    }
-    const first = String(stderr || '').split(/\r?\n/).map(l => l.trim()).find(l => l) || '';
-    return { old: false, text: (err ? err.message : 'no answer') + (first ? ' - ' + first : '') };
-}
-
 const WHYS = ['', 'turn', 'prompt', 'run', 'background'];
-// The last line that is JSON, every field the right type - else null. Pure.
-function parseHostWork(stdout) {
-    let o;
-    try { o = JSON.parse(setup.lastSaid(stdout, /^\{/)); } catch (e) { return null; }
+// The answer, every field the right type - else null. Pure.
+function parseHostWork(o) {
     if (!o || !Number.isInteger(o.hostPid) || typeof o.known !== 'boolean' || !Array.isArray(o.chats)) return null;
     for (const c of o.chats) {
         if (!c || typeof c.sessionId !== 'string' || !WHYS.includes(c.why) || typeof c.written !== 'boolean') return null;
@@ -208,28 +187,21 @@ function parseHostWork(stdout) {
     return o;
 }
 
-// One look at this window's chats: the script's verdict, parsed, or null
-// when it could not be had - no scripts in the tool folder, no PowerShell,
-// or no answer within timing.look. Through the tool folder's loader, as
-// Show it's check is; replaced by the tests through the exports.
+// One look at this window's chats: chatq-cli's answer, or null when it could
+// not be had - no loader in the tool folder, no program or one that cannot do
+// it, or no answer within timing.look. Replaced by the tests through the
+// exports.
 function hostWork(hostPid) {
     const io = ext()._overlayIo;
-    const loader = path.join(ext()._toolFolder(), setup.LOADER);
+    const folder = ext()._toolFolder();
+    const loader = path.join(folder, setup.LOADER);
     if (!io.exists(loader)) { log('the chats here cannot be checked: no ' + loader); return Promise.resolve(null); }
-    const exe = io.powershell(io.platform());
-    if (!exe) { log('the chats here cannot be checked: no PowerShell found'); return Promise.resolve(null); }
-    const args = setup._psArgs(loader, hostWorkCommand(hostPid, ext()._claudeHome(), hostStart()));
-    return new Promise(resolve => {
-        cp.execFile(exe, args, { timeout: timing.look, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
-            const v = parseHostWork(stdout);
-            if (err || !v) {
-                const f = lookFailure(err, stdout, stderr);
-                lookWhy = f.old ? 'old' : 'failed';
-                log('checking the chats here failed: ' + f.text);
-            }
-            else lookWhy = '';
-            resolve(v);
-        });
+    const args = hostWorkArgs(hostPid, ext()._claudeHome(), hostStart());
+    return setup._askCli(folder, args, { platform: io.platform(), timeout: timing.look }).then(r => {
+        const v = r.why ? null : parseHostWork(r.json);
+        lookWhy = v ? '' : r.why === 'old' ? 'old' : 'failed';
+        if (!v) log('checking the chats here failed: ' + (r.detail || 'an answer of another shape'));
+        return v;
     });
 }
 
@@ -378,7 +350,7 @@ function movedSince(v, since) {
 }
 
 // When a chat was last at work, in ms: the last "timestamp" in text, as
-// Get-ChatLastStamp (src/core.ps1) reads it - opening a chat writes records
+// chatq reads it - opening a chat writes records
 // that carry none. Never later than cap; NaN when text holds none. Pure.
 function lastStamp(text, cap) {
     const re = /"timestamp"\s*:\s*"([^"]+)"/g;
@@ -389,7 +361,7 @@ function lastStamp(text, cap) {
 }
 
 // When a transcript was last written by a chat at work, in ms (lastStamp),
-// as Get-ChatLastWritten (src/chatrm.ps1) reads it - a tab a reload brought
+// as chatq reads it - a tab a reload brought
 // back touches its file, and read as written it held the reload for
 // nothing. The last 64 KB only; no timestamp there, the file's own time.
 // Never later than that. Throws when the file cannot be read.
@@ -532,9 +504,9 @@ function activate(context) {
 }
 
 module.exports = {
-    activate, texts, timing, ID, WAIT, NOW, GO, LATER, AGAIN, CANCEL, RESTART, TOO_OLD, lastStamp,
+    activate, texts, timing, ID, WAIT, NOW, GO, LATER, AGAIN, CANCEL, RESTART, lastStamp,
     _readInstalled: readInstalled, _entryOf: entryOf, _installKey: installKey, _noteRunning: noteRunning, _ownProfile: ownProfile,
-    _parseHostWork: parseHostWork, _hostWorkCommand: hostWorkCommand, _hostStart: hostStart, _lookFailure: lookFailure, _workingOf: workingOf, _namesOf: namesOf,
+    _parseHostWork: parseHostWork, _hostWorkArgs: hostWorkArgs, _lookWhy: () => lookWhy, _hostStart: hostStart, _workingOf: workingOf, _namesOf: namesOf,
     _checkInstall: checkInstall, _notice: notice, _startWait: startWait, _stopWait: stopWait, _poll: poll, _cancel: cancel,
     _guardReload: guardReload, _said: said, _wait: () => wait, _running: () => running,
     // replaced by the tests, which start no PowerShell and keep their own clock

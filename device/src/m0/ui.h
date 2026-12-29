@@ -39,6 +39,7 @@ struct Touch {
   int16_t x0, y0;  // where it began
   int16_t x, y;    // where it is, or was when it lifted
   uint32_t at;     // when it began, which may be some passes ago
+  bool two;        // another finger has come down beside it
 };
 const Touch& touch();
 // a finger is down, or one was that touch() has not told of yet

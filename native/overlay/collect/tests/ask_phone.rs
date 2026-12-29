@@ -1,4 +1,4 @@
-//! native/vectors/overlay-ask-phone.json (tests/vectors/overlay-ask-phone.ps1):
+//! native/vectors/overlay-ask-phone.json:
 //! the reset ask's phone alert, as the PowerShell step sends it and the host
 //! does itself ([chatq_overlay_collect::phonesteps::ask_phone]).
 //!
@@ -13,7 +13,7 @@ mod common;
 use chatq_core::paths::Paths;
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_overlay_collect::actions::{ActEnv, Out};
-use chatq_overlay_collect::host::act::{Follow, Job, NativeOp, Run, needs_step};
+use chatq_overlay_collect::host::act::{NativeOp, refusal};
 use chatq_overlay_collect::phonesteps;
 use chrono::{FixedOffset, TimeZone, Utc};
 use common::{Case, Report, load};
@@ -57,6 +57,7 @@ fn env_of(root: &Path, fl: Flavour, starts: &Arc<Mutex<usize>>) -> ActEnv {
         Zone::Fixed(FixedOffset::east_opt(0).unwrap()),
     );
     e.now = Arc::new(pinned);
+    common::chatqd(root, pinned());
     e.respawn.env = Arc::new(|n| (n == "USERPROFILE").then(|| HOME.to_string()));
     let n = starts.clone();
     e.outbox.spawn = Arc::new(move |_, _| {
@@ -129,17 +130,11 @@ fn the_reset_alert_answers_as_the_step_does() {
 }
 
 #[test]
-fn a_config_only_powershell_reads_is_the_steps() {
+fn a_config_that_will_not_read_sends_nothing_and_says_why() {
     let root = fresh("config");
     let starts = Arc::new(Mutex::new(0));
     let env = env_of(&root, Flavour::Desktop, &starts);
-    let job = Job {
-        op: "ask-phone".into(),
-        args: json!({}),
-        run: Run::Native(NativeOp::AskPhone),
-        follow: Follow::AskPhone(Vec::new()),
-    };
-    let asks = || needs_step(NativeOp::AskPhone, &job, &env);
+    let asks = || refusal(NativeOp::AskPhone, &env).is_some();
     assert!(!asks());
     put(&root.join("data").join("config.json"), b"[1, 2]");
     assert!(asks());

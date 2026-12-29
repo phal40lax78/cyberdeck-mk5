@@ -1,16 +1,14 @@
-//! What the post-run decides of the live chats,
-//! each a leaf of Complete-ChatqJobRun that reads or writes a
-//! transcript or the machine's idle clock and answers a plain value. They sit
-//! under `RunLive` in chatqd, which gives them the registry, the process
-//! table, `Paths` and the idle seam.
+//! What the post-run decides of the live chats, each a leaf of the run's end
+//! that reads or writes a transcript or the machine's idle clock and answers a
+//! plain value. They sit under `RunLive` in chatqd, which gives them the
+//! registry, the process table, `Paths` and the idle seam.
 //!
 //! - `late_window`: a window opened the chat while the run went on.
 //! - `new_chat_path` and `held_title`: the new chat's transcript and a held
-//!   title ([Update-ChatqNewChatPath](src/queue.ps1),
-//!   [Update-ChatqHeldTitle](src/queue.ps1)).
-//! - `relist`: [Repair-ChatListed](src/live-chats.ps1).
+//!   title.
+//! - `relist`: a chat listed again.
 //! - [quiet_minutes], [recent_seconds], [user_away] and [show_kind],
-//!   [show_args]: what the run's end asks of [Show-ChatFresh](src/live-chats.ps1)
+//!   [show_args]: what the run's end asks of the chat's fresh show
 //!   and when it asks.
 //!
 //! The transcript readers they use are [crate::transcript]'s. Vector:
@@ -36,12 +34,11 @@ use std::time::SystemTime;
 
 // ---------------------------------------------------------------- late window
 
-/// The late window of Complete-ChatqJobRun: a Claude run that was not live,
+/// The late window of the run's end: a Claude run that was not live,
 /// not cancelled and not fresh looks at the registry again, and a session of
 /// the chat that is interactive (or of no kind), not an SDK's, and started at
 /// or after the run's start is a window opened during the run. `live` is
-/// `Get-ChatqLiveSessions -RegistryOnly`'s entries; `start_of` is
-/// Get-ChatqEntryStart.
+/// the registry's entries; `start_of` gives an entry's start.
 pub fn late_window(
     live: &[Entry],
     sid: &str,
@@ -58,10 +55,9 @@ pub fn late_window(
 
 // ---------------------------------------------------------------- the chat's path and title
 
-/// [Update-ChatqNewChatPath](src/queue.ps1): a Claude job whose `path` is not
-/// there looks for its transcript by the session's id under its `home` (else
-/// `claude_home`), and keeps what it finds as `path` and `group`. True where
-/// it did.
+/// A Claude job whose `path` is not there looks for its transcript by the
+/// session's id under its `home` (else `claude_home`), and keeps what it finds
+/// as `path` and `group`. True where it did.
 pub fn new_chat_path(job: &mut Value, claude_home: &Path, fl: Flavour) -> bool {
     if !ieq(&to_ps_string(get(Some(job), "provider")), "claude")
         || !truthy(get(Some(job), "sessionId"))
@@ -104,12 +100,12 @@ fn is_guid(s: &str) -> bool {
             .all(|(n, p)| p.len() == *n && p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-/// [Set-ChatqAgyChat](src/queue.ps1): a new Antigravity chat has neither id
-/// nor transcript when it is queued. The job takes the id agy's init line
-/// names (`session`) and the transcript's path where agy keeps it
+/// A new Antigravity chat has neither id nor transcript when it is queued. The
+/// job takes the id agy's init line names (`session`) and the transcript's path
+/// where agy keeps it
 /// (`<agy_home>\brain\<id>\.system_generated\logs\transcript.jsonl`), whether
-/// or not agy has written it yet; each only where the job has none, so a
-/// second look at the run's end changes nothing. True where the job changed.
+/// or not agy has written it yet; each only where the job has none, so a second
+/// look at the run's end changes nothing. True where the job changed.
 pub fn adopt_agy_chat(job: &mut Value, session: &str, agy_home: &str) -> bool {
     if !ieq(&to_ps_string(get(Some(job), "provider")), "antigravity") {
         return false;
@@ -131,10 +127,9 @@ pub fn adopt_agy_chat(job: &mut Value, session: &str, agy_home: &str) -> bool {
     changed
 }
 
-/// [Update-ChatqHeldTitle](src/queue.ps1): a phone-made chat's neutral title
-/// (`titleHeld`) gives way to Claude's own, its rename or its AI's title, and
-/// the chat's mark in data/held-titles.json is dropped. True where the title
-/// changed.
+/// A phone-made chat's neutral title (`titleHeld`) gives way to Claude's own,
+/// its rename or its AI's title, and the chat's mark in data/held-titles.json
+/// is dropped. True where the title changed.
 pub fn held_title(job: &mut Value, p: &Paths, fl: Flavour) -> bool {
     if !truthy(get(Some(job), "titleHeld"))
         || !ieq(&to_ps_string(get(Some(job), "provider")), "claude")
@@ -159,7 +154,7 @@ pub fn held_title(job: &mut Value, p: &Paths, fl: Flavour) -> bool {
 
 // ---------------------------------------------------------------- listed again
 
-/// What [relist] found, Repair-ChatListed's five words.
+/// What [relist] found, in five words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Listed {
     Listed,
@@ -181,7 +176,7 @@ impl Listed {
     }
 }
 
-/// `Get-ChatListedLine`: the record that lists a chat again.
+/// The record that lists a chat again.
 fn listed_line(sid: &str, fl: Flavour) -> String {
     format!(
         "{{\"type\":\"chatq-listed\",\"entrypoint\":\"claude-vscode\",\"sessionId\":{}}}",
@@ -189,10 +184,10 @@ fn listed_line(sid: &str, fl: Flavour) -> String {
     )
 }
 
-/// [Repair-ChatListed](src/live-chats.ps1): a chat Claude Code leaves out of
-/// its lists by its tail alone is listed again by one line at its end, not
-/// while a process may be writing to it (`live`: the session's entries).
-/// The file keeps its write time unless something else wrote meanwhile.
+/// A chat Claude Code leaves out of its lists by its tail alone is listed again
+/// by one line at its end, not while a process may be writing to it (`live`:
+/// the session's entries). The file keeps its write time unless something else
+/// wrote meanwhile.
 pub fn relist(path: &Path, sid: &str, live: &[Entry], fl: Flavour) -> Listed {
     if path.as_os_str().is_empty() || !path.is_file() {
         return Listed::Unknown;
@@ -227,9 +222,9 @@ pub fn relist(path: &Path, sid: &str, live: &[Entry], fl: Flavour) -> Listed {
     }
 }
 
-/// Open-ChatAppend, the write, and the file's write time as it was where
-/// nothing else wrote meanwhile (and looked at once more, so a write in that
-/// instant keeps a time of now).
+/// The chat opened to append, the write, and the file's write time as it was
+/// where nothing else wrote meanwhile (and looked at once more, so a write in
+/// that instant keeps a time of now).
 fn append_keeping_time(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let meta = std::fs::metadata(path)?;
     let (was, before) = (meta.modified()?, meta.len());
@@ -267,8 +262,8 @@ fn open(path: &Path, append: bool) -> std::io::Result<std::fs::File> {
 
 // ---------------------------------------------------------------- away, show fresh
 
-/// [Get-ChatqQuietMinutes](src/alerts.ps1): `[double]` of config
-/// `quietMinutes`, 5 where it is not there. Err where the cast throws.
+/// `[double]` of config `quietMinutes`, 5 where it is not there. Err where the
+/// cast throws.
 // Deferred: DEFERRED.md "The post-run's transcript readers"
 pub fn quiet_minutes(cfg: &Value) -> Result<f64, String> {
     match get(Some(cfg), "quietMinutes") {
@@ -278,7 +273,7 @@ pub fn quiet_minutes(cfg: &Value) -> Result<f64, String> {
 }
 
 /// `[int][Math]::Max(60, $quiet * 60)`: the seconds a chat written that
-/// recently is someone's (`-Seconds` of Show-ChatFresh). Err where the cast
+/// recently is someone's (the fresh show's `-Seconds`). Err where the cast
 /// is out of range.
 pub fn recent_seconds(quiet: f64) -> Result<i64, String> {
     let s = quiet * 60.0;
@@ -292,9 +287,8 @@ pub fn recent_seconds(quiet: f64) -> Result<i64, String> {
     Ok(r as i64)
 }
 
-/// [Test-ChatqUserAway](src/alerts.ps1): nobody at the PC for the quiet
-/// minutes, known: 0 minutes, or an idle clock that cannot be read, is never
-/// away.
+/// Nobody at the PC for the quiet minutes, known: 0 minutes, or an idle clock
+/// that cannot be read, is never away.
 pub fn user_away(quiet: f64, idle: Option<f64>) -> bool {
     quiet > 0.0 && idle.is_some_and(|s| s >= quiet * 60.0)
 }
@@ -302,14 +296,14 @@ pub fn user_away(quiet: f64, idle: Option<f64>) -> bool {
 /// What the run's end does about showing the chat fresh.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Show {
-    /// Show-ChatFresh `-Via run`
+    /// The chat shown fresh, `-Via run`
     Fresh,
-    /// a new chat that finished: Write-ChatReloadRequest and `newOffered`
+    /// a new chat that finished: a reload asked of the window and `newOffered`
     Offer,
     Neither,
 }
 
-/// Complete-ChatqJobRun's choice: the window still holding the chat is shown
+/// The run's end's choice: the window still holding the chat is shown
 /// it fresh unless the run goes back in the queue (`limited`, `overloaded`, `held`)
 /// or was cancelled but for a `chatqrun -Stop`; else a new chat that
 /// finished, not offered before, not cancelled, whose transcript is there, is
@@ -343,7 +337,7 @@ pub fn show_kind(
     Show::Neither
 }
 
-/// What a run's Show-ChatFresh call is given besides the job's own fields.
+/// What a run's fresh show is given besides the job's own fields.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShowArgs {
     /// `-Seconds`
@@ -359,7 +353,7 @@ pub struct ShowArgs {
 }
 
 /// The `-Seconds`, `-Away`, `-Auto`, `-HandoverPids` and `-JobId` of that
-/// call, from the config, the idle clock (`idle`: Get-ChatqIdleSeconds), the
+/// call, from the config, the idle clock (`idle`, in seconds), the
 /// job and the run (`host_pids`, and whether it handed over). Err where the
 /// quiet minutes cannot be cast.
 pub fn show_args(
@@ -381,4 +375,30 @@ pub fn show_args(
         },
         job_id: to_ps_string(get(Some(job), "id")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The listing line is appended, so a record another process added after
+    /// the file was opened stays.
+    #[test]
+    fn a_record_added_after_the_open_is_not_written_over() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data/core-runlive/append");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("chat.jsonl");
+        std::fs::write(&path, "one\n").unwrap();
+        let mut ours = open(&path, true).unwrap();
+        let mut other = open(&path, true).unwrap();
+        other.write_all(b"theirs\n").unwrap();
+        ours.write_all(b"ours\n").unwrap();
+        append_keeping_time(&path, b"listed\n").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "one\ntheirs\nours\nlisted\n"
+        );
+    }
 }

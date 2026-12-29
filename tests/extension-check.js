@@ -82,12 +82,15 @@ ext._reloadIo.dir = reloadData;
 // is nothing working here, unless a check says otherwise.
 const safe = require(path.join(__dirname, '..', 'extension', 'safe-restart.js'));
 const noWork = async () => ({ hostPid: process.pid, known: true, chats: [] });
+const realHostWork = safe._hostWork;
+// What a -EncodedCommand's last argument says.
+const dec = (args) => Buffer.from(args[args.length - 1], 'base64').toString('utf16le');
 safe._hostWork = noWork;
-// Nor the PowerShell that reads a registry entry's process (procFacts): a
+// Nor the chatq-cli that reads a registry entry's process (procFacts): a
 // platform of no such look knows nothing of any process, unless a check
-// hands it one. procRuns: every script it was given
+// hands it one. procRuns: the pids of every ask
 const procRuns = [];
-ext._procIo = { platform: () => 'test', run: async (script) => { procRuns.push(script); return ''; } };
+ext._procIo = { platform: () => 'test', run: async (pids) => { procRuns.push(pids); return null; } };
 let failed = 0, total = 0;
 // A run that ends before its summary fails: an await on what never comes,
 // with nothing else holding the event loop, lets node exit 0 there, the
@@ -476,7 +479,7 @@ check('watch: the page - a policy that loads nothing and runs only its own nonce
     page.includes('api.setState({jobId:"job\\u003c/script>"})') && (page.match(/<\/script>/g) || []).length === 1 &&
     page.includes('api.postMessage({type:"ready"})'), page.slice(0, 300));
 check('watch: times as the panel says them', wv.fmtDur(45000) === '45 s' && wv.fmtDur(372000) === '6m 12s' && wv.fmtDur(3840000) === '1h 04m' && wv.hhmm('') === '');
-// a retry appends to the same log (Invoke-ChatqProcess opens it to append),
+// a retry appends to the same log (the watcher opens it to append),
 // and an attempt cut off - cancelled, its watcher gone - wrote no result
 const wTu = (id) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Bash', input: { command: 'npm test' } }] } });
 const wInit = JSON.stringify({ type: 'system', subtype: 'init', model: 'm' });
@@ -580,20 +583,6 @@ check('watch page: a full batch - the page loaded again - built apart and put in
     pg.ids().join() === '20,21' && pg.stats.rowsAppends === 1,
     JSON.stringify([pg1, pg2, pg3, pg4, pg.ids().slice(0, 5)]));
 
-const dec = (args) => Buffer.from(args[args.length - 1], 'base64').toString('utf16le');
-const [vExe, vArgs] = ext._verdictCommand('C:\\t\\Chat-Session-Agent-Mk5.ps1', { sessionId: SID, cwd: "D:\\it's here", home: 'D:\\h\u2019s' });
-const vText = dec(vArgs);
-check('Show it\'s check: marked as the overlay, every value quoted, curly ones too',
-    vText.startsWith("$env:CHATQ_OVERLAY='1'") && vText.includes("-Cwd 'D:\\it''s here'") && vText.includes("-ConfigDir 'D:\\h\u2019\u2019s'") &&
-    vText.includes('-Via button') && vText.includes('ConvertTo-ChatFreshVerdict') && vArgs.includes('-NoProfile') && !!vExe, vText);
-const v1Text = dec(ext._verdictCommand('C:\\t\\x.ps1', { sessionId: SID, cwd: 'C:\\w' }, { judgeOnly: true })[1]);
-const v2Text = dec(ext._verdictCommand('C:\\t\\x.ps1', { sessionId: SID, cwd: 'C:\\w' }, { grace: 8, hostPid: 4321, startedBefore: '2026-09-28T10:00:00.000Z' })[1]);
-check('Show it\'s two checks: the first judges only; the second waits 8 s for the process to leave, and ends only this window\'s, started before the tab was opened',
-    /-Via button -SessionId '[^']+' -Cwd 'C:\\w' -JudgeOnly\)/.test(v1Text) && !/GraceSeconds|HostPid/.test(v1Text) &&
-    v2Text.includes(" -GraceSeconds 8 -HostPid 4321 -StartedBefore '2026-09-28T10:00:00.000Z')") && !v2Text.includes('-JudgeOnly'), v1Text + ' / ' + v2Text);
-let threw = false;
-try { ext._verdictCommand('x.ps1', { sessionId: "x'; Remove-Item C:\\ -Recurse; '", cwd: 'C:\\' }); } catch (e) { threw = true; }
-check('and a session id that is no GUID is never put in one', threw);
 const good = '{"busy":false,"oldProcess":"ended","outcome":"ok","hostPids":[1234]}';
 check('the verdict: the last JSON line, noise before it ignored', (ext._parseVerdict('loading\r\nWARNING: x\r\n' + good + '\r\n') || {}).oldProcess === 'ended');
 check('bad JSON, or a field of the wrong type, is no verdict', ext._parseVerdict('{"busy":fals') === null &&
@@ -626,128 +615,67 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
 (async () => {
     const fs = require('fs');
     const realGet = ext._getVerdict;
-    // Show it's check: chatq-overlay.exe --show-it first, PowerShell the fallback
+    // Show it's check: chatq-overlay.exe --show-it alone, no PowerShell
     {
-        const cpMod = require('child_process'), skinsMod = require('../extension/skins');
-        const execWas = cpMod.execFile, exeWas = skinsMod._exeFor, platWas = Object.getOwnPropertyDescriptor(process, 'platform');
-        const envWas = process.env.CHATQ_SHOWIT;
+        const cpMod = require('child_process'), skinsMod = require('../extension/skins'), su = require('../extension/setup');
+        const execWas = cpMod.execFile, exeWas = skinsMod._exeFor, natWas = su._nativeOf, platWas = Object.getOwnPropertyDescriptor(process, 'platform');
+        const warnWas = stub.window.showWarningMessage;
         const setPlat = (p) => Object.defineProperty(process, 'platform', { value: p, configurable: true });
         const vline = '{"busy":false,"oldProcess":"ended","outcome":"ok","hostPids":[7]}';
-        const runs = [];
-        // what the next exe, then PowerShell, answers: [err, stdout]; a native one is told apart by --show-it
-        let nat = [null, vline], ps = [null, vline], exeAt = 'C:\\t\\bin\\chatq-overlay.exe';
-        cpMod.execFile = (exe, args, opt, cb) => {
-            const isNat = args.includes('--show-it');
-            runs.push({ exe, args, opt, isNat });
-            const r = isNat ? nat : ps;
-            setImmediate(() => cb(r[0], r[1]));
-        };
+        const runs = [], warned = [];
+        // what the next exe answers: [err, stdout]
+        let nat = [null, vline], exeAt = 'C:\\t\\bin\\chatq-overlay.exe', macAt = '/t/bin/chatq-overlay';
+        cpMod.execFile = (exe, args, opt, cb) => { runs.push({ exe, args, opt }); const r = nat; setImmediate(() => cb(r[0], r[1])); };
         skinsMod._exeFor = () => exeAt;
+        su._nativeOf = () => ({ exe: macAt, expected: '/t/bin/chatq-overlay' });
+        stub.window.showWarningMessage = async (m) => { warned.push(m); };
         const file = 'C:\\t\\data\\x';
         const req = { sessionId: SID, cwd: 'D:\\w', home: 'D:\\h' };
-        const lines = () => logged.filter(l => /^Show it check: (native|PowerShell)/.test(l));
-        const go = async (o, r2) => { runs.length = 0; logged.length = 0; const v = await realGet(r2 || req, file, o); return { v, n: runs.filter(r => r.isNat).length, p: runs.filter(r => !r.isNat).length, l: lines() }; };
+        const go = async (o, r2) => { runs.length = 0; logged.length = 0; const v = await realGet(r2 || req, file, o); return { v, n: runs.length, log: logged.join('\n') }; };
         const err = (code, extra) => Object.assign(new Error('x'), { code }, extra);
         const GRACE = { grace: 8, hostPid: 4321, startedBefore: '2026-12-04T01:02:03.456Z' };
         try {
-            ext._forgetShowIt101(); delete process.env.CHATQ_SHOWIT; setPlat('win32');
+            setPlat('win32');
             ext._setExtensionPath('C:\\ext');
             let r = await go({ judgeOnly: true });
-            check('Show it check: win32 with an exe runs it, never PowerShell, one line "native"',
-                r.v && r.v.oldProcess === 'ended' && r.n === 1 && r.p === 0 && r.l.length === 1 && r.l[0] === 'Show it check: native', JSON.stringify(r));
-            check('its argv: --show-it first, then the root, sid, cwd, home and the flags it was given; timeout and windowsHide as before',
+            check('Show it check: the exe run once, its verdict taken, one line "native"',
+                r.v && r.v.oldProcess === 'ended' && r.n === 1 && r.log === 'Show it check: native', JSON.stringify(r));
+            check('its argv: --show-it first, then the root, sid, cwd, home and the flags it was given; a timeout and windowsHide',
                 runs[0].exe === exeAt && runs[0].args.join('|') === ['--show-it', '--root', ext._toolFolder(), '--sid', SID, '--cwd', 'D:\\w', '--home', 'D:\\h', '--judge-only'].join('|') &&
-                runs[0].opt.windowsHide === true && runs[0].opt.timeout > 0, JSON.stringify(runs[0]));
+                runs[0].opt.windowsHide === true && runs[0].opt.timeout === 20000, JSON.stringify(runs[0]));
             const ga = ext._showItArgs({ sessionId: SID, cwd: 'D:\\w' }, GRACE);
             check('a grace call: --grace, --host-pid and --started-before in the ISO text, no --home or --judge-only',
                 ga.slice(3).join('|') === ['--sid', SID, '--cwd', 'D:\\w', '--grace', '8', '--host-pid', '4321', '--started-before', GRACE.startedBefore].join('|'), ga.join(' '));
             await go(GRACE);
             check('and a grace call gets its grace on top of its time', runs[0].opt.timeout === 8000 + 20000, runs[0].opt.timeout);
-            // PowerShell's fallback has its own, longer limit: its start alone outran 20 s under load (T5)
-            nat = [err(2), '']; r = await go({ judgeOnly: true });
-            const psJudge = runs.find(x => !x.isNat), natJudge = runs.find(x => x.isNat);
-            nat = [err(2), '']; r = await go(GRACE);
-            const psGrace = runs.find(x => !x.isNat), natGrace = runs.find(x => x.isNat);
-            check('the PowerShell fallback waits psVerdictTimeout (60 s), its grace on top; native keeps 20 s',
-                ext._timing.psVerdictTimeout === 60000 && psJudge && psJudge.opt.timeout === 60000 && natJudge.opt.timeout === 20000 &&
-                psGrace && psGrace.opt.timeout === 8000 + 60000 && natGrace.opt.timeout === 8000 + 20000,
-                JSON.stringify([psJudge && psJudge.opt, natJudge && natJudge.opt, psGrace && psGrace.opt, natGrace && natGrace.opt]));
-            nat = [null, vline];
             nat = [null, 'noise\r\nWARNING: x\r\n' + vline + '\r\n'];
             check('the verdict is the last JSON line, whatever is before it', (await go({ judgeOnly: true })).v.hostPids[0] === 7);
-            // the fallback order: a timeout kill or exit 3 ends it with null; any other failure goes on to PowerShell
-            nat = [err(null, { killed: true, signal: 'SIGTERM' }), ''];
+            nat = [null, 'nothing'];
+            check('exit 0 with no verdict is null', (await go({ judgeOnly: true })).v === null);
+            for (const [name, e] of [['killed by its timeout', err(null, { killed: true, signal: 'SIGTERM' })], ['exit 1', err(1)], ['exit 2', err(2)], ['exit 3', err(3)]]) {
+                nat = [e, '']; r = await go(GRACE);
+                check('a failed check, ' + name + ': null, the exe run once, said in the log and in no message', r.v === null && r.n === 1 && /^Show it check failed: /.test(r.log) && !warned.length, JSON.stringify([r, warned]));
+            }
+            nat = [err('EPERM'), ''];
+            su._forgetSaid();
             r = await go({ judgeOnly: true });
-            check('(1) killed by its timeout: null, no PowerShell, even judge-only', r.v === null && r.n === 1 && r.p === 0, JSON.stringify(r));
-            nat = [err(3), '']; r = await go({ judgeOnly: true });
-            check('(2) exit 3: null, no PowerShell, even judge-only', r.v === null && r.p === 0, JSON.stringify(r));
-            nat = [err(3), '']; r = await go(GRACE);
-            check('(2) and for a grace call', r.v === null && r.p === 0, JSON.stringify(r));
-            for (const [name, e] of [['a spawn error', err('ENOENT')], ['exit 2', err(2)], ['exit 1', err(1)], ['exit 0xC0000005', err(0xC0000005)]]) {
-                nat = [e, '']; ps = [null, vline]; r = await go({ judgeOnly: true });
-                check('(3) judge-only, ' + name + ': PowerShell judges, one line saying why', r.v && r.p === 1 && r.l.length === 1 &&
-                    r.l[0] === 'Show it check: PowerShell (' + (typeof e.code === 'string' ? 'spawn ENOENT' : 'exit ' + e.code) + ')', JSON.stringify(r));
-            }
-            nat = [null, 'nothing']; r = await go({ judgeOnly: true });
-            check('(3) judge-only, exit 0 with no verdict: PowerShell, "no verdict"', r.v && r.p === 1 && r.l[0] === 'Show it check: PowerShell (no verdict)', JSON.stringify(r));
-            nat = [null, 'nothing']; r = await go(GRACE);
-            check('(4) grace, exit 0 with no verdict: null, no PowerShell (it may have ended the process)', r.v === null && r.p === 0 && r.l[0] === 'Show it check: native', JSON.stringify(r));
-            for (const e of [err(1), err(0xC0000005), err(134)]) {
-                nat = [e, '']; r = await go(GRACE);
-                check('(4) grace, exit ' + e.code + ': null, no PowerShell', r.v === null && r.p === 0, JSON.stringify(r));
-            }
-            for (const [name, e, why] of [['a spawn error', err('EACCES'), 'spawn EACCES'], ['exit 2', err(2), 'exit 2']]) {
-                nat = [e, '']; r = await go(GRACE);
-                check('(4) grace, ' + name + ': PowerShell, nothing was ended', r.v && r.p === 1 && r.l[0] === 'Show it check: PowerShell (' + why + ')', JSON.stringify(r));
-            }
-            // only a real spawn failure proves nothing ended: a signal, a null code and ERR_* do not
-            for (const [name, e] of [['a signal', err(null, { signal: 'SIGKILL' })], ['no code', err(undefined)], ['ERR_CHILD_PROCESS_STDIO_MAXBUFFER', err('ERR_CHILD_PROCESS_STDIO_MAXBUFFER')], ['a code of null with no signal', err(null)]]) {
-                nat = [e, '']; r = await go(GRACE);
-                check('(4) grace, ' + name + ': null, no PowerShell, one native line', r.v === null && r.n === 1 && r.p === 0 && r.l.length === 1 && r.l[0] === 'Show it check: native', JSON.stringify(r));
-                nat = [e, '']; r = await go({ judgeOnly: true });
-                check('(3) judge-only, ' + name + ': PowerShell judges, no "spawn" said', r.v && r.p === 1 && r.l.length === 1 && !/spawn/.test(r.l[0]), JSON.stringify(r));
-            }
-            nat = [err(null, { killed: true, signal: 'SIGTERM' }), ''];
-            check('(1) killed by its timeout on a grace call: null, no PowerShell', (await go(GRACE)).p === 0);
-            nat = [err(101), '']; r = await go(GRACE);
-            check('(4) grace, exit 101 after a killed call: PowerShell, remembered', r.p === 1 && (await go({ judgeOnly: true })).n === 0);
-            ext._forgetShowIt101();
-            // a failure keeps one check line and its detail as a line of its own
-            nat = [err(1), '']; r = await go(GRACE);
-            check('native failure with no fallback: one check line, and the error as "Show it check failed"', r.l.length === 1 && logged.some(l => /^Show it check failed: native exit 1/.test(l)), JSON.stringify(logged));
-            nat = [err(2), '']; ps = [err(1, { message: 'ps down' }), '']; r = await go({ judgeOnly: true });
-            check('PowerShell failing too: still one check line, null verdict, the failure said on its own line', r.v === null && r.p === 1 && r.l.length === 1 && r.l[0] === 'Show it check: PowerShell (exit 2)' && logged.includes('Show it check failed: ps down'), JSON.stringify(logged));
-            ps = [null, vline];
-            // 101 is remembered for the extension host's life
-            nat = [err(101), '']; r = await go(GRACE);
-            check('(4) grace, exit 101: PowerShell', r.v && r.n === 1 && r.p === 1 && r.l[0] === 'Show it check: PowerShell (exit 101)', JSON.stringify(r));
-            nat = [null, vline]; r = await go({ judgeOnly: true });
-            check('exit 101 is remembered: the next check goes straight to PowerShell, no spawn of the exe',
-                r.n === 0 && r.p === 1 && r.l.length === 1 && r.l[0] === 'Show it check: PowerShell (exe exited 101 before)', JSON.stringify(r));
-            ext._forgetShowIt101();
-            nat = [err(101), '']; r = await go({ judgeOnly: true });
-            check('(3) judge-only, exit 101: PowerShell, and remembered too', r.p === 1 && (await go({ judgeOnly: true })).n === 0);
-            ext._forgetShowIt101();
-            // the switch and the other reasons
-            for (const val of ['ps', ' PS ', 'Ps\r']) {
-                process.env.CHATQ_SHOWIT = val; r = await go({ judgeOnly: true });
-                check('CHATQ_SHOWIT=' + JSON.stringify(val) + ' (trimmed, case-blind): PowerShell, no exe run', r.n === 0 && r.p === 1 && r.l[0] === 'Show it check: PowerShell (CHATQ_SHOWIT=ps)', JSON.stringify(r));
-            }
-            nat = [null, vline]; process.env.CHATQ_SHOWIT = 'native'; r = await go({ judgeOnly: true });
-            check('any other CHATQ_SHOWIT value leaves the exe on', r.n === 1 && r.l[0] === 'Show it check: native');
-            delete process.env.CHATQ_SHOWIT;
-            exeAt = null; r = await go({ judgeOnly: true });
-            check('no exe found: PowerShell, "no exe"', r.n === 0 && r.p === 1 && r.l[0] === 'Show it check: PowerShell (no exe)', JSON.stringify(r));
+            const r2 = await go({ judgeOnly: true });
+            check('a blocked exe: null, and said in one message a window, not one a click',
+                r.v === null && r2.v === null && warned.length === 1 && /Windows blocked it/.test(warned[0]) && /^chatq-overlay\.exe /.test(warned[0]), JSON.stringify(warned));
+            exeAt = null; nat = [null, vline]; r = await go({ judgeOnly: true });
+            check('no exe: null and nothing started', r.v === null && r.n === 0 && /^Show it check failed: no program/.test(r.log), JSON.stringify(r));
             exeAt = 'C:\\t\\bin\\chatq-overlay.exe';
+            setPlat('darwin'); r = await go({ judgeOnly: true });
+            check('a Mac runs the tool folder\'s program, never the payload\'s', r.v && r.n === 1 && runs[0].exe === macAt, JSON.stringify(runs));
             setPlat('linux'); r = await go({ judgeOnly: true });
-            check('off win32: pwsh as before, the exe never asked', r.n === 0 && r.p === 1 && runs[0].exe === 'pwsh' && r.l[0] === 'Show it check: PowerShell (not win32)', JSON.stringify(r));
+            check('Linux: nothing started, Windows and Mac only for now', r.v === null && r.n === 0 && /Windows and Mac only for now/.test(r.log), JSON.stringify(r));
             setPlat('win32');
             r = await go({ judgeOnly: true }, { sessionId: "x'; y", cwd: 'C:\\' });
-            check('a session id that is no GUID runs nothing, and logs only "not a session id", no check line', r.v === null && runs.length === 0 && r.l.length === 0 && logged.some(l => /^not a session id: /.test(l)), JSON.stringify(logged));
+            check('a session id that is no GUID runs nothing, and logs only "not a session id"', r.v === null && r.n === 0 && /^not a session id: /.test(r.log), r.log);
         } finally {
-            cpMod.execFile = execWas; skinsMod._exeFor = exeWas; Object.defineProperty(process, 'platform', platWas);
-            if (envWas === undefined) delete process.env.CHATQ_SHOWIT; else process.env.CHATQ_SHOWIT = envWas;
-            ext._forgetShowIt101(); ext._setExtensionPath('');
+            cpMod.execFile = execWas; skinsMod._exeFor = exeWas; su._nativeOf = natWas; stub.window.showWarningMessage = warnWas;
+            Object.defineProperty(process, 'platform', platWas);
+            ext._setExtensionPath('');
         }
     }
     const calls = [];
@@ -800,7 +728,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         calls.join() === 'ask' && newButtons.join() === '0', calls.join() + ' ' + newButtons.join());
 
     // two requests inside one poll: the newest is the file, the one before it
-    // under earlier (Save-ChatRequest) - each taken once, oldest first
+    // under earlier - each taken once, oldest first
     const del = (id, title, x) => Object.assign({ id, kind: 'deleted', title, busy: false, cwd: path.resolve('/work/projA'), at: new Date().toISOString() }, x);
     const saidDel = [];
     stub.window.showInformationMessage = async (m) => { calls.push('ask'); saidDel.push(m); };
@@ -3776,20 +3704,22 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const ft = (ms) => ((BigInt(Math.round(ms)) + 11644473600000n) * 10000n).toString();
     const procOf = new Map();
     const realProcIo = ext._procIo;
-    const procLine = (p, f) => ['proc', p, f.start, f.ppid, f.parentStart, f.name, f.parentName].join('|');
     ext._procIo = {
         platform: () => 'win32',
-        run: async (script) => {
-            procRuns.push(script);
-            return [...procOf].filter(([p]) => new RegExp('ProcessId=' + p + '\\b').test(script)).map(([p, f]) => procLine(p, f)).join('\r\n');
+        run: async (pids) => {
+            procRuns.push(pids);
+            return Object.fromEntries(pids.filter(p => procOf.has(p)).map(p => [p, procOf.get(p)]));
         }
     };
     const facts = (p, x) => procOf.set(p, Object.assign({ start: ft(pnow), ppid: 999301, parentStart: ft(pnow - HOUR), name: 'claude.exe', parentName: 'Code' }, x));
-    const parsed = ext._parseProcs('proc|12|133000000000000000|34|132000000000000000|claude.exe|Code\r\nnoise\r\nproc|56|0|0|0|Code Helper.exe|\nproc 78 0 0 0 old.exe\n');
-    check('proc: CIM\'s lines by pid, FILETIMEs kept as strings, a name with a space whole, a parent of no name, anything else passed over',
+    const parsed = ext._parseProcs({
+        12: { start: '133000000000000000', ppid: 34, parentStart: '132000000000000000', name: 'claude', parentName: 'Code' },
+        56: { start: '0', ppid: 0, parentStart: '0', name: 'Code Helper', parentName: '' },
+        78: { start: 'noise', ppid: 0, parentStart: '0', name: 'old' }, 90: null, 91: { start: '1', name: '' }
+    });
+    check('proc: the program\'s answer by pid, FILETIMEs kept as strings, a parent of no name, a row of another shape passed over; no answer is no process',
         parsed.size === 2 && parsed.get(12).start === '133000000000000000' && parsed.get(12).ppid === 34 && parsed.get(12).parentName === 'Code' &&
-        parsed.get(56).name === 'Code Helper.exe' && parsed.get(56).parentName === '' &&
-        /ProcessId=7 OR ProcessId=8/.test(ext._procScript([7, 8])) && /ToFileTimeUtc/.test(ext._procScript([7])) && /ProcessName/.test(ext._procScript([7])),
+        parsed.get(56).name === 'Code Helper' && parsed.get(56).parentName === '' && ext._parseProcs(null).size === 0,
         JSON.stringify([...parsed]));
     const fits = (o, f) => ext._startFits(Object.assign({ startedAt: pnow }, o), Object.assign({ start: ft(pnow), name: 'claude.exe' }, f));
     check('proc: an entry\'s process still its own - a claude or node, started within 3 s of a FILETIME procStart, never over 10 s after startedAt; a start not read says nothing',
@@ -3818,7 +3748,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     aliveSet.add(999211);
     const pf1 = await ext._procFacts([999211, 999212], pnow);
     const pf2 = await ext._procFacts([999211, 999212], pnow + 5000);
-    const runsKept = procRuns.length, firstRun = procRuns[0] || '';
+    const runsKept = procRuns.length, firstRun = String(procRuns[0]);
     await ext._procFacts([999211], pnow + ext._timing.procFresh + 1);
     const runsLater = procRuns.length;
     ext._procSeen.clear();
@@ -3834,7 +3764,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const macRuns = procRuns.length;
     ext._procIo = winIo;
     check('proc: every pid asked in one run, kept procFresh - a pid not there kept as unknown too; a look that found nothing kept not, and logged; off Windows, none',
-        pf1.get(999211).name === 'claude.exe' && !pf1.has(999212) && pf2.size === 1 && runsKept === 1 && /ProcessId=999211 OR ProcessId=999212/.test(firstRun) &&
+        pf1.get(999211).name === 'claude.exe' && !pf1.has(999212) && pf2.size === 1 && runsKept === 1 && firstRun === '999211,999212' &&
         runsLater === 2 && pfFail.size === 0 && failRuns === 2 && logged.some(l => /^processes 999211: their start and parent could not be read$/.test(l)) &&
         pfMac.size === 0 && macRuns === 2, runsKept + ' ' + runsLater + ' ' + failRuns + ' ' + macRuns + ' | ' + logged.join(' | '));
     // a pick while the picker's look is still out waits for it; and a look
@@ -3847,7 +3777,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     procOf.clear();
     ext._procSeen.set(999215, { at: pnow - 3 * ext._timing.procFresh, f: { start: ft(pnow), ppid: 1, parentStart: '0', name: 'claude.exe', parentName: '' } });
     const pfOld = await ext._procFacts([999215], pnow);
-    check('proc: a second look while one is out waits for that one - one PowerShell, the same answer; a failed look gives no older answer back',
+    check('proc: a second look while one is out waits for that one - one ask, the same answer; a failed look gives no older answer back',
         sharedRuns === 1 && pfA.get(999213).name === 'claude.exe' && pfB.get(999213).name === 'claude.exe' && pfOld.size === 0,
         sharedRuns + ' ' + pfA.size + ' ' + pfB.size + ' ' + pfOld.size);
     // the registry with it: a pid handed on since boot is no chat's
@@ -3948,7 +3878,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     let lookGo;
     const lookHeld = new Promise(r => { lookGo = r; });
     const lookIo = ext._procIo;
-    ext._procIo = { platform: lookIo.platform, run: async (s) => { await lookHeld; return lookIo.run(s); } };
+    ext._procIo = { platform: lookIo.platform, run: async (pids) => { await lookHeld; return lookIo.run(pids); } };
     procRuns.length = 0;
     const pp = ext._openChat();
     const qpL = qps[qps.length - 1];
@@ -3966,7 +3896,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     check('proc: the picker puts its list again once the look is back - a chat in another window says so, one whose pid a later process has drops to no state',
         lookBefore[0].endsWith(dotSp + 'open') && lookBefore[1].endsWith(dotSp + 'open') &&
         lookAfter[0].endsWith(dotSp + 'open in another window') && lookAfter[1] !== '' && !lookAfter[1].includes(dotSp) &&
-        ppRuns.length === 1 && /ProcessId=999241\b/.test(ppRuns[0]) && /ProcessId=999242\b/.test(ppRuns[0]) && ppr === 'none',
+        ppRuns.length === 1 && ppRuns[0].includes(999241) && ppRuns[0].includes(999242) && ppr === 'none',
         lookBefore.join(' | ') + ' / ' + lookAfter.join(' | ') + ' / ' + ppRuns.length + ' run(s)');
     // the open-request that cannot be written: said, nothing opened here
     reset();
@@ -3985,8 +3915,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     ext._procIo = realProcIo;
 
     // --- the queue, in the status bar ------------------------------------------
-    // data/ of a tool folder of the sandbox's own: job files as New-ChatqJobSlot
-    // names them, data/state.json as Save-ChatqWatchState writes it
+    // data/ of a tool folder of the sandbox's own: job files and
+    // data/state.json as the tool names and writes them
     const qTool = path.join(pk, 'qtool'), qData = path.join(qTool, 'data');
     cfgVals['chatManager.folder'] = qTool;
     fs.rmSync(qTool, { recursive: true, force: true });
@@ -4075,8 +4005,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     check('queue: a wait of no time in the board\'s words - and the tooltip promises no send time',
         qtw.text === '$(clock) 1' + dotSp + 'waits for you to leave its tab' && /waits for you to leave its tab/.test(qtw.tooltip) && !/sends at/.test(qtw.tooltip),
         qtw.text + ' | ' + qtw.tooltip);
-    // a Codex lane's outage is Codex's, never Claude's - as Get-ChatqEta
-    // says it on the board and in chatqlist; both down, both named
+    // a Codex lane's outage is Codex's, never Claude's - as the board and
+    // chatqlist say it; both down, both named
     const qcx = qn([{ state: 'queued', provider: 'codex' }], { codex: { type: 'overloaded' } });
     const qcxh = qn([{ state: 'queued', provider: 'codex', home: '/c2' }], { 'codex|/c2': { type: 'overloaded' } });
     const qboth = qn([{ state: 'queued', provider: 'codex' }, { state: 'queued', provider: 'claude' }], { codex: { type: 'overloaded' }, claude: { type: 'overloaded' } });
@@ -4414,9 +4344,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         aliveSet.add(RUNNER);
         const jobF = path.join(rdata, 'queue', JOB + '.json'), logF = path.join(rdata, 'logs', JOB + '.jsonl');
         let rsN = 0;
-        // handoverId as Write-ChatRunState (src/chatrm.ps1) gives it: a
-        // handover's own id, else null unless the write passes the one
-        // before it
+        // handoverId as chatq gives it: a handover's own id, else null unless
+        // the write passes the one before it
         const putRs = (x) => {
             const id = 'rs-' + (++rsN);
             const o = Object.assign({ id, kind: 'prompt', phase: 'handover', jobId: JOB, seq: 15,
@@ -4463,19 +4392,18 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         const sbItems = [];
         stub.window.createStatusBarItem = () => { const it = { text: '', shown: false, show() { this.shown = true; }, hide() { this.shown = false; }, dispose() { } }; sbItems.push(it); return it; };
         stub.StatusBarAlignment = { Left: 1, Right: 2 };
-        // PowerShell, as the scripts would answer
-        const psCmds = [];
-        // Hand over now's: the job still waiting for its tab, or not by then
-        let psHandAnswer = 'handover: now';
-        const realRunPs = setupMod._runPs, realIoRun = Object.assign({}, ext._overlayIo);
-        setupMod._runPs = async (exe, loader, cmd) => {
-            psCmds.push(cmd + ' @ ' + loader);
-            if (/Request-ChatqWatcher -Wake now/.test(cmd)) return { ok: true, stdout: 'woken\r\n' };
-            if (/Set-ChatqProp \$j 'deferUntil' \$null/.test(cmd)) return { ok: true, stdout: psHandAnswer + '\r\n' };
-            if (/Stop-ChatqJobRun/.test(cmd)) return { ok: true, stdout: 'stop: cancelling\r\n' };
-            return { ok: true, stdout: '' };
+        // chatq-cli, as it would answer each word
+        const cliAsks = [];
+        const realAsk = setupMod._askCli, realIoRun = Object.assign({}, ext._overlayIo);
+        const said = (json) => ({ why: '', json, exe: 'CLI', detail: '' });
+        const answering = async (folder, args) => {
+            cliAsks.push(args.join(' '));
+            if (args[0] === 'hand-over') return said({ word: 'now' });
+            if (args[0] === 'job-stop') return said({ said: 'cancelling' });
+            return said({});
         };
-        Object.assign(ext._overlayIo, { exists: () => true, powershell: () => 'PS', platform: () => 'win32' });
+        setupMod._askCli = answering;
+        Object.assign(ext._overlayIo, { exists: () => true, platform: () => 'win32' });
         // a Claude home whose registry says what runs the chat
         const homeR = path.join(rt, 'home');
         const regR = regFill(path.join(homeR, 'sessions'), (pid) => ({ pid, sessionId: SID, cwd: projA, startedAt: Date.now(), status: 'idle', kind: 'interactive', entrypoint: 'claude-vscode' }));
@@ -4489,7 +4417,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
             ext._forgetRuns();
             for (const k of Object.keys(ws)) delete ws[k];
             panels.length = 0;
-            psCmds.length = 0;
+            cliAsks.length = 0;
             stub.window.state.focused = true;
             aliveSet.add(RUNNER);
             regR([]);
@@ -4629,15 +4557,15 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         waiting();
         ext._leftTabs();
         await settle();
-        const lt1Busy = psCmds.length;
+        const lt1Busy = cliAsks.length;
         turnEnds();
         ext._leftTabs();
         await settle();
         ext._leftTabs();
         await settle();
-        const lt1Ps = psCmds.slice(), lt1Log = logged.filter(l => /its chat works no more/.test(l)).length;
+        const lt1Ps = cliAsks.slice(), lt1Log = logged.filter(l => /its chat works no more/.test(l)).length;
         check('a job in-use because its chat works, its tab in front: no poke while it works; the turn ended - its wait cleared and the watcher poked once, two events or more',
-            lt1.acted === 'in-use' && lt1Busy === 0 && lt1Ps.length === 1 && lt1Ps[0].includes("Set-ChatqProp $j 'deferUntil' $null; Save-ChatqJob $j") && lt1Ps[0].includes('Request-ChatqWatcher -Wake poke') &&
+            lt1.acted === 'in-use' && lt1Busy === 0 && lt1Ps.length === 1 && lt1Ps[0] === 'hand-over --job ' + JOB &&
             lt1Log === 1, JSON.stringify(lt1) + ' ' + lt1Busy + ' ' + lt1Ps.join(' | ') + ' ' + lt1Log);
         // the job no longer queued: nothing run
         await workFront();
@@ -4645,7 +4573,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         turnEnds();
         ext._leftTabs();
         await settle();
-        const lt3Ps = psCmds.length;
+        const lt3Ps = cliAsks.length;
         // its tab gone: the poke all the same
         await workFront();
         waiting();
@@ -4653,17 +4581,17 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         tabs.length = 0;
         ext._leftTabs();
         await settle();
-        const lt3bPs = psCmds.length;
+        const lt3bPs = cliAsks.length;
         // an answer other than in-use drops the entry: no stale poke
         await workFront();
         turnEnds();
         putRs({ home: homeR });
         const lt3c = await runOnce();
         waiting();
-        psCmds.length = 0;
+        cliAsks.length = 0;
         ext._leftTabs();
         await settle();
-        const lt3cPs = psCmds.length;
+        const lt3cPs = cliAsks.length;
         check('a job in-use because its chat works: no more queued - nothing run; its tab gone - the poke; a later answer other than in-use - the entry dropped, no poke',
             lt3Ps === 0 && lt3bPs === 1 && lt3c.acted === 'closing' && lt3cPs === 0, [lt3Ps, lt3bPs, lt3c.acted, lt3cPs].join());
         // working now: in-use whatever the front; the poke at its turn's end
@@ -4678,57 +4606,56 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         stub.window.state.focused = false;
         ext._leftTabs();
         await settle();
-        const lt4Ps = psCmds.length;
+        const lt4Ps = cliAsks.length;
         regR([[999601, { status: 'idle' }]]);
         ext._leftTabs();
         await settle();
         ext._leftTabs();
         await settle();
         check('a job in-use because its chat works now: no poke while it works, whatever the front; the turn ended - its wait cleared and the watcher poked, once',
-            lt4.acted === 'in-use' && lt4Ps === 0 && psCmds.length === 1 && logged.some(l => /its chat works no more - its wait cleared/.test(l)), JSON.stringify(lt4) + ' ' + lt4Ps + ' ' + psCmds.length);
+            lt4.acted === 'in-use' && lt4Ps === 0 && cliAsks.length === 1 && logged.some(l => /its chat works no more - its wait cleared/.test(l)), JSON.stringify(lt4) + ' ' + lt4Ps + ' ' + cliAsks.length);
         regR([]);
         stub.window.state.focused = true;
         // a poke that fails: asked again, bounded, and only while the job
         // still waits for its chat's turn
         const wasRetry = ext._timing.pokeRetry;
         ext._timing.pokeRetry = 150;
-        const goodRunPs = setupMod._runPs;
-        const failWith = (r) => { setupMod._runPs = async (exe, loader, cmd) => { psCmds.push(cmd + ' @ ' + loader); if (r === 'throw') throw new Error('timeout'); return r; }; };
+        const failWith = (r) => { setupMod._askCli = async (folder, args) => { cliAsks.push(args.join(' ')); if (r === 'throw') throw new Error('timeout'); return r; }; };
+        const lost = (why) => ({ why, json: null, exe: 'CLI', detail: why });
         const longer = () => new Promise(r => setTimeout(r, 700));
-        await workFront();
-        waiting();
-        turnEnds();
-        failWith(null);
-        psCmds.length = 0;
-        ext._leftTabs();
-        await longer();
-        const pk1 = psCmds.length, pk1Log = logged.some(l => /asking again \(2 of 2\)/.test(l)) && logged.some(l => /not asked again/.test(l));
+        const pokeWith = async (r) => {
+            await workFront();
+            waiting();
+            turnEnds();
+            failWith(r);
+            cliAsks.length = 0;
+            ext._leftTabs();
+            await longer();
+            return cliAsks.length;
+        };
+        const pk1 = await pokeWith(lost('failed'));
+        const pk1Log = logged.some(l => /asking again \(2 of 2\)/.test(l)) && logged.some(l => /not asked again/.test(l));
         // the job moves on during the first failure, so before the next try
         // however slow the PC: no more tries
         await workFront();
         waiting();
         turnEnds();
-        setupMod._runPs = async (exe, loader, cmd) => { psCmds.push(cmd + ' @ ' + loader); putJob({ state: 'done' }); return { ok: false, stdout: '' }; };
-        psCmds.length = 0;
+        setupMod._askCli = async (folder, args) => { cliAsks.push(args.join(' ')); putJob({ state: 'done' }); return lost('timeout'); };
+        cliAsks.length = 0;
         ext._leftTabs();
         await settle();
         await longer();
-        const pk2 = psCmds.length;
+        const pk2 = cliAsks.length;
         // an answer that came: not asked again
-        await workFront();
-        waiting();
-        turnEnds();
-        failWith({ ok: true, stdout: 'handover: now\r\n' });
-        psCmds.length = 0;
-        ext._leftTabs();
-        await longer();
-        const pk3 = psCmds.length;
-        setupMod._runPs = goodRunPs;
+        const pk3 = await pokeWith(said({ word: 'now' }));
+        // no program, a blocked one, an older one: once, never again
+        const pk4 = [await pokeWith(lost('missing')), await pokeWith(lost('blocked')), await pokeWith(lost('old'))];
+        setupMod._askCli = answering;
         ext._timing.pokeRetry = wasRetry;
         stub.window.state.focused = true;
-        check('a failed poke: asked again twice, then given up (3 in all); the job gone on - not asked again; an answer - once',
-            pk1 === 3 && pk1Log && pk2 === 1 && pk3 === 1,
-            [pk1, pk2, pk3].join());
+        check('a failed poke: asked again twice, then given up (3 in all); the job gone on - not asked again; an answer - once; no program, blocked or older - once',
+            pk1 === 3 && pk1Log && pk2 === 1 && pk3 === 1 && pk4.join() === '1,1,1',
+            [pk1, pk2, pk3, pk4].join());
         // the turn ended before the watcher wrote the wait: kept, looked at
         // again, and the poke once the wait is there
         await workFront();
@@ -4736,11 +4663,11 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         turnEnds();
         ext._leftTabs();
         await settle();
-        const lt6Ps = psCmds.length;
+        const lt6Ps = cliAsks.length;
         waiting();
         ext._leftTabs();
         await settle();
-        const lt6b = psCmds.length;
+        const lt6b = cliAsks.length;
         // past leftGrace with no wait written: dropped, nothing run
         await workFront();
         putJob({ state: 'queued' });
@@ -4754,7 +4681,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         ext._leftTabs();
         await settle();
         check('a job in-use because its chat works, the turn ended before the watcher wrote its wait: looked at again, the poke once the wait is there; past leftGrace - dropped',
-            lt6Ps === 0 && lt6b === 1 && psCmds.length === 0, [lt6Ps, lt6b, psCmds.length].join());
+            lt6Ps === 0 && lt6b === 1 && cliAsks.length === 0, [lt6Ps, lt6b, cliAsks.length].join());
         stub.window.state.focused = true;
         // the events themselves, as watchTabs hears them: the tabs, the
         // groups, the window's focus - each one brings the look
@@ -4773,7 +4700,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
             turnEnds();
             if (fns[ev]) fns[ev]();
             await later();
-            fired.push(psCmds.length);
+            fired.push(cliAsks.length);
         }
         for (const x of ctxL.subscriptions) x.dispose();
         for (const [o, ev] of hooks) delete o[ev];
@@ -5138,7 +5065,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
             const jobF2 = path.join(rdata, 'queue', JOB2 + '.json'), rsDirT = path.join(rdata, 'run-states');
             const iso = (ms) => new Date(ms).toISOString();
             const putJob2 = (x) => putJob(Object.assign({ seq: 17, sessionId: SID2x, title: 'U' }, x), JOB2);
-            // as Write-ChatRunState writes: the job's own file, and the slot unless slot is false
+            // as chatq writes it: the job's own file, and the slot unless slot is false
             const putRsOf = (jobId, x, slot) => {
                 const id = 'rs-' + (++rsN), two = jobId === JOB2;
                 const o = Object.assign({ id, kind: 'prompt', phase: 'running', jobId, seq: two ? 17 : 15, provider: 'claude', sessionId: two ? SID2x : SID, title: two ? 'U' : 'T',
@@ -5387,21 +5314,26 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
                 !!gap && gap.jobId === JOB3 && gap.seq === 17 && deadRunner === null && behind === null && !!retry && retry.jobId === JOB3 && other === null,
                 JSON.stringify([gap, deadRunner, behind, retry, other]));
         }
-        // Cancel: VS Code's own modal, then Stop-ChatqJobRun through the loader
+        // Cancel: VS Code's own modal, then chatq-cli job-stop
         const warnWas = stub.window.showWarningMessage;
         const modal = [];
         stub.window.showWarningMessage = async (m, ...b) => { modal.push(b[0]); return warnWas(m, ...b); };
         warnAnswer = undefined;
-        psCmds.length = 0;
+        cliAsks.length = 0;
         const c1 = await ext._onWatchMessage(wv1, { type: 'cancel' });
-        const c1Ps = psCmds.length;
+        const c1Ps = cliAsks.length;
         warnAnswer = 'Stop the run';
         const c2 = await ext._onWatchMessage(wv1, { type: 'cancel' });
+        const c2Asks = cliAsks.slice();
+        setupMod._askCli = async () => ({ why: 'blocked', json: null, exe: 'C:\\t\\chatq-cli.exe', code: 'EPERM', detail: 'spawn EPERM' });
+        const c3 = await ext._onWatchMessage(wv1, { type: 'cancel' });
+        const c3Said = modal[modal.length - 1];
+        setupMod._askCli = answering;
         stub.window.showWarningMessage = warnWas;
         warnAnswer = undefined;
-        check('the panel: Cancel asks in a modal of VS Code\'s own - not now stops nothing; Stop the run runs Stop-ChatqJobRun on that job, as the console\'s Stop does',
-            c1 === 'kept' && c1Ps === 0 && modal.length === 2 && modal.every(o => o && o.modal === true) && c2 === 'cancelling' && psCmds.length === 1 &&
-            psCmds[0].includes("$j = Find-ChatqJob '" + JOB + "' -Exact") && psCmds[0].includes('Stop-ChatqJobRun $j'), [c1, c2].join() + ' ' + psCmds.join(' | '));
+        check('the panel: Cancel asks in a modal of VS Code\'s own - not now stops nothing; Stop the run asks job-stop for that job, as the console\'s Stop does; a blocked program is said',
+            c1 === 'kept' && c1Ps === 0 && modal.slice(0, 2).every(o => o && o.modal === true) && c2 === 'cancelling' &&
+            c2Asks.join() === 'job-stop --job ' + JOB && c3 === 'failed' && c3Said === undefined, [c1, c2, c3].join() + ' ' + c2Asks.join(' | '));
         calls.length = 0;
         const lg = await ext._onWatchMessage(wv1, { type: 'log' });
         check('the panel: Log opens the job\'s log', lg === 'log' && calls.join() === 'vscode.open', calls.join());
@@ -6444,7 +6376,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         fs.rmSync(uChatDir, { recursive: true, force: true });
 
         for (const v of [...ext._watchViews.values()]) v.panel.dispose();
-        setupMod._runPs = realRunPs;
+        setupMod._askCli = realAsk;
         Object.assign(ext._overlayIo, realIoRun);
         fs.watchFile = realWatchFile;
         fs.unwatchFile = realUnwatchFile;
@@ -6484,6 +6416,85 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const pt = dec(pa);
     check('setup: its PowerShell loads no profile, is marked as no interactive shell, and quotes the path',
         pa.includes('-NoProfile') && pa.includes('Bypass') && pt === "$env:CHATQ_OVERLAY='1'; . 'C:\\it''s\\Chat-Session-Agent-Mk5.ps1'; Test-ChatProfileLine", pt);
+
+    // one word of chatq-cli: which file, what argv, and why there is no answer
+    {
+        const tool = path.join(dir, 'ext-cli-tool');
+        fs.rmSync(tool, { recursive: true, force: true });
+        const at = (v) => path.join(tool, 'bin', v, 'x86_64-pc-windows-msvc', 'chatq-cli.exe');
+        const put = (f) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, ''); };
+        fs.mkdirSync(tool, { recursive: true });
+        fs.writeFileSync(path.join(tool, su.LOADER), "$script:ChatVersion = '0.7.1'\r\n");
+        const none = su._nativeOf(tool, 'cli', 'win32');
+        put(at('current'));
+        const cur = su._nativeOf(tool, 'cli', 'win32');
+        put(at('0.7.1'));
+        const own = su._nativeOf(tool, 'cli', 'win32');
+        check('a word of chatq-cli: the program of the loader\'s version, else bin/current to be asked, and none names where it was looked for',
+            none.exe === null && none.spare === null && none.expected === at('0.7.1') && cur.exe === null && cur.spare === at('current') &&
+            own.exe === at('0.7.1') && own.spare === null &&
+            su._nativeOf(tool, 'cli', 'linux').exe === null, JSON.stringify([none, cur, own]));
+
+        const execWas = su._execCli, asked = [];
+        let answer = [null, 'WARNING: x\r\n{"result":"off"}\r\n', ''];
+        su._execCli = (exe, argv, opt, done) => { asked.push({ exe, argv, opt }); if (answer === 'throw') throw Object.assign(new Error('spawn UNKNOWN'), { code: 'UNKNOWN' }); done(...answer); };
+        try {
+            const ok = await su._askCli(tool, ['auto-continue', 'status'], { platform: 'win32', timeout: 5000 });
+            check('a word of chatq-cli: the word, --root and the tool folder, then its own arguments; a timeout and windowsHide; the JSON line read past noise',
+                ok.why === '' && ok.json.result === 'off' && asked[0].exe === at('0.7.1') && asked[0].argv.join('|') === ['auto-continue', '--root', tool, 'status'].join('|') &&
+                asked[0].opt.timeout === 5000 && asked[0].opt.windowsHide === true, JSON.stringify([ok, asked]));
+            await su._askCli(tool, ['procs'], { platform: 'win32' });
+            check('a word of chatq-cli: never without a timeout', asked[1].opt.timeout === 60000, JSON.stringify(asked[1].opt));
+            const why = async (a) => { answer = a; return (await su._askCli(tool, ['procs'], { platform: 'win32' })).why; };
+            const err = (code, extra) => Object.assign(new Error('x'), { code }, extra);
+            const whys = [await why([err(null, { killed: true, signal: 'SIGTERM' }), '', '']), await why([err(64), '', 'unknown']), await why([err('ENOENT'), '', '']),
+                await why([err('EPERM'), '', '']), await why([err(null, { signal: 'SIGKILL' }), '', '']), await why([err(1), '', 'no']), await why([null, 'no json', '']), await why('throw')];
+            check('a word of chatq-cli that gives no answer: stopped by us, older, missing, blocked or failed - never a rejection',
+                whys.join() === 'timeout,old,missing,blocked,blocked,failed,failed,blocked', whys.join());
+            const before = asked.length;
+            const lin = await su._askCli(tool, ['procs'], { platform: 'linux' });
+            fs.rmSync(path.join(tool, 'bin'), { recursive: true, force: true });
+            const gone = await su._askCli(tool, ['procs'], { platform: 'win32' });
+            check('a word of chatq-cli on Linux, or with no program: nothing started',
+                lin.why === 'none' && gone.why === 'missing' && gone.exe === at('0.7.1') && asked.length === before, JSON.stringify([lin, gone]));
+        } finally { su._execCli = execWas; }
+
+        // bin/current alone: used only where it says it is the loader's version
+        {
+            const execWas2 = su._execCli, ran = [];
+            let says = 'chatq-cli 0.7.0';
+            su._execCli = (exe, argv, opt, done) => { ran.push(exe === at('current') && argv[0]); argv[0] === '--version' ? done(null, says + '\r\n', '') : done(null, '{"result":"off"}', ''); };
+            try {
+                put(at('current'));
+                const other = await su._askCli(tool, ['overlay-auto'], { platform: 'win32' });
+                const ranOther = ran.join();
+                says = 'chatq-cli 0.7.1'; fs.writeFileSync(at('current'), 'x'); ran.length = 0;
+                const same = await su._askCli(tool, ['overlay-auto'], { platform: 'win32' });
+                check('bin/current of another version is never run for a word - it is said missing; of this version it is',
+                    other.why === 'missing' && ranOther === '--version' && same.why === '' && ran.join() === '--version,overlay-auto',
+                    JSON.stringify([other, ranOther, same, ran]));
+            } finally { su._execCli = execWas2; fs.rmSync(path.join(tool, 'bin'), { recursive: true, force: true }); }
+        }
+
+        // one message a cause for what nobody asked for
+        {
+            su._forgetSaid();
+            const first = [su._firstSaid('blocked', 'win32'), su._firstSaid('missing', 'win32'), su._firstSaid('blocked', 'win32'), su._firstSaid('old', 'win32'),
+                su._firstSaid('missing', 'darwin')];
+            su._forgetSaid();
+            check('one message a cause: on Windows missing and blocked are one, on a Mac two', first.join() === 'true,false,false,true,true', first.join());
+        }
+
+        const mac = '/t/bin/chatq-cli';
+        const said = [su.notRun('missing', mac, 'darwin'), su.notRun('blocked', mac, 'darwin', 'EACCES'), su.notRun('blocked', mac, 'darwin', 'UNKNOWN'), su.notRun('old', mac, 'darwin')];
+        check('a Mac is told the program is missing, not executable, not run by macOS or older, and never of Windows',
+            said[0] === 'chatq-cli is missing. Reinstall the extension, or run install.ps1 again.' && said[1] === mac + ' is not executable. Run: chmod 755 ' + mac &&
+            /^macOS did not run \/t\/bin\/chatq-cli\. .*xattr -d com\.apple\.quarantine \/t\/bin\/chatq-cli$/.test(said[2]) && /^chatq-cli is older/.test(said[3]) &&
+            !said.some(t => /Windows/.test(t)), JSON.stringify(said));
+        check('no sentence for an answer, a timeout, a failed run or Linux',
+            su.notRun('', 'x', 'win32') === '' && su.notRun('timeout', 'x', 'win32') === '' && su.notRun('failed', 'x', 'win32') === '' && su.notRun('missing', 'x', 'linux') === '' &&
+            /^chatq-cli\.exe is missing or Windows blocked it/.test(su.notRun('blocked', 'C:\\t\\chatq-cli.exe', 'win32', 'EPERM')));
+    }
 
     // locks, folders and copies, in the sandbox
     const sbx = path.join(dir, 'ext-setup');
@@ -6552,6 +6563,26 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     steps.length = 0;
     const r5s = await up(ext70);
     check('setUp: an older package leaves a newer copy alone', r5s === 'newer' && diskText().includes("'0.7.1'") && steps.length === 0, r5s);
+    // the way back: a click on an older package asks, and puts it over
+    {
+        const asked = [];
+        let pick = false;
+        stub.window.showWarningMessage = async (m, o, button) => { asked.push(button); warned.push(m); return pick ? button : undefined; };
+        steps.length = 0;
+        const no = await up(ext70, true);
+        const kept = diskText().includes("'0.7.1'");
+        pick = true;
+        steps.length = 0; said.length = 0;
+        const yes = await up(ext70, true);
+        check('setUp: asked for by hand, an older package asks before it replaces a newer copy - no leaves it, yes puts it over, and runs the profile step as an update',
+            no === 'newer' && kept && yes === 'update' && diskText().includes("'0.7.0'") && coreText().includes('0.7.0') && steps.join() === 'update' &&
+            asked[0] === 'Install 0.7.0' && said.some(m => m.includes('0.7.0')), no + ' ' + yes + ' ' + steps.join() + ' ' + asked.join('|') + ' ' + said.join('|'));
+        stub.window.showWarningMessage = async (m) => { warned.push(m); };
+        // and back, for what follows
+        steps.length = 0;
+        await up(ext71);
+        steps.length = 0;
+    }
     fs.writeFileSync(path.join(tool, su.LOADER), "$script:ChatVersion = '0.9.0-dev'\r\n");
     warned.length = 0;
     const u1 = await up(ext70);
@@ -6595,6 +6626,71 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         old1 === 'update' && old2 === 'none' && steps[0] === 'update' && fs.readFileSync(path.join(toolOld, su.LOADER), 'latin1').includes("'0.7.1'") &&
         su._readVersion(stubNow) === '0.7.1' && stubNow.includes("Combine($PSScriptRoot, '" + su.LOADER + "')") &&
         su._findLoader(toolOld) === path.join(toolOld, su.LOADER) && !fs.existsSync(path.join(tool, su.OLD_LOADER)), old1 + ' ' + old2 + ' ' + steps.join() + ' ' + stubNow);
+    // src/ files of releases before (b7 D1)
+    {
+        const over = path.join(sbx, 'retire'), fresh = path.join(sbx, 'retire-new');
+        const put = (root, rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text || 'x'); };
+        const has = (rel) => fs.existsSync(path.join(over, rel));
+        for (const n of ['core', 'overlay-host', 'native-step', 'mine']) put(over, 'src/' + n + '.ps1');
+        put(over, 'data/overlay-host.ps1');
+        put(fresh, 'src/core.ps1');
+        put(over, 'data/watcher.pid', '4242');
+        const realIs = su._isPowerShell;
+        let alive = true;
+        su._isPowerShell = (pid) => pid === 4242 && alive;
+        // the watcher's lock, held or not: Windows refuses node the open
+        const realOpen = su._openForWrite;
+        let held = true;
+        su._openForWrite = (p) => { if (held && path.basename(p) === 'watcher.lock') throw Object.assign(new Error('held'), { code: 'EBUSY' }); };
+        const win = { waitMs: 60, pollMs: 10, platform: 'win32' };
+        const stuck = await su._retire(fresh, over, () => { }, win);
+        check('retire: while the old PowerShell watcher runs on, it is asked to stop and its files stay',
+            stuck.length === 0 && has('src/overlay-host.ps1') && has('src/native-step.ps1') && fs.readFileSync(path.join(over, 'data', 'stop'), 'utf8') === 'stop', stuck.join());
+        let thereWhenEnded = false;
+        setTimeout(() => { thereWhenEnded = has('src/overlay-host.ps1'); alive = false; }, 80);
+        const gone = await su._retire(fresh, over, () => { }, { waitMs: 5000, pollMs: 10, platform: 'win32' });
+        check('retire: once it has ended, the retired parts go - never an unknown file, a listed one or anything in data/',
+            thereWhenEnded && gone.slice().sort().join() === 'native-step,overlay-host' && !has('src/overlay-host.ps1') && !has('src/native-step.ps1') &&
+            has('src/core.ps1') && has('src/mine.ps1') && has('data/overlay-host.ps1'), thereWhenEnded + ' ' + gone.join());
+        // a stale watcher.pid: its number is a terminal's now, or this process's
+        const left = async (opts) => {
+            put(over, 'src/agyhub.ps1');
+            fs.rmSync(path.join(over, 'data', 'stop'), { force: true });
+            const went = await su._retire(fresh, over, () => { }, opts);
+            return went.join() === 'agyhub' && !has('data/stop');
+        };
+        alive = true;
+        held = false;
+        check('retire: a PowerShell under a stale watcher.pid, the watcher\'s lock free, is not asked or waited for', await left(win));
+        held = true;
+        su._isPowerShell = () => true;
+        put(over, 'data/watcher.pid', String(process.pid));
+        check('retire: this process\'s own number in watcher.pid is no watcher', await left(win));
+        put(over, 'data/watcher.pid', '4242');
+        // a Mac's lock is not node's to see: the command line says
+        const realCommand = su._commandOf;
+        const mac = { waitMs: 60, pollMs: 10, platform: 'darwin' };
+        su._commandOf = () => '/usr/local/bin/pwsh -NoLogo';
+        const terminal = await left(mac);
+        su._commandOf = () => 'pwsh -NoProfile -EncodedCommand ' + Buffer.from('. s; Invoke-ChatqWatchLoop', 'utf16le').toString('base64');
+        put(over, 'src/agyhub.ps1');
+        const waited = await su._retire(fresh, over, () => { }, mac);
+        check('retire: on a Mac a terminal under that number is left be, the watcher\'s command line waited for',
+            terminal && waited.length === 0 && has('src/agyhub.ps1') && has('data/stop'), terminal + ' ' + waited.join());
+        su._commandOf = realCommand;
+        su._openForWrite = realOpen;
+        su._isPowerShell = realIs;
+        check('retire: this process, which is node, is no PowerShell', su._isPowerShell(process.pid) === false);
+    }
+    {
+        const where = path.join(sbx, 'on-linux');
+        warned.length = 0;
+        const on = () => su.setUp({ extensionPath: ext70, folder: where, log: () => { }, platform: 'linux' });
+        const got = [await on(), await on()];
+        check('setUp: on Linux nothing is installed, and one line says Windows and Mac only for now',
+            got.join() === 'none,none' && !fs.existsSync(where) && warned.length === 1 && /Windows and Mac only for now/.test(warned[0]), got.join() + ' ' + warned.join(' / '));
+        warned.length = 0;
+    }
     // onReady: once the loader is in place, before the profile step, which
     // waits on a question nobody may ever answer
     const tool3 = path.join(sbx, 'tool3');
@@ -6835,7 +6931,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     fs.mkdirSync(path.join(bt4, 'bin', '0.6.0'), { recursive: true });
     su._copyPayload(binPay, bt4, blog, 'darwin');
     su._copyPayload(binPay, bt4, blog, 'linux');
-    check('bin: off Windows no exe is copied and nothing in bin/ is pruned; the scripts still land',
+    check('bin: a package with no Mac part copies no exe on a Mac, nor any on Linux, and nothing in bin/ is pruned there; the scripts still land',
         !fs.existsSync(path.join(bt4, 'bin', '0.7.1')) && fs.existsSync(path.join(bt4, 'bin', '0.6.0')) &&
         fs.existsSync(path.join(bt4, su.LOADER)) && su._copyBin(binPay, bt4, blog, 'darwin').length === 0);
 
@@ -7015,12 +7111,165 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         fs.readFileSync(qdVer(cq6, '0.7.2'), 'latin1') === 'exe 0.7.2' && fs.readFileSync(exeAt(cq6, '0.7.2'), 'latin1') === 'panel 0.7.2' &&
         binLog.some(m => /bin\\0\.7\.2\\x86_64-pc-windows-msvc\\chatqd\.exe and the panel's exe beside it are not the same file/.test(m)), binLog.join(' | '));
 
+    // the Mac's part of the same package (setup.js MAC_BIN): the platform is passed in, and as Windows
+    // stores no mode the calls that set one are recorded
+    const MT = 'universal-apple-darwin';
+    const mkMacPayload = (at, v) => {
+        const p = mkBinPayload(at, v, true);
+        const b = path.join(p, 'bin', v, MT);
+        fs.mkdirSync(b, { recursive: true });
+        fs.writeFileSync(path.join(b, 'chatq-overlay'), 'mac ' + v);
+        fs.writeFileSync(path.join(b, 'THIRD-PARTY-NOTICES.html'), 'mac notices ' + v);
+        return p;
+    };
+    const macPay1 = mkMacPayload(path.join(sbx, 'macbin1'), '0.7.1');
+    const macPay2 = mkMacPayload(path.join(sbx, 'macbin2'), '0.7.2');
+    const macDir = (f, v) => path.join(f, 'bin', v, MT);
+    const read = (p) => fs.existsSync(p) ? fs.readFileSync(p, 'latin1') : null;
+    const names = (d) => fs.existsSync(d) ? fs.readdirSync(d).sort().join() : '';
+    const modes = [];
+    const realWrite = fs.writeFileSync, realMove = fs.renameSync, realChmod = su._chmod;
+    const recording = (run) => {
+        fs.writeFileSync = (p, data, o) => { if (/chatq(d|-overlay)(\.new)?$/.test(String(p))) modes.push('write ' + path.basename(String(p)) + ' ' + (o && o.mode && o.mode.toString(8))); return realWrite.call(fs, p, data, o); };
+        fs.renameSync = (a, b) => { if (/chatq(d|-overlay)$/.test(String(b))) modes.push('rename ' + path.basename(String(a)) + '>' + path.basename(String(b))); return realMove.call(fs, a, b); };
+        su._chmod = (p, m) => { modes.push('chmod ' + path.basename(p) + ' ' + m.toString(8)); };
+        try { run(); } finally { fs.writeFileSync = realWrite; fs.renameSync = realMove; su._chmod = realChmod; }
+    };
+    const mc1 = path.join(sbx, 'mc1');
+    fs.mkdirSync(macDir(mc1, '0.6.0'), { recursive: true });
+    fs.writeFileSync(path.join(macDir(mc1, '0.6.0'), 'chatq-overlay'), 'mac 0.6.0');
+    binLog.length = 0;
+    recording(() => su._copyPayload(macPay1, mc1, blog, 'darwin'));
+    const count = (s) => modes.filter(x => x === s).length;
+    check('mac: both names in the version\'s folder and in bin/current, each written 0755 beside its name, set 0755 and renamed over it; no Windows file; the old version pruned',
+        names(macDir(mc1, '0.7.1')) === 'THIRD-PARTY-NOTICES.html,chatq-overlay,chatqd' && names(macDir(mc1, 'current')) === 'chatq-overlay,chatqd' &&
+        ['chatq-overlay', 'chatqd'].every(n => read(path.join(macDir(mc1, '0.7.1'), n)) === 'mac 0.7.1' && read(path.join(macDir(mc1, 'current'), n)) === 'mac 0.7.1' &&
+            count('write ' + n + '.new 755') === 2 && count('chmod ' + n + '.new 755') === 2 && count('rename ' + n + '.new>' + n) === 2 &&
+            count('write ' + n + ' 755') === 0) &&
+        !fs.existsSync(path.join(mc1, 'bin', '0.7.1', TGT)) && !fs.existsSync(path.join(mc1, 'bin', 'current', TGT)) &&
+        names(path.join(mc1, 'bin')) === '0.7.1,current' && !binLog.some(m => /could not|not the same/.test(m)),
+        modes.join(' ; ') + ' | ' + names(path.join(mc1, 'bin')) + ' | ' + binLog.join(' | '));
+    modes.length = 0;
+    recording(() => su._copyPayload(macPay2, mc1, blog, 'darwin'));
+    check('mac: a later release replaces both names by rename, nothing set aside, and the version before is pruned',
+        read(path.join(macDir(mc1, 'current'), 'chatqd')) === 'mac 0.7.2' && read(path.join(macDir(mc1, 'current'), 'chatq-overlay')) === 'mac 0.7.2' &&
+        names(macDir(mc1, 'current')) === 'chatq-overlay,chatqd' && names(path.join(mc1, 'bin')) === '0.7.2,current' &&
+        count('rename chatqd.new>chatqd') === 2, names(path.join(mc1, 'bin')) + ' | ' + modes.join(' ; '));
+    modes.length = 0;
+    recording(() => su._stableExe(mc1, '0.7.2', blog, 'darwin'));
+    check('mac: a stable copy that is already the release\'s gets its exec bit set again',
+        count('chmod chatqd 755') === 1 && count('chmod chatq-overlay 755') === 1, modes.join(' ; '));
+    // the Mac's exe could not be written: the version before stays, scripts still land
+    const mc2 = path.join(sbx, 'mc2');
+    su._copyPayload(macPay1, mc2, blog, 'darwin');
+    const realExec = su._putExec;
+    su._putExec = () => { throw new Error('ENOSPC: no space left on device'); };
+    binLog.length = 0;
+    let mc2Threw = false;
+    try { su._copyPayload(macPay2, mc2, blog, 'darwin'); } catch (e) { mc2Threw = true; } finally { su._putExec = realExec; }
+    check('mac: a program that cannot be written is logged by its path; the scripts land and no older version is pruned',
+        !mc2Threw && fs.readFileSync(path.join(mc2, su.LOADER), 'latin1').includes("'0.7.2'") && read(path.join(macDir(mc2, '0.7.1'), 'chatqd')) === 'mac 0.7.1' &&
+        read(path.join(macDir(mc2, 'current'), 'chatqd')) === 'mac 0.7.1' && binLog.some(m => /could not put bin\/0\.7\.2.universal-apple-darwin.chatqd /.test(m)), binLog.join(' | '));
+    const mc3 = path.join(sbx, 'mc3');
+    su._copyPayload(macPay1, mc3, blog, 'win32');
+    const mc4 = path.join(sbx, 'mc4');
+    su._copyPayload(macPay1, mc4, blog, 'linux');
+    check('mac: Windows copies no Mac file, nor makes its folder, and Linux copies no program at all',
+        names(path.join(mc3, 'bin', '0.7.1')) === TGT && names(path.join(mc3, 'bin', 'current')) === TGT &&
+        names(path.join(mc3, 'bin', '0.7.1', TGT)) === 'THIRD-PARTY-NOTICES.html,chatq-overlay.exe,chatqd.exe' && !fs.existsSync(path.join(mc4, 'bin')),
+        names(path.join(mc3, 'bin', '0.7.1')) + ' | ' + names(path.join(mc3, 'bin', 'current')));
+
+    // chatq-cli, the console program the chat* commands run (src/thin.ps1): beside the panel's exe in the
+    // version's folder and in bin/current, on a Mac with its exec bit; and asked --version once after a copy
+    const cliPay = mkMacPayload(path.join(sbx, 'clibin'), '0.7.1');
+    fs.writeFileSync(path.join(cliPay, 'bin', '0.7.1', TGT, 'chatq-cli.exe'), 'cli 0.7.1');
+    fs.writeFileSync(path.join(macDir(cliPay, '0.7.1'), 'chatq-cli'), 'mac cli 0.7.1');
+    const cl1 = path.join(sbx, 'cl1'), cl2 = path.join(sbx, 'cl2');
+    modes.length = 0;
+    su._copyPayload(cliPay, cl1, blog, 'win32');
+    recording(() => su._copyPayload(cliPay, cl2, blog, 'darwin'));
+    const clMac = [];
+    const realExecC = su._putExec;
+    su._putExec = (a, b) => { clMac.push(path.basename(b)); realExecC(a, b); };
+    const realChmodC = su._chmod;
+    su._chmod = () => { };
+    try { su._copyPayload(cliPay, path.join(sbx, 'cl3'), blog, 'darwin'); } finally { su._putExec = realExecC; su._chmod = realChmodC; }
+    check('cli: chatq-cli is put in the version\'s folder and in bin/current on Windows and on a Mac, where it gets the exec bit',
+        ['0.7.1', 'current'].every(v => read(path.join(cl1, 'bin', v, TGT, 'chatq-cli.exe')) === 'cli 0.7.1' && read(path.join(macDir(cl2, v), 'chatq-cli')) === 'mac cli 0.7.1') &&
+        clMac.filter(n => n === 'chatq-cli').length >= 1, names(path.join(cl1, 'bin', 'current', TGT)) + ' | ' + names(macDir(cl2, 'current')) + ' | ' + clMac.join());
+    const realRunC = su._run, warnWasC = stub.window.showWarningMessage;
+    const clSaid = [], clRan = [];
+    stub.window.showWarningMessage = async (m) => { clSaid.push(m); };
+    let clBlocked, clFine, clNone, clSlow, clAgain;
+    try {
+        su._forgetSaid();
+        su._run = async (e, a) => { clRan.push(path.basename(e) + ' ' + a.join(' ')); return { ok: false }; };
+        binLog.length = 0;
+        clBlocked = await su._startCli(cl1, '0.7.1', blog, 'win32');
+        clNone = await su._startCli(path.join(sbx, 'bt1'), '0.7.1', blog, 'win32');
+        clAgain = await su._startCli(cl1, '0.7.1', blog, 'win32');
+        clRan.pop();
+        su._run = async () => ({ ok: true });
+        clFine = await su._startCli(cl1, '0.7.1', blog, 'win32');
+        const clOnce = clSaid.length;
+        let clTimeout = 0;
+        su._run = async (e, a, shown, ms) => { clTimeout = ms; return { ok: false, why: 'timeout' }; };
+        clSlow = await su._startCli(cl1, '0.7.1', blog, 'win32');
+        const slowSaid = clSaid.splice(clOnce).join();
+        check('cli: a --version that only timed out is not said to be blocked, and is given a minute',
+            clSlow === false && clTimeout === 60000 && /did not answer within 60 seconds/.test(slowSaid) && !/blocked/i.test(slowSaid), clTimeout + ' ' + slowSaid);
+        su._forgetSaid();
+    } finally { su._run = realRunC; stub.window.showWarningMessage = warnWasC; }
+    check('cli: after a copy chatq-cli is asked --version once; one that does not start is said, warned once and logged, and a package without it is not asked',
+        clBlocked === false && clAgain === false && clFine === true && clNone === true && clRan.join() === 'chatq-cli.exe --version' && clSaid.length === 1 &&
+        /chatq-cli\.exe is missing or Windows blocked it \(it is not signed\)/.test(clSaid[0]) && binLog.some(m => /blocked it/.test(m)), clRan.join() + ' | ' + clSaid.join() + ' | ' + binLog.join());
+
+    // a rename Windows holds locked is tried again with a growing wait; the
+    // exes of an update are asked their version first; a click may put an
+    // older version over a newer one
+    {
+        const realRen = su._rename, realSleep = su._sleep;
+        const waits = [];
+        let refusals = 3;
+        const hr = path.join(sbx, 'held-rename');
+        fs.mkdirSync(hr, { recursive: true });
+        fs.writeFileSync(path.join(hr, 'from'), 'new');
+        su._sleep = (ms) => waits.push(ms);
+        su._rename = (a, b) => { if (refusals-- > 0) { const e = new Error('EPERM: held'); e.code = 'EPERM'; throw e; } realRen(a, b); };
+        su._put(path.join(hr, 'from'), path.join(hr, 'to'));
+        const first = waits.join();
+        waits.length = 0;
+        su._rename = () => { const e = new Error('EBUSY: held'); e.code = 'EBUSY'; throw e; };
+        let gave = '';
+        try { su._put(path.join(hr, 'from'), path.join(hr, 'to2')); } catch (e) { gave = e.code; }
+        const second = waits.join();
+        waits.length = 0;
+        try { su._stablePut(path.join(hr, 'from'), path.join(hr, 'to3')); } catch (e) { gave += ' ' + e.code; }
+        su._rename = realRen; su._sleep = realSleep;
+        check('setup: a rename held locked is tried again, 100 ms doubling to 3.2 s, then given up with no .new left; stableExe\'s own is not retried',
+            first === '100,200,400' && read(path.join(hr, 'to')) === 'new' && second === '100,200,400,800,1600,3200' && gave === 'EBUSY EBUSY' && waits.length === 0 &&
+            !fs.readdirSync(hr).some(n => n.endsWith('.new')), first + ' | ' + second + ' | ' + gave + ' | ' + waits.join());
+
+        const realRun2 = su._run;
+        const ask = mkBinPayload(path.join(sbx, 'askbin'), '0.7.1');
+        su._run = async () => ({ ok: false, why: 'blocked' });
+        const blocked = await su._blockedPayload(ask, '0.7.1', () => { }, 'win32');
+        su._run = async () => ({ ok: false, why: 'timeout' });
+        const slow = await su._blockedPayload(ask, '0.7.1', () => { }, 'win32');
+        su._run = async () => ({ ok: true });
+        const fine = await su._blockedPayload(ask, '0.7.1', () => { }, 'win32');
+        su._run = realRun2;
+        check('setup: a package whose program does not run is said before an update replaces anything; a slow one is not a blocked one',
+            /chatq-overlay\.exe in this extension does not run on this PC/.test(blocked) && slow === '' && fine === '', blocked + ' | ' + slow + ' | ' + fine);
+    }
+
     // the profile step itself, with PowerShell stood in for: hosts A and B,
     // what each answers, and every command recorded
     const ps = { A: { line: true, policy: 'RemoteSigned' }, B: { line: false, policy: 'RemoteSigned' } };
     const psRan = [];
     let installWorks = true;
-    const real = { hosts: su._hosts, runPs: su._runPs, policyOf: su._policyOf, allowScripts: su._allowScripts };
+    const real = { hosts: su._hosts, runPs: su._runPs, policyOf: su._policyOf, allowScripts: su._allowScripts, askCli: su._askCli };
+    su._askCli = async (folder, args) => { psRan.push('cli:' + args[0]); return { why: '', json: { watcher: 'asked', overlay: 'not running' }, exe: 'CLI', detail: '' }; };
     su._hosts = () => Object.keys(ps);
     su._runPs = async (exe, loader, cmd) => {
         psRan.push(exe + ':' + cmd.split(' ')[0]);
@@ -7042,8 +7291,23 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     reset2();
     await step('update');
     check('profile: Add - chatinstall where the line was missing, checked again; after an update also where it was; one restart',
-        psRan.filter(x => /chatinstall/.test(x)).sort().join() === 'A:chatinstall,B:chatinstall' && psRan.filter(x => /Restart-ChatBackground/.test(x)).length === 1 &&
+        psRan.filter(x => /chatinstall/.test(x)).sort().join() === 'A:chatinstall,B:chatinstall' && psRan.filter(x => /restart-background/.test(x)).length === 1 &&
         su._readState(pf).profile === 'yes' && asked2.includes(su.texts.added), psRan.join() + ' | ' + asked2.join(' | '));
+    // a restart that could not be asked: the old ones still run, and the user is told once
+    {
+        const askWas = su._askCli;
+        su._askCli = async (folder, args) => ({ why: 'failed', json: null, exe: 'C:\\t\\chatq-cli.exe', detail: 'exit 1' });
+        reset2();
+        ps.B.line = true;
+        await step('update');
+        const afterUpdate = asked2.filter(m => /^warn:.*still the old version/.test(m));
+        reset2();
+        await step('install');
+        const afterInstall = asked2.filter(m => /still the old version/.test(m)).length;
+        su._askCli = askWas;
+        check('profile: a restart-background that fails after an update is said once, with what to do; after a first install it is not',
+            afterUpdate.length === 1 && /cyberdeck -Stop/.test(afterUpdate[0]) && afterInstall === 0, JSON.stringify([afterUpdate, afterInstall]));
+    }
     // the question left open: the restart is not held back by it
     reset2();
     ps.B.line = false;
@@ -7054,12 +7318,12 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     });
     const openStep = step('update');
     await askedNow;
-    const whileOpen = psRan.filter(x => /chatinstall|Restart-ChatBackground/.test(x)).join();
+    const whileOpen = psRan.filter(x => /chatinstall|restart-background/.test(x)).join();
     answerIt('Not now');
     await openStep;
     stub.window.showInformationMessage = quickInfo;
     check('profile: after an update the running watcher and overlay restart before the question is answered - and once only',
-        whileOpen === 'A:chatinstall,A:Restart-ChatBackground' && psRan.filter(x => /Restart-ChatBackground/.test(x)).length === 1, whileOpen + ' / ' + psRan.join());
+        whileOpen === 'A:chatinstall,cli:restart-background' && psRan.filter(x => /restart-background/.test(x)).length === 1, whileOpen + ' / ' + psRan.join());
     reset2();
     ps.B.line = false;
     installWorks = false;
@@ -7107,25 +7371,23 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     answer2 = 'Add';
     check('profile: Never is kept and never asked again - until the palette asks', afterNever === 'never' && askedAgain === 0 && asked2.length >= 1,
         afterNever + ' ' + askedAgain + ' ' + asked2.length);
-    Object.assign(su, { _hosts: real.hosts, _runPs: real.runPs, _policyOf: real.policyOf, _allowScripts: real.allowScripts });
+    Object.assign(su, { _hosts: real.hosts, _runPs: real.runPs, _policyOf: real.policyOf, _allowScripts: real.allowScripts, _askCli: real.askCli });
 
     check('build: the part names in the loader\'s own list, in its order', bj._partsOf("x\r\n$chatParts = 'core', 'providers', 'overlay'\r\n").join() === 'core,providers,overlay');
     check('build: an SVG image is caught; a PNG, and a plain link to an SVG, are not',
         bj._svgImages('![a](x/demo.svg) ![b](y.png) [c](z.svg) <img alt="w" src="w.SVG">').join() === 'x/demo.svg,w.SVG');
     const realLoader = fs.readFileSync(path.join(__dirname, '..', su.LOADER), 'latin1');
     const realParts = bj._partsOf(realLoader);
-    check('build: the real loader lists 25 parts, each one in src/', realParts.length === 25 &&
+    check('build: the real loader lists 3 parts, each one in src/', realParts.join() === 'shell,discoverability,thin' &&
         realParts.every(p => fs.existsSync(path.join(__dirname, '..', 'src', p + '.ps1'))), realParts.join());
-    // the VSIX once left out src/phone-setup-ops.ps1, which the native phone
-    // window starts by path (the loader does not load it): a script in src/
-    // that is neither a loader part nor in build.js's EXTRAS is not packed
+    // the VSIX once left out a script a native window starts by path (the
+    // loader does not load it): a script in src/ that is neither a loader part
+    // nor in build.js's EXTRAS is not packed
     const srcNames = fs.readdirSync(path.join(__dirname, '..', 'src')).filter(n => /\.ps1$/i.test(n)).map(n => n.slice(0, -4)).sort();
     const packedNames = realParts.concat(bj._extras);
     check('build: every script in src/ is in the package - a loader part or one of build.js\'s extras',
         srcNames.filter(n => !packedNames.includes(n)).length === 0 && new Set(packedNames).size === packedNames.length &&
         packedNames.every(n => srcNames.includes(n)), 'not packed: ' + srcNames.filter(n => !packedNames.includes(n)).join() + ' / extras ' + bj._extras.join());
-    check('build: the scripts a native exe starts by path are among the extras (ask-hook, agy-hub-run, codex-sidebar-run, native-step, overlay-step, phone-setup-ops)',
-        ['ask-hook', 'agy-hub-run', 'codex-sidebar-run', 'native-step', 'overlay-step', 'phone-setup-ops'].every(n => bj._extras.includes(n) && !realParts.includes(n)), bj._extras.join());
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension', 'package.json'), 'utf8'));
     check('build: the extension\'s version is the script\'s', pkg.version === su._readVersion(realLoader), pkg.version + ' / ' + su._readVersion(realLoader));
     check('build: the public changelog keeps each version\'s heading and first paragraph only',
@@ -7170,6 +7432,12 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     check('make-chat-manager: the out dir is the third argument, data/chat-manager of the checkout without one',
         mcmA.out === path.join(sbx, 'repo', 'data', 'chat-manager') && mcmA.stage === path.join(sbx, 'tmp', 'chat-manager-stage') &&
         mcmB.out === path.resolve('o') && mcmB.stage === path.resolve('st') && mcmB.exe === path.resolve('p.exe'), JSON.stringify([mcmA, mcmB]));
+    const mcmE = mcm._packEnv({ PATH: 'p', CHATQ_OVERLAY_MAC_EXE: 'm', CHATQ_REQUIRE_MAC: '1' }, 'x.exe');
+    check('make-chat-manager: build.js gets the exe and must find it whole, and no Mac exe of the caller\'s',
+        JSON.stringify(mcmE) === JSON.stringify({ PATH: 'p', CHATQ_OVERLAY_EXE: 'x.exe', CHATQ_REQUIRE_BIN: '1' }), JSON.stringify(mcmE));
+    const cmPack = fs.readFileSync(path.join(__dirname, '..', 'tools', 'pack.ps1'), 'utf8');
+    check('pack: Chat Manager\'s exe is built panel-only and the watcher too, chatq-cli beside it',
+        /--no-default-features --features 'panel-only,watcher' /.test(cmPack) && /-p chatq-cli --target-dir \$panelOnly/.test(cmPack));
     // stageBin: the one native exe into payload/bin, from CHATQ_OVERLAY_EXE
     const peOf = (machine) => {
         const b = Buffer.alloc(0x80);
@@ -7187,11 +7455,13 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const stgExe = path.join(stg, 'chatq-overlay.exe');
     fs.writeFileSync(stgExe, peOf(0x8664));
     fs.writeFileSync(path.join(stg, 'THIRD-PARTY-NOTICES.html'), '<html>notices</html>');
+    const stgCli = path.join(stg, 'chatq-cli.exe');
+    fs.writeFileSync(stgCli, peOf(0x8664));
     const stgWarn = [];
     const stgRan = [];
     const stgArgs = [];
     // the stand-in for the exe's own answers: --version as the overlay, `version --root R` as chatqd
-    const stgO = (said, saidQd, facts) => ({ facts, warn: (m) => stgWarn.push(m), run: (e, a) => { stgRan.push(e); stgArgs.push(a.join(' ')); return a[0] === 'version' ? saidQd : said; } });
+    const stgO = (said, saidQd, facts) => ({ facts, warn: (m) => stgWarn.push(m), run: (e, a) => { stgRan.push(e); stgArgs.push(a.join(' ')); return path.basename(e) === 'chatq-cli.exe' ? 'chatq-cli 0.7.1' : a[0] === 'version' ? saidQd : said; } });
     const stage = (name, env, said, saidQd) => {
         const p = path.join(sbx, 'stage-' + name, 'payload');
         const facts = {};
@@ -7203,8 +7473,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const sb1 = stage('ok', { CHATQ_OVERLAY_EXE: stgExe, CHATQ_REQUIRE_BIN: '1' });
     check('build: the exe named is staged once, with the notices, in payload/bin/<version>/x86_64-pc-windows-msvc - asked --version, and version --root <checkout> as the watcher',
         !sb1.err && sb1.r === path.join(sb1.p, 'bin', '0.7.1', TGT) && stagedOne(sb1) && sb1.facts.watcher === true &&
-        fs.existsSync(path.join(sb1.r, 'THIRD-PARTY-NOTICES.html')) && stgRan.join() === stgExe + ',' + stgExe &&
-        stgArgs.join('|') === '--version|version --root ' + path.resolve(__dirname, '..') && stgWarn.length === 0, sb1.err || stgWarn.join(' | ') + ' | ' + stgArgs.join('|'));
+        fs.existsSync(path.join(sb1.r, 'THIRD-PARTY-NOTICES.html')) && stgRan.join() === stgExe + ',' + stgExe + ',' + stgCli &&
+        fs.existsSync(path.join(sb1.r, 'chatq-cli.exe')) && stgArgs.join('|') === '--version|version --root ' + path.resolve(__dirname, '..') + '|--version' && stgWarn.length === 0, sb1.err || stgWarn.join(' | ') + ' | ' + stgArgs.join('|'));
     // the desk device's firmware: the folder beside the overlay's, packed when it is there
     const stgBoard = path.join(sbx, 'esp32s3-175c');
     fs.mkdirSync(stgBoard, { recursive: true });
@@ -7223,11 +7493,6 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     check('build: an exe that does not answer as this version\'s chatqd - another version, told the scripts are another one, or no watcher in it - fails it even locally, and nothing is staged',
         /not chatqd 0\.7\.1/.test(stq6.err || '') && /the scripts are 0\.7\.0/.test(stq7.err || '') && /version --root .* says ""/.test(stq5.err || '') &&
         [stq5, stq6, stq7].every(x => !fs.existsSync(path.join(x.p, 'bin'))), stq5.err + ' / ' + stq6.err + ' / ' + stq7.err);
-    // CHATQ_NO_CHATQD=1: the Chat Manager package is the panel alone
-    stgArgs.length = 0;
-    const stq8 = stage('qd-off', { CHATQ_OVERLAY_EXE: stgExe, CHATQ_NO_CHATQD: '1', CHATQ_REQUIRE_BIN: '1' });
-    check('build: CHATQ_NO_CHATQD=1 packs the exe without asking it as chatqd, and says it is no watcher',
-        !stq8.err && stagedOne(stq8) && stq8.facts.watcher === false && stgArgs.join('|') === '--version' && stgWarn.length === 0, stq8.err + ' / ' + stgWarn.join(' | ') + ' / ' + stgArgs.join('|'));
     // the real asker: a non-zero exit that said something (chatqd's 2 and 3) is its answer; one that said nothing throws
     const ev = (code, text) => bj._exeVersion(process.execPath, ['-e', (text ? 'console.log(' + JSON.stringify(text) + ');' : '') + 'process.exit(' + code + ')']);
     let evSilent = false;
@@ -7240,8 +7505,57 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         /CHATQ_REQUIRE_BIN/.test(sb2.err || '') && /not there/.test(sb3.err || '') && !fs.existsSync(path.join(sb2.p, 'bin')), sb2.err + ' / ' + sb3.err);
     const sb4 = stage('local', {});
     check('build: a local build with no exe warns, naming the panel and the watcher, and packs none',
-        !sb4.err && sb4.r === null && sb4.facts.watcher === undefined && stgWarn.length === 1 && /will not start on Windows/.test(stgWarn[0]) && /script watcher stays/.test(stgWarn[0]) &&
+        !sb4.err && sb4.r === null && sb4.facts.watcher === undefined && stgWarn.length === 1 && /will not start on Windows/.test(stgWarn[0]) && /there is no watcher/.test(stgWarn[0]) &&
         !fs.existsSync(path.join(sb4.p, 'bin')), sb4.err + ' / ' + stgWarn.join(' | '));
+    // stageMac: the Mac's exe from the artifact mac-exe, checked against the build.json beside it
+    const fat = (cpus, cut) => {
+        const b = Buffer.alloc(0x100);
+        b.writeUInt32BE(0xcafebabe, 0);
+        b.writeUInt32BE(cpus.length, 4);
+        cpus.forEach((c, i) => { b.writeUInt32BE(c, 8 + i * 20); b.writeUInt32BE(0x80 + i * 0x20, 16 + i * 20); b.writeUInt32BE(0x20, 20 + i * 20); });
+        return cut ? b.subarray(0, cut) : b;
+    };
+    const ARM = 0x0100000c, X64 = 0x01000007;
+    check('mac: a universal file with both slices is told from a one-slice one, a thin one, a text file and one cut short',
+        bj._isUniversalMac(fat([X64, ARM])) && !bj._isUniversalMac(fat([ARM])) && !bj._isUniversalMac(fat([ARM, ARM])) && !bj._isUniversalMac(fat([X64, X64])) &&
+        !bj._isUniversalMac(peOf(0x8664)) && !bj._isUniversalMac(fat([X64, ARM], 0x90)));
+    const tree = 'd'.repeat(40);
+    const shaOf = (b) => require('crypto').createHash('sha256').update(b).digest('hex');
+    const macStage = (name, o) => {
+        const dir = path.join(sbx, 'mac-' + name), p = path.join(dir, 'payload');
+        fs.mkdirSync(dir, { recursive: true });
+        const buf = o.buf || fat([X64, ARM]);
+        const file = path.join(dir, 'chatq-overlay');
+        fs.writeFileSync(file, buf);
+        if (o.notices !== false) fs.writeFileSync(path.join(dir, 'THIRD-PARTY-NOTICES.html'), '<html>mac</html>');
+        const cliBuf = o.cliBuf || fat([X64, ARM]);
+        if (o.cli !== false) fs.writeFileSync(path.join(dir, 'chatq-cli'), cliBuf);
+        fs.writeFileSync(path.join(dir, 'build.json'), '\uFEFF' + JSON.stringify(Object.assign({ version: '0.7.1', tree, sha256: shaOf(buf), cliSha256: shaOf(cliBuf) }, o.said)));
+        const facts = {}, warned = [];
+        let r, err = null;
+        try { r = bj._stageMac(p, '0.7.1', Object.assign({ CHATQ_OVERLAY_MAC_EXE: file }, o.env), { facts, warn: (m) => warned.push(m) }); } catch (e) { err = e.message; }
+        return { p, r, err, facts, warned };
+    };
+    const ms1 = macStage('ok', {});
+    check('mac: the programs and notices are staged in payload/bin/<version>/universal-apple-darwin, and build.json\'s four go into the stamp\'s mac',
+        !ms1.err && ms1.r === path.join(ms1.p, 'bin', '0.7.1', 'universal-apple-darwin') && fs.readdirSync(ms1.r).sort().join() === 'THIRD-PARTY-NOTICES.html,chatq-cli,chatq-overlay' &&
+        fs.readFileSync(path.join(ms1.r, 'chatq-overlay')).equals(fat([X64, ARM])) && ms1.facts.mac.version === '0.7.1' && ms1.facts.mac.tree === tree &&
+        ms1.facts.mac.sha256 === shaOf(fat([X64, ARM])) && ms1.facts.mac.cliSha256 === shaOf(fat([X64, ARM])) && ms1.warned.length === 0, ms1.err || JSON.stringify(ms1.facts));
+    const msBad = [
+        macStage('sha', { said: { sha256: 'e'.repeat(64) } }), macStage('version', { said: { version: '0.7.0' } }), macStage('slice', { buf: fat([ARM]) }),
+        macStage('tree', { said: { tree: 'HEAD' } }), macStage('notices', { notices: false })];
+    check('mac: a wrong sha256, another version, one slice, no tree hash or no notices fails the build, and nothing is staged',
+        /sha256/.test(msBad[0].err) && /version 0\.7\.0, not 0\.7\.1/.test(msBad[1].err) && /arm64 and x86_64/.test(msBad[2].err) && /native tree/.test(msBad[3].err) &&
+        /THIRD-PARTY/.test(msBad[4].err) && msBad.every(x => !fs.existsSync(path.join(x.p, 'bin')) && x.facts.mac === undefined), msBad.map(x => x.err).join(' / '));
+    const msCli = [macStage('cli-gone', { cli: false }), macStage('cli-sha', { said: { cliSha256: 'e'.repeat(64) } }), macStage('cli-slice', { cliBuf: fat([ARM]) })];
+    check('mac: no chatq-cli beside the exe, one its build.json does not describe, or one of one slice fails the build, and nothing is staged',
+        /no chatq-cli beside/.test(msCli[0].err) && /chatq-cli is not the file its build\.json describes/.test(msCli[1].err) && /chatq-cli is not a universal/.test(msCli[2].err) &&
+        msCli.every(x => !fs.existsSync(path.join(x.p, 'bin')) && x.facts.mac === undefined), msCli.map(x => x.err).join(' / '));
+    const ms2 = macStage('none', { env: { CHATQ_OVERLAY_MAC_EXE: '', CHATQ_REQUIRE_BIN: '1' } });
+    const ms3 = macStage('required', { env: { CHATQ_OVERLAY_MAC_EXE: '', CHATQ_REQUIRE_MAC: '1' } });
+    check('mac: with no Mac exe named the package says it holds no Mac part - an error with CHATQ_REQUIRE_MAC=1 alone, never with CHATQ_REQUIRE_BIN',
+        !ms2.err && ms2.r === null && ms2.facts.mac === undefined && ms2.warned.length === 1 && /no Mac part/.test(ms2.warned[0]) &&
+        /CHATQ_REQUIRE_MAC=1/.test(ms3.err || ''), ms2.warned.join() + ' / ' + ms3.err);
     const txt = path.join(stg, 'text.exe');
     fs.writeFileSync(txt, 'echo not an exe');
     const sb5 = stage('text', { CHATQ_OVERLAY_EXE: txt });
@@ -7252,12 +7566,33 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const bare = path.join(sbx, 'stage-bare');
     fs.mkdirSync(bare, { recursive: true });
     fs.writeFileSync(path.join(bare, 'chatq-overlay.exe'), peOf(0x8664));
+    fs.writeFileSync(path.join(bare, 'chatq-cli.exe'), peOf(0x8664));
     stgWarn.length = 0;
     const sb7 = stage('bare-ci', { CHATQ_OVERLAY_EXE: path.join(bare, 'chatq-overlay.exe'), CHATQ_REQUIRE_BIN: '1' });
-    const sb8 = stage('bare-local', { CHATQ_OVERLAY_EXE: path.join(bare, 'chatq-overlay.exe'), CHATQ_NO_CHATQD: '1' });
+    const sb8 = stage('bare-local', { CHATQ_OVERLAY_EXE: path.join(bare, 'chatq-overlay.exe') });
     check('build: no licence notices beside the exe fail CI\'s build; a local one warns and stages the exe alone',
         /THIRD-PARTY-NOTICES/.test(sb7.err || '') && !sb8.err && fs.existsSync(path.join(sb8.r, 'chatq-overlay.exe')) &&
         !fs.existsSync(path.join(sb8.r, 'THIRD-PARTY-NOTICES.html')) && stgWarn.length === 1 && /cargo about/.test(stgWarn[0]), sb7.err + ' / ' + stgWarn.join(' | '));
+    // chatq-cli beside the exe: asked its own version, and missed where CI needs it
+    const cliStage = (name, cliBytes, env, saidCli) => {
+        const dir = path.join(sbx, 'stage-cli-' + name), p = path.join(dir, 'payload');
+        fs.mkdirSync(dir, { recursive: true });
+        const exe = path.join(dir, 'chatq-overlay.exe');
+        fs.writeFileSync(exe, peOf(0x8664));
+        fs.writeFileSync(path.join(dir, 'THIRD-PARTY-NOTICES.html'), 'n');
+        if (cliBytes) fs.writeFileSync(path.join(dir, 'chatq-cli.exe'), cliBytes);
+        const warned = [];
+        let r, err = null;
+        const run = (e, a) => path.basename(e) === 'chatq-cli.exe' ? saidCli || 'chatq-cli 0.7.1' : a[0] === 'version' ? 'chatqd 0.7.1 ' + TGT : 'chatq-overlay 0.7.1';
+        try { r = bj._stageBin(p, '0.7.1', Object.assign({ CHATQ_OVERLAY_EXE: exe }, env), { facts: {}, warn: (m) => warned.push(m), run }); } catch (e) { err = e.message; }
+        return { p, r, err, warned };
+    };
+    const sc1 = cliStage('none-ci', null, { CHATQ_REQUIRE_BIN: '1' }), sc2 = cliStage('none-local', null, {});
+    const sc3 = cliStage('older', peOf(0x8664), {}, 'chatq-cli 0.7.0'), sc4 = cliStage('arm', peOf(0xaa64), {});
+    check('build: no chatq-cli.exe beside the exe fails CI\'s build, and a local one warns and packs without it; another version or another machine\'s fails either',
+        /no chatq-cli\.exe beside/.test(sc1.err || '') && !sc2.err && sc2.warned.length === 1 && /chatq-cli\.exe/.test(sc2.warned[0]) && !fs.existsSync(path.join(sc2.r, 'chatq-cli.exe')) &&
+        /not chatq-cli 0\.7\.1/.test(sc3.err || '') && /chatq-cli\.exe is not an x64/.test(sc4.err || '') && [sc1, sc3, sc4].every(x => !fs.existsSync(path.join(x.p, 'bin'))),
+        [sc1.err, sc2.warned.join(), sc3.err, sc4.err].join(' / '));
     check('package: .vscodeignore keeps payload/, the exe inside it', !fs.readFileSync(path.join(__dirname, '..', 'extension', '.vscodeignore'), 'utf8').split(/\r?\n/).map(s => s.trim()).some(p => /^(payload|payload\/\*\*|\*\*\/\*\.exe|\*\.exe|\*\*\/\*\.html|\*\.html)$/.test(p)));
     // the watch panel: its half in watch.js, which the package must carry -
     // vsce packs every file .vscodeignore does not name - and what VS Code
@@ -7382,7 +7717,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     // that never says it holds it is started again, three in all: a machine short
     // of memory can fail its start - refused to node, or dead as it loads - or
     // its open. The detail has each exit code, and the last one's first error line
-    const winPs = ext._windowsPowerShell();
+    const winPs = su.windowsPowerShell();
     if (process.platform === 'win32' && fs.existsSync(winPs)) {
         const heldFile = path.join(ov, 'data', 'held.lock');
         const exits = [];
@@ -7424,27 +7759,17 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         console.log('  skip  the overlay lock, held for real by a PowerShell: no Windows PowerShell here');
     }
     const realIo = Object.assign({}, ext._overlayIo);
-    // which PowerShell: Windows PowerShell's own path, with no look on PATH
-    const hostsAsked = [];
-    su._hosts = () => { hostsAsked.push(1); return ['pwsh']; };
-    ext._overlayIo.exists = () => true;
-    const psWin = realIo.powershell('win32');
-    ext._overlayIo.exists = () => false;
-    const psNone = realIo.powershell('win32');
-    const winAsked = hostsAsked.length;
-    ext._forgetPwsh();
-    const psMac = realIo.powershell('darwin');
-    const psMac2 = realIo.powershell('darwin');
-    const macAsked = hostsAsked.length - winAsked;
-    ext._forgetPwsh();
-    ext._overlayIo.exists = realIo.exists;
-    check('overlay: on Windows, Windows PowerShell by its own path - never setup\'s hosts(), whose where.exe can take 5 s; elsewhere pwsh as hosts() finds it, once for the host\'s life',
-        psWin === ext._windowsPowerShell() && /WindowsPowerShell[\\/]v1\.0[\\/]powershell\.exe$/.test(psWin) && psNone === null && winAsked === 0 && psMac === 'pwsh' &&
-        psMac2 === 'pwsh' && macAsked === 1,
-        psWin + ' ' + psNone + ' ' + winAsked + ' ' + psMac + ' ' + macAsked);
     const ovRan = [];
     let ovSays = 'started';
-    su._runPs = async (exe, loader, cmd) => { ovRan.push(exe + ':' + cmd + ':' + loader); if (ovSays === 'throw') throw new Error('boom'); return { ok: true, stdout: 'WARNING: x\r\n' + ovSays + '\r\n' }; };
+    // chatq-cli, as it answers each word; lost: a program that gave no answer
+    const realAsk = su._askCli;
+    const cliSays = (json) => ({ why: '', json, exe: 'CLI', detail: '' });
+    const lost = (why, x) => Object.assign({ why, json: null, exe: 'C:\\t\\chatq-cli.exe', detail: why }, x);
+    su._askCli = async (folder, args) => {
+        ovRan.push(args.join(' ') + ' @ ' + folder);
+        if (ovSays === 'throw') throw new Error('boom');
+        return typeof ovSays === 'object' ? ovSays : cliSays({ result: ovSays });
+    };
     let ovCfg = null;
     let ovHeld = false;
     // overlay.log as the blocked-start watch reads it (null: none), and the
@@ -7461,8 +7786,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
             if (ovCfg === 'EACCES') throw ioError('EACCES');
             return ovCfg;
         },
-        lockHeld: (f) => ovHeld && f === lockFile,
-        powershell: () => 'PS'
+        lockHeld: (f) => ovHeld && f === lockFile
     });
     cfgVals['chatManager.folder'] = ov;
     const ovStart = async (x) => {
@@ -7473,8 +7797,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         return ext._startOverlay({});
     };
     const s1 = await ovStart({});
-    check('overlay: on Windows with no config.json, started - Start-ChatOverlayAuto, once, through the loader, and its word taken',
-        s1 === 'started' && ovRan.length === 1 && ovRan[0] === 'PS:Start-ChatOverlayAuto:' + path.join(ov, su.LOADER), s1 + ' ' + ovRan.join());
+    check('overlay: on Windows with no config.json, started - chatq-cli overlay-auto, once, on the tool folder, and its word taken',
+        s1 === 'started' && ovRan.length === 1 && ovRan[0] === 'overlay-auto @ ' + ov, s1 + ' ' + ovRan.join());
     const ctxOv = {};
     ovRan.length = 0;
     const s2a = await ext._startOverlay(ctxOv);
@@ -7493,7 +7817,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const s5 = await ovStart({ platform: 'linux', cfg: '{"overlay":{"autoStart":true}}' });
     check('overlay: never where there is no panel to draw', s5 === 'no panel' && ovRan.length === 0, s5);
     const s6 = await ovStart({ held: true });
-    check('overlay: its lock held - already running, no PowerShell', s6 === 'running' && ovRan.length === 0, s6);
+    check('overlay: its lock held - already running, nothing started', s6 === 'running' && ovRan.length === 0, s6);
     cfgVals['chatManager.folder'] = path.join(sbx, 'no-loader');
     const s7 = await ovStart({});
     cfgVals['chatManager.folder'] = ov;
@@ -7506,8 +7830,25 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     let s8c, ovThrew = false;
     try { s8c = await ovStart({}); } catch (e) { ovThrew = true; }
     ovSays = 'started';
-    check('overlay: the script\'s word as it said it; no word, or PowerShell failing, is failed and never thrown',
+    check('overlay: the program\'s word as it said it; no word, or the ask failing, is failed and never thrown',
         s8 === 'running' && s8b === 'failed' && s8c === 'failed' && !ovThrew, s8 + ' ' + s8b + ' ' + s8c);
+    const ovWarnWas = stub.window.showWarningMessage;
+    const ovWarned = [];
+    stub.window.showWarningMessage = async (m) => { ovWarned.push(m); };
+    ext._forgetCliSaid();
+    ovLater.length = 0;
+    ovSays = lost('timeout');
+    const s8d = await ovStart({});
+    const s8dSaid = ovWarned.length;
+    ovSays = lost('blocked', { code: 'EPERM' });
+    const s8e = await ovStart({});
+    const s8f = await ovStart({});
+    ovSays = 'started';
+    stub.window.showWarningMessage = ovWarnWas;
+    ext._forgetCliSaid();
+    check('overlay: chatq-cli blocked - failed, said once a window as Windows\' block, and no log watched; one that only ran out of time is only logged',
+        s8d === 'failed' && s8dSaid === 0 && s8e === 'failed' && s8f === 'failed' && ovWarned.length === 1 && /^chatq-cli\.exe .*Windows blocked it/.test(ovWarned[0]) && ovLater.length === 0,
+        [s8d, s8dSaid, s8e, s8f, ovWarned.join(' | '), ovLater.length].join(' '));
     const s9 = await ovStart({ cfg: '{"overlay":{"autoStart":fal' });
     const s9b = await ovStart({ cfg: 'EACCES' });
     const s9c = await ovStart({ cfg: '{"theme":"dark"}' });
@@ -7570,60 +7911,79 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         ob3 === 'running' && blRunning === 0 && ob4 === 'started' && blMac === 0,
         [ob1, blQueued, blRequeued, blOld, blSaid, ob2, blErrs.length, ob3, blRunning, ob4, blMac].join(' '));
 
-    // Chat Manager: Overlay: start by itself... - On or Off picked, set
-    // through the loader as cyberdeck -AutoStart sets it; Off closes a
-    // running overlay too. PowerShell stood in for, answering as the script
-    // prints.
-    const ovRunPs = su._runPs;
+    // one message a cause: what setup or a start already said, neither Show it nor overlay.log says again
+    {
+        const warnWas3 = stub.window.showWarningMessage, errWas3 = stub.window.showErrorMessage;
+        const said3 = [];
+        stub.window.showWarningMessage = async (m) => { said3.push(m); };
+        stub.window.showErrorMessage = async (m) => { said3.push(m); };
+        ext._forgetCliSaid();
+        ext._forgetBlocked();
+        su._firstSaid('blocked', 'win32');
+        ovLog = blLine(new Date().toISOString()) + '\r\n';
+        ovLater.length = 0;
+        ovSays = 'started';
+        await ovStart({});
+        while (ovLater.length) ovLater.shift()();
+        const quiet = said3.length;
+        ovSays = lost('blocked', { code: 'EPERM' });
+        await ovStart({});
+        ovSays = 'started';
+        const unprompted = said3.length;
+        stub.window.showWarningMessage = warnWas3; stub.window.showErrorMessage = errWas3;
+        ovLog = null;
+        ovLater.length = 0;
+        ext._forgetCliSaid();
+        ext._forgetBlocked();
+        check('a blocked program already said: no second message from the overlay\'s start or its blocked line', quiet === 0 && unprompted === 0, said3.join(' | '));
+    }
+
+    // Chat Manager: Overlay: start by itself... - On or Off picked, set by
+    // chatq-cli overlay-autostart; Off closes a running overlay too
+    const ovAsk = su._askCli;
     const asRan = [], asSaid = [], asPicks = [];
-    let asPick = 'on', asStop = 'overlay closed', asWorks = true;
-    su._runPs = async (exe, loader, cmd) => {
-        asRan.push(exe + ':' + cmd + ':' + loader);
-        if (/^cyberdeck -AutoStart (on|off|vscode)\b/.test(cmd)) {
-            const w = /-AutoStart (on|off|vscode)/.exec(cmd)[1];
-            const line = w === 'vscode' ? 'start with every VS Code window, not a shell: vscode' : 'start with every shell and VS Code window: ' + w;
-            return { ok: true, stdout: asWorks ? '  ' + line + '\r\n' : 'Set-ChatOverlayConfig : Access to the path is denied.\r\n' };
-        }
-        if (/^cyberdeck -Stop\b/.test(cmd)) return { ok: true, stdout: '  ' + asStop + '\r\n' };
-        return { ok: true, stdout: '' };
+    let asPick = 'on', asStop = 'closed', asWorks = true;
+    su._askCli = async (folder, args) => {
+        asRan.push(args.join(' ') + ' @ ' + folder);
+        if (args[0] === 'overlay-autostart') return asWorks ? cliSays({ result: args[1] }) : lost('failed');
+        return cliSays({ result: asStop });
     };
     stub.window.showQuickPick = async (items, o) => { asPicks.push(o && o.placeHolder); return items.find(i => i.value === asPick); };
     stub.window.showInformationMessage = async (m) => { asSaid.push(m); };
     stub.window.showWarningMessage = async (m) => { asSaid.push('warn:' + m); };
     const asRun = async (x) => {
         asRan.length = 0; asSaid.length = 0; asPicks.length = 0;
-        asPick = x.pick === undefined ? 'on' : x.pick; asStop = x.stop || 'overlay closed'; asWorks = x.works !== false;
+        asPick = x.pick === undefined ? 'on' : x.pick; asStop = x.stop || 'closed'; asWorks = x.works !== false;
         ext._overlayIo.platform = () => x.platform || 'win32';
         return ext._overlayAutoStart();
     };
-    const ldr = path.join(ov, su.LOADER);
     logged.length = 0;
     const as1 = await asRun({ pick: 'on' });
-    check('autostart: On - cyberdeck -AutoStart on through the tool folder\'s loader, nothing stopped, said, and logged',
-        as1 === 'on' && asRan.length === 1 && asRan[0] === 'PS:cyberdeck -AutoStart on *>&1 | Out-String -Width 200:' + ldr &&
+    check('autostart: On - chatq-cli overlay-autostart on, on the tool folder, nothing stopped, said, and logged',
+        as1 === 'on' && asRan.length === 1 && asRan[0] === 'overlay-autostart on @ ' + ov &&
         asPicks[0] === ext._texts.autoStartAsk && asSaid.join() === ext._texts.autoStartOn && logged.includes('overlay autoStart: on'),
         as1 + ' ' + asRan.join(' / ') + ' | ' + asSaid.join(' | '));
     const as2 = await asRun({ pick: 'off' });
     const as2Ran = asRan.slice(), as2Said = asSaid.slice();
-    const as3 = await asRun({ pick: 'off', stop: 'asked the overlay to close - it has not yet; data/logs/overlay.log may say why' });
+    const as3 = await asRun({ pick: 'off', stop: 'not yet' });
     const as3Said = asSaid.slice();
-    const as4 = await asRun({ pick: 'off', stop: 'the overlay is not running' });
-    check('autostart: Off - set off, then cyberdeck -Stop closes a running overlay; what it did said',
-        as2 === 'off, the overlay closed' && as2Ran.length === 2 && as2Ran[0] === 'PS:cyberdeck -AutoStart off *>&1 | Out-String -Width 200:' + ldr &&
-        as2Ran[1] === 'PS:cyberdeck -Stop *>&1 | Out-String -Width 200:' + ldr && as2Said.join() === ext._texts.autoStartOff('closed') &&
+    const as4 = await asRun({ pick: 'off', stop: 'not running' });
+    check('autostart: Off - set off, then overlay-stop closes a running overlay; what it did said',
+        as2 === 'off, the overlay closed' && as2Ran.length === 2 && as2Ran[0] === 'overlay-autostart off @ ' + ov &&
+        as2Ran[1] === 'overlay-stop @ ' + ov && as2Said.join() === ext._texts.autoStartOff('closed') &&
         as3 === 'off, the overlay not yet' && as3Said.join() === ext._texts.autoStartOff('not yet') &&
         as4 === 'off, the overlay not running' && asSaid.join() === ext._texts.autoStartOff('not running') &&
         /, and was closed\.$/.test(ext._texts.autoStartOff('closed')) && /by itself\.$/.test(ext._texts.autoStartOff('not running')),
         as2 + ' ' + as3 + ' ' + as4 + ' | ' + as2Ran.join(' / ') + ' | ' + as2Said.join(' | '));
     const asV = await asRun({ pick: 'vscode' });
-    check('autostart: VS Code only - cyberdeck -AutoStart vscode, nothing stopped, said',
-        asV === 'vscode' && asRan.length === 1 && asRan[0] === 'PS:cyberdeck -AutoStart vscode *>&1 | Out-String -Width 200:' + ldr &&
+    check('autostart: VS Code only - overlay-autostart vscode, nothing stopped, said',
+        asV === 'vscode' && asRan.length === 1 && asRan[0] === 'overlay-autostart vscode @ ' + ov &&
         asSaid.join() === ext._texts.autoStartVsCode, asV + ' ' + asRan.join(' / ') + ' | ' + asSaid.join(' | '));
     const asV2 = await asRun({ pick: 'vscode', works: false });
-    check('autostart: VS Code only on a tool folder that does not take it - failed, said', asV2 === 'vscode - failed' &&
+    check('autostart: VS Code only, the program not taking it - failed, said', asV2 === 'vscode - failed: failed' &&
         asSaid.join() === 'warn:' + ext._texts.autoStartFailed, asV2 + ' ' + asSaid.join(' | '));
     const as5 = await asRun({ pick: 'off', works: false });
-    check('autostart: the script not saying it took - failed, said, and no -Stop run', as5 === 'off - failed' && asRan.length === 1 &&
+    check('autostart: the program not saying it took - failed, said, and no overlay-stop', as5 === 'off - failed: failed' && asRan.length === 1 &&
         asSaid.join() === 'warn:' + ext._texts.autoStartFailed, as5 + ' ' + asRan.join(' / ') + ' | ' + asSaid.join(' | '));
     const as6 = await asRun({ pick: null });
     const as6Ran = asRan.length, as6Said = asSaid.length;
@@ -7642,77 +8002,80 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     check('autostart: in the palette as Chat Manager: Overlay: start by itself...', asPkg.title === 'Overlay: start by itself...' && asPkg.category === 'Chat Manager',
         JSON.stringify(asPkg));
 
-    // Chat Manager: Overlay: open - a bare cyberdeck through the loader;
-    // only a failure is said, in the script's words
-    let opOut = '', opOk = true;
-    su._runPs = async (exe, loader, cmd) => { asRan.push(exe + ':' + cmd + ':' + loader); return { ok: opOk, stdout: opOut }; };
-    const opRun = async (out, platform, ok) => {
-        asRan.length = 0; asSaid.length = 0; opOut = out; opOk = ok !== false;
+    // Chat Manager: Overlay: open - chatq-cli overlay-open; only a failure is
+    // said, in the program's words
+    let opAns = cliSays({ result: 'started' });
+    su._askCli = async (folder, args) => { asRan.push(args.join(' ') + ' @ ' + folder); return opAns; };
+    const opRun = async (ans, platform) => {
+        asRan.length = 0; asSaid.length = 0; opAns = ans;
         ext._overlayIo.platform = () => platform || 'win32';
         return ext._overlayOpen();
     };
-    const op1 = await opRun('  overlay started - top right of the main screen\r\n  drag its frame to move it\r\n');
+    const op1 = await opRun(cliSays({ result: 'started' }));
     const op1Ran = asRan.join(), op1Said = asSaid.length;
-    const op2 = await opRun('  the overlay is running - shown\r\n');
+    const op2 = await opRun(cliSays({ result: 'shown' }));
     const op2Said = asSaid.length;
-    check('overlay open: a bare cyberdeck through the tool folder\'s loader; started or shown, and nothing said',
-        op1 === 'started' && op1Ran === 'PS:cyberdeck *>&1 | Out-String -Width 200:' + ldr && op1Said === 0 && op2 === 'shown' && op2Said === 0,
+    check('overlay open: chatq-cli overlay-open on the tool folder; started or shown, and nothing said',
+        op1 === 'started' && op1Ran === 'overlay-open @ ' + ov && op1Said === 0 && op2 === 'shown' && op2Said === 0,
         op1 + ' ' + op1Said + ' / ' + op2 + ' ' + op2Said + ' | ' + op1Ran);
-    const op3 = await opRun('\r\n  the overlay did not start - data/logs/overlay.log may say why\r\n');
+    const op3 = await opRun(cliSays({ result: 'failed', why: 'the overlay did not start - data/logs/overlay.log may say why' }));
     const op3Said = asSaid.join();
-    const op4 = await opRun('', 'win32', false);
+    const op4 = await opRun(lost('timeout'));
     const op4Said = asSaid.join();
+    const op4b = await opRun(lost('old'));
+    const op4bSaid = asSaid.join();
     cfgVals['chatManager.folder'] = path.join(sbx, 'no-loader');
-    const op5 = await opRun('');
+    const op5 = await opRun(cliSays({}));
     const op5Said = asSaid.join(), op5Ran = asRan.length;
     cfgVals['chatManager.folder'] = ov;
-    const op6 = await opRun('', 'linux');
-    check('overlay open: a start that failed is said in the script\'s words, one with none without; no loader and no panel are said, nothing run',
+    const op6 = await opRun(cliSays({}), 'linux');
+    check('overlay open: a start that failed is said in the program\'s words, one with none without, an older program as that; no loader and no panel are said, nothing run',
         op3 === 'failed' && op3Said === 'warn:' + ext._texts.overlayNotOpened('the overlay did not start - data/logs/overlay.log may say why.') &&
-        op4 === 'failed' && op4Said === 'warn:' + ext._texts.overlayNotOpened('') &&
+        op4 === 'failed - timeout' && op4Said === 'warn:' + ext._texts.overlayNotOpened('') &&
+        op4b === 'failed - old' && /^warn:chatq-cli\.exe is older than this extension/.test(op4bSaid) &&
         op5 === 'no loader in ' + path.join(sbx, 'no-loader') && op5Ran === 0 && op5Said === 'warn:' + ext._texts.overlayNoLoader(path.join(sbx, 'no-loader')) &&
         op6 === 'no panel' && asRan.length === 0 && asSaid.join() === ext._texts.autoStartNoPanel,
-        [op3, op3Said, op4, op4Said, op5, op5Said, op6, asSaid.join()].join(' | '));
+        [op3, op3Said, op4, op4Said, op4b, op4bSaid, op5, op5Said, op6, asSaid.join()].join(' | '));
     const opPkg = (pkg.contributes.commands || []).find(c => c.command === 'chatManager.overlayOpen') || {};
     check('overlay open: in the palette as Chat Manager: Overlay: open', opPkg.title === 'Overlay: open' && opPkg.category === 'Chat Manager',
         JSON.stringify(opPkg));
 
-    // Chat Manager: Phone alerts... - chatnotify -Setup through the loader,
-    // as a terminal opens the window; the script's one "phone setup" line
-    // decides what is said. Windows only: elsewhere it only says so.
-    // PowerShell stood in for, answering as Start-ChatqPhoneSetup prints.
+    // Chat Manager: Phone alerts... - chatq-cli phone-setup, as chatnotify
+    // -Setup opens the window; its result decides what is said. Windows only:
+    // elsewhere it only says so.
     const phRan = [];
-    let phSays = '';
-    su._runPs = async (exe, loader, cmd) => {
-        phRan.push(exe + ':' + cmd + ':' + loader);
+    let phSays = cliSays({ result: 'opening' });
+    su._askCli = async (folder, args) => {
+        phRan.push(args.join(' ') + ' @ ' + folder);
         if (phSays === 'throw') throw new Error('boom');
-        return { ok: true, stdout: 'WARNING: x\r\n' + phSays + '\r\n' };
+        return phSays;
     };
     const phRun = async (x) => {
         phRan.length = 0; asSaid.length = 0;
-        phSays = x.says === undefined ? '  phone setup opens in its own window' : x.says;
+        phSays = x.says === undefined ? cliSays({ result: 'opening' }) : x.says;
         ext._overlayIo.platform = () => x.platform || 'win32';
         return ext._phoneAlerts();
     };
     logged.length = 0;
     const ph1 = await phRun({});
-    check('phone alerts: chatnotify -Setup, once, through the tool folder\'s loader; a window that came is the answer - nothing said, logged',
-        ph1 === 'phone setup opens in its own window' && phRan.length === 1 && phRan[0] === 'PS:chatnotify -Setup *>&1 | Out-String -Width 200:' + ldr &&
-        asSaid.length === 0 && logged.includes('phone alerts: phone setup opens in its own window'),
+    check('phone alerts: chatq-cli phone-setup, once, on the tool folder; a window that came is the answer - nothing said, logged',
+        ph1 === 'opening' && phRan.length === 1 && phRan[0] === 'phone-setup @ ' + ov &&
+        asSaid.length === 0 && logged.includes('phone alerts: opening'),
         ph1 + ' ' + phRan.join(' / ') + ' | ' + asSaid.join(' | '));
-    const ph2 = await phRun({ says: '  phone setup is already open' });
+    const ph2 = await phRun({ says: cliSays({ result: 'already' }) });
     const ph2Said = asSaid.join();
-    const ph3 = await phRun({ says: '  phone setup did not open: chatq-overlay.exe is missing - chatnotify -? lists the same settings as switches' });
+    const gone = 'phone setup did not open: chatq-overlay.exe is missing - chatnotify -? lists the same settings as switches';
+    const ph3 = await phRun({ says: cliSays({ result: 'failed', why: gone }) });
     const ph3Said = asSaid.join();
-    const ph4 = await phRun({ says: '' });
+    const ph4 = await phRun({ says: lost('timeout') });
     const ph4Said = asSaid.join();
     let ph5, phThrew = false;
     try { ph5 = await phRun({ says: 'throw' }); } catch (e) { phThrew = true; }
     const ph5Said = asSaid.join();
-    check('phone alerts: already open - said; did not open (the missing-exe line among them) - said with the script\'s reason; no word, or PowerShell failing - failed, said, never thrown',
+    check('phone alerts: already open - said; did not open (the missing-exe line among them) - said with the program\'s reason; no answer, or the ask failing - failed, said, never thrown',
         ph2 === 'already open' && /^The phone alerts window is already open/.test(ph2Said) &&
-        ph3 === 'failed - phone setup did not open: chatq-overlay.exe is missing - chatnotify -? lists the same settings as switches' && /^warn:The phone alerts window: phone setup did not open: chatq-overlay\.exe is missing - chatnotify -\? lists the same settings as switches\./.test(ph3Said) &&
-        ph4 === 'failed - no word from the script' && /^warn:.*did not open\./.test(ph4Said) &&
+        ph3 === 'failed - ' + gone && ph3Said.startsWith('warn:The phone alerts window: ' + gone + '.') &&
+        ph4 === 'failed - timeout' && /^warn:.*did not open\./.test(ph4Said) &&
         /^failed - boom$/.test(ph5) && !phThrew && /^warn:/.test(ph5Said),
         [ph2, ph3, ph4, ph5].join(' / ') + ' | ' + [ph2Said, ph3Said, ph4Said, ph5Said].join(' | '));
     const ph6 = await phRun({ platform: 'darwin' });
@@ -7722,7 +8085,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     cfgVals['chatManager.folder'] = path.join(sbx, 'no-loader');
     const ph8 = await phRun({});
     cfgVals['chatManager.folder'] = ov;
-    check('phone alerts: off Windows no PowerShell, only that the window is Windows-only and the terminal command; no loader - said, no PowerShell',
+    check('phone alerts: off Windows nothing run, only that the window is Windows-only and the terminal command; no loader - said, nothing run',
         ph6 === 'Windows only' && ph7 === 'Windows only' && ph6Ran === 0 && ph7Ran === 0 && /Windows-only.*chatnotify -Setup/.test(ph6Said) &&
         !/^warn:/.test(ph6Said) && ph8 === 'no loader in ' + path.join(sbx, 'no-loader') && phRan.length === 0 &&
         /^warn:.*not in .*Install terminal commands/.test(asSaid.join()),
@@ -7733,16 +8096,15 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     check('phone alerts: in the palette as Chat Manager: Phone alerts...',
         phPkg.command === 'chatManager.phoneAlerts' && phPkg.title === 'Phone alerts...' && phPkg.category === 'Chat Manager', JSON.stringify(phPkg));
 
-    // Chat Manager: Auto-continue cut-off chats... (0.9.0) - chatq
-    // -AutoContinue on|ask|off through the loader; the script's own "auto-
-    // continue: on|ask|off" line says whether it took. PowerShell stood in for.
+    // Chat Manager: Auto-continue cut-off chats... (0.9.0) - chatq-cli
+    // auto-continue on|ask|off; the value it answers with says whether it took
     const acRan = [];
     let acWorks = true;
-    su._runPs = async (exe, loader, cmd) => {
-        acRan.push(exe + ':' + cmd + ':' + loader);
-        const w = /-AutoContinue (on|ask|off)/.exec(cmd);
+    su._askCli = async (folder, args, o) => {
+        acRan.push(args.join(' ') + ' @ ' + folder);
         if (acWorks === 'throw') throw new Error('boom');
-        return { ok: true, stdout: acWorks && w ? '  auto-continue: ' + w[1] + ' - a chat the limit cuts off gets "continue"\r\n' : 'chatq : The term is not recognized\r\n' };
+        if (o.platform === 'linux') return lost('none', { exe: '' });
+        return acWorks ? cliSays({ result: args[1] }) : lost('failed');
     };
     const acRun = async (x) => {
         acRan.length = 0; asSaid.length = 0; asPicks.length = 0;
@@ -7753,16 +8115,19 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     logged.length = 0;
     const ac1 = await acRun({ pick: 'on' });
     const ac1Ran = acRan.slice(), ac1Said = asSaid.join(), ac1Pick = asPicks[0];
-    const ac2 = await acRun({ pick: 'off', platform: 'linux' });
+    const ac2 = await acRun({ pick: 'off', platform: 'darwin' });
     const ac2Ran = acRan.slice(), ac2Said = asSaid.join();
     const ac2a = await acRun({ pick: 'ask' });
     const ac2aRan = acRan.slice(), ac2aSaid = asSaid.join();
-    check('auto-continue: Continue, Ask and Leave run chatq -AutoContinue on|ask|off through the tool folder\'s loader, on every platform; the script\'s line checked; said and logged',
-        ac1 === 'on' && ac1Ran.length === 1 && ac1Ran[0] === 'PS:chatq -AutoContinue on *>&1 | Out-String -Width 200:' + ldr && ac1Pick === ext._autoTexts.ask &&
+    check('auto-continue: Continue, Ask and Leave run chatq-cli auto-continue on|ask|off on the tool folder; the value answered checked; said and logged',
+        ac1 === 'on' && ac1Ran.length === 1 && ac1Ran[0] === 'auto-continue on @ ' + ov && ac1Pick === ext._autoTexts.ask &&
         ac1Said === 'Chats the usage limit cuts off are now continued by chatq, a minute after the reset.' && logged.includes('auto-continue: on') &&
-        ac2 === 'off' && ac2Ran[0] === 'PS:chatq -AutoContinue off *>&1 | Out-String -Width 200:' + ldr && ac2Said === 'chatq no longer continues chats the limit cuts off.' &&
-        ac2a === 'ask' && ac2aRan[0] === 'PS:chatq -AutoContinue ask *>&1 | Out-String -Width 200:' + ldr && ac2aSaid === ext._autoTexts.asks,
+        ac2 === 'off' && ac2Ran[0] === 'auto-continue off @ ' + ov && ac2Said === 'chatq no longer continues chats the limit cuts off.' &&
+        ac2a === 'ask' && ac2aRan[0] === 'auto-continue ask @ ' + ov && ac2aSaid === ext._autoTexts.asks,
         [ac1, ac2, ac2a].join(' / ') + ' | ' + ac1Ran.join(' / ') + ' | ' + ac1Said + ' | ' + ac2Said + ' | ' + ac2aSaid);
+    const ac2b = await acRun({ pick: 'on', platform: 'linux' });
+    const ac2bSaid = asSaid.join();
+    check('auto-continue: on Linux - Windows and Mac only for now', ac2b === 'on - failed: none' && ac2bSaid === 'warn:' + ext._autoTexts.noPanel, ac2b + ' | ' + ac2bSaid);
     const ac3 = await acRun({ pick: 'off', works: false });
     const ac3Said = asSaid.join();
     let ac4, acThrew = false;
@@ -7770,8 +8135,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const ac4Said = asSaid.join();
     const ac5 = await acRun({ pick: null });
     const ac5Ran = acRan.length;
-    check('auto-continue: the script not saying it took, or PowerShell failing - failed and said, never thrown; nothing picked does nothing',
-        ac3 === 'off - failed' && ac3Said === 'warn:Auto-continue could not be set. Chat Manager: Show log has the details.' &&
+    check('auto-continue: the program not saying it took, or the ask failing - failed and said, never thrown; nothing picked does nothing',
+        ac3 === 'off - failed: failed' && ac3Said === 'warn:Auto-continue could not be set. Chat Manager: Show log has the details.' &&
         /^failed - boom$/.test(ac4) && !acThrew && ac4Said === ac3Said && ac5 === 'nothing picked' && ac5Ran === 0,
         [ac3, ac4, ac5].join(' / ') + ' | ' + ac3Said + ' | ' + ac4Said);
     const acPkg = phCmds.find(c => c.command === 'chatManager.autoContinue') || {};
@@ -7784,10 +8149,10 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         acFresh === 'chatq continued "Parser rewrite" after the usage limit reset, and this window still has it open. Show it?' &&
         acReload === 'chatq continued "Parser rewrite" after the usage limit reset, and this window still has it open. Reload to show it?' &&
         acPlain === 'A queued prompt ran in "Parser rewrite", which this window still has open. Show it?', acFresh + ' | ' + acReload + ' | ' + acPlain);
-    su._runPs = ovRunPs;
+    su._askCli = ovAsk;
     delete cfgVals['chatManager.folder'];
     // the activations below start it through the same stand-ins: never a
-    // real PowerShell from a test
+    // real program from a test
     ext._overlayIo.platform = () => 'win32';
     ext._overlayIo.readFile = realIo.readFile;
     ext._overlayIo.lockHeld = () => false;
@@ -7838,16 +8203,16 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         const execW = cpM.execFile, exeW = skM._exeFor, platW = Object.getOwnPropertyDescriptor(process, 'platform');
         const asked = [];
         skM._exeFor = (p) => { asked.push(p); return null; };
+        // as after an earlier Show it of this window: its no-program sentence is not this check's
+        su._firstSaid('missing', 'win32');
         cpM.execFile = (e, a2, o2, cb) => setImmediate(() => cb(null, ''));
         Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
-        const envW = process.env.CHATQ_SHOWIT; delete process.env.CHATQ_SHOWIT;
         try {
             await realGet({ sessionId: SID, cwd: 'D:\\w' }, 'C:\\t\\data\\x', { judgeOnly: true });
             let noCtx = 'threw'; try { ext.activate(undefined); await realGet({ sessionId: SID, cwd: 'D:\\w' }, 'C:\\t\\data\\x', { judgeOnly: true }); noCtx = asked[1]; } catch (e) { }
             check('activate stores context.extensionPath for the exe lookup, and "" with no context', asked[0] === ctxN.extensionPath && noCtx === '', JSON.stringify(asked));
         } finally {
             cpM.execFile = execW; skM._exeFor = exeW; Object.defineProperty(process, 'platform', platW);
-            if (envW === undefined) delete process.env.CHATQ_SHOWIT; else process.env.CHATQ_SHOWIT = envW;
             ext._setExtensionPath('');
         }
     }
@@ -7962,7 +8327,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         skinCmds.every(([id]) => registered.includes(id)) && !(pkg.contributes || {}).menus, registered.join());
     await settle();
     check('activation, the loader in place: the overlay started once, from the tool folder\'s loader - however often it runs',
-        ovFirst.join() === 'PS:Start-ChatOverlayAuto:' + path.join(tool, su.LOADER) && ovRan.length === 1, ovFirst.join() + ' / ' + ovRan.join());
+        ovFirst.join() === 'overlay-auto @ ' + tool && ovRan.length === 1, ovFirst.join() + ' / ' + ovRan.join());
 
     // a setup that never settles - its profile question left unanswered -
     // holds up no overlay whose loader is in place
@@ -7978,7 +8343,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     if (setupDone) setupDone('none');
     await settle();
     check('activation, the loader in place and the setup waiting on its question: the overlay started at once, and only once',
-        askingStill && ovWhileAsking.join() === 'PS:Start-ChatOverlayAuto:' + path.join(tool, su.LOADER) && ovRan.length === 1,
+        askingStill && ovWhileAsking.join() === 'overlay-auto @ ' + tool && ovRan.length === 1,
         askingStill + ' ' + ovWhileAsking.join() + ' / ' + ovRan.join());
     // a first install: no loader until the setup's copy puts it there, and
     // then the profile question, which nobody answers
@@ -7996,8 +8361,8 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         await new Promise(r => { firstGo = r; });
         return 'install';
     };
-    const ranPs = su._runPs;
-    su._runPs = async (...a) => { firstOrder.push('overlay'); return ranPs(...a); };
+    const ranAsk = su._askCli;
+    su._askCli = async (...a) => { firstOrder.push('overlay'); return ranAsk(...a); };
     ovRan.length = 0;
     ext.activate({ subscriptions: [], extensionPath: sbx, globalState: context.globalState });
     for (let i = 0; i < 50 && !ovRan.length; i++) await tick();
@@ -8006,7 +8371,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const firstRan = ovRan.join();
     if (firstGo) firstGo();
     await settle();
-    su._runPs = ranPs;
+    su._askCli = ranAsk;
     su.setUp = realSetUp;
     delete cfgVals['chatManager.folder'];
     // the colour theme's first look comes before a first install has made the
@@ -8032,7 +8397,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     delete stub.window.activeColorTheme;
     delete cfgVals['chatManager.folder'];
     check('activation on a first install: the overlay started once the setup put the loader there, from it, once - with the profile question still unanswered',
-        firstAsking && firstOrder.join() === 'setup,copied,overlay' && firstRan === 'PS:Start-ChatOverlayAuto:' + path.join(first, su.LOADER) &&
+        firstAsking && firstOrder.join() === 'setup,copied,overlay' && firstRan === 'overlay-auto @ ' + first &&
         ovRan.length === 1, firstAsking + ' ' + firstOrder.join() + ' / ' + ovRan.join());
     // the real setUp from here, each run's promise kept to be waited on, and
     // the version of the loader the overlay was started from, as it was then
@@ -8041,7 +8406,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     su._inGitCheckout = (f) => realGit(f, sbx);
     su._profileStep = async () => { };
     const startedFrom = [];
-    su._runPs = async (exe, loader, cmd) => { startedFrom.push(su._readVersion(fs.readFileSync(loader, 'latin1'))); return ranPs(exe, loader, cmd); };
+    su._askCli = async (folder, args, o) => { startedFrom.push(su._readVersion(fs.readFileSync(path.join(folder, su.LOADER), 'latin1'))); return ranAsk(folder, args, o); };
     const activateOn = async (folder) => {
         cfgVals['chatManager.folder'] = folder;
         setupRuns.length = 0; startedFrom.length = 0; ovRan.length = 0;
@@ -8057,7 +8422,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     fs.writeFileSync(path.join(upd, su.LOADER), "$script:ChatVersion = '0.6.0'\r\n");
     const updR = await activateOn(upd);
     check('activation during an update: the overlay not started from the old loader, only once the copy was whole - from the new one, once',
-        updR === 'update' && startedFrom.join() === '0.7.1' && ovRan.join() === 'PS:Start-ChatOverlayAuto:' + path.join(upd, su.LOADER),
+        updR === 'update' && startedFrom.join() === '0.7.1' && ovRan.join() === 'overlay-auto @ ' + upd,
         updR + ' ' + startedFrom.join() + ' / ' + ovRan.join());
     // another window holds the install lock: it may be copying right now
     const els = path.join(sbx, 'els');
@@ -8067,7 +8432,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     const elsR = await activateOn(els);
     check('activation while another window copies an update (elsewhere): the overlay not started at all - that window starts it',
         elsR === 'elsewhere' && ovRan.length === 0 && startedFrom.length === 0, elsR + ' ' + ovRan.join());
-    su._runPs = ranPs;
+    su._askCli = ranAsk;
     su._inGitCheckout = realGit;
     su._profileStep = realStep;
     // a run with an onReady that joins a setup already going - the palette's
@@ -8091,6 +8456,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
     Object.assign(ext._overlayIo, realIo);
     su._hosts = real.hosts;
     su._runPs = real.runPs;
+    su._askCli = realAsk;
     fs.watchFile = realWatch;
     delete cfgVals['chatManagerReload.signalFile'];
 
@@ -8332,20 +8698,17 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
                 { identifier: { id: 'Redaechan.Chat-Session-Agent-Mk5' }, version: '3', metadata: { installedTimestamp: 9 } }], 'redaechan.chat-session-agent-mk5').version === '3' &&
             sr._entryOf(null, 'a.b') === null);
         const hwGood = '{"hostPid":12,"known":true,"chats":[{"sessionId":"' + SA + '","pids":[7],"file":null,"why":"background","written":false}]}';
-        check('safe restart: the script\'s verdict - the last JSON line, noise before it ignored; a field of the wrong kind is none',
-            (sr._parseHostWork('WARNING: x\r\n' + hwGood + '\r\n') || {}).hostPid === 12 &&
-            sr._parseHostWork('{"hostPid":12,"known":true,"chats":[]}').chats.length === 0 &&
-            sr._parseHostWork(hwGood.replace('background', 'napping')) === null && sr._parseHostWork(hwGood.replace('"written":false', '"written":"no"')) === null &&
-            sr._parseHostWork('{"hostPid":"12","known":true,"chats":[]}') === null && sr._parseHostWork('') === null);
-        const hwCmd = sr._hostWorkCommand(4321, "D:\\h's");
-        check('safe restart: the look asks Get-ChatHostWork of this host\'s pid, the Claude home quoted',
-            /Get-ChatHostWork -HostPid 4321 -ConfigDir 'D:\\h''s'/.test(hwCmd) && /ConvertTo-ChatHostWorkJson/.test(hwCmd), hwCmd);
-        const hwNote = sr._hostWorkCommand(4321, '', 1700000000000.7);
+        check('safe restart: the program\'s answer - every field of its kind; a field of the wrong kind is none',
+            (sr._parseHostWork(JSON.parse(hwGood)) || {}).hostPid === 12 &&
+            sr._parseHostWork({ hostPid: 12, known: true, chats: [] }).chats.length === 0 &&
+            sr._parseHostWork(JSON.parse(hwGood.replace('background', 'napping'))) === null && sr._parseHostWork(JSON.parse(hwGood.replace('"written":false', '"written":"no"'))) === null &&
+            sr._parseHostWork({ hostPid: '12', known: true, chats: [] }) === null && sr._parseHostWork(null) === null);
+        const hwArgs = sr._hostWorkArgs(4321, "D:\\h's", 1700000000000.7);
         const hwStart = sr._hostStart();
-        check('safe restart: the look leaves its note with this host\'s start, after the line it prints - only where the scripts have Save-ChatHostWorkNote; no start known, 0',
-            /\(ConvertTo-ChatHostWorkJson \$r\)\); if \(Get-Command Save-ChatHostWorkNote -EA SilentlyContinue\) \{ Save-ChatHostWorkNote \$r -HostStart 1700000000000 \} \}$/.test(hwNote) &&
-            /-HostStart 0 \}/.test(hwCmd) && /-HostStart 0 \}/.test(sr._hostWorkCommand(1, '', NaN)) && /-HostStart 0 \}/.test(sr._hostWorkCommand(1, '', -5)) &&
-            Number.isInteger(hwStart) && hwStart > 0 && hwStart <= Date.now(), hwNote + ' | ' + hwStart);
+        check('safe restart: the look asks host-work of this host\'s pid and start and the Claude home; no start known, 0; no home, none named',
+            hwArgs.join('|') === ['host-work', '--host-pid', '4321', '--host-start', '1700000000000', '--claude', "D:\\h's"].join('|') &&
+            [undefined, NaN, -5].every(x => sr._hostWorkArgs(1, '', x).join('|') === 'host-work|--host-pid|1|--host-start|0') &&
+            Number.isInteger(hwStart) && hwStart > 0 && hwStart <= Date.now(), hwArgs.join(' ') + ' | ' + hwStart);
         const wk = sr._workingOf({ chats: [chat(SA, 'background'), chat(SB, '', true), chat(SC, '', false)] }, SB);
         check('safe restart: working - a background-only chat counts; one only written this minute counts, unless it is the run\'s own chat; an idle one never',
             wk.map(c => c.sessionId).join() === SA && sr._workingOf({ chats: [chat(SB, '', true)] }).length === 1 &&
@@ -8516,14 +8879,31 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
                 m1 === SA.slice(0, 8) + ' busy' && m2 === SC.slice(0, 8) + ' started' && m3 === '' && m4 === SB.slice(0, 8) + ' written' && m5 === '',
                 [m1, m2, m3, m4, m5].join(' | '));
         }
-        // a look the scripts are too old for, and one that failed, told apart
-        const lf1 = sr._lookFailure(null, 'WARNING: x\r\n' + sr.TOO_OLD + '\r\n', '');
-        const lf2 = sr._lookFailure(new Error('Command failed'), '', '\r\nGet-ChatHostWork : The term is not recognized\r\nmore');
-        const lf3 = sr._lookFailure(null, '', '');
-        check('safe restart: scripts too old for the look are said as that - the command tests for Get-ChatHostWork first; else the error and stderr\'s first line',
-            lf1.old && /older than 0\.9\.0/.test(lf1.text) && !lf2.old && lf2.text === 'Command failed - Get-ChatHostWork : The term is not recognized' &&
-            lf3.text === 'no answer' && /^if \(-not \(Get-Command Get-ChatHostWork -EA SilentlyContinue\)\) \{ \[Console\]::Out\.WriteLine\('chatq: no Get-ChatHostWork'\) \} else \{/.test(hwCmd),
-            JSON.stringify([lf1, lf2, lf3]) + ' ' + hwCmd);
+        // the real look: what it asks, and a program too old for it told
+        // apart from one that failed
+        {
+            const su2 = require(path.join(__dirname, '..', 'extension', 'setup.js'));
+            const askWas = su2._askCli, ioWas = Object.assign({}, ext._overlayIo);
+            const asks = [];
+            let ans = { why: '', json: JSON.parse(hwGood), detail: '' };
+            su2._askCli = async (folder, args, o) => { asks.push({ folder, args, o }); return ans; };
+            Object.assign(ext._overlayIo, { exists: () => true, platform: () => 'win32' });
+            const good = await realHostWork(12), goodWhy = sr._lookWhy();
+            logged.length = 0;
+            ans = { why: 'old', json: null, detail: 'exit 64' };
+            const old = await realHostWork(12), oldWhy = sr._lookWhy();
+            ans = { why: 'missing', json: null, detail: 'no chatq-cli' };
+            const gone = await realHostWork(12), goneWhy = sr._lookWhy();
+            ans = { why: '', json: { nonsense: true }, detail: '' };
+            const odd = await realHostWork(12);
+            su2._askCli = askWas;
+            Object.assign(ext._overlayIo, ioWas);
+            check('safe restart: the look runs host-work on the tool folder within timing.look; an older program is said as too old, any other failure as not checked, and logged',
+                good && good.hostPid === 12 && goodWhy === '' && asks[0].args[0] === 'host-work' && asks[0].args[2] === '12' && asks[0].folder === ext._toolFolder() &&
+                asks[0].o.timeout === sr.timing.look && old === null && oldWhy === 'old' && gone === null && goneWhy === 'failed' && odd === null &&
+                logged.some(l => /checking the chats here failed: exit 64/.test(l)) && logged.some(l => /an answer of another shape/.test(l)),
+                [goodWhy, oldWhy, goneWhy, JSON.stringify(asks[0]), logged.join(' | ')].join(' '));
+        }
         // a reload that fails: said, with a try again - not only logged
         const execWas = stub.commands.executeCommand;
         let refusals = 1;
@@ -9137,7 +9517,7 @@ check('an old chatManagerReload setting is read where the new one is unset, and 
         await sk.exportPack(skCtx);
         const stSave = dialogs.find(d => d[0] === 'save')[1];
         check('skins: the Default row asks for a new pack - its own title and my-pack.zip - and a starter says its name and id, with Import it, Pack format and Show in folder',
-            stSave.title === 'Export Default as a new pack - the file name is its name' && stSave.defaultUri.fsPath === path.join(require('os').homedir(), 'my-pack.zip') &&
+            stSave.title === 'Export Sparky as a new pack - the file name is its name' && stSave.defaultUri.fsPath === path.join(require('os').homedir(), 'my-pack.zip') &&
             msgs[0].m === 'Saved ' + out + ': a new pack, "My Pack" (id my-pack), from the built-in Default. Import it to wear it, then edit it in ' + skSkins +
                 '\\my-pack\\ - Pack format says what each file is.' && msgs[0].b.join() === 'Import it,Pack format,Show in folder', msgs[0].m);
         check('skins: Show in folder reveals the zip',

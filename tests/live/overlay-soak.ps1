@@ -797,7 +797,7 @@ $sc['overlay-leak-detector.1'] = @{ What = 'a real process grows and the real li
         $null = Stop-LiveOverlay $ov
         # (c) the real host and a real grower, 12 minutes: -Minutes 13 or more
         if ($Minutes -lt 13) {
-            Hand $id 'run with -Minutes 13: a real host (leakGB 0.5) and a real PowerShell taking 100 MB a minute, the leak found after about 12 minutes - overlay.log line, the marker, one balloon, the marker gone after it stops (the 30 minutes without a repeat is the vectors'' fake clock: overlay-memory.json via tests/vectors/overlay-memory.ps1)'
+            Hand $id 'run with -Minutes 13: a real host (leakGB 0.5) and a real PowerShell taking 100 MB a minute, the leak found after about 12 minutes - overlay.log line, the marker, one balloon, the marker gone after it stops (the 30 minutes without a repeat is the vectors'' fake clock: native/vectors/overlay-memory.json)'
             return
         }
         $tool = New-SoakTool 'leakreal' $exe @{ leakGB = 0.5 }
@@ -1005,7 +1005,7 @@ $sc['crash-memory.1'] = @{ What = 'a VS Code window out of memory: the ask''s wo
         $u = Wait-LiveUi $ov { param($u) $u.drawn -and $u.drawn.items.Count -ge 1 } -Timeout 6000
         Check $id ([bool]$u) "the cut-off chat is on the panel: items $(@($u.drawn.items) -join ',')"
         Check $id (@($u.drawn.items) -contains 'ask' -and $u.drawn.auto -eq 'ask') "the ask is drawn in the notes strip for the cut-off chat from a snapshot the script wrote (the panel's draw of a given ask; not the host producing it)"
-        Write-Host "TIER0 $id : the ask's words 'VS Code ran out of memory' for cause oom are the model's text, not drawn or read here (the PASS lines above are the panel's draw of snapshots the script wrote): model::restart_cause and model::ask_head, native/vectors/overlay-panel.json via tests/vectors/overlay-panel.ps1; the same words in words.rs and jobrow.rs (overlay-jobrow.json, overlay-restartrows.ps1)"
+        Write-Host "TIER0 $id : the ask's words 'VS Code ran out of memory' for cause oom are the model's text, not drawn or read here (the PASS lines above are the panel's draw of snapshots the script wrote): model::restart_cause and model::ask_head, native/vectors/overlay-panel.json; the same words in words.rs and jobrow.rs (overlay-jobrow.json, overlay-restartrows.json)"
         # the panel's side of the tray's choice: the drive verb reaches overlay-cmd (the tray's own menu is not headless)
         $cmdFile = Join-Path $sb.Data 'overlay-cmd'
         if (Test-Path -LiteralPath $cmdFile) { Remove-Item -LiteralPath $cmdFile -Force }

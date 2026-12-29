@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the next copy of a repeating job that has ended (chatq -Every): Add-ChatqRepeat (src/commands.ps1) - none for a cancelled one, nor while a copy of the series is open; the same chat (Get-ChatqRowById), the prompt as its file reads now or the saved prompt it follows, mode, model and config dir (New-ChatqJob), for the schedule's next time (ConvertFrom-ChatqEvery, Get-ChatqEveryNext) after now, the job's own notBefore or the slot it left; repeatNext on the ended job; the jobs.log line. input: zone, now, files {path under data/, lines, mtime}, queue files {name, text}, index and prompts (the text of data/chat-index.csv and data/prompts.json), id, why; {D} and {G} stand for the case's data folder and the slug of its proj folder. expect: {jobs, prompts, log}. Rust: repeat::add",
   "cases": [
     {

@@ -1,6 +1,7 @@
 // The firmware this version ships (docs/desk-device-spec.md 10.6): beside the
 // exe's own folder, `bin/<version>/esp32s3-175c/` holds `chatq-device.bin` and
-// `chatq-device.json`, which device/tools/image.py makes. An update is the
+// `chatq-device.json`, which device/tools/image.py makes, and the same two of
+// the Panel firmware, `chatq-device-panel.*`. An update is the
 // `file` named `firmware` (transfer.rs), and the device asks before it takes it.
 
 use std::path::{Path, PathBuf};
@@ -11,8 +12,45 @@ use serde_json::Value;
 use super::ops::PROTO;
 
 const BOARD: &str = "esp32s3-175c";
-const IMAGE: &str = "chatq-device.bin";
-const FACTS: &str = "chatq-device.json";
+
+/// Which of the two firmwares: what the device shows with no question open.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ui {
+    #[default]
+    Character,
+    Panel,
+}
+
+impl Ui {
+    pub const ALL: [Ui; 2] = [Ui::Character, Ui::Panel];
+
+    /// As `stat`, the facts and an `update` say it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Ui::Character => "character",
+            Ui::Panel => "panel",
+        }
+    }
+
+    /// As the user reads it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Ui::Character => "Character",
+            Ui::Panel => "Panel",
+        }
+    }
+
+    pub fn of(word: &str) -> Option<Ui> {
+        Ui::ALL.into_iter().find(|u| u.word() == word)
+    }
+
+    fn file(self, dir: &Path, ext: &str) -> PathBuf {
+        dir.join(match self {
+            Ui::Character => format!("chatq-device.{ext}"),
+            Ui::Panel => format!("chatq-device-panel.{ext}"),
+        })
+    }
+}
 
 pub struct Image {
     pub fw: String,
@@ -43,23 +81,28 @@ pub fn newer(a: &str, b: &str) -> bool {
     matches!((parts(a), parts(b)), (Some(a), Some(b)) if a > b)
 }
 
-fn facts(dir: &Path) -> Option<(String, Value)> {
-    let v: Value = serde_json::from_slice(&std::fs::read(dir.join(FACTS)).ok()?).ok()?;
+fn facts(dir: &Path, ui: Ui) -> Option<(String, Value)> {
+    let v: Value = serde_json::from_slice(&std::fs::read(ui.file(dir, "json")).ok()?).ok()?;
     let fw = v["fw"].as_str().filter(|f| parts(f).is_some())?.to_string();
     (v["proto"].as_i64() == Some(PROTO)).then_some((fw, v))
 }
 
-/// The version of the firmware in `dir`; None where there is none.
-pub fn shipped(dir: &Path) -> Option<String> {
-    let (fw, _) = facts(dir)?;
-    dir.join(IMAGE).is_file().then_some(fw)
+/// The versions of the two in `dir`, as [Ui::ALL] has them; "" for none.
+pub fn all_shipped(dir: &Path) -> [String; 2] {
+    Ui::ALL.map(|ui| shipped(dir, ui).unwrap_or_default())
 }
 
-/// The image in `dir`, whole and as its facts say.
-pub fn load(dir: &Path) -> Result<Image, String> {
+/// The version of the `ui` firmware in `dir`; None where there is none.
+pub fn shipped(dir: &Path, ui: Ui) -> Option<String> {
+    let (fw, _) = facts(dir, ui)?;
+    ui.file(dir, "bin").is_file().then_some(fw)
+}
+
+/// The `ui` image in `dir`, whole and as its facts say.
+pub fn load(dir: &Path, ui: Ui) -> Result<Image, String> {
     let bad = || "The firmware file of this version is damaged.".to_string();
-    let (fw, v) = facts(dir).ok_or_else(bad)?;
-    let bytes = std::fs::read(dir.join(IMAGE)).map_err(|_| bad())?;
+    let (fw, v) = facts(dir, ui).ok_or_else(bad)?;
+    let bytes = std::fs::read(ui.file(dir, "bin")).map_err(|_| bad())?;
     let sha256 = sha256_hex(&bytes);
     if v["size"].as_u64() != Some(bytes.len() as u64) || v["sha256"] != sha256.as_str() {
         return Err(bad());
@@ -69,14 +112,14 @@ pub fn load(dir: &Path) -> Result<Image, String> {
 
 /// An image folder for the tests: `size` bytes said to be firmware `fw`.
 #[cfg(test)]
-pub fn put(dir: &Path, fw: &str, size: usize) {
+pub fn put(dir: &Path, ui: Ui, fw: &str, size: usize) {
     let bytes = vec![0xE9u8; size];
     std::fs::create_dir_all(dir).expect("the image's folder");
-    std::fs::write(dir.join(IMAGE), &bytes).expect("the image");
+    std::fs::write(ui.file(dir, "bin"), &bytes).expect("the image");
     let facts = serde_json::json!({
-        "fw": fw, "proto": PROTO, "size": size, "sha256": sha256_hex(&bytes),
+        "fw": fw, "ui": ui.word(), "proto": PROTO, "size": size, "sha256": sha256_hex(&bytes),
     });
-    std::fs::write(dir.join(FACTS), facts.to_string()).expect("its facts");
+    std::fs::write(ui.file(dir, "json"), facts.to_string()).expect("its facts");
 }
 
 #[cfg(test)]
@@ -102,15 +145,21 @@ mod tests {
     #[test]
     fn an_image_is_taken_only_whole_and_of_this_protocol() {
         let dir = testkit::data_dir("update").join("fw");
-        assert_eq!(shipped(&dir), None);
-        put(&dir, "0.2.0", 500);
-        assert_eq!(shipped(&dir).as_deref(), Some("0.2.0"));
-        let image = load(&dir).expect("an image");
+        let ui = Ui::Character;
+        assert_eq!(shipped(&dir, ui), None);
+        put(&dir, ui, "0.2.0", 500);
+        assert_eq!(shipped(&dir, ui).as_deref(), Some("0.2.0"));
+        let image = load(&dir, ui).expect("an image");
         assert_eq!((image.fw.as_str(), image.bytes.len()), ("0.2.0", 500));
-        std::fs::write(dir.join(IMAGE), [0xE9; 499]).unwrap();
-        assert!(load(&dir).is_err());
+        // the other firmware is files of its own
+        assert_eq!(shipped(&dir, Ui::Panel), None);
+        put(&dir, Ui::Panel, "0.2.0", 600);
+        assert_eq!(load(&dir, Ui::Panel).expect("the other").bytes.len(), 600);
+        assert_eq!(load(&dir, ui).expect("the first").bytes.len(), 500);
+        std::fs::write(ui.file(&dir, "bin"), [0xE9; 499]).unwrap();
+        assert!(load(&dir, ui).is_err());
         let other = serde_json::json!({"fw": "0.3.0", "proto": PROTO + 1});
-        std::fs::write(dir.join(FACTS), other.to_string()).unwrap();
-        assert_eq!(shipped(&dir), None);
+        std::fs::write(ui.file(&dir, "json"), other.to_string()).unwrap();
+        assert_eq!(shipped(&dir, ui), None);
     }
 }

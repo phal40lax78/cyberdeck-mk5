@@ -1,22 +1,23 @@
-//! native/vectors/ask-hook.json: [jsonraw] and [askhook] against
-//! src/permit.ps1's Get-ChatqJsonRaw and src/ask.ps1's Get-ChatqAskDigest,
-//! ConvertTo-ChatqJsonString, Get-ChatqAskQuestionsOf, Test-ChatqAskSame,
-//! ConvertTo-ChatqAskAnswers, New-ChatqAskDecision, Get-ChatqAskConfig,
-//! Test-ChatqAskGates and the request file the hook saves and
-//! Set-ChatqAskState rewrites, under both PowerShells.
+//! native/vectors/ask-hook.json: [jsonraw] and [askhook] against the answers
+//! of both PowerShells, frozen: the raw JSON of a value, the digest, the
+//! questions, their comparing and the answers, the decision, the config, the
+//! gates, and the request file the hook saves and then rewrites with its
+//! state.
 //!
 //! The request's text and the answers (whose Other text drops the format
 //! characters .NET's tables know) are checked for Windows PowerShell 5.1
 //! only: both hooks run under it on Windows (native/SPEC.md 5.5.6 Q10). The gates' lock files are
-//! held here as the generator holds them. The PowerShell paths are Windows
-//! ones, so this runs only there.
+//! held here as the generator holds them, which off Windows is an flock. The
+//! paths a case holds are Windows ones, and no case here opens them, so a Mac
+//! answers the same.
 
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
 use chatq_core::askhook::{self, answers, config, gates, questions, request};
 use chatq_core::config::read_config;
+use chatq_core::fsx;
 use chatq_core::jsonraw;
 use chatq_core::live::registry::{RegistryCache, read_registry};
 use chatq_core::paths::Paths;
@@ -25,7 +26,6 @@ use chrono::{DateTime, FixedOffset, Utc};
 use common::{Case, Report, load};
 use serde_json::{Value, json};
 use std::fs;
-use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
 
 fn utc(s: &str) -> Instant {
@@ -37,7 +37,12 @@ fn utc(s: &str) -> Instant {
 fn fresh(dir: &Path) -> Paths {
     let _ = fs::remove_dir_all(dir);
     fs::create_dir_all(dir).unwrap();
-    let p = Paths::new(dir.to_str().unwrap().replace('/', "\\").as_str());
+    let root = dir.to_str().unwrap();
+    let p = if cfg!(windows) {
+        Paths::new(&root.replace('/', "\\"))
+    } else {
+        Paths::new(root)
+    };
     fs::create_dir_all(&p.data).unwrap();
     p
 }
@@ -82,7 +87,7 @@ fn run_config(p: &Paths, fl: Flavour, input: &Value) -> Value {
 }
 
 fn run_gates(p: &Paths, fl: Flavour, input: &Value) -> Value {
-    let chome = p.data.clone() + "\\claude-home";
+    let chome = format!("{}{}claude-home", p.data, common::SEP);
     let sess = Path::new(&chome).join("sessions");
     fs::create_dir_all(&sess).unwrap();
     for e in input["entries"].as_array().unwrap() {
@@ -117,14 +122,7 @@ fn run_gates(p: &Paths, fl: Flavour, input: &Value) -> Value {
         .unwrap()
         .iter()
         .map(|rid| {
-            fs::OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create(true)
-                .truncate(false)
-                .share_mode(0)
-                .open(p.ask_dir().join(format!("{}.lock", rid.as_str().unwrap())))
-                .unwrap()
+            fsx::try_lock(&p.ask_dir().join(format!("{}.lock", rid.as_str().unwrap()))).unwrap()
         })
         .collect();
     let cfg = read_config(&p.config(), fl);
@@ -245,6 +243,10 @@ fn run_request(input: &Value) -> Value {
             text = request::text(&w);
         }
         texts.push(text.clone());
+    }
+    // off Windows the file's own line ends are LF, as PowerShell's are there
+    if cfg!(not(windows)) {
+        texts = texts.iter().map(|t| t.replace('\n', "\r\n")).collect();
     }
     json!({"texts": texts})
 }

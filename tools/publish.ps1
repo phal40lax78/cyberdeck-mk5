@@ -9,7 +9,10 @@
 # 1. The VSIX's build stamp (extension/payload/build.json, written by
 #    extension/build.js) must say the version, a clean tree, and a commit
 #    whose subject starts "v<v> - " and whose loader, extension/package.json
-#    and CHANGELOG.md all say <v>. HEAD may be later than that commit.
+#    and CHANGELOG.md all say <v>. HEAD may be later than that commit. And
+#    the VSIX must carry the Mac's exe, built from that commit's public
+#    native/ (the stamp's mac, Export-VsixMac, Test-MacPart): without it
+#    nothing is published.
 # 2. The Marketplace is asked (vsce show) whether it lists <v>. If not,
 #    vsce publish --azure-credential uploads it, signed in as the account
 #    az login last signed in.
@@ -29,12 +32,19 @@
 #    guards the Marketplace upload only.
 #
 # Run with the file's functions only (dot-sourced), it does nothing: the
-# checks are what tests/sections/public-split.ps1 calls. This file is ASCII,
-# for the reason tests/run-tests.ps1 gives.
+# checks are what tests/sections/public-split.ps1 calls, and the Mac's
+# functions are what tools/pack.ps1, tools/sync-public.ps1 and
+# .github/workflows/publish.yml take from here. This file is ASCII, for the
+# reason tests/run-tests.ps1 gives.
 
 $script:PubName = 'Chat-Session-Agent-Mk5'
 $script:PubExtId = 'redaechan.chat-session-agent-mk5'
 $script:PubManageUrl = 'https://marketplace.visualstudio.com/manage/publishers/redaechan'
+# where the Mac's exe is built (.github/workflows/build.yml, artifact mac-exe):
+# the public throwaway repo tools/sync-public.ps1 -Candidate pushes to
+$script:PubMacRepo = 'phal40lax78/cyberdeck-mk5-mac-test'
+$script:PubMacTarget = 'universal-apple-darwin'
+$script:PubMacFiles = 'chatq-overlay', 'chatq-cli', 'THIRD-PARTY-NOTICES.html'
 
 # git's stdout as one string, or $null when it fails. Continue: Windows
 # PowerShell 5.1 turns a native command's redirected stderr into an error
@@ -211,6 +221,137 @@ function Publish-Tag([string]$Repo, [string]$Version, [string]$Commit) {
     Write-Host "pushed $tag"
 }
 
+# ---- the Mac's part --------------------------------------------------------
+
+# A universal Mach-O with an arm64 and an x86_64 slice, each inside the file
+# (extension/build.js isUniversalMac): big-endian cafebabe, the count, then
+# 20 bytes a slice, its cpu type first
+function Test-UniversalMac([byte[]]$Bytes) {
+    $at = { param($i) [long]$Bytes[$i] * 16777216 + [long]$Bytes[$i + 1] * 65536 + [long]$Bytes[$i + 2] * 256 + $Bytes[$i + 3] }
+    if ($Bytes.Length -lt 48 -or (& $at 0) -ne 3405691582) { return $false }
+    $n = & $at 4
+    if ($n -lt 2 -or $n -gt 8 -or $Bytes.Length -lt 8 + 20 * $n) { return $false }
+    $cpus = @()
+    for ($i = 0; $i -lt $n; $i++) {
+        if ((& $at (16 + 20 * $i)) + (& $at (20 + 20 * $i)) -gt $Bytes.Length) { return $false }
+        $cpus += & $at (8 + 20 * $i)
+    }
+    [bool]($cpus -contains 16777228 -and $cpus -contains 16777223)
+}
+
+# $null when $Dir holds the artifact mac-exe of $Version built from the
+# native/ whose tree hash is $Tree, else why not
+function Test-MacPart([string]$Dir, [string]$Version, [string]$Tree) {
+    foreach ($f in @($script:PubMacFiles) + 'build.json') {
+        if (-not (Test-Path -LiteralPath (Join-Path $Dir $f) -PathType Leaf)) { return "the Mac part has no $f" }
+    }
+    try { $said = [IO.File]::ReadAllText((Join-Path $Dir 'build.json')).TrimStart([char]0xFEFF) | ConvertFrom-Json } catch { return "the Mac part's build.json does not read: $($_.Exception.Message)" }
+    if ($said.version -ne $Version) { return "the Mac exe is version $($said.version), not $Version" }
+    if (-not $Tree -or $said.tree -cne $Tree) { return "the Mac exe was built from native/ $($said.tree), not $Tree" }
+    # each of the two programs by its own hash in build.json
+    foreach ($p in @{ File = 'chatq-overlay'; Key = 'sha256'; What = 'the Mac exe' }, @{ File = 'chatq-cli'; Key = 'cliSha256'; What = "the Mac's chatq-cli" }) {
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $Dir $p.File))
+        $sha = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)) -replace '-').ToLowerInvariant()
+        if ($said.($p.Key) -cne $sha) { return "$($p.What)'s sha256 is $sha, not the $($said.($p.Key)) its build.json says" }
+        if (-not (Test-UniversalMac $bytes)) { return "$($p.What) is not universal: it needs an arm64 and an x86_64 slice" }
+    }
+    $null
+}
+
+# The Mac part out of the VSIX itself into $Dir, its build.json written from
+# the stamp's mac (extension/build.js stageMac): $null, or why there is none
+function Export-VsixMac([string]$Vsix, [string]$Dir) {
+    $stamp = Read-VsixStamp $Vsix
+    if (-not $stamp -or -not $stamp.mac) { return "$Vsix holds no Mac part" }
+    $null = New-Item -ItemType Directory -Path $Dir -Force
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead($Vsix)
+    try {
+        foreach ($name in $script:PubMacFiles) {
+            $e = $z.GetEntry("extension/payload/bin/$($stamp.mac.version)/$($script:PubMacTarget)/$name")
+            if (-not $e) { return "$Vsix's stamp names a Mac exe, but it holds no $name" }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $Dir $name), $true)
+        }
+    } finally { $z.Dispose() }
+    [IO.File]::WriteAllText((Join-Path $Dir 'build.json'), (($stamp.mac | ConvertTo-Json -Compress) + "`n"))
+    $null
+}
+
+# $null when $Dl, a release's files, has the Mac's zip, listed in SHA256SUMS
+# with its own hash, holding $Version built from $Tree; else why not. $Work: a
+# folder to unpack it in
+function Test-MacAsset([string]$Dl, [string]$Version, [string]$Tree, [string]$Work) {
+    $zip = "chatq-overlay-$Version-$($script:PubMacTarget).zip"
+    $at = Join-Path $Dl $zip
+    if (-not (Test-Path -LiteralPath $at)) { return "the release has no $zip" }
+    $sums = Join-Path $Dl 'SHA256SUMS'
+    $hash = (Get-FileHash -LiteralPath $at -Algorithm SHA256).Hash
+    if (-not (Test-Path -LiteralPath $sums) -or [IO.File]::ReadAllText($sums) -notmatch "(?im)^$hash [ *]$([regex]::Escape($zip))\r?$") { return "SHA256SUMS does not list $zip as it is" }
+    if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force }
+    Expand-Archive -LiteralPath $at -DestinationPath $Work
+    Test-MacPart $Work $Version $Tree
+}
+
+# whether $Commit is from after the package got a Mac part, so that its
+# release must have one
+function Test-NeedsMac([string]$Repo, [string]$Commit) {
+    "$(Invoke-GitText $Repo @('show', "${Commit}:extension/build.js"))".Contains($script:PubMacTarget)
+}
+
+# PowerShell 7 as sync-public.ps1 needs it: the checkout's own, else pwsh
+function Get-PubPwsh([string]$Repo) {
+    $own = Join-Path $Repo 'data\pwsh\pwsh.exe'
+    if (Test-Path -LiteralPath $own) { return $own }
+    if (Get-Command pwsh -ErrorAction SilentlyContinue) { return 'pwsh' }
+    $null
+}
+
+# the tree hash native/ has among $Ref's public files, which is what the
+# runner builds from: the private files under it are not there. $null when it
+# cannot be said
+function Get-NativeTree([string]$Repo, [string]$Ref) {
+    $ErrorActionPreference = 'Continue'
+    $pwsh = Get-PubPwsh $Repo
+    if (-not $pwsh) { return $null }
+    $out = @(& $pwsh -NoProfile -File (Join-Path $Repo 'tools\sync-public.ps1') -NativeTree -Ref $Ref)
+    if ($LASTEXITCODE) { return $null }
+    $last = "$($out | Select-Object -Last 1)".Trim()
+    if ($last -cmatch '^[0-9a-f]{40}$') { $last } else { $null }
+}
+
+# The artifact mac-exe of the newest green build.yml run in the test repo
+# whose native/ is $Tree, downloaded into a new folder of its own under $Dir
+# and checked (Test-MacPart): @{ Exe = <path> } or @{ Why = <why none> }.
+# Nothing is downloaded from a run of another native/.
+function Get-MacPart([string]$Version, [string]$Tree, [string]$Dir) {
+    $ErrorActionPreference = 'Continue'
+    $repo = $script:PubMacRepo
+    if (-not $Tree) { return @{ Why = 'the public native/ tree of this commit could not be said (PowerShell 7 and node are needed)' } }
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return @{ Why = 'gh is not installed' } }
+    # what was pushed to its main alone: anyone may open a pull request there,
+    # whose run uses the workflow file, and so the artifact, of its author
+    $json = @(& gh run list -R $repo --workflow build.yml --status success --event push --branch main --limit 10 --json 'databaseId,headSha,event,headBranch') -join "`n"
+    if ($LASTEXITCODE) { return @{ Why = "gh cannot list the runs of $repo" } }
+    try { $runs = @($json | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.event -ceq 'push' -and $_.headBranch -ceq 'main' }) } catch { return @{ Why = "gh's list of $repo's runs does not read" } }
+    $why = "no green run of $repo built native/ $Tree - tools/sync-public.ps1 -Candidate, then wait for it"
+    foreach ($run in $runs) {
+        # read here, not by --jq: 5.1 and pwsh 7 pass its quotes differently
+        $top = @(& gh api "repos/$repo/git/trees/$($run.headSha)") -join "`n"
+        if ($LASTEXITCODE) { continue }
+        try { $built = "$((($top | ConvertFrom-Json).tree | Where-Object { $_.path -ceq 'native' }).sha)" } catch { continue }
+        if ($built -cne $Tree) { continue }
+        $to = Join-Path $Dir "$($run.databaseId)"
+        if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
+        $null = New-Item -ItemType Directory -Path $to -Force
+        & gh run download "$($run.databaseId)" -R $repo -n mac-exe -D $to | Out-Null
+        if ($LASTEXITCODE) { $why = "run $($run.databaseId) of $repo has no artifact mac-exe to download"; continue }
+        $bad = Test-MacPart $to $Version $Tree
+        if (-not $bad) { return @{ Exe = (Join-Path $to 'chatq-overlay') } }
+        $why = "run $($run.databaseId) of ${repo}: $bad"
+    }
+    @{ Why = $why }
+}
+
 # dot-sourced: the functions only
 if ($MyInvocation.InvocationName -eq '.') { return }
 
@@ -230,6 +371,15 @@ if (-not $why) { $why = Test-VersionCommit $repo $stamp.commit $version }
 if ($why) { throw $why }
 $commit = $stamp.commit
 $short = (Invoke-GitText $repo @('rev-parse', '--short', $commit)).Trim()
+# the Mac's part, before the Marketplace upload, which cannot be taken back
+if (Test-NeedsMac $repo $commit) {
+    $macDir = Join-Path $repo "data\publish\mac-$PID"
+    try {
+        $why = Export-VsixMac $vsix $macDir
+        if (-not $why) { $why = Test-MacPart $macDir $version (Get-NativeTree $repo $commit) }
+    } finally { Remove-Item -LiteralPath $macDir -Recurse -Force -EA SilentlyContinue }
+    if ($why) { throw "$why - nothing published. Sync a candidate (tools/sync-public.ps1 -Candidate), wait for its run, then run Package again" }
+}
 Write-Host "publish: $version, $vsix, built from $short"
 
 # 2. the Marketplace
@@ -240,8 +390,7 @@ if ($market -eq 'quit') { exit 1 }
 Publish-Tag $repo $version $commit
 
 # 4. the public repo and its release
-$pwsh = Join-Path $repo 'data\pwsh\pwsh.exe'
-if (-not (Test-Path -LiteralPath $pwsh)) { $pwsh = 'pwsh' }
-if (-not (Get-Command $pwsh -ErrorAction SilentlyContinue)) { throw 'PowerShell 7 (pwsh) is not installed - tag pushed, public release not made' }
+$pwsh = Get-PubPwsh $repo
+if (-not $pwsh) { throw 'PowerShell 7 (pwsh) is not installed - tag pushed, public release not made' }
 & $pwsh -NoProfile -File (Join-Path $repo 'tools\sync-public.ps1') -Release -Ref $commit -Vsix $vsix
 exit $LASTEXITCODE

@@ -4,13 +4,13 @@
 //! flows are [chatq_send::pairing]'s. The request is one JSON object on stdin;
 //! the answer is one line of JSON, the window's envelope. A start cuts off the
 //! phone paired before and sends a push, so it is never run twice, and the
-//! exit code says whether PowerShell may do it instead.
+//! exit code says whether anything was written.
 //!
 //! The pairing link, the reply topic and the keys are secrets: in nothing
 //! written here and nothing answered.
 
 use crate::USAGE;
-use crate::outboxcli::{config_theirs, replies_theirs};
+use crate::outboxcli::{config_theirs, hours_theirs};
 use crate::seams::Seams;
 use crate::send::{ChatqdEnv, ChatqdTransport};
 use crate::sys;
@@ -33,9 +33,9 @@ use std::time::Duration;
 pub const FORMAT: &str = "1";
 
 const DONE: u8 = 0;
-/// Refused, as PowerShell would refuse it.
+/// Refused, in words.
 const SAID: u8 = 1;
-/// PowerShell is to do it; nothing was written.
+/// Not done here; nothing was written.
 const STEP: u8 = 2;
 /// Another format: nothing was written.
 const OTHER: u8 = 3;
@@ -45,7 +45,7 @@ const OTHER: u8 = 3;
 const WATCHER_WAIT: Duration = Duration::from_secs(3);
 /// The one text for that: the window puts it after "the watcher did not
 /// start: ".
-const NO_WATCHER: &str = "data/logs/watcher.log may say why";
+pub(crate) const NO_WATCHER: &str = "data/logs/watcher.log may say why";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Verb {
@@ -236,9 +236,9 @@ fn answer(args: &[String], stdin: &mut dyn Read, seams: &Seams) -> (u8, Option<S
     };
     let paths = Paths::new(root);
     // decided before the first write
-    if !cfg!(windows)
+    if !cfg!(any(windows, target_os = "macos"))
         || config_theirs(&paths, req.fl)
-        || replies_theirs(&paths, req.fl, &read_config(&paths.config(), req.fl))
+        || hours_theirs(&read_config(&paths.config(), req.fl))
     {
         return (STEP, None);
     }
@@ -253,7 +253,7 @@ fn answer(args: &[String], stdin: &mut dyn Read, seams: &Seams) -> (u8, Option<S
     (exit, Some(out.line()))
 }
 
-/// [Write-ChatqPhoneSetupLog](src/phone-setup.ps1).
+/// One line in the phone setup's log.
 pub(crate) fn setup_log(paths: &Paths, text: &str) {
     let dir = paths.log_dir();
     let _ = std::fs::create_dir_all(&dir);
@@ -285,7 +285,7 @@ pub(crate) fn with_sender<T>(
         capture.clone(),
     )
     .with_reply_server(seams.ntfy_base.clone());
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let env = {
         let (root, seams) = (paths.root.clone(), seams.clone());
         env.with_starter(Box::new(move || {
@@ -293,7 +293,7 @@ pub(crate) fn with_sender<T>(
         }))
     };
     let transport = ChatqdTransport::new(capture);
-    let ps = chatq_core::askplugin::windows_ps(&std::env::var("SystemRoot").unwrap_or_default());
+    let ps = crate::watch::host_ps();
     let caller = Caller {
         kind: CallerKind::Host,
         ps: PathBuf::from(ps),
@@ -379,7 +379,7 @@ fn step(verb: Verb, req: &Request, paths: &Paths, sender: &Sender, env: &ChatqdE
 }
 
 /// Is a watcher there to read the phone's answer, given a moment to start.
-fn watcher_there(env: &ChatqdEnv) -> bool {
+pub(crate) fn watcher_there(env: &ChatqdEnv) -> bool {
     let from = std::time::Instant::now();
     loop {
         if env.watcher_alive() {
@@ -392,18 +392,9 @@ fn watcher_there(env: &ChatqdEnv) -> bool {
     }
 }
 
-/// The window's `test` op ([Invoke-ChatqPhoneSetupOp](src/phone-setup.ps1)).
+/// The window's `test` op.
 fn test(sender: &Sender, carry: &mut Carry, out: &mut Answer) {
-    let machine = Where::from_os().machine;
-    let alert = Alert {
-        loud: true,
-        ..Alert::new(
-            "test",
-            &format!("chatq reaches this device \u{b7} {machine}"),
-            1,
-        )
-    };
-    let got = sender.send(carry, &alert);
+    let got = send_test(sender, carry);
     out.sent = got.sent;
     out.lines = got.report.iter().map(|l| scrub(l)).collect();
     if !got.sent {
@@ -415,6 +406,20 @@ fn test(sender: &Sender, carry: &mut Carry, out: &mut Answer) {
         };
         out.refuse(code, &error);
     }
+}
+
+/// The test alert, to every channel, loud.
+pub(crate) fn send_test(sender: &Sender, carry: &mut Carry) -> chatq_send::Outcome {
+    let machine = Where::from_os().machine;
+    let alert = Alert {
+        loud: true,
+        ..Alert::new(
+            "test",
+            &format!("chatq reaches this device \u{b7} {machine}"),
+            1,
+        )
+    };
+    sender.send(carry, &alert)
 }
 
 #[cfg(test)]

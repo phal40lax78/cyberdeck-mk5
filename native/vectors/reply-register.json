@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "An alert that can be answered, registered: New-ChatqReplyAlert (src/phone.ps1) over config.json and data/replies.json with the random bytes it draws fixed (random, hex: the alert's name, then the card's IV) - its answer (aid, link, usageKind, card, status; null where replies are off, no phone is paired or the registry cannot be written) and the file left - Get-ChatqReplyLink alone (op link) and Open-ChatqReplyWindow (op window, a since a minute before the real clock written now-60). Each case is KST at now. transcript {kind file|dir|missing, bytes} makes the chat file data/chat.jsonl the job's path, shown as <data>/chat.jsonl. The link is by edition where its text holds !*'(): 5.1 keeps them.",
   "cases": [
     {

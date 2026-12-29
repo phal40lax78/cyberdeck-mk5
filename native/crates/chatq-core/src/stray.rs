@@ -1,14 +1,13 @@
-//! The stray sweep: [Clear-ChatqStrayFiles](src/queue.ps1), which removes
-//! what VS Code saved into `data/queue/` for a prompt tab that was then
-//! cancelled: a file at the root that is none of the queue's own, or one in
-//! a folder that is no job's, that no prompt links to and that is a day old
-//! (by the newer of its creation and write times).
+//! The stray sweep, which removes what VS Code saved into `data/queue/` for a
+//! prompt tab that was then cancelled: a file at the root that is none of the
+//! queue's own, or one in a folder that is no job's, that no prompt links to
+//! and that is a day old (by the newer of its creation and write times).
 //!
-//! Ported as the PowerShell does it:
+//! The rules, as the PowerShell sweep had them:
 //! - the linked set is every link of every root `*.md` (not hidden: the
 //!   `Get-ChildItem` has no `-Force`), read as `ReadAllText(path, UTF8)`
 //!   reads it ([utf8::read_text]) and found by
-//!   [Get-ChatqPromptLinks](src/queue.ps1)'s port, [attachsync::scan];
+//!   [attachsync::scan];
 //! - a root file is taken when its extension (any case) is none of `.md`,
 //!   `.json`, `.cancel` and `.tmp`; a root folder is left alone when it is
 //!   named as a job id (`^\d{8}-\d{6}-`, .NET's `\d`) or has a `<name>.json`
@@ -188,8 +187,8 @@ fn walk(
     }
 }
 
-/// `Clear-ChatqStrayFiles -Hours $hours -Now $now`. `fl` is the flavour of
-/// the watcher it stands in for, which decides how a prompt's bytes read.
+/// The sweep of what is `hours` old at `now`. `fl` is the flavour of
+/// the watcher, which decides how a prompt's bytes read.
 pub fn sweep(paths: &Paths, now: SystemTime, hours: u64, fl: Flavour) -> Sweep {
     let mut out = Sweep::default();
     let queue = paths.queue_dir();

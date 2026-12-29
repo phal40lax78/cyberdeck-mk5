@@ -1,9 +1,9 @@
 // Makes tests/fixtures/down-vector.json and compose-vector.json: the two
 // messages of the PC -> phone channel, sealed with fixed inputs by Node's own
-// crypto and zlib - neither the page's WebCrypto code nor the watcher's
-// PowerShell, so a mistake the two share cannot hide. tests/board-page-check.js
-// holds docs/reply.html to both, and tests/sections/phone-board.ps1 holds
-// src/phone-down.ps1 to both.
+// crypto and zlib - neither the page's WebCrypto code nor the watcher's,
+// so a mistake the two share cannot hide. tests/board-page-check.js holds
+// docs/reply.html to both, and the tests in chatq-send/src/seal.rs and
+// answer.rs hold the watcher to them.
 //
 //   down-vector.json     a whole answer, PC -> phone: "chatq3d." sealed under
 //                        k_down = HMAC(D, "chatq-down:" + did), its JSON

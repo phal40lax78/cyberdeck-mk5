@@ -11,8 +11,8 @@
 // no lib, and `CARGO_BIN_EXE_*` exists only for integration tests.
 
 use std::collections::HashMap;
-use std::io::Read;
-use std::net::{SocketAddr, TcpStream};
+use std::io::{Read, Write};
+use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
@@ -32,6 +32,7 @@ use super::config::{Carrier, DeviceCfg};
 use super::fake::{FIRMWARE, Fake, FakeCable, FakeOpts, small_skin};
 use super::link::{self, Opts, Timing};
 use super::relay::{self, Relay, Why};
+use super::update::Ui;
 use super::{Stop, ops, pack, req, tcp, testkit, update};
 
 const KEY: [u8; 32] = [7; 32];
@@ -726,6 +727,10 @@ fn a_new_chat_and_one_archived_from_the_device_are_told_once() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_skin_is_chosen_from_the_cfgs_list_and_the_usage_asked_for() {
     let fake = Fake::start(FakeOpts::new(KEY));
     let (data, paths) = folder("choose");
@@ -952,6 +957,10 @@ fn ready_cache(data: &std::path::Path, paths: &OverlayPaths) {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_pack_is_offered_waits_for_file_go_and_arrives_whole() {
     let fake = Fake::start(FakeOpts {
         hold: true,
@@ -998,6 +1007,10 @@ fn a_pack_is_offered_waits_for_file_go_and_arrives_whole() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_snap_goes_while_a_pack_does() {
     let fake = Fake::start(FakeOpts {
         slow: Duration::from_millis(15),
@@ -1038,6 +1051,10 @@ fn a_snap_goes_while_a_pack_does() {
 /// A device that reads nothing for 8 s, over the 5 s a write once had, and
 /// goes on: a Mac's loopback did so to a slow fake, a slow Wi-Fi may.
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_device_that_stops_reading_for_a_while_keeps_its_session() {
     let fake = Fake::start(FakeOpts {
         nap: Some((20, s(8))),
@@ -1058,6 +1075,10 @@ fn a_device_that_stops_reading_for_a_while_keeps_its_session() {
 
 /// A device that stops reading for good is let go of, and dialled again.
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_device_that_stops_reading_is_dropped() {
     let fake = Fake::start(FakeOpts {
         nap: Some((20, s(120))),
@@ -1075,6 +1096,10 @@ fn a_device_that_stops_reading_is_dropped() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_sync_request_is_taken_shown_in_device_json_and_removed() {
     let fake = Fake::start(FakeOpts::new(KEY));
     let (data, paths) = skinned("m3-sync");
@@ -1101,6 +1126,10 @@ fn a_sync_request_is_taken_shown_in_device_json_and_removed() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_pack_goes_by_itself_once_an_hour_and_sync_forces_it() {
     let fake = Fake::start(FakeOpts {
         spoil: true,
@@ -1133,6 +1162,10 @@ fn a_pack_goes_by_itself_once_an_hour_and_sync_forces_it() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_session_cut_in_a_transfer_sends_the_pack_again_in_the_next() {
     let fake = Fake::start(FakeOpts {
         slow: Duration::from_millis(5),
@@ -1154,6 +1187,10 @@ fn a_session_cut_in_a_transfer_sends_the_pack_again_in_the_next() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn room_is_made_oldest_first_and_never_of_the_pack_on_show() {
     let (data, paths) = folder("m3-room");
     small_skin(&data, "old");
@@ -1200,6 +1237,10 @@ fn room_is_made_oldest_first_and_never_of_the_pack_on_show() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_pack_with_no_room_left_for_it_is_not_sent() {
     let fake = Fake::start(FakeOpts {
         free: 30_000,
@@ -1229,15 +1270,20 @@ fn a_pack_with_no_room_left_for_it_is_not_sent() {
 /// A paired data folder with firmware 0.2.0 shipped, linked to a fake; the
 /// lock is the link's, by which the op knows that one runs.
 fn updating(test: &str, o: FakeOpts) -> (OverlayPaths, Fake, Running, impl Sized + use<>) {
+    asked(test, o, json!({"op": "update"}))
+}
+
+/// The same, with the `ask` it begins with.
+fn asked(test: &str, o: FakeOpts, ask: Value) -> (OverlayPaths, Fake, Running, impl Sized + use<>) {
     let fake = Fake::start(o);
     let (_, paths) = folder(test);
     write_config(&paths, true);
     write_overlay(&paths, 1, "x");
-    update::put(&paths.data().join("fw"), "0.2.0", 10_000);
+    update::put(&paths.data().join("fw"), Ui::Character, "0.2.0", 10_000);
     let held = chatq_core::fsx::try_lock(&paths.device_lock()).expect("device.lock");
     let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
     assert!(fake.wait_for("cards", s(5)).is_some(), "{:?}", types(&fake));
-    let answer = op(&paths, json!({"op": "update"}));
+    let answer = op(&paths, ask);
     assert_eq!(answer["outcome"], "queued", "{answer}");
     (paths, fake, link, held)
 }
@@ -1278,6 +1324,122 @@ fn a_firmware_goes_only_after_install_and_the_next_session_says_it_runs() {
     op(&paths, json!({"op": "update"}));
     assert!(wait_until(s(5), || req::pending(&paths).is_empty()));
     assert_eq!(count(&fake, "file"), 1);
+    link.finish();
+}
+
+#[test]
+fn the_other_firmware_of_the_same_number_goes_both_ways() {
+    let (paths, fake, link, _held) = updating("m8-switch", FakeOpts::new(KEY));
+    update::put(&paths.data().join("fw"), Ui::Panel, "0.2.0", 12_000);
+    assert!(says(&paths, "Installed."), "{}", device_json(&paths));
+    fake.cut();
+    assert!(says(&paths, "The device runs it."), "the first");
+    for (files, ui) in [(2, "panel"), (3, "character")] {
+        op(&paths, json!({"op": "update", "ui": ui}));
+        assert!(wait_until(s(10), || count(&fake, "file") == files), "{ui}");
+        assert!(says(&paths, "Installed."), "{ui}");
+        fake.cut();
+        let runs = || device_json(&paths)["device"].clone();
+        assert!(wait_until(s(10), || runs()["ui"] == ui), "{ui}");
+        assert_eq!(runs()["fw"], "0.2.0");
+        assert!(says(&paths, "The device runs it."), "{ui}");
+    }
+    // the one it runs already: nothing to send
+    op(&paths, json!({"op": "update", "ui": "character"}));
+    assert!(wait_until(s(5), || req::pending(&paths).is_empty()));
+    assert_eq!(count(&fake, "file"), 3);
+    link.finish();
+}
+
+#[test]
+fn a_switch_gone_back_from_is_said() {
+    let mut o = FakeOpts {
+        back: true,
+        ..FakeOpts::new(KEY)
+    };
+    o.stat["fw"] = json!("0.2.0");
+    o.stat["ui"] = json!("panel");
+    let ask = json!({"op": "update", "ui": "character"});
+    let (paths, fake, link, _held) = asked("m8-switch-back", o, ask);
+    assert!(says(&paths, "Installed."), "{}", device_json(&paths));
+    fake.cut();
+    assert!(says(&paths, "went back"), "{}", device_json(&paths));
+    link.finish();
+}
+
+/// A forward that takes in all the PC sends at once and hands it on as fast as
+/// the device reads, as another PC's Tailscale does.
+fn greedy(to: SocketAddr) -> SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let addr = listener.local_addr().expect("its address");
+    thread::spawn(move || {
+        for pc in listener.incoming() {
+            let (Ok(mut pc), Ok(mut dev)) = (pc, TcpStream::connect(to)) else {
+                return;
+            };
+            let (mut from_pc, mut from_dev) = (
+                pc.try_clone().expect("the PC's side"),
+                dev.try_clone().expect("the device's side"),
+            );
+            let (tx, rx) = channel::<Vec<u8>>();
+            thread::spawn(move || {
+                let mut buf = [0; 16 * 1024];
+                while let Ok(n @ 1..) = from_pc.read(&mut buf) {
+                    let _ = tx.send(buf[..n].to_vec());
+                }
+            });
+            thread::spawn(move || {
+                for bytes in rx {
+                    if dev.write_all(&bytes).is_err() {
+                        return;
+                    }
+                }
+                let _ = dev.shutdown(Shutdown::Both);
+            });
+            thread::spawn(move || {
+                let mut buf = [0; 16 * 1024];
+                while let Ok(n @ 1..) = from_dev.read(&mut buf) {
+                    if pc.write_all(&buf[..n]).is_err() {
+                        return;
+                    }
+                }
+                let _ = pc.shutdown(Shutdown::Both);
+            });
+        }
+    });
+    addr
+}
+
+#[test]
+fn a_firmware_through_a_greedy_forward_does_not_end_in_silence() {
+    // 2 MB in 512 frames of 10 ms: 5 s and more at the device's pace, against
+    // 1.5 s of silence allowed
+    const SIZE: usize = 2 * 1024 * 1024;
+    let fake = Fake::start(FakeOpts {
+        slow: Duration::from_millis(10),
+        ..FakeOpts::new(KEY)
+    });
+    let (_, paths) = folder("m8-greedy");
+    write_config(&paths, true);
+    write_overlay(&paths, 1, "x");
+    update::put(&paths.data().join("fw"), Ui::Character, "0.2.0", SIZE);
+    let _held = chatq_core::fsx::try_lock(&paths.device_lock()).expect("device.lock");
+    let timing = Timing {
+        silence: Duration::from_millis(1500),
+        ping: Duration::from_millis(500),
+        ..Timing::REAL
+    };
+    let link = Running::start(&paths, greedy(fake.addr()), KEY, timing);
+    assert!(fake.wait_for("cards", s(5)).is_some(), "{:?}", types(&fake));
+    op(&paths, json!({"op": "update"}));
+    assert!(
+        wait_until(s(40), || fake.stored(FIRMWARE).is_some()
+            || fake.readies() > 1),
+        "{}",
+        device_json(&paths)
+    );
+    assert_eq!(fake.readies(), 1, "the session ended on the way");
+    assert_eq!(fake.stored(FIRMWARE).map(|b| b.len()), Some(SIZE));
     link.finish();
 }
 
@@ -1346,6 +1508,10 @@ fn a_crash_report_is_answered() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn a_skin_that_follows_notices_the_overlays_change() {
     let fake = Fake::start(FakeOpts::new(KEY));
     let (data, paths) = folder("m3-follow");
@@ -1368,6 +1534,29 @@ fn a_skin_that_follows_notices_the_overlays_change() {
     let last = || fake.received().into_iter().rfind(|v| v["t"] == "cfg");
     let back = || last().expect("cfg")["skin"] == "default";
     assert!(wait_until(s(3), back), "{:?}", last());
+    link.finish();
+}
+
+#[test]
+fn a_theme_picked_on_the_pc_reaches_the_device() {
+    let fake = Fake::start(FakeOpts::new(KEY));
+    let (_, paths) = folder("look");
+    write_overlay(&paths, 1, "x");
+    let link = Running::start(&paths, fake.addr(), KEY, Timing::REAL);
+    let first = fake.wait_for("cfg", s(5)).expect("cfg");
+    let look = first["look"].as_object().expect("look");
+    assert_eq!(look.len(), 20);
+    assert_eq!(first["look"]["accent"], "ff5ef6ff");
+    assert_eq!(first["look"]["edge"], "555ef6ff");
+    assert_eq!(first["look"]["washNeed"], 56);
+    assert_eq!(first["look"]["washWork"], 26);
+    let theme = json!({"overlay": {"theme": "light"}}).to_string();
+    chatq_core::fsx::save_text(&paths.core.config(), &theme).expect("config.json");
+    let light = || {
+        let last = fake.received().into_iter().rfind(|v| v["t"] == "cfg");
+        last.is_some_and(|v| v["look"]["accent"] == "ff0969da" && v["look"]["washNeed"] == 38)
+    };
+    assert!(wait_until(s(3), light), "{:?}", types(&fake));
     link.finish();
 }
 
@@ -1708,6 +1897,10 @@ fn a_card_whose_hook_is_dead_is_not_sent() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "panel-only",
+    ignore = "the views' own: a panel-only build has no skins"
+)]
 fn cards_go_while_a_pack_does() {
     let fake = Fake::start(FakeOpts {
         slow: Duration::from_millis(15),

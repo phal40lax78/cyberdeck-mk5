@@ -1,21 +1,24 @@
-//! The watcher chatqd starts after it lets go (SPEC 4.2, 4.4): the PS
-//! watcher on a handoff, and on a respawn whichever the decision picks from
-//! the scripts now on disk, never chatqd's own compiled version.
+//! The watcher chatqd starts after it lets go (SPEC 4.2): the version the
+//! scripts on disk name, never chatqd's own compiled one. There is no other
+//! engine: where none can be started, D/native/down.json says why, until a
+//! chatqd holds the lock again. Queued prompts are files and stay.
 
 use super::Ctx;
 use crate::pager;
-use crate::sys::{self, Kind};
-use chatq_core::config::read_config;
+use crate::sys;
+use chatq_core::fsx::save_text;
 use chatq_core::jobstore::new_guid;
+use chatq_core::json::to_pretty;
 use chatq_core::launch::{
-    self, Ask, Probes, ack_pending_id, binary_path, fuse_blown, native_args, preflight,
-    ps_watcher_args, ps_watcher_command, read_loader_version, record_strike, runnable, stable_path,
+    self, Ask, NO_ANSWER, Probes, ack_pending_id, binary_path, claim_fuse_alert, fuse_blown,
+    native_args, preflight, read_loader_version, record_strike, runnable, stable_path,
     write_pending_id,
 };
-use chatq_core::provider::Cli;
+use chatq_core::time::stamp_utc;
 use chrono::Utc;
 use serde_json::json;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 fn env(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|s| !s.is_empty())
@@ -24,33 +27,30 @@ fn env(name: &str) -> Option<String> {
 /// `$HOME`, never the caller's folder: Windows will not delete or rename a
 /// folder a long-lived process is in.
 pub(super) fn home(ctx: &Ctx) -> String {
-    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    env(var).unwrap_or_else(|| ctx.p.root.clone())
+    crate::claudecli::home(&ctx.p.root)
 }
 
 /// Starts one launch, or records it when the `spawn` seam is on (SPEC 6.5).
 /// A failure is logged to chatqd.log and its message returned.
 fn start(
     ctx: &Ctx,
-    kind: Kind,
     exe: &str,
     args: &[String],
-    command: Option<&str>,
     before_run: &mut dyn FnMut(u32),
 ) -> Result<(), String> {
     let cwd = home(ctx);
     let record = json!({
-        "engine": if kind == Kind::Native { "native" } else { "ps" },
+        "engine": "native",
         "exe": exe,
         "args": args,
         "cmdline": sys::command_line(exe, args),
-        "command": command,
+        "command": null,
         "cwd": cwd,
     });
     if ctx.seams.capture(&record) {
         return Ok(());
     }
-    sys::launch(kind, exe, args, &cwd, &ctx.p.logs, false, before_run)
+    sys::launch(exe, args, &cwd, &ctx.p.logs, false, before_run)
         .map(|_| ())
         .map_err(|e| {
             ctx.dlog(&format!("cannot start the watcher {exe}: {e}"));
@@ -58,58 +58,107 @@ fn start(
         })
 }
 
-/// [Get-ChatqWatcherLaunch](src/watcher.ps1)'s command, started with the
-/// starter's PowerShell. chatqd has already let go by now, so a failure here
-/// leaves no watcher: it goes to watcher.log too, where the user looks,
-/// in [Start-ChatqWatcherProcess](src/watcher.ps1)'s words.
-pub fn launch_ps(ctx: &Ctx) {
-    let cmd = ps_watcher_command(
-        &ctx.args.script,
-        &ctx.p.logs,
-        env(Cli::Claude.exe_env()).as_deref(),
-        env(Cli::Codex.exe_env()).as_deref(),
-        env(Cli::Antigravity.exe_env()).as_deref(),
-        env(Cli::CopilotCli.exe_env()).as_deref(),
-    );
-    let started = start(
-        ctx,
-        Kind::Ps,
-        &ctx.args.ps,
-        &ps_watcher_args(&cmd),
-        Some(&cmd),
-        &mut |_| {},
-    );
-    if let Err(e) = started {
-        ctx.wlog(&format!("cannot start the watcher: {e}"));
+/// How often a preflight that did not answer is asked: a scanner holding a
+/// new exe lets it go.
+const PREFLIGHT_TRIES: u32 = 3;
+
+fn retried(mut once: impl FnMut() -> Result<(), String>) -> Result<(), String> {
+    let mut got = once();
+    for _ in 1..PREFLIGHT_TRIES {
+        if !matches!(&got, Err(e) if e == NO_ANSWER) {
+            break;
+        }
+        got = once();
+    }
+    got
+}
+
+/// How long the watcher goes on before it looks at its successor again.
+const AGAIN: Duration = Duration::from_secs(300);
+
+/// A hand-over asked for and not yet made: the watcher lets go only once the
+/// one that follows can be started.
+#[derive(Default)]
+pub(super) struct Handover {
+    next: Option<Instant>,
+    said: bool,
+}
+
+impl Handover {
+    /// Is it time to let go. `asked` is a request just taken; `ready` says
+    /// whether the successor can start, and why not is `say`, once.
+    pub fn due(
+        &mut self,
+        asked: bool,
+        now: Instant,
+        ready: impl FnOnce() -> Result<(), String>,
+        say: impl FnOnce(&str),
+    ) -> bool {
+        if asked {
+            self.next = Some(now);
+        }
+        if self.next.is_none_or(|at| now < at) {
+            return false;
+        }
+        let Err(why) = ready() else {
+            self.next = None;
+            return true;
+        };
+        self.next = Some(now + AGAIN);
+        if !std::mem::replace(&mut self.said, true) {
+            say(&format!(
+                "a newer copy was installed and cannot be started yet: {why}. This one goes on"
+            ));
+        }
+        false
     }
 }
 
-/// The decision (SPEC 4.2), [launch::decide] with this system's answers.
-/// Every strike found there, and every refusal, makes this launch the PS
-/// watcher's.
-fn decide(ctx: &Ctx, version: &str) -> Result<String, String> {
+/// Can [respawn] start a successor as things stand: the version read, a
+/// binary of it there and answering. No strike is recorded for the look.
+pub(super) fn ready(ctx: &Ctx) -> Result<(), String> {
+    let version = read_loader_version(Path::new(&ctx.args.script))
+        .ok_or("the scripts' version cannot be read")?;
+    decided(ctx, &version, false).map(|_| ())
+}
+
+/// No watcher follows this one: said in watcher.log, where the user looks,
+/// and kept in D/native/down.json for the overlay.
+fn down(ctx: &Ctx, version: &str, why: &str) {
+    ctx.wlog(&format!(
+        "no watcher started: {why}. Queued prompts are kept - run chatdoctor"
+    ));
+    let v = json!({"version": version, "why": why, "at": stamp_utc(Utc::now())});
+    let _ = save_text(&ctx.p.down(), &to_pretty(&v));
+}
+
+/// [launch::pick]'s answer where this very call found a strike.
+const STRUCK: &str = "a strike was just recorded";
+
+/// The decision (SPEC 4.2), [launch::decide] with this system's answers. No
+/// engine word is read: there is one engine.
+fn decide(ctx: &Ctx, version: &str, strike: bool) -> Result<String, String> {
     let p = &ctx.p;
     let probes = Probes {
         live_chatqd: &sys::is_chatqd,
         alive: &sys::alive,
     };
-    let engine = env("CHATQ_ENGINE");
-    let cfg = read_config(&p.config(), ctx.fl);
     let named = env("CHATQ_CHATQD");
     let bin = binary_path(p, version, named.as_deref());
     // the stable copy, which this chatqd may be running from: taken again
     // only when it says the loader's version now (SPEC 4.2)
     let stable = stable_path(p);
-    let mut pre = |b: &Path| preflight(b, &p.root, version);
+    let mut pre = |b: &Path| retried(|| preflight(b, &p.root, version));
+    let none = json!({});
     let ask = Ask {
-        engine_env: engine.as_deref(),
-        cfg: &cfg,
+        engine_env: None,
+        cfg: &none,
         native_os: cfg!(any(windows, target_os = "macos")),
         bin: &bin,
         stable: named.is_none().then_some(stable.as_path()),
         runnable: &runnable,
         preflight: &mut pre,
-        strike: true,
+        strike,
     };
     let d = launch::decide(p, version, Utc::now(), &probes, ask);
     for s in &d.strikes {
@@ -118,48 +167,53 @@ fn decide(ctx: &Ctx, version: &str) -> Result<String, String> {
     d.native
 }
 
+/// [decide], asked again after one strike: that is not the fuse's three, and
+/// there is nothing else to start. The second look finds it already counted.
+fn decided(ctx: &Ctx, version: &str, strike: bool) -> Result<String, String> {
+    let got = decide(ctx, version, strike);
+    if matches!(&got, Err(why) if why == STRUCK) && !fuse_blown(&ctx.p, version, Utc::now()) {
+        return decide(ctx, version, strike);
+    }
+    got
+}
+
 /// A restart, or an empty exit with a reply window open: the decision on
 /// the loader's version now, not chatqd's.
 pub fn respawn(ctx: &Ctx) {
     let Some(version) = read_loader_version(Path::new(&ctx.args.script)) else {
-        ctx.dlog("the scripts' version cannot be read - starting the PowerShell watcher");
-        launch_ps(ctx);
+        down(ctx, "", "the scripts' version cannot be read");
+        pager::start_failed_page(pager::shared(), "of the new scripts");
         return;
     };
-    follow(
-        ctx,
-        pager::shared(),
-        &version,
-        decide(ctx, &version),
-        &mut |bin| {
-            let id = new_guid();
-            let mut starter = |args: &[String], before_run: &mut dyn FnMut(u32)| {
-                start(ctx, Kind::Native, bin, args, None, before_run)
-            };
-            start_native(ctx, &version, &id, &mut starter)
-        },
-        &mut || launch_ps(ctx),
-    );
+    let decision = decided(ctx, &version, true);
+    follow(ctx, pager::shared(), &version, decision, &mut |bin| {
+        let id = new_guid();
+        let mut starter =
+            |args: &[String], before_run: &mut dyn FnMut(u32)| start(ctx, bin, args, before_run);
+        start_native(ctx, &version, &id, &mut starter)
+    });
 }
 
 /// What [respawn] does with the decision: `native` starts chatqd from the
-/// binary, `ps` the PowerShell watcher. A blown fuse and a start that failed
-/// each page once, by [pager], after the PowerShell watcher is started (the
-/// successor first; the page may wait for the network).
+/// binary. Every end with no watcher pages once, by [pager], after [down] is
+/// written (the page may wait for the network): a blown fuse in its own
+/// words, anything else as a start that failed.
 fn follow(
     ctx: &Ctx,
     pager: Option<&pager::Pager>,
     version: &str,
     decision: Result<String, String>,
     native: &mut dyn FnMut(&str) -> Result<(), String>,
-    ps: &mut dyn FnMut(),
 ) {
     match decision {
         Err(why) => {
-            ctx.dlog(&format!("starting the PowerShell watcher: {why}"));
-            ps();
+            down(ctx, version, &why);
             if fuse_is_why(ctx, version, &why) {
-                pager::fuse_page(pager, version);
+                if pager.is_some() && claim_fuse_alert(&ctx.p, version, Utc::now()) {
+                    pager::fuse_page(pager, version);
+                }
+            } else {
+                pager::start_failed_page(pager, version);
             }
         }
         Ok(bin) => {
@@ -167,21 +221,20 @@ fn follow(
                 ctx.dlog(&format!("starting chatqd {version}"));
             } else {
                 let _ = record_strike(&ctx.p, version, "start failed", None, Utc::now());
-                ctx.dlog("starting the PowerShell watcher: chatqd did not start");
-                ps();
+                down(ctx, version, "chatqd did not start");
                 pager::start_failed_page(pager, version);
             }
         }
     }
 }
 
-/// Is a blown fuse why [decide] picked the PowerShell watcher: its own
-/// answer for it, or the strike this very call recorded when that was the
-/// third (the strike is looked for first, so the fuse text never comes).
-/// The texts are `launch::pick`'s, pinned by a test below.
+/// Is a blown fuse why [decide] started nothing: its own answer for it, or
+/// the strike this very call recorded when that was the third (the strike is
+/// looked for first, so the fuse text never comes). The texts are
+/// `launch::pick`'s, pinned by a test below.
 fn fuse_is_why(ctx: &Ctx, version: &str, why: &str) -> bool {
     why.starts_with("the native watcher failed 3 times")
-        || (why == "a strike was just recorded" && fuse_blown(&ctx.p, version, Utc::now()))
+        || (why == STRUCK && fuse_blown(&ctx.p, version, Utc::now()))
 }
 
 /// The start itself: given the argument line and the callback to run before
@@ -302,27 +355,6 @@ mod tests {
         )
     }
 
-    /// Every file under `dir` except the logs, which are chatqd's own record
-    /// and not the alert path's.
-    fn files(dir: &Path) -> Vec<String> {
-        fn walk(dir: &Path, out: &mut Vec<String>) {
-            for e in fs::read_dir(dir).into_iter().flatten().flatten() {
-                let path = e.path();
-                if path.is_dir() {
-                    if path.file_name().is_some_and(|n| n != "logs") {
-                        walk(&path, out);
-                    }
-                } else {
-                    out.push(path.to_string_lossy().into_owned());
-                }
-            }
-        }
-        let mut out = Vec::new();
-        walk(dir, &mut out);
-        out.sort();
-        out
-    }
-
     fn blow_the_fuse(ctx: &Ctx, version: &str) {
         for _ in 0..3 {
             record_strike(&ctx.p, version, "start failed", None, Utc::now()).unwrap();
@@ -365,7 +397,7 @@ mod tests {
         };
         let why = ask(None, &mut pre).unwrap_err();
         assert!(fuse_is_why(&ctx, "9.9.9", &why), "{why}");
-        // the engine set to ps is not the fuse, though the fuse is blown
+        // another answer is not the fuse, though the fuse is blown
         let why = ask(Some("ps"), &mut pre).unwrap_err();
         assert!(!fuse_is_why(&ctx, "9.9.9", &why), "{why}");
         // the strike this very call recorded counts only when it was the third
@@ -373,66 +405,91 @@ mod tests {
         assert!(!fuse_is_why(&ctx, "1.0.0", "a strike was just recorded"));
     }
 
+    fn down_why(ctx: &Ctx) -> Option<String> {
+        let t = fs::read_to_string(ctx.p.down()).ok()?;
+        let v: serde_json::Value = serde_json::from_str(&t).unwrap();
+        Some(v["why"].as_str().unwrap().to_string())
+    }
+
     #[test]
-    fn a_blown_fuse_starts_the_ps_watcher_then_pages_once_and_writes_no_alert_file() {
+    fn a_blown_fuse_starts_nothing_says_so_and_pages_once() {
         let ctx = ctx("fuse-page");
         blow_the_fuse(&ctx, "9.9.9");
-        let before = files(Path::new(&ctx.p.data));
         let wire = Fake::new();
         let pager = pager_over(&wire);
-        let order = std::cell::RefCell::new(Vec::new());
-        let why = || Err("the native watcher failed 3 times for 9.9.9".to_string());
-        let run = |order: &std::cell::RefCell<Vec<&'static str>>| {
-            follow(
-                &ctx,
-                Some(&pager),
-                "9.9.9",
-                why(),
-                &mut |_| panic!("no native start"),
-                &mut || order.borrow_mut().push("ps"),
-            )
+        let why = "the native watcher failed 3 times for 9.9.9";
+        let run = || {
+            follow(&ctx, Some(&pager), "9.9.9", Err(why.into()), &mut |_| {
+                panic!("no start")
+            })
         };
-        run(&order);
-        assert_eq!(*order.borrow(), ["ps"]);
+        run();
+        assert_eq!(down_why(&ctx).as_deref(), Some(why));
         assert_eq!(wire.seen().len(), 1, "the page went");
         let body: serde_json::Value = serde_json::from_str(&wire.seen()[0].body).unwrap();
         assert_eq!(body["priority"], 5);
-        assert!(body["message"].as_str().unwrap().contains("9.9.9"));
+        let text = body["message"].as_str().unwrap();
+        assert!(
+            text.contains("9.9.9") && !text.contains("PowerShell"),
+            "{text}"
+        );
         // a second respawn inside half an hour pages no more
-        run(&order);
+        run();
         assert_eq!(wire.seen().len(), 1);
-        assert_eq!(*order.borrow(), ["ps", "ps"]);
-        // no replies.json, held.jsonl, alert log or any other file
-        assert_eq!(files(Path::new(&ctx.p.data)), before);
+        // and nothing else of the phone's is written for it
         assert!(!ctx.p.replies().exists() && !ctx.p.held().exists());
         assert!(!ctx.p.log_dir().join("alerts.log").exists());
     }
 
+    /// The watcher lets go only for a successor that can start, looks again
+    /// later, and says so once.
     #[test]
-    fn a_decision_that_is_not_the_fuse_pages_nothing() {
-        let ctx = ctx("no-fuse-page");
-        let wire = Fake::new();
-        let pager = pager_over(&wire);
-        let mut ps = 0;
-        follow(
-            &ctx,
-            Some(&pager),
-            "9.9.9",
-            Err("the engine is set to ps".into()),
-            &mut |_| panic!("no native start"),
-            &mut || ps += 1,
-        );
-        assert_eq!((ps, wire.seen().len()), (1, 0));
+    fn a_hand_over_waits_for_a_successor_that_can_start() {
+        let mut h = Handover::default();
+        let t0 = Instant::now();
+        let said = std::cell::RefCell::new(Vec::new());
+        let say = |t: &str| said.borrow_mut().push(t.to_string());
+        let not = || Err("no runnable chatqd".to_string());
+        assert!(!h.due(false, t0, || panic!("not asked"), say));
+        assert!(!h.due(true, t0, not, say));
+        let soon = t0 + Duration::from_secs(1);
+        assert!(!h.due(false, soon, || panic!("too soon"), say));
+        assert!(!h.due(false, t0 + AGAIN, not, say));
+        assert!(h.due(false, t0 + AGAIN + AGAIN, || Ok(()), say));
+        assert_eq!(said.borrow().len(), 1);
     }
 
     #[test]
-    fn a_start_that_fails_strikes_starts_ps_and_pages_once() {
+    fn a_preflight_that_did_not_answer_is_asked_three_times() {
+        for (answer, asks) in [(NO_ANSWER, 3), ("exit Some(1), said ''", 1)] {
+            let mut n = 0;
+            let got = retried(|| {
+                n += 1;
+                Err(answer.to_string())
+            });
+            assert_eq!((got, n), (Err(answer.to_string()), asks));
+        }
+    }
+
+    #[test]
+    fn a_decision_that_is_not_the_fuse_pages_that_nothing_started() {
+        let ctx = ctx("no-fuse-page");
+        let wire = Fake::new();
+        let pager = pager_over(&wire);
+        let why = Err("no runnable chatqd at x".to_string());
+        follow(&ctx, Some(&pager), "9.9.9", why, &mut |_| {
+            panic!("no start")
+        });
+        assert_eq!(wire.seen().len(), 1);
+        assert_eq!(down_why(&ctx).as_deref(), Some("no runnable chatqd at x"));
+    }
+
+    #[test]
+    fn a_start_that_fails_strikes_says_so_and_pages_once() {
         let ctx = ctx("start-page");
         let wire = Fake::new();
         let pager = pager_over(&wire);
-        let before = files(Path::new(&ctx.p.data));
-        let mut ps = 0;
-        let mut one = || {
+        let one = || {
             follow(
                 &ctx,
                 Some(&pager),
@@ -442,24 +499,14 @@ mod tests {
                     assert_eq!(bin, "chatqd.exe");
                     Err("no".to_string())
                 },
-                &mut || ps += 1,
             )
         };
         one();
+        assert_eq!(down_why(&ctx).as_deref(), Some("chatqd did not start"));
         one();
-        assert_eq!(ps, 2);
-        assert_eq!(wire.seen().len(), 1, "one page for two failures");
-        let body: serde_json::Value = serde_json::from_str(&wire.seen()[0].body).unwrap();
-        assert_eq!(body["priority"], 5);
-        // the only files the failure wrote are its fuse strike and the
-        // lock that strike is written under
-        let after = files(Path::new(&ctx.p.data));
-        let new: Vec<_> = after.iter().filter(|f| !before.contains(f)).collect();
-        assert!(
-            new.iter()
-                .all(|f| f.ends_with("fuse.json") || f.ends_with("launch.lock")),
-            "{new:?}"
-        );
+        one();
+        assert!(fuse_blown(&ctx.p, "9.9.9", Utc::now()), "three strikes");
+        assert_eq!(wire.seen().len(), 1, "one page for three failures");
         assert!(!ctx.p.replies().exists() && !ctx.p.held().exists());
         assert!(!ctx.p.log_dir().join("alerts.log").exists());
     }
@@ -469,16 +516,15 @@ mod tests {
         let ctx = ctx("start-ok");
         let wire = Fake::new();
         let pager = pager_over(&wire);
-        let mut ps = 0;
         follow(
             &ctx,
             Some(&pager),
             "9.9.9",
             Ok("chatqd.exe".into()),
             &mut |_| Ok(()),
-            &mut || ps += 1,
         );
-        assert_eq!((ps, wire.seen().len()), (0, 0));
+        assert_eq!(wire.seen().len(), 0);
+        assert_eq!(down_why(&ctx), None);
     }
 
     #[test]

@@ -1,42 +1,40 @@
 // The token saver's switch (docs/maintenance-spec.md 8.4): `hook saver
 // <mode>`, from the Setup view's radio, the palette's quick pick, Import's
 // last step and Check's Apply. It writes `tokenSaver` into choices.json
-// first, then puts the Claude Code plugin chatq-ask as that choice says - by
-// the one PowerShell step `saver-plugin` (Q12): the writer of the plugin stays
-// PowerShell until M8, and this runs it through the collector's Stepper, as
-// the console's acts run theirs.
+// first, then puts the Claude Code plugin chatq-ask as that choice says: the
+// plugin's files by [askplugin], installed or removed by Claude Code's own
+// CLI, and data/ask/hook.json keeping the version.
 //
-// warn to deny and deny to warn run no step while the plugin holds the hook:
-// it reads the mode on each call, so every chat that has it takes the change
-// at once. Every other call runs the step, a call with the mode already
-// chosen too (Check's Apply, when its row found the plugin out of step with
-// the choice) - except off again with no plugin written. A step that
+// warn to deny and deny to warn touch nothing while the plugin holds the
+// hook: it reads the mode on each call, so every chat that has it takes the
+// change at once. Every other call puts the plugin, a call with the mode
+// already chosen too (Check's Apply, when its row found the plugin out of step
+// with the choice) - except off again with no plugin written. A `claude` that
 // failed, or a plugin a policy blocks, leaves the choice saved and says why
 // as a refusal; Check's row then shows the difference.
 //
-// The step is a seam ([Plugin]): the tests' is a fake that records what
-// choices.json held when it ran, so no test starts PowerShell or `claude`.
+// The plugin is a seam ([Plugin]): the tests' is a fake that records what
+// choices.json held when it ran, so no test starts `claude`.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
 use crate::maint::env::Env;
 use crate::maint::hook::wait::Mode;
 use crate::maint::out::{self, Sink};
+use crate::maint::run::{Cmd, Runner, System};
 use crate::maint::setup::check;
-use chatq_core::setupchoices;
-use chatq_core::step::Answer;
-use chatq_core::time::Flavour;
-use chatq_overlay_collect::host::act::{self, Acted, AnySpawn, acted_of};
-use chatq_overlay_collect::ostep::{Done, Stepper};
-use chatq_overlay_collect::paths::OverlayPaths;
+use chatq_core::askplugin::{self, Setup, Site};
+use chatq_core::launch::hooks_exe;
+use chatq_core::paths::Paths;
+use chatq_core::time::{Flavour, Instant, stamp_utc};
+use chatq_core::{clifind, fsx, setupchoices};
 
-/// How long the step is waited on: each `claude` call in it may take two
-/// minutes (Invoke-ChatqAskCli), and an install runs a few.
-pub const STEP_LIMIT: Duration = Duration::from_secs(5 * 60);
+/// The longest one `claude plugin` command may take.
+const CLI_TIMEOUT: Duration = Duration::from_secs(120);
 
-/// What the step answered: `done` the plugin is as chosen, `plugin` what was
+/// What putting the plugin came to: `done` it is as chosen, `plugin` what was
 /// done to it (`installed`, `updated`, `removed`; `blocked` or `failed` with
 /// `done` false), `say` the words.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,62 +44,127 @@ pub struct Put {
     pub say: String,
 }
 
-/// What puts the plugin as choices.json says. Err is why the step gave no
-/// answer at all (it did not start, ran too long, did not load).
+/// What puts the plugin as choices.json says. Err is why nothing was tried or
+/// finished (the config will not read, a file would not be written).
 pub trait Plugin {
     fn put(&self, env: &Env) -> Result<Put, String>;
 }
 
-/// The real one: the op `saver-plugin` in a PowerShell of the collector's
-/// choosing, this process its parent.
-pub struct PowerShell;
+/// The real one: Claude Code's CLI, found as chatq finds it.
+pub struct Claude;
 
-impl Plugin for PowerShell {
+impl Plugin for Claude {
     fn put(&self, env: &Env) -> Result<Put, String> {
-        let paths = OverlayPaths { core: env.paths() };
-        let ps = act::step_ps(&paths.core.config(), Flavour::Desktop);
-        let mut step = Stepper::with(
-            AnySpawn::os(),
-            &ps,
-            env!("CARGO_PKG_VERSION"),
-            std::process::id(),
-            STEP_LIMIT,
-            acted_of,
-        );
-        step.start(&paths, "saver-plugin", json!({}), Instant::now())?;
-        loop {
-            if let Some(done) = step.poll(Flavour::Desktop) {
-                return put_of(done);
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        }
+        let find = clifind::Env::process(&env.home, &env.claude);
+        let exe = clifind::exe_pick("claude", &find).map(|p| p.path);
+        let runner = System::from_process();
+        put_with(env, &mut |args| claude(&runner, env, exe.as_deref(), args))
     }
 }
 
-/// The step's end as a [Put], or why it has none.
-fn put_of(done: Done<Acted>) -> Result<Put, String> {
-    if let Some(why) = done.killed {
-        return Err(format!("the PowerShell step was stopped: {why}"));
+/// One `claude` command's exit code and both streams, trimmed; -1 and why
+/// where it did not run.
+/// `CLAUDE_CONFIG_DIR` is set only off the default folder: at `~/.claude` it
+/// would move `~/.claude.json`.
+fn claude(runner: &dyn Runner, env: &Env, exe: Option<&str>, args: &[&str]) -> (i32, String) {
+    let Some(exe) = exe else {
+        return (-1, "claude is not on PATH".into());
+    };
+    let mut cmd = Cmd::new(exe, args).timeout(CLI_TIMEOUT);
+    cmd.cwd = Some(env.home.clone());
+    if env.claude != env.home.join(".claude") {
+        cmd = cmd.env("CLAUDE_CONFIG_DIR", &env.claude.to_string_lossy());
     }
-    match done.answer {
-        Answer::Ok(a) => {
-            let word = |k: &str| a.request[k].as_str().unwrap_or("").to_string();
-            let plugin = match (word("plugin"), a.done) {
-                (p, _) if !p.is_empty() => p,
-                (_, true) => "installed".to_string(),
-                (_, false) => "failed".to_string(),
-            };
-            Ok(Put {
-                done: a.done,
-                plugin,
-                say: word("say"),
-            })
+    match runner.run(&cmd) {
+        Ok(r) => {
+            let out = format!("{}\n{}", r.stdout, r.stderr);
+            (r.code.unwrap_or(-1), out.trim().to_string())
         }
-        other => Err(format!(
-            "the PowerShell step {}",
-            other.reason().unwrap_or_default()
-        )),
+        Err(e) => (-1, e.to_string()),
     }
+}
+
+/// The put over `cli`. A config.json that will not read changes nothing: what
+/// else the plugin holds cannot be told from it.
+fn put_with(env: &Env, cli: askplugin::Cli) -> Result<Put, String> {
+    put_at(env, hooks_exe, cli)
+}
+
+/// [put_with], `hooks` finding the binary the plugin's other hooks run.
+fn put_at(
+    env: &Env,
+    hooks: fn(&Paths, &str, Instant) -> Option<String>,
+    cli: askplugin::Cli,
+) -> Result<Put, String> {
+    let paths = env.paths();
+    let fl = Flavour::Desktop;
+    let file = paths.config();
+    let cfg = match fsx::read_json(&file, fl) {
+        Some(c) => c,
+        None if !file.exists() => json!({}),
+        None => return Err("config.json cannot be read - the plugin is left as it is".into()),
+    };
+    let now = chrono::Utc::now();
+    let version = env!("CARGO_PKG_VERSION");
+    let exe = hooks(&paths, version, now);
+    let site = Site {
+        root: &paths.root,
+        data: &paths.data,
+        exe: exe.as_deref(),
+    };
+    let want = askplugin::wanted(&cfg, askplugin::saver_on(&paths), fl).at(&site);
+    let setup = Setup {
+        paths: &paths,
+        version,
+        want,
+        site,
+        claude_home: &env.claude,
+        now,
+        fl,
+    };
+    let put = |done, plugin: &str, say: &str| Put {
+        done,
+        plugin: plugin.into(),
+        say: say.into(),
+    };
+    if !want.any() {
+        return Ok(match askplugin::uninstall(&setup, cli) {
+            Ok(()) => put(
+                true,
+                "removed",
+                "the token saver hook is removed with the Claude Code plugin chatq-ask",
+            ),
+            Err(why) => put(false, "failed", &why),
+        });
+    }
+    // what holds the plugin without the saver: updated, not installed
+    let others = askplugin::wanted(&cfg, false, fl).at(&site).any();
+    let tried = askplugin::install(&setup, cli)
+        .map_err(|e| format!("the plugin could not be written: {e}"))?;
+    if let Err(why) = tried {
+        let blocked = why.starts_with("your Claude Code policy");
+        let plugin = if blocked { "blocked" } else { "failed" };
+        return Ok(put(false, plugin, &why));
+    }
+    let mark = json!({
+        "version": askplugin::version(version, want, &site),
+        "at": stamp_utc(now),
+    });
+    fsx::save_text(&paths.ask_dir().join("hook.json"), &mark.to_string())
+        .map_err(|e| format!("data/ask/hook.json could not be written: {e}"))?;
+    Ok(if others {
+        put(
+            true,
+            "updated",
+            "the Claude Code plugin chatq-ask is updated - new chats have the token saver as chosen; reload a VS Code window for the chats open in it",
+        )
+    } else {
+        put(
+            true,
+            "installed",
+            "the token saver hook is installed as the Claude Code plugin chatq-ask - new chats have it; reload a VS Code window for the chats open in it",
+        )
+    })
 }
 
 /// The refusal that keeps the choice: `plugin` says what state the plugin is
@@ -577,53 +640,153 @@ mod tests {
         );
     }
 
+    /// A `claude` that records what it is asked and lists nothing installed.
+    fn cli<'a>(
+        asked: &'a mut Vec<String>,
+        fail: &'a str,
+    ) -> impl FnMut(&[&str]) -> (i32, String) + 'a {
+        move |args| {
+            let line = args.join(" ");
+            asked.push(line.clone());
+            if !fail.is_empty() && line.starts_with(fail) {
+                return (1, "no network".into());
+            }
+            (0, "[]".into())
+        }
+    }
+
+    /// Windows alone has the saver's hook.
+    #[cfg(windows)]
     #[test]
-    fn the_steps_end_as_a_put() {
-        fn done(answer: Answer<Acted>, killed: Option<&str>) -> Done<Acted> {
-            Done {
-                n: 1,
-                op: "saver-plugin".into(),
-                code: 0,
-                ms: 1,
-                peak: None,
-                cpu: None,
-                answer,
-                killed: killed.map(str::to_string),
-            }
-        }
-        let acted = |done, request| Acted {
-            done,
-            say: Vec::new(),
-            request,
-        };
-        let p = put_of(done(
-            Answer::Ok(acted(true, json!({"plugin":"updated","say":"x"}))),
-            None,
-        ))
-        .unwrap();
+    fn the_saver_installs_the_plugin_and_off_removes_it() {
+        let e = env("put");
+        // nothing else wants the plugin: the question hook off
+        fs::create_dir_all(e.data()).unwrap();
+        fs::write(e.paths().config(), r#"{"ask": {"on": false}}"#).unwrap();
+        choose(&e, "warn");
+        let mut asked = Vec::new();
+        let p = put_with(&e, &mut cli(&mut asked, "")).unwrap();
         assert_eq!(
-            p,
-            Put {
-                done: true,
-                plugin: "updated".into(),
-                say: "x".into()
-            }
+            (p.done, p.plugin.as_str()),
+            (true, "installed"),
+            "{}",
+            p.say
         );
-        // a request that names no plugin: installed when done, failed when not
-        let p = put_of(done(Answer::Ok(acted(true, json!(null))), None)).unwrap();
-        assert_eq!(p.plugin, "installed");
-        let p = put_of(done(Answer::Ok(acted(false, json!({}))), None)).unwrap();
-        assert_eq!(p.plugin, "failed");
-        for bad in [
-            done(Answer::Failed("no".into()), None),
-            done(Answer::DidNotLoad, None),
-            done(Answer::NoAnswer(1), None),
-            done(
-                Answer::Ok(acted(true, json!({}))),
-                Some("ran past 300000 ms"),
-            ),
-        ] {
-            assert!(put_of(bad).unwrap_err().starts_with("the PowerShell step "));
+        assert!(
+            asked.iter().any(|a| a.starts_with("plugin install ")),
+            "{asked:?}"
+        );
+        assert!(check::plugin_holds_saver(&e));
+        // nothing else is wanted, so that one hook alone
+        let hooks = fs::read_to_string(hooks_of(&e)).unwrap();
+        assert!(!hooks.contains("AskUserQuestion"), "{hooks}");
+        let mark = e.data().join("ask").join("hook.json");
+        assert!(fs::read_to_string(&mark).unwrap().contains("version"));
+        choose(&e, "off");
+        asked.clear();
+        let p = put_with(&e, &mut cli(&mut asked, "")).unwrap();
+        assert_eq!((p.done, p.plugin.as_str()), (true, "removed"), "{}", p.say);
+        assert!(
+            asked.iter().any(|a| a.starts_with("plugin uninstall ")),
+            "{asked:?}"
+        );
+        assert!(
+            asked
+                .iter()
+                .any(|a| a.starts_with("plugin marketplace remove ")),
+            "{asked:?}"
+        );
+        assert!(!check::plugin_written(&e) && !mark.exists());
+        assert!(!e.data().join("claude-plugin").exists());
+    }
+
+    fn hooks_of(env: &Env) -> PathBuf {
+        env.data()
+            .join("claude-plugin")
+            .join("chatq-ask")
+            .join("hooks")
+            .join("hooks.json")
+    }
+
+    /// With the questions on the plugin holds both hooks, and the saver only
+    /// ever updates it.
+    #[cfg(windows)]
+    #[test]
+    fn with_the_questions_on_the_saver_updates_the_plugin_and_never_uninstalls_it() {
+        let e = env("put-ask");
+        fs::create_dir_all(e.data()).unwrap();
+        fs::write(e.paths().config(), r#"{"ask": {"on": true}}"#).unwrap();
+        // the questions' hook needs a binary to run; none is started here
+        let found = |_: &Paths, _: &str, _: Instant| Some("C:/t/chatq-overlay.exe".to_string());
+        for (mode, saver) in [("warn", true), ("off", false)] {
+            choose(&e, mode);
+            let mut asked = Vec::new();
+            let p = put_at(&e, found, &mut cli(&mut asked, "")).unwrap();
+            assert_eq!(
+                (p.done, p.plugin.as_str()),
+                (true, "updated"),
+                "{mode}: {}",
+                p.say
+            );
+            assert_eq!(check::plugin_holds_saver(&e), saver, "{mode}");
+            let hooks = fs::read_to_string(hooks_of(&e)).unwrap();
+            assert!(hooks.contains("AskUserQuestion"), "{mode}: {hooks}");
+            assert!(
+                !asked.iter().any(|a| a.starts_with("plugin uninstall")),
+                "{mode}: {asked:?}"
+            );
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_claude_that_fails_to_remove_says_why() {
+        let e = env("put-remove-fails");
+        fs::create_dir_all(e.data()).unwrap();
+        fs::write(e.paths().config(), r#"{"ask": {"on": false}}"#).unwrap();
+        let mut asked = Vec::new();
+        choose(&e, "warn");
+        put_with(&e, &mut cli(&mut asked, "")).unwrap();
+        choose(&e, "off");
+        let p = put_with(&e, &mut cli(&mut asked, "plugin uninstall")).unwrap();
+        assert_eq!((p.done, p.plugin.as_str()), (false, "failed"));
+        assert!(p.say.contains("no network"), "{}", p.say);
+        assert!(check::plugin_written(&e));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_claude_that_fails_or_a_policy_keeps_no_mark() {
+        let e = env("put-fails");
+        choose(&e, "deny");
+        let mut asked = Vec::new();
+        let p = put_with(&e, &mut cli(&mut asked, "plugin install")).unwrap();
+        assert_eq!((p.done, p.plugin.as_str()), (false, "failed"), "{}", p.say);
+        assert!(p.say.contains("no network"), "{}", p.say);
+        assert!(!e.data().join("ask").join("hook.json").exists());
+        fs::create_dir_all(&e.claude).unwrap();
+        fs::write(
+            e.claude.join("settings.json"),
+            r#"{"allowManagedHooksOnly": true}"#,
+        )
+        .unwrap();
+        asked.clear();
+        let p = put_with(&e, &mut cli(&mut asked, "")).unwrap();
+        assert_eq!((p.done, p.plugin.as_str()), (false, "blocked"), "{}", p.say);
+        assert!(
+            !asked.iter().any(|a| a.starts_with("plugin install")),
+            "{asked:?}"
+        );
+    }
+
+    #[test]
+    fn a_config_that_will_not_read_leaves_the_plugin_alone() {
+        let e = env("put-config");
+        fs::create_dir_all(e.data()).unwrap();
+        fs::write(e.paths().config(), "{ not json").unwrap();
+        let mut asked = Vec::new();
+        let why = put_with(&e, &mut cli(&mut asked, "")).unwrap_err();
+        assert!(why.contains("config.json cannot be read"), "{why}");
+        assert!(asked.is_empty() && !check::plugin_written(&e));
     }
 }

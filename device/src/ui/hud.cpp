@@ -10,6 +10,7 @@
 #include "../sys/nvs.h"
 #include "../sys/trace.h"
 #include "hud_in.h"
+#include "pace.h"
 
 namespace hud {
 
@@ -28,7 +29,6 @@ constexpr uint32_t kPressMs = 600;    // longer is no tap on a permit's Deny: it
 constexpr uint32_t kHoldMs = 800;
 constexpr uint32_t kSlideMs = 320;
 constexpr uint32_t kSadMs = 10000;    // a chat that has just begun to wait
-constexpr uint32_t kLevelPageMs = 8000;
 constexpr float kSwipe = 60;          // a pull this long closes a page that does not follow it
 constexpr float kPull = 190, kPullDown = 150;  // a page all the way open
 
@@ -53,7 +53,7 @@ bool g_rest = false;       // the clock face stands there for a dark screen
 uint32_t g_chargeAt = 0;   // 0: it does not tell of a cable
 
 // the finger
-enum class Drag : uint8_t { None, Open, Roll, Scroll, Along, Usage, Close, Away, Dead };
+enum class Drag : uint8_t { None, Open, Roll, Scroll, Along, Usage, Close, Away, Dead, Slide };
 uint32_t g_touches = 0;
 bool g_down = false, g_strayed = false;  // strayed: it went somewhere, so no tap
 bool g_leaving = false;  // it came down on a page that was closing
@@ -72,6 +72,21 @@ bool g_hasKey = false, g_middle = false, g_hasAllow = false;
 int32_t g_waiting = -1;
 uint32_t g_waitAt = 0;
 
+constexpr uint32_t kFinishedKeepMs = 2000;  // the screen may have to light first, or a page to go
+char g_finished[sizeof(cqlink::Ev::title) + 16] = "";
+uint32_t g_finishedAt = 0;  // 0: nothing to say
+bool g_lights = false;
+
+// The banners waiting their turn, the oldest first (banner_put() and banner_next() in
+// native/overlay/src/app/stage.rs): with the one that is on LINE_UP of them at most.
+constexpr int kLineUp = 3;
+struct Waiting {
+  cqlink::Ev ev;
+  uint32_t seq;  // the snapshot there was when it came
+};
+Waiting g_line[kLineUp + 1];
+int g_lined = 0;
+
 #if CHATQ_DEV
 cqlink::Snapshot* g_demo = nullptr;
 cqlink::Cards* g_demoCards = nullptr;
@@ -88,10 +103,11 @@ glass::Draw drawOf(Page p) {
     case Page::Titles: return drawTitles;
     case Page::Alerts: return drawAlerts;
     case Page::Usage: return drawUsage;
+    case Page::Chats: return drawChats;
+    case Page::Ring: return drawHexes;
     case Page::Card: return drawCard;
     case Page::Settings: return drawSettings;
     case Page::Ask: return drawAsk;
-    case Page::Wait: return drawWait;
     case Page::Permit:
     case Page::Question: return drawAnswer;
     case Page::Talk: return drawTalk;
@@ -103,7 +119,7 @@ glass::Draw drawOf(Page p) {
 glass::From sideOf(Page p) {
   switch (p) {
     case Page::Usage:
-    case Page::Wait: return glass::From::Ten;
+    case Page::Ring: return glass::From::Ten;
     case Page::Alerts: return glass::From::Top;
     case Page::Settings: return glass::From::Bottom;
     default: return glass::From::Right;
@@ -129,11 +145,12 @@ void tickPage() {
   bool there = true;
   switch (g.page) {
     case Page::Titles: mainTick(); break;
+    case Page::Alerts: alertsTick(); break;
+    case Page::Ring: hexesTick(); break;
     case Page::Usage: usageTick(); break;
     case Page::Card: there = cardTick(); break;
     case Page::Settings: settingsTick(); break;
     case Page::Ask: there = askTick(); break;
-    case Page::Wait: there = waitTick(); break;
     case Page::Permit:
     case Page::Question: there = answerTick(); break;
     case Page::Talk: there = menuTick(); break;
@@ -142,6 +159,9 @@ void tickPage() {
   }
   if (!there) close();
 }
+
+// grown in its place, with no page over the main screen
+bool grown() { return g.page == Page::Chats || g.page == Page::Usage; }
 
 bool nextEv(cqlink::Ev& ev) {
 #if CHATQ_DEV
@@ -155,9 +175,41 @@ bool nextEv(cqlink::Ev& ev) {
   return cqlink::tcp::takeEv(ev);
 }
 
+void unline(int i) { memmove(&g_line[i], &g_line[i + 1], (--g_lined - i) * sizeof(Waiting)); }
+
+// a chat waits with its latest alone; past the most, the oldest goes
+void lineUp(const cqlink::Ev& ev) {
+  for (int i = 0; i < g_lined; i++) {
+    if (!strcmp(g_line[i].ev.key, ev.key)) unline(i--);
+  }
+  g_line[g_lined++] = {ev, g.m.seq};
+  if (g_lined > kLineUp - (bannerOn() || bannerHeld())) unline(0);
+}
+
+// The next one, once there is none on. A new chat gone by its turn is skipped; one
+// that is there has the title it has by now.
+void nextBanner() {
+  while (g_lined && !bannerOn()) {
+    static Waiting w;
+    w = g_line[0];
+    unline(0);
+    if (!strcmp(w.ev.kind, "new")) {
+      const cqlink::Row* row = nullptr;
+      for (int i = 0; i < chats(); i++) {
+        if (!strcmp(snap().rows[i].key, w.ev.key)) row = &snap().rows[i];
+      }
+      if (!row && w.seq != g.m.seq && !snap().more) continue;
+      if (row && *row->title) strlcpy(w.ev.title, row->title, sizeof(w.ev.title));
+    }
+    sayStop();
+    talkCover();
+    bannerStart(w.ev.kind, w.ev.key, w.ev.title);
+  }
+}
+
 // Puts a page over the main screen, or in place of the one that is there.
 void enter(Page p) {
-  bannerStop();
+  bannerHold(true);
   sayStop();
   if (p != Page::Talk) {
     if (g.page == Page::Talk) gone();  // so that `p` comes from its side
@@ -173,8 +225,8 @@ void enter(Page p) {
   g_closeAt = 0;
   g_keyCloses = false;
   g_enteredAt = millis();
-  if (p == Page::Titles) listOpen();
-  if (p == Page::Alerts) g.alerts = 0;
+  if (p == Page::Titles) listOpen(lroundf(g.roll), kC);
+  if (p == Page::Alerts) alertsOpen();
   glass::painter(glass::Over, drawOf(p));
   tickPage();  // now, or it would find all of it changed after it is drawn
 }
@@ -216,6 +268,11 @@ void faceGone() {
   if (g.page == Page::Face) gone();
 }
 
+// the PC is asked for fresh figures
+void askUsage() {
+  if (g.m.linked) cqlink::tcp::act("usage-ask", "", "");
+}
+
 void openUsage(int provider) {
   g.usageAt = 0;
   for (int i = 0; i < snap().usageCount; i++) {
@@ -223,12 +280,16 @@ void openUsage(int provider) {
   }
   g.usage = g.usageAt;
   open(Page::Usage);
+  askUsage();
 }
 
 void openCard(int row) {
   cardOpen(row);
   open(Page::Card);
 }
+
+// the card shows a question that can be seen nowhere else on the board just now
+uint32_t cardAsks() { return g.page == Page::Card ? choiceAlert() : 0; }
 
 bool answering() { return g.page == Page::Permit || g.page == Page::Question; }
 
@@ -245,7 +306,7 @@ void openAlert(const kit::Alert& a) {
 // the chat at the rim at this height, or -1
 int chatNear(float y) {
   if (!chats()) return -1;
-  const float e = (y - kC) / kPitch;
+  const float e = (y - kC) / pitch();
   if (chatSeen(e) < 0.5f) return -1;
   const int n = lroundf(g.roll + e);
   return isChat(n) ? n : -1;
@@ -256,8 +317,18 @@ int chatNear(float y) {
 // how far a way goes along the gauges' own, in from the rim
 float inward(float dx, float dy) { return dx * 0.857f + dy * 0.515f; }
 
-bool g_past = false;  // the drag has gone past the first or the last gauge
-bool g_across;  // a drag on the usage page counts from side to side, else up and down
+void pullTitles() {
+  if (g.page != Page::Main) gone();
+  enter(Page::Titles);
+  g_drag = Drag::Open;
+}
+
+// all the usage, in from the gauge
+void pullUsage() {
+  if (g.page != Page::Main) gone();
+  enter(Page::Ring);
+  g_drag = Drag::Open;
+}
 
 void judge(float dx, float dy) {
   const float ax = fabsf(dx), ay = fabsf(dy);
@@ -276,9 +347,7 @@ void judge(float dx, float dy) {
       if (g_y0 < 150 && dy > ax && !gauge) enter(Page::Alerts);
       else if (g_x0 > kC && -dx > ay && chats()) enter(Page::Titles);
       else if (gauge) {
-        g.usageAt = 0;
-        g.usage = 0;
-        enter(Page::Usage);
+        return pullUsage();
       } else if (g_y0 > 300 && -dy > ax) {  // on the right the chats have it, above
         settingsOpen();
         enter(Page::Settings);
@@ -296,22 +365,22 @@ void judge(float dx, float dy) {
         g_drag = dx > 0 ? Drag::Close : Drag::Dead;
       }
       return;
-    case Page::Alerts: {
-      // up reads on; from the foot, or with no more to come, it pushes the page away
-      const float at = alertsIn(g.alerts);  // it may still be easing back to its end
-      if (ay > ax && g_y0 < 430 && alertsIn(at + (dy < 0 ? 1 : -1)) != at) {
-        g_drag = Drag::Roll;
-        g_hold = g.alerts;
-      } else {
-        g_drag = -dy > ax ? Drag::Close : dx > ay ? Drag::Away : Drag::Dead;
-      }
+    case Page::Alerts:
+      // sideways moves the row; up pushes the page away
+      g_drag = ax > ay ? Drag::Slide : dy < 0 ? Drag::Close : Drag::Dead;
+      alertsHold();
       return;
-    }
+    case Page::Ring: g_drag = -dx > ay ? Drag::Close : Drag::Dead; return;  // back the way it came
     case Page::Usage:
-      g_drag = Drag::Usage;
+      // along the rim; well in from it is for the page of all
+      if (gauge && inward(dx, dy) > 0.8f * hypotf(dx, dy)) return pullUsage();
+      g_drag = snap().usageCount > 1 ? Drag::Usage : Drag::Dead;
       g_hold = g.usage;
-      g_across = ax >= ay;
-      g_past = false;
+      return;
+    case Page::Chats:
+      if (-dx > ay) return pullTitles();
+      g_drag = ay > ax && rolls() ? Drag::Roll : dx > ay ? Drag::Away : Drag::Dead;
+      g_hold = g.roll;
       return;
     case Page::Card:
       if (g_x0 > 380 && ay > ax) g_drag = Drag::Along;
@@ -326,8 +395,7 @@ void judge(float dx, float dy) {
       else g_drag = settingsPulls(g_x0, g_y0, false) ? Drag::Away : Drag::Dead;
       settingsHold();
       return;
-    case Page::Ask:
-    case Page::Wait: g_drag = Drag::Away; return;
+    case Page::Ask: g_drag = Drag::Away; return;
     case Page::Permit:
     case Page::Question:  // up and down over the text reads it; anything else leaves
       g_drag = ay > ax && answerScrolls(g_y0) ? Drag::Scroll : Drag::Away;
@@ -364,12 +432,7 @@ void moved(float dx, float dy) {
         g.list = in + constrain((to - in) * 0.3f, -16.0f, 16.0f);
         break;
       }
-      if (g.page == Page::Alerts) {
-        const float to = g_hold - dy, in = alertsIn(to);
-        g.alerts = in + constrain((to - in) * 0.3f, -16.0f, 16.0f);
-        break;
-      }
-      const float to = g_hold - dy / kPitch, in = rollIn(to);
+      const float to = g_hold - dy / pitch(), in = rollIn(to);
       g.roll = g_rollTo = in + constrain((to - in) * 0.3f, -0.4f, 0.4f);
       break;
     }
@@ -379,15 +442,14 @@ void moved(float dx, float dy) {
       else if (g.page == Page::Talk) menuScroll(dy);
       else settingsScroll(dy);
       break;
+    case Drag::Slide: alertsPull(dx); break;
     case Drag::Along: cardMove(lroundf(-dy / kPitch)); break;
     case Drag::Usage: {
-      // Left or up brings the next gauge out to the rim. Past either end the
-      // page itself goes with the finger.
-      const float to = g_hold - (g_across ? dx : dy) / kNext, last = max(0, snap().usageCount - 1);
-      g.usage = constrain(to, 0.0f, last);
-      const float past = fabsf(to - g.usage) * kNext;
-      if (past > 0 || g_past) g.open = g_slideTo = g_slideFrom = constrain(1 - past / kPull, 0.0f, 1.0f);
-      g_past = past > 0;
+      // up the left rim brings the next gauge in, down it the one before; past
+      // either end it gives a little
+      const float to = g_hold + turned(g_x0, g_y0, dx, dy) * kTurn / kNext, last = max(0, snap().usageCount - 1);
+      const float in = constrain(to, 0.0f, last);
+      g.usage = in + constrain((to - in) * 0.3f, -0.12f, 0.12f);
       break;
     }
     default: break;
@@ -396,29 +458,27 @@ void moved(float dx, float dy) {
 
 void lifted(float dx, float dy) {
   switch (g_drag) {
-    case Drag::Open: slide(g.open > 0.2f ? 1 : 0); break;
+    case Drag::Open:
+      slide(g.open > 0.2f ? 1 : 0);
+      if (g.page == Page::Ring && g_slideTo > 0) askUsage();
+      break;
     case Drag::Close: slide(g.open < 0.8f ? 0 : 1); break;
     case Drag::Away:
       if (hypotf(dx, dy) >= kSwipe) close();
       break;
     case Drag::Roll: g_rollTo = rollIn(roundf(g.roll)); break;
+    case Drag::Slide: alertsLet(dx); break;
     case Drag::Along: cardLet(); break;
     case Drag::Scroll:
       if (g.page == Page::Settings) settingsThrow();
       break;
     case Drag::Usage: {
-      const float v = g_across ? dx : dy;
       const int last = max(0, static_cast<int>(snap().usageCount) - 1);
-      if (g_past) {
-        g_past = false;
-        g.usageAt = v < 0 ? last : 0;
-        slide(g.open < 1 - 30 / kPull ? 0 : 1);
-        break;
-      }
-      if (fabsf(v) < 30) break;
+      const float by = turned(g_x0, g_y0, dx, dy);
+      if (fabsf(by) < 8) break;
       // a short quick one goes one on, a long one as far as it went
       const int to = lroundf(g.usage);
-      g.usageAt = constrain(v < 0 ? max(g.usageAt + 1, to) : min(g.usageAt - 1, to), 0, last);
+      g.usageAt = constrain(by > 0 ? max(g.usageAt + 1, to) : min(g.usageAt - 1, to), 0, last);
       break;
     }
     default: break;
@@ -431,6 +491,8 @@ void letGo() {
   g_down = false;
   g.held = 0;
   settingsLet();
+  choiceCancel();
+  choiceUp();
   lifted(0, 0);
 }
 
@@ -453,20 +515,17 @@ void aim(float x, float y) {
   } else if (page == Page::Alerts) {
     kit::Alert all[kit::kAlertMost];
     kit::alerts(snap(), cards(), all);
-    const int i = alertNear(y);
+    const int i = alertAt(x, y);
     if (i >= 0) g_downAlert = all[i];
   }
 }
 
-// the chat it came down on, where it is now: false, it was on none
-bool aimedCard() {
-  if (!*g_downKey) return false;
-  for (int i = 0; i < snap().rowCount; i++) {
-    if (strcmp(snap().rows[i].key, g_downKey)) continue;
-    openCard(i);
-    break;
+// the chat it came down on, where it is now, or -1
+int aimedChat() {
+  for (int i = 0; *g_downKey && i < snap().rowCount; i++) {
+    if (!strcmp(snap().rows[i].key, g_downKey)) return i;
   }
-  return true;
+  return -1;
 }
 
 void tapped(float x, float y) {
@@ -479,7 +538,7 @@ void tapped(float x, float y) {
   }
   switch (g.page) {
     case Page::Main: {
-      if (aimedCard()) return;
+      if (*g_downKey) return open(Page::Chats);
       const bool banner = bannerOn();
       if (banner) bannerStop();
       if (y < 60) return open(Page::Alerts);
@@ -492,7 +551,8 @@ void tapped(float x, float y) {
       return;
     }
     case Page::Titles: {
-      if (!aimedCard()) close();
+      if (!*g_downKey) return close();
+      if (const int c = aimedChat(); c >= 0) openCard(c);
       return;
     }
     case Page::Alerts: {
@@ -500,21 +560,12 @@ void tapped(float x, float y) {
       kit::Alert all[kit::kAlertMost];
       const int n = kit::alerts(snap(), cards(), all);
       for (int i = 0; i < n; i++) {
-        if (all[i].kind == g_downAlert.kind && all[i].id == g_downAlert.id) return openAlert(all[i]);
+        if (all[i].kind != g_downAlert.kind || all[i].id != g_downAlert.id) continue;
+        if (alertsGo(i)) openAlert(all[i]);  // one at the side slides in first
+        return;
       }
       return;
     }
-    case Page::Usage:
-      if (hypotf(x - kAskAt.x, y - kAskAt.y) < 38) {
-        keyPress(Key::Ask);
-        cqlink::tcp::act("usage-ask", "", "");
-      } else if (x < 260 && y < 345 && waitHas(usageOrder(g.usageAt))) {
-        waitOpen(usageOrder(g.usageAt));
-        open(Page::Wait);
-      } else {
-        close();
-      }
-      return;
     case Page::Card: {
       if (g_keyCloses) return;  // on its way out it takes no more
       if (cardNewest(x, y)) return;
@@ -565,6 +616,8 @@ void touches() {
     g_hasKey = g.page == Page::Card && keyAt(g_x0, g_y0, g.heldKey);
     g_middle = g.page == Page::Main && hypotf(g_x0 - kC, g_y0 - kC) < 110;
     g_hasAllow = g.page == Page::Permit && answerAllowAt(g_x0, g_y0, g_fingerAt);
+    choiceUp();  // a lift not seen
+    if (g.page == Page::Card && !g_leaving) cardChoiceDown(g_x0, g_y0, g_fingerAt);
     if (g.page == Page::Settings && !g_leaving) settingsDown(g_x0, g_y0);
     aim(g_x0, g_y0);
   }
@@ -580,6 +633,7 @@ void touches() {
   if (g_drag == Drag::None && way >= (wide >= 1.6f * narrow ? kSlop : kPlain)) {
     g_strayed = true;
     g_hasKey = g_middle = g_hasAllow = false;
+    choiceCancel();
     settingsLet();
     if (g_leaving && g.page != Page::Main) gone();  // the swipe is for the main screen
     judge(dx, dy);
@@ -587,6 +641,9 @@ void touches() {
     if (g_drag == Drag::Roll || g_drag == Drag::Scroll) {  // or it would jump by the slop
       const float slop = copysignf(min(fabsf(dy), kSlop), dy);
       g_y0 += slop, dy -= slop;
+    } else if (g_drag == Drag::Slide) {
+      const float slop = copysignf(min(fabsf(dx), kSlop), dx);
+      g_x0 += slop, dx -= slop;
     }
   }
   if (g_slideTo <= 0) g_hasKey = g_hasAllow = false;  // BOOT closed the page under the finger
@@ -612,6 +669,8 @@ void touches() {
       g_down = false;
       return;
     }
+    if (t.two) choiceCancel();  // a second finger came
+    if (g.page == Page::Card && g_drag == Drag::None && g_slideTo > 0) choiceHold(held);
     moved(dx, dy);
     return;
   }
@@ -623,10 +682,11 @@ void touches() {
               static_cast<unsigned long>(g.ms - g_downAt), g_drag != Drag::None ? "drag" : g_strayed ? "nothing" : "tap",
               static_cast<int>(g_drag));
 #endif
+  const bool choice = choiceUp();  // a tap on its bubble is its own, held or not
   if (g_drag == Drag::None) {
     // on a page mostly gone when the finger came, it is for what is under it
     if (!g_strayed && g_leaving && g_openAt < 0.5f && g.page != Page::Main) gone();
-    if (!g_strayed) tapped(g_x0, g_y0);
+    if (!g_strayed && !(choice && g.page == Page::Card)) tapped(g_x0, g_y0);
     settingsLet();
     return;
   }
@@ -649,20 +709,15 @@ void ringTick() {
 
 float g_dark = 0;  // the page's share
 
-float ramp(float y, float from, float full) { return constrain((y - from) / (full - from), 0.0f, 1.0f); }
-
 uint8_t darkAt(int y) {
-  // the rows of the flat layer that show at this one
-  float x, f;
-  glass::flatOf(static_cast<int>(kC), y, x, f);
   float d = 0;
   switch (g.page) {
     // the whole picture, so no line has a dark ground of its own
     case Page::Titles:
-    case Page::Alerts: d = 0.55f; break;
+    case Page::Alerts:
+    case Page::Ring: d = 0.55f; break;
     case Page::Card:
     case Page::Settings: d = 0.7f; break;
-    case Page::Wait: d = 0.9f * ramp(f, 268, 316); break;
     case Page::Face: d = 1; break;
     default: break;  // a spoken line and its replies have no dark ground: pen::said()
   }
@@ -734,6 +789,7 @@ void show(bool shown) {
     if (g.page == Page::Face) faceGone();
     if (g.page == Page::Talk) gone();
     talkCover();  // the screen that comes is over them
+    bannerHold(true);
     glass::leave();
     return;
   }
@@ -800,10 +856,7 @@ void tick(const kit::Model& m, const cqlink::tcp::View& v, const char* foot) {
     g.list += (in - g.list) * eased;
     if (!g.anim || fabsf(in - g.list) < 0.5f) g.list = in;
   }
-  if (const float in = alertsIn(g.alerts); !g_down && g.alerts != in) {
-    g.alerts += (in - g.alerts) * eased;
-    if (!g.anim || fabsf(in - g.alerts) < 0.5f) g.alerts = in;
-  }
+  if (g.page == Page::Alerts) alertsEase(eased, g_down);
   if (!g_down && g.usage != g.usageAt) {
     g.usage += (g.usageAt - g.usage) * eased;
     if (!g.anim || fabsf(g.usageAt - g.usage) < 0.01f) g.usage = g.usageAt;
@@ -819,19 +872,31 @@ void tick(const kit::Model& m, const cqlink::tcp::View& v, const char* foot) {
   tickPage();
   // ARCHIVE and DELETE close the card with the snapshot just before their
   // banner: it waits until the card is gone
-  const bool closing = g_keyCloses || (g.page != Page::Main && g_slideTo == 0 && !g_down);
   static cqlink::Ev ev;
-  // nor does one come under a finger, or while the menu that was tapped for is on its way
-  if (!closing && !ui::touching() && !menuAsked() && nextEv(ev) && g.page == Page::Main && g.anim && !ui::dark()) {
-    sayStop();
-    talkCover();
-    bannerStart(ev.kind, ev.key, ev.title);
+  while (nextEv(ev)) {
+    if (strcmp(ev.kind, "finished")) {
+      lineUp(ev);
+      continue;
+    }
+    snprintf(g_finished, sizeof(g_finished), "%s finished.", ev.title);
+    g_finishedAt = max<uint32_t>(g.ms, 1);
+    g_lights = true;
   }
-  const int level = ui::touching() ? -1 : levelUp();
-  if (level >= 0 && g.page == Page::Main && !bannerOn()) {
-    openUsage(level);
-    g_closeAt = (g.ms + kLevelPageMs) | 1;  // never 0
+  if (!g.m.linked) {  // they are of a session, as the link's own list
+    g_lined = 0;
+    if (bannerHeld()) bannerStop();
   }
+  const bool seen = g.page == Page::Main && !ui::dark() && !taking();
+  bannerHold(!seen);
+  // nor does one come under a finger, over a line, or while the menu that was tapped for is on its way
+  if (seen && !g_keyCloses && !ui::touching() && !menuAsked() && !lineComes()) nextBanner();
+  if (g_finishedAt && seen && !bannerOn()) {
+    if (!lineOn()) say(g_finished);  // else the PC has words of its own for it
+    g_finishedAt = 0;
+  } else if (g_finishedAt && g.ms - g_finishedAt >= kFinishedKeepMs) {
+    g_finishedAt = 0;
+  }
+  if (grown() && !ui::touching() && !g_closeAt) g_closeAt = (g.ms + kGrownMs) | 1;  // never 0
   if (*foot && g.page == Page::Main && !saying() && !lineOn()) say(foot);
   talkTick();
   if (!g_down && menuCame()) openTalk();
@@ -848,9 +913,10 @@ void tick(const kit::Model& m, const cqlink::tcp::View& v, const char* foot) {
   if (g_demo && g_demoAir >= 0) air = static_cast<wlan::State>(g_demoAir);
 #endif
   transferTick(landed, air);
+  if (taking()) sayStop();
   if (g.page == Page::Card || g.page == Page::Permit) ringTick();
 
-  glass::reveal(g_side, g.open);
+  glass::reveal(g_side, grown() && g.open > 0 ? 1 : g.open);
   g_dark = g.open;
   glass::dim(darkAt);
   if (g.page == Page::Face && g.open >= 1) glass::still();  // the character is not seen, nor drawn
@@ -887,6 +953,12 @@ bool charge() {
 
 bool charging() { return g_chargeAt; }
 
+bool finished() {
+  const bool now = g_lights;
+  g_lights = false;
+  return now;
+}
+
 bool back() {
   if (g.page == Page::Face) {
     faceGone();
@@ -907,6 +979,12 @@ bool back() {
 }
 
 void openAsk(kit::AlertKind kind, uint32_t id) {
+  if (kind == kit::AlertKind::Question) {  // its chat's card, where the list has one
+    if (const int row = choiceRow(id); row >= 0) {
+      g.ms = millis();
+      return openCard(row);
+    }
+  }
   if (kind == kit::AlertKind::Permit || kind == kit::AlertKind::Question) {
     g.ms = millis();
     answerOpen(kind, id);
@@ -917,9 +995,11 @@ void openAsk(kit::AlertKind kind, uint32_t id) {
   open(Page::Ask);
 }
 
-bool asking() { return (g.page == Page::Ask || answering()) && g_slideTo > 0; }
-uint32_t askId() { return answering() ? answerId() : askNow(); }
-kit::AlertKind askKind() { return answering() ? answerKind() : askNowKind(); }
+bool asking() { return (g.page == Page::Ask || answering() || cardAsks()) && g_slideTo > 0; }
+uint32_t askId() { return cardAsks() ? cardAsks() : answering() ? answerId() : askNow(); }
+kit::AlertKind askKind() {
+  return cardAsks() ? kit::AlertKind::Question : answering() ? answerKind() : askNowKind();
+}
 bool busy() { return g.page != Page::Main || bannerOn() || g_down; }
 bool talking() { return g.page == Page::Talk && !g_down; }
 
@@ -1031,6 +1111,7 @@ void demo(int step) {
       const int n = kit::alerts(*g_demo, *g_demoCards, all);
       for (int i = 0; i < n; i++) {
         if (all[i].kind != want) continue;
+        if (*g_demoCards->ask[0].key) answerDemo(*g_demoCards, g.m.utcMs);  // a card step's sample is there
         answerForget();  // a sample can be answered again
         openAsk(all[i].kind, all[i].id);
         break;
@@ -1051,17 +1132,9 @@ void demo(int step) {
     case 31: demoWhen = store::kNever; break;  // Always on, whatever is set
     case 32: demoWhen = store::kPlugged; break;
     case 33: demoWhen = store::kAlways; break;
-    case 34:  // OPEN on the card or ASK on the usage page pressed, with nothing sent
-      keyPress(g.page == Page::Usage ? Key::Ask : Key::Open);
+    case 34:  // OPEN on the card pressed, with nothing sent
+      keyPress(Key::Open);
       g_keyCloses = g.page == Page::Card;
-      break;
-    case 25:  // a reset nobody is held up by
-      waitOpen(0);
-      open(Page::Wait);
-      break;
-    case 8:
-      waitOpen(2);
-      open(Page::Wait);
       break;
     case 9:
       settingsOpen();
@@ -1098,6 +1171,82 @@ void demo(int step) {
     case 18:  // nine long rows
       gone();
       if (talkDemo(step)) openTalk();
+      break;
+    case 35: {  // four at once: the first two are one chat's, so three play in turn
+      static const char* const kEvs[][3] = {{"done", "demo-2", "Tidy the release notes"},
+                                            {"failed", "demo-2", "Tidy the release notes"},
+                                            {"new", "demo-5", "Night test run"},
+                                            {"done", "demo-6", "Rename the settings keys"}};
+      for (const auto& e : kEvs) {
+        static cqlink::Ev ev;
+        strlcpy(ev.kind, e[0], sizeof(ev.kind));
+        strlcpy(ev.key, e[1], sizeof(ev.key));
+        strlcpy(ev.title, e[2], sizeof(ev.title));
+        lineUp(ev);
+      }
+      break;
+    }
+    case 36:    // the first gauge's 5h lands at 125 %, 150 % and 80 %, one more a step
+    case 37:    // Copilot's three quotas in its place
+    case 38: {  // the PC's ask, its 20 s running
+      cqlink::Usage& u = g_demo->usage[0];
+      if (step == 36) {
+        static int at = 0;
+        static constexpr int kPct[3] = {50, 60, 32};
+        g_demo->usageCount = 1;
+        u.windows[0].pct = kPct[at++ % 3];
+        u.windows[0].reset = u.expReset = g.m.utcMs + 3 * 3600000LL;
+        u.expLen = pace::kFiveMs;
+        u.asof = g.m.utcMs;
+      } else if (step == 37) {
+        g_demo->usageCount = 1;
+        strlcpy(u.provider, "copilot", sizeof(u.provider));
+        u.windowCount = 3;
+        static constexpr struct { const char* label; int pct; } kQuotas[3] = {{"premium", 40}, {"chat", 10}, {"code", 75}};
+        for (int i = 0; i < 3; i++) {
+          strlcpy(u.windows[i].label, kQuotas[i].label, sizeof(u.windows[i].label));
+          u.windows[i].pct = kQuotas[i].pct;
+          u.windows[i].limited = false;
+        }
+      } else {
+        g_demo->hasAsk = true;
+        g_demo->ask.id = 38;
+        g_demo->ask.count = 2;
+        g_demo->ask.deadline = g.m.utcMs + 20000;
+        strlcpy(g_demo->ask.say, "Limit over. 2 chats can continue.", sizeof(g_demo->ask.say));
+      }
+      g_seq = 0;
+      break;
+    }
+    case 40:  // a question in its chat's card: at rest, picked, held, sending
+    case 41:
+    case 42:
+    case 43:
+    case 44:  // shown only
+    case 45:  // four questions of four long choices, at their top
+    case 46:  // and scrolled, the hint pinned
+    case 47:  // answered, the chat going on
+      strlcpy(g_demo->rows[0].title, "Fix the login redirect", sizeof(g_demo->rows[0].title));
+      strlcpy(g_demo->rows[0].project, "webshop", sizeof(g_demo->rows[0].project));
+      gone();
+      cardOpen(0);
+      open(Page::Card);
+      cardAskDemo(step, *g_demoCards);
+      break;
+    case 48:
+      alertsDemo(*g_demo, *g_demoCards);
+      g_seq = 0;
+      break;
+    case 49:  // as many providers as there can be
+      while (g_demo->usageCount < cqlink::kProviders) {
+        static const char* const kMore[] = {"antigravity", "gemini", "cursor", "other"};
+        cqlink::Usage& o = g_demo->usage[g_demo->usageCount];
+        o = g_demo->usage[0];
+        strlcpy(o.provider, kMore[g_demo->usageCount % 4], sizeof(o.provider));
+        o.windows[0].pct = 6 + 9 * g_demo->usageCount;
+        o.old = ++g_demo->usageCount == cqlink::kProviders;
+      }
+      g_seq = 0;
       break;
     default: break;
   }

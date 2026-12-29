@@ -96,8 +96,8 @@ later, so the pick is printed while a wrong one can still be undone
 4. **Several candidates:** the newest wins, unless others were active within 5
    hours of it — one limit window — and then the most relevant one does: the
    cosine of character pairs between what you typed (and the prompt) and each
-   chat's title and prompts. Pure PowerShell, no model call, Hangul and English
-   alike. The runner-up and both scores are printed.
+   chat's title and prompts. No model call, Hangul and English alike. The
+   runner-up and both scores are printed.
 
 A chat of VS Code's Copilot Chat is found but refused: nothing outside VS Code
 can resume one. A [Copilot CLI](guide-find-delete.md#copilot-cli-chats) chat is
@@ -120,8 +120,8 @@ taken like any other.
   chats go side by side, with no limit on how many, even in one folder. Many
   at once use a limit up faster, and two runs in one repo can meet over git's
   lock or the same files: `"parallel": N` at the top of `data/config.json`
-  lets at most N go at once, and `"parallel": 1` one at a time. Two jobs for one chat go one after the other. This
-  is chatqd; the PowerShell watcher runs one job at a time.
+  lets at most N go at once, and `"parallel": 1` one at a time. Two jobs for
+  one chat go one after the other.
   A continue - `-Continue`, the console's **Continue**, the reset ask,
   the phone, [auto-continue](#auto-continue) - goes ahead of the prompts
   waiting: it only picks up work the limit cut off, so it never waits
@@ -189,10 +189,34 @@ taken like any other.
   waits on nobody: the turn reads the hook's words and goes on. The run
   ends `done`, its alert saying `a hook blocked Workflow, Bash(...)`;
   only a permission rule's deny still makes it `needs input`. That holds
-  for a hook that exits 2 and, under the native watcher, for one that
-  answers JSON `permissionDecision: "deny"` too; the PowerShell watcher
-  takes the JSON kind for a rule's.
-- **Not while the chat's own work is out.** A chat whose own process - a
+  for a hook that exits 2 and for one that answers JSON
+  `permissionDecision: "deny"` too.
+- <a id="into-a-chat-at-work"></a>**Into a chat at work.** A prompt for a
+  Claude chat that is open in VS Code or a terminal, and busy with a turn, an
+  agent or a background command, goes into the open chat at once. The chat
+  reads it between two of its steps, as a message from another session, and
+  does it in its own window: a permission it needs is asked there. The job
+  runs until that turn ends, which includes what the chat was doing already,
+  and its history says `sent into the open chat`. A small Haiku run passes
+  the prompt on, for well under a cent.
+  - **These wait for the chat instead,** as the next point says: a continue; a
+    job with a mode, model or effort of its own; a `/command`; a prompt that
+    names `CLAUDE.md`, `.claude` or `settings.json`, which a chat will not
+    change for another session; a chat on Haiku, which often leaves such a
+    message undone; a chat that bypasses permissions; one that
+    waits for your answer; one open twice, or with the name of another open
+    chat; and any chat of Codex, Antigravity or Copilot CLI, which have no way
+    in while a turn runs.
+  - **A prompt that did not get in** goes back to waiting, once: the history
+    says why. One that may have got in is never sent again: the job is `needs
+    input`, or `failed` where the chat was closed or stopped in the turn.
+  - **The chat may still say no,** as it knows the prompt came through another
+    session. The job is `done` all the same: its reply says what it did.
+  - **Cancelling** the job stops the watching. The chat has the prompt and
+    goes on: stop it there.
+  - With `parallel` set to 1, other jobs wait until that turn ends.
+- **Not while the chat's own work is out.** Where the prompt cannot go into
+  the open chat, a chat whose own process - a
   VS Code tab, a terminal - still has an agent or a workflow it started
   waits, as a busy chat does: the work would wake the chat and write beside
   the run. So does one with a background command still running under its
@@ -305,9 +329,8 @@ ahead, the job waits, `chatqlist` says why, and Cyberdeck looks again every
 refused, as Codex's limit is not read here, and so is an Antigravity one
 (`-New -Provider antigravity -WhenSpare` says "nothing queued"). The minutes are read from
 the line as typed, so a call from a splat or a wrapper has none to read
-and gets 30, and says so. Both watchers hold it alike
-([Get-ChatqSpareHold](../src/queue.ps1),
-[spare::hold](../native/crates/chatq-core/src/spare.rs)).
+and gets 30, and says so
+([spare::hold](../native/crates/chatq-core/src/spare.rs)).
 
 ## The files a turn changed
 
@@ -321,7 +344,7 @@ For each turn, newest last: the time and the first line of the prompt,
 then each file it edited, by its path from the chat's folder, with the
 number of edits and `created` where a Write made it. A file a subagent
 changed is counted, in the turn that was current when it did, marked
-`(2 by subagent)` ([Get-ChatTurnChanges](../src/chatrm.ps1)). `-Since`
+`(2 by subagent)` ([turns](../native/overlay/cli/src/cmd/changes.rs)). `-Since`
 alone lists every turn since then. It reads the transcript's Edit,
 MultiEdit, Write and NotebookEdit calls that the tool did not refuse, so
 a file changed by a command - a Bash `sed`, a formatter, `git` - is not
@@ -342,7 +365,7 @@ cheap; once cold the whole of it is paid for again. The list is the
 chats still warm, soonest to run out first: the time left, which cache
 it is and the tokens in it, which a cold resume sends again; a chat at
 work is shown as that, with no countdown, and the cold ones are
-counted ([Get-ChatCacheState](../src/chatrm.ps1)). Read from the
+counted ([state](../native/overlay/cli/src/cmd/cache.rs)). Read from the
 transcripts, so it is a good guess, not Claude's own clock. Claude only;
 `-Provider codex` says so.
 
@@ -403,9 +426,8 @@ there); while its chat is open; and while it holds an uncommitted change
 or a copied file that has been changed there, the line naming the folder. Ignored files are not changes: they go with
 the folder, and the line says how many. A folder deleted by hand is
 pruned. `chatqrm <n>` of a job that made one says its worktree stays.
-Both watchers do it alike
-([Initialize-ChatqWorktree](../src/queue.ps1),
-[Remove-ChatqWorktrees](../src/commands.ps1)). The list is
+The work is in [init](../native/crates/chatq-core/src/worktree.rs) and
+[remove_worktrees](../native/overlay/cli/src/cmd/qrm.rs). The list is
 `data/worktrees.json`.
 
 ## A checkpoint before the limit
@@ -432,7 +454,7 @@ It goes through a PostToolUse hook in the Claude Code plugin chatq-ask,
 there only while the checkpoint is on, so nothing is paid for it when
 off. New chats have the hook; a VS Code window needs a reload for the
 chats open in it. A small bash check in front takes about 100 ms and
-starts chatqd, or PowerShell where there is none, only to read the
+starts chatqd only to read the
 usage figure, at most every 5 minutes, or once for a chat in a window
 that is armed. The figure is the
 overlay's: with the overlay closed, or its figure stale or over 30
@@ -446,8 +468,8 @@ the PATH, and refuses, changing nothing, where none is found. It says
 `checkpoint stays off` if the plugin cannot be installed. `-Checkpoint`
 goes alone, as `-Reserve` does. The setting is `usage.checkpoint` in
 `data/config.json`, its gate and told chats are under `data/checkpoint/`
-([Get-ChatqCheckpointNote](../src/queue.ps1),
-[Start-ChatqCheckpointHook](../src/ask.ps1)).
+([checkpoint::note](../native/crates/chatq-core/src/checkpoint.rs),
+[checkpointhook::run](../native/crates/chatq-core/src/checkpointhook.rs)).
 
 ## Usage by day
 
@@ -459,9 +481,11 @@ chatusage -Days 30 -ByProject -AllProjects
 The tokens spent each day: input, output, cache write, cache read and
 turns, with a total line, read from the Claude transcripts, subagents
 included, each message counted once
-([Get-ChatUsageHistory](../src/chatrm.ps1)). `-ByProject` gives a line per
+([usage_history_in](../native/crates/chatq-core/src/usagehist.rs)).
+`-ByProject` gives a line per
 project folder instead. Counts read compact (`1.3k`,
-`2.4M`, [Format-ChatUsageCount](../src/chatrm.ps1)). Tokens only, no cost:
+`2.4M`, [format_count](../native/crates/chatq-core/src/usagehist.rs)).
+Tokens only, no cost:
 prices change, so multiply by the one you pay. Codex chats are not
 counted; `-Provider codex` says so.
 
@@ -476,7 +500,8 @@ The schedule is `2h` or `90m` (15 minutes or more), `daily 09:00`,
 `weekdays 09:00` or `mon,thu 09:00`, on the local clock. `-In` or `-At`
 set the first run. Each run that ends done or failed queues the next
 copy, the same prompt for the same chat
-([Add-ChatqRepeat](../src/commands.ps1)). A run that came late (the PC
+([repeat::add](../native/crates/chatq-core/src/repeat.rs)). A run that came
+late (the PC
 slept) queues one copy for the next slot, not one per slot missed.
 
 Cancelling a run, `chatqrm` on the waiting copy, or the chat going away
@@ -497,13 +522,14 @@ chatq 'card redesign' -Use review    # queue it
 
 A name is 1 to 40 letters, digits, `.`, `_` or `-`; case does not matter,
 and saving a name again overwrites it. They live in `data/prompts.json`
-([Get-ChatqSavedPrompts](../src/commands.ps1)). `-Use` goes wherever
+([prompts::read](../native/overlay/cli/src/cmd/prompts.rs)). `-Use` goes
+wherever
 `-Prompt` does (`-New`, `-In`, `-At`, `-Every`), not with `-Prompt`
 itself, and Tab completes the names. A queued job keeps the text it was
 queued with, so saving the name again changes no job already waiting.
 A `-Every` series is the one exception: each repeat takes the saved
 prompt's current text while the name exists
-([Add-ChatqRepeat](../src/commands.ps1)).
+([repeat::add](../native/crates/chatq-core/src/repeat.rs)).
 
 ## When the limit is over
 
@@ -526,8 +552,8 @@ and one prompt offers all of them:
   **Continue all**;
 - **the phone**, when you are away: one `limited` alert, answered at the
   PC ([Alerts](guide-alerts.md#alerts));
-- **macOS**: a notification, and the two items at the top of the `CQ`
-  menu.
+- **macOS** (untested by hand): a notification in place of the toast,
+  which takes no click.
 
 **Continue** queues *"Continue from where you left off."* for each chat,
 the job `chatq <title> -Continue` makes, and starts the watcher, which
@@ -704,7 +730,7 @@ chatq 12 -AutoContinue never                 # the chat of job 12
 ```
 
 The same switch is in the native panel's Settings window (**General > Cut-off
-chats**: Continue, Ask or Leave), the Mac menu's item and **Chat Manager:
+chats**: Continue, Ask or Leave) and **Chat Manager:
 Auto-continue cut-off chats...** in VS Code: all of them set `autoContinue`
 in `data/config.json`. A chat's own setting is in `data/auto-continue.json`,
 which **Auto-continue** behind the **+** on [the chat's
@@ -815,7 +841,7 @@ card, **Don't continue** in the console, **Don't continue** on the phone, or
   <title> (since 13:40) · <link>`, red for a major outage, grey for
   maintenance, yellow otherwise, one a provider. Nothing when all is
   well, when no overlay runs or it does not ask, or when its last reading
-  is over 10 minutes old ([Get-ChatqServiceStatus](../src/alerts.ps1), which
+  is over 10 minutes old ([qlist::service](../native/overlay/cli/src/cmd/qlist.rs), which
   asks no network: it reads the overlay's `data/overlay.json`).
   `chatdoctor` has the same as its `service status` line.
 - **Job numbers** start again at #1 once no open job holds one. A failed job
@@ -850,57 +876,39 @@ card, **Don't continue** in the console, **Don't continue** on the phone, or
 
 ## The watcher
 
-One per machine, a hidden process that exits when the queue is empty and is
-started again by the next shell after a reboot. chatqd (below) runs one job
+One per machine, chatqd: a hidden process that exits when the queue is empty
+and is started again by the next shell after a reboot. It runs one job
 per chat, all chats at once, or at most `parallel` jobs where
-`data/config.json` sets it; the PowerShell watcher, which
-runs where no chatqd build is in place and after a panic or a firewall
-handoff, runs one job at a time.
+`data/config.json` sets it.
 While a job is due within 6 hours, or waits for its own `-At`/`-In` however
 far off, it keeps the machine from sleeping (the display still turns off,
 and a closed lid still sleeps a laptop). A longer wait - a weekly limit days
 out - lets it sleep, and the job runs when the machine wakes.
 `chatqrun -Foreground` runs it in the console to watch.
 
-A native watcher, chatqd, is described in native/SPEC.md.
-The VS Code extension carries it (since 1.6.16) and installs it as
-`chatqd.exe`, and so does the one-line installer; on Windows it is the same
-file as the panel's exe, unsigned for now. The exe of
-this version in `bin/<version>/<target>/` beside `data/` (the extension's, the
-installer's or a developer's build), or one `CHATQ_CHATQD` names, is
-started in the PowerShell watcher's place, and runs the queue itself: it
-waits, wakes and writes the board on its own, and runs each job itself,
-from the checks before it to judging how it ended. It starts a
-short-lived PowerShell only for the work it does not do yet - finding the
-CLI, a limit scan, an alert of a kind it does not send (a run's
-own alerts, the toast included, it sends itself) - which does that one thing and exits, so no
-PowerShell stays alive while the CLI works. A chatqd that dies while
-judging a run's end leaves a note in `data/native/`, and the next one
-finishes the job from it. While the phone's reply window is open it
-listens itself: it reads the reply topic, logs and passes over what is
-not a reply, and starts a PowerShell only for a batch that holds one. It
-hands over to a PowerShell watcher, with what it knows in
-`data/native/handoff.json`, only if it panics, or if a firewall lets
-PowerShell out but not `chatqd.exe` (Windows Firewall with outbound
-connections blocked by default): then `watcher.log` says `the firewall
-blocks chatqd, so the PowerShell watcher listens for phone replies
-instead`, replies work as before, and the next chatqd to start tries
-again. An outbound allow rule for `chatqd.exe` lets it listen itself and
-saves that watcher's memory; the one path for the rule is
-`bin/current/x86_64-pc-windows-msvc/chatqd.exe`, which the extension and
-the installer keep at the running version. A build that fails three times in a day is set
-aside for that version, with one `failed` alert, until
-`data/native/fuse.json` is deleted. `"watcher": "ps"` in
-`data/config.json` keeps the PowerShell watcher; `CHATQ_ENGINE` set to
-`ps` or `native` decides for one shell's launches instead.
+chatqd is described in native/SPEC.md. The VS Code
+extension and the one-line installer bring it as `chatqd.exe` on Windows, the
+same file as the panel's exe, unsigned for now. The exe of this version is in
+`bin/<version>/<target>/` beside `data/` (the extension's, the installer's or
+a developer's build), or is one `CHATQ_CHATQD` names. It waits, wakes and
+writes the board, runs each job from the checks before it to judging how it
+ended, and sends the alerts. While the phone's reply window is open it
+listens to the reply topic. A chatqd that dies while judging a run's end
+leaves a note in `data/native/`, and the next one finishes the job from it.
+
+If a firewall keeps `chatqd.exe` from connecting (Windows Firewall with
+outbound connections blocked by default), phone replies are not read:
+`watcher.log` says `a firewall blocks chatqd, so phone replies cannot be read
+- allow chatqd.exe out`. An outbound allow rule for it mends that; the one
+path for the rule is `bin/current/x86_64-pc-windows-msvc/chatqd.exe`, which
+the extension and the installer keep at the running version.
+
+A build that fails three times in a day is not started again for that version,
+with one alert. `chatqrun -Now`, `chatinstall` or deleting
+`data/native/fuse.json` lets it try again. Where Windows will not run the
+program at all, see
+[Windows blocks the program](guide-overlay.md#windows-blocks-the-program).
 
 The two hooks Claude Code starts, the question hook and the permit bridge,
-have an engine of their own. Where a chatqd of this version is present they
-are chatqd's (`chatqd ask-hook`, `chatqd permit`), which takes a fraction of
-the PowerShell's start time and memory; the extension and the
-one-line installer bring one, so they are chatqd's there. With no chatqd, or one that fails its
-check, they stay PowerShell, and so does a queued run's bridge. `"hooks":
-"ps"` in `data/config.json` keeps both PowerShell, and `CHATQ_ENGINE_HOOKS`
-set to `ps` or `native` decides first. It is read at the watcher's next
-start and at each run's start; a chat already open keeps the hook it began
-with until its window reloads. `"watcher"` and `"hooks"` are separate keys.
+are chatqd's too (`chatqd ask-hook`, `chatqd permit`). A chat already open
+keeps the hook it began with until its window reloads.

@@ -1,12 +1,10 @@
 //! Which watcher a launch starts, and how (SPEC 2.7, 4.2): the loader's
 //! version, the engine decision's inputs and records (pending, last,
-//! verified, the fuse), and the PowerShell watcher's launch command exactly
-//! as [Get-ChatqWatcherLaunch](src/watcher.ps1) builds it.
+//! verified, the fuse), and the pieces of a launch command.
 
 use crate::fsx::{self, read_json, save_text};
 use crate::json::{self, ieq};
-use crate::paths::{Paths, SEP, join};
-use crate::provider::Cli;
+use crate::paths::{Paths, join};
 use crate::time::{Flavour, Instant, date_of, stamp_utc};
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -23,16 +21,13 @@ pub const TARGET: &str = "universal-apple-darwin";
 #[cfg(not(any(windows, target_os = "macos")))]
 pub const TARGET: &str = "unsupported";
 
-/// The PowerShell the records (pending, last, verified, the fuse) are read
-/// as, whoever reads them: [Get-ChatqWatcherEngine](src/watcher.ps1) runs
-/// under either, chatqd under its own, and one decision must not turn on
-/// which. chatqd and [Save-ChatqNativeFuse](src/watcher.ps1) write them as
-/// strict JSON with no name given twice and no `__type`, which both
+/// The flavour the records (pending, last, verified, the fuse) are read as,
+/// whoever reads them: one decision must not turn on the reader's flavour. They are written as strict JSON with no name given twice and
+/// no `__type`, which both
 /// grammars read alike; neither grammar is the narrower (each takes text
 /// the other refuses), so a hand-edited record may read differently.
 /// Desktop is picked because its stamps are the ones the decision has
 /// always read.
-/// Deferred: DEFERRED.md "data/native records read as 5.1 reads them"
 const RECORDS: Flavour = Flavour::Desktop;
 
 #[cfg(windows)]
@@ -87,8 +82,8 @@ pub fn ps_quote(s: &str) -> String {
     out
 }
 
-/// `Join-Path $Parent $Child` as [Get-ChatqWatcherLaunch](src/watcher.ps1)
-/// joins its log file: each `/` and `\` in the parent written as `sep`, and
+/// `Join-Path $Parent $Child`, as the launch command joins its log file:
+/// each `/` and `\` in the parent written as `sep`, and
 /// `sep` before the child unless the parent ends with one. Nothing else is
 /// changed: doubled separators, `.`, `..`, wildcards and spaces stay. `sep`
 /// is `\` on Windows, `/` on a Mac (the Mac's half is unverified).
@@ -104,140 +99,20 @@ pub fn join_path(parent: &str, child: &str, sep: char) -> String {
     s
 }
 
-/// The command [Get-ChatqWatcherLaunch](src/watcher.ps1) encodes. `claude`,
-/// `codex`, `antigravity` and `copilotcli` are `CHATQ_CLAUDE`, `CHATQ_CODEX`,
-/// `CHATQ_ANTIGRAVITY` and `CHATQ_COPILOTCLI` from the environment, carried
-/// into the command only when set.
-pub fn ps_watcher_command(
-    script: &str,
-    log_dir: &str,
-    claude: Option<&str>,
-    codex: Option<&str>,
-    antigravity: Option<&str>,
-    copilotcli: Option<&str>,
-) -> String {
-    ps_watcher_command_sep(script, log_dir, claude, codex, antigravity, copilotcli, SEP)
-}
-
-/// [ps_watcher_command] for a system whose separator is `sep`: the command
-/// [Get-ChatqWatcherLaunch](src/watcher.ps1) encodes there, its log file
-/// [join_path]'s. native/vectors/watcher-launch.json pins it with `\` on
-/// every system.
-pub fn ps_watcher_command_sep(
-    script: &str,
-    log_dir: &str,
-    claude: Option<&str>,
-    codex: Option<&str>,
-    antigravity: Option<&str>,
-    copilotcli: Option<&str>,
-    sep: char,
-) -> String {
-    let mut pre = String::from("$env:CHATQ_WATCHER='1'; ");
-    for (cli, v) in [
-        (Cli::Claude, claude),
-        (Cli::Codex, codex),
-        (Cli::Antigravity, antigravity),
-        (Cli::CopilotCli, copilotcli),
-    ] {
-        if let Some(v) = v.filter(|v| !v.is_empty()) {
-            pre.push_str(&format!("$env:{}={}; ", cli.exe_env(), ps_quote(v)));
-        }
-    }
-    let log = join_path(log_dir, "watcher.log", sep);
-    format!(
-        "{pre}try {{ . {} }} catch {{ try {{ [void][IO.Directory]::CreateDirectory({}); \
-         [IO.File]::AppendAllText({}, (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) }} catch {{}}; exit 1 }}; \
-         Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop",
-        ps_quote(script),
-        ps_quote(log_dir),
-        ps_quote(&log)
-    )
-}
-
-/// The command [Get-ChatqOutboxLaunch](src/phone.ps1) encodes for Windows
-/// PowerShell: `script` dot-sourced and Send-ChatqOutbox run. `env` reads the
-/// variables that go along. Unlike PowerShell's, which only a pwsh host gives
-/// one, the command always begins with Windows PowerShell's own module path:
-/// the process inherits this one's, which may list pwsh 7's modules first.
-/// native/vectors/watcher-launch.json pins it.
-pub fn ps_outbox_command(
-    script: &str,
-    log_dir: &str,
-    env: &dyn Fn(&str) -> Option<String>,
-) -> String {
-    ps_outbox_command_sep(script, log_dir, env, SEP)
-}
-
-/// [ps_outbox_command] for a system whose separator is `sep`, as
-/// [ps_watcher_command_sep] is.
-pub fn ps_outbox_command_sep(
-    script: &str,
-    log_dir: &str,
-    env: &dyn Fn(&str) -> Option<String>,
-    sep: char,
-) -> String {
-    let mut pre = String::from(
-        "$env:PSModulePath = [Environment]::GetFolderPath('MyDocuments') + '\\WindowsPowerShell\\Modules;' + \
-         $env:ProgramFiles + '\\WindowsPowerShell\\Modules;' + $PSHOME + '\\Modules;' + \
-         [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'); $env:CHATQ_OVERLAY='1'; ",
-    );
-    for n in [
-        "CLAUDE_CONFIG_DIR",
-        "CODEX_HOME",
-        "CHATQ_CLAUDE",
-        "CHATQ_CODEX",
-        "CHATQ_GH",
-    ] {
-        if let Some(v) = env(n).filter(|v| !v.is_empty()) {
-            pre.push_str(&format!("$env:{n}={}; ", ps_quote(&v)));
-        }
-    }
-    format!(
-        "{pre}try {{ . {}; Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference', 'env:CHATQ_OVERLAY' -EA SilentlyContinue; \
-         $null = Send-ChatqOutbox }} catch {{ try {{ [void][IO.Directory]::CreateDirectory({}); \
-         [IO.File]::AppendAllText({}, (Get-Date).ToString('o') + '  the sender failed: ' + $_.Exception.Message + [char]10) }} catch {{}} }}",
-        ps_quote(script),
-        ps_quote(log_dir),
-        ps_quote(&join_path(log_dir, "outbox.log", sep))
-    )
-}
-
-/// The outbox sender's arguments after its exe, [ps_watcher_args]'s with a
-/// hidden window asked for on Windows.
-pub fn ps_outbox_args(cmd: &str) -> Vec<String> {
-    let mut args = ps_watcher_args(cmd);
-    if cfg!(windows) {
-        args.splice(4..4, ["-WindowStyle".to_string(), "Hidden".to_string()]);
-    }
-    args
-}
-
 /// `[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))`
 pub fn encode_command(cmd: &str) -> String {
     let bytes: Vec<u8> = cmd.encode_utf16().flat_map(u16::to_le_bytes).collect();
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
-/// The PowerShell watcher's arguments after its exe.
-pub fn ps_watcher_args(cmd: &str) -> Vec<String> {
-    [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-EncodedCommand",
-    ]
-    .iter()
-    .map(|s| s.to_string())
-    .chain([encode_command(cmd)])
-    .collect()
-}
-
 /// How long preflight's `chatqd version` may take.
 const PREFLIGHT: std::time::Duration = std::time::Duration::from_secs(5);
 
+/// [preflight]'s answer for a binary that did not answer in time.
+pub const NO_ANSWER: &str = "no answer within 5 s";
+
 /// `chatqd version --root R`, at most 5 s, must exit 0 printing exactly
-/// `chatqd <version> <target>` ([Invoke-ChatqNativePreflight](src/watcher.ps1)).
+/// `chatqd <version> <target>` (the preflight).
 /// No console window, whoever asks.
 pub fn preflight(bin: &Path, root: &str, version: &str) -> Result<(), String> {
     use std::io::Read;
@@ -263,7 +138,7 @@ pub fn preflight(bin: &Path, root: &str, version: &str) -> Result<(), String> {
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err("no answer within 5 s".into());
+                return Err(NO_ANSWER.into());
             }
         }
     };
@@ -330,9 +205,26 @@ pub fn stable_path(p: &Paths) -> PathBuf {
     ))
 }
 
+#[cfg(windows)]
+const OVERLAY_EXE: &str = "chatq-overlay.exe";
+#[cfg(not(windows))]
+const OVERLAY_EXE: &str = "chatq-overlay";
+
+/// `R/bin/<version>/<target>/chatq-overlay(.exe)`: the release's own panel
+/// exe, for the verbs that need that name (native/stage.ps1 keeps one exe
+/// under two). Never `bin/current`.
+pub fn overlay_path(p: &Paths, version: &str) -> PathBuf {
+    PathBuf::from(join(
+        &join(&join(&join(&p.root, "bin"), version), TARGET),
+        OVERLAY_EXE,
+    ))
+}
+
 /// Whether native may run at all: `CHATQ_ENGINE` wins over config's
 /// `watcher`; only "ps" says no. Absent means native whenever the binary is
-/// there (decided 2026-10-15).
+/// there (decided 2026-10-15). Every runtime caller passes no word and no
+/// `watcher`, so an old "ps" is read as absent; only tests and vectors pass
+/// one.
 pub fn native_wanted(engine_env: Option<&str>, cfg: &Value) -> bool {
     let env = engine_env.map(str::trim).filter(|s| !s.is_empty());
     match env {
@@ -375,8 +267,8 @@ pub fn ack_pending(p: &Paths, pid: u32) -> bool {
     named && fs::remove_file(p.pending()).is_ok()
 }
 
-/// How long a writer waits for `D/native/launch.lock`, as
-/// [Open-ChatqLock](src/queue.ps1) does by default.
+/// How long a writer waits for `D/native/launch.lock`: a data lock's usual
+/// wait.
 const LAUNCH_LOCK_WAIT: Duration = Duration::from_secs(3);
 
 /// `D/native/launch.lock`, held while pending.json or fuse.json is read,
@@ -486,8 +378,37 @@ fn strike(
     )
 }
 
-/// 3 strikes within 24 h for the same version: PowerShell until the version
-/// changes or fuse.json is deleted.
+/// fuse.json gone: what `chatqrun -Now` and `chatinstall` ask, by
+/// `chatqd unfuse`. A new version clears it by itself. One that is not there
+/// is cleared.
+pub fn clear_fuse(p: &Paths) -> std::io::Result<()> {
+    let _held = launch_lock(p);
+    match fs::remove_file(p.fuse()) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// A blown fuse's phone alert claimed: true for one caller alone, the first
+/// to find the fuse of `version` blown and not yet said. `alerted` is set
+/// under launch.lock before the alert goes, so a launch meanwhile says
+/// nothing.
+pub fn claim_fuse_alert(p: &Paths, version: &str, now: Instant) -> bool {
+    let _held = launch_lock(p);
+    if !fuse_blown(p, version, now) {
+        return false;
+    }
+    let (strikes, alerted) = fuse_for(p, version);
+    !alerted
+        && save_text(
+            &p.fuse(),
+            &pretty(&json!({"version": version, "strikes": strikes, "alerted": true})),
+        )
+        .is_ok()
+}
+
+/// 3 strikes within 24 h for the same version: nothing is started until the
+/// version changes or fuse.json is deleted.
 pub fn fuse_blown(p: &Paths, version: &str, now: Instant) -> bool {
     let day = now - chrono::Duration::hours(24);
     let (strikes, _) = fuse_for(p, version);
@@ -651,7 +572,7 @@ pub fn add_verified(p: &Paths, id: &Identity, version: &str, now: Instant) -> st
 
 /// What a decision asks besides data/ and the [Probes], so the rules in
 /// [decide] stay testable: native/vectors/launch.json drives them here
-/// (tests/launch_vectors.rs) and in [Get-ChatqWatcherEngine](src/watcher.ps1).
+/// (tests/launch_vectors.rs).
 pub struct Ask<'a> {
     /// `CHATQ_ENGINE`; empty or spaces is unset
     pub engine_env: Option<&'a str>,
@@ -675,16 +596,14 @@ pub struct Ask<'a> {
 }
 
 /// A decision: the strikes it recorded, and the binary's full path to
-/// start, or why the PowerShell watcher instead.
+/// start, or why none is started.
 pub struct Decision {
     pub strikes: Vec<String>,
     pub native: Result<String, String>,
 }
 
-/// The decision (SPEC 4.2), the same table as
-/// [Get-ChatqWatcherEngine](src/watcher.ps1): strikes are looked for first,
-/// by every call, and one found makes this launch the PowerShell watcher's.
-/// The PS side looks for the binary before config, which changes no answer.
+/// The decision (SPEC 4.2): strikes are looked for first, by every call, and
+/// one found means this call starts nothing.
 /// The binary is the stable copy when it says `version`, else
 /// [binary_path]'s; only the latter's preflight strikes.
 pub fn decide(p: &Paths, version: &str, now: Instant, probes: &Probes, ask: Ask) -> Decision {
@@ -725,7 +644,7 @@ fn pick(
 fn choose(p: &Paths, version: &str, now: Instant, ask: Ask) -> Result<String, String> {
     // The stable copy first, taken only when it says this version: a plain
     // look, so one of another version, or one that does not answer, is no
-    // strike - bin/<version>/ is next, then PowerShell.
+    // strike - bin/<version>/ is next.
     let stable = ask.stable.filter(|s| (ask.runnable)(s));
     let mut not = String::new();
     if let Some(s) = stable
@@ -770,6 +689,8 @@ fn choose(p: &Paths, version: &str, now: Instant, ask: Ask) -> Result<String, St
 /// The hooks' engine word (native/SPEC.md 5.5.4): `CHATQ_ENGINE_HOOKS`, then
 /// config.json's `hooks`, each `native` or `ps` (any case, spaces forgiven)
 /// and anything else ignored; with neither, native. Names no binary.
+/// [hooks_exe], the runtime's only way in, passes no word, so an old "ps" is
+/// read as absent.
 pub fn hooks_wanted(hooks_env: Option<&str>, cfg: &Value) -> bool {
     let word = |s: &str| {
         let s = s.trim();
@@ -787,12 +708,12 @@ pub fn hooks_wanted(hooks_env: Option<&str>, cfg: &Value) -> bool {
         .unwrap_or(true)
 }
 
-/// The hooks' decision (native/SPEC.md 5.5.4), the same table as
-/// [Get-ChatqHookEngine](src/watcher.ps1): the binary the question hook's
-/// wrapper and the permit bridge's mcp.json name, or why the PowerShell
-/// hooks. The watcher's binary choice with no strike and no fuse: no
+/// The hooks' decision (native/SPEC.md 5.5.4): the binary the question hook's
+/// wrapper and the permit bridge's mcp.json name, or why there is none. The
+/// watcher's binary choice with no strike and no fuse: no
 /// [find_strikes], no [fuse_blown], and a failed preflight records nothing.
-/// `ask.native_os` is true on Windows only, where the two hooks exist.
+/// `ask.native_os` is true on Windows and on a Mac, where the question's
+/// hook and the permit bridge exist.
 pub fn hooks_native(
     p: &Paths,
     version: &str,
@@ -812,9 +733,10 @@ pub fn hooks_native(
 }
 
 /// [hooks_native] over this machine: the environment, the files and the
-/// real preflight. `cfg` is config.json as read. The binary's full path, or
-/// None for the PowerShell hooks.
-pub fn hooks_exe(p: &Paths, version: &str, now: Instant, cfg: &Value) -> Option<String> {
+/// real preflight. An old `hooks: "ps"` or `CHATQ_ENGINE_HOOKS=ps` is read
+/// as if absent: there are no other hooks to leave them to. The
+/// binary's full path, or None where none can be used.
+pub fn hooks_exe(p: &Paths, version: &str, now: Instant) -> Option<String> {
     let env = |n: &str| std::env::var(n).ok();
     let chatqd = env("CHATQ_CHATQD");
     let bin = binary_path(p, version, chatqd.as_deref());
@@ -825,12 +747,12 @@ pub fn hooks_exe(p: &Paths, version: &str, now: Instant, cfg: &Value) -> Option<
         p,
         version,
         now,
-        env("CHATQ_ENGINE_HOOKS").as_deref(),
-        cfg,
+        None,
+        &json!({}),
         Ask {
             engine_env: None,
-            cfg,
-            native_os: cfg!(windows),
+            cfg: &json!({}),
+            native_os: cfg!(any(windows, target_os = "macos")),
             bin: &bin,
             stable: (!named).then_some(stable.as_path()),
             runnable: &runnable,
@@ -842,9 +764,9 @@ pub fn hooks_exe(p: &Paths, version: &str, now: Instant, cfg: &Value) -> Option<
 }
 
 /// The chatqd the outbox's sender is started from ([chatqd's `outbox`]):
-/// the watcher's engine word and binary choice, as [hooks_exe] takes it,
-/// with no strike and no fuse - those belong to a watcher's launch. None for
-/// the PowerShell sender. `env` is `$env:NAME`.
+/// the watcher's engine word and binary choice, with no strike and no fuse -
+/// those belong to a watcher's launch. None where the engine word is `ps`
+/// (the host passes none) or no binary can be used. `env` is `$env:NAME`.
 pub fn sender_exe(
     p: &Paths,
     version: &str,
@@ -914,47 +836,8 @@ mod tests {
     }
 
     #[test]
-    fn the_ps_launch_command() {
-        let cmd = ps_watcher_command_sep(
-            r"C:\t\Chat-Session-Agent-Mk5.ps1",
-            r"C:\t\data\logs",
-            None,
-            None,
-            None,
-            None,
-            '\\',
-        );
-        assert_eq!(
-            cmd,
-            "$env:CHATQ_WATCHER='1'; try { . 'C:\\t\\Chat-Session-Agent-Mk5.ps1' } catch { try { \
-             [void][IO.Directory]::CreateDirectory('C:\\t\\data\\logs'); [IO.File]::AppendAllText('C:\\t\\data\\logs\\watcher.log', \
-             (Get-Date).ToString('o') + '  the watcher did not load: ' + $_.Exception.Message + [char]10) } catch {}; exit 1 }; \
-             Remove-Item -LiteralPath 'env:PSExecutionPolicyPreference' -EA SilentlyContinue; Invoke-ChatqWatchLoop"
-        );
-        let with = ps_watcher_command(
-            "s",
-            "l",
-            Some("C:\\c'x"),
-            Some(""),
-            Some("C:\\a.cmd"),
-            Some("C:\\p.cmd"),
-        );
-        assert!(
-            with.starts_with("$env:CHATQ_WATCHER='1'; $env:CHATQ_CLAUDE='C:\\c''x'; $env:CHATQ_ANTIGRAVITY='C:\\a.cmd'; $env:CHATQ_COPILOTCLI='C:\\p.cmd'; try { . 's' }")
-        );
+    fn an_encoded_command_is_utf16_base64() {
         assert_eq!(encode_command("ab"), "YQBiAA==");
-        let args = ps_watcher_args("ab");
-        assert_eq!(
-            args,
-            [
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-EncodedCommand",
-                "YQBiAA=="
-            ]
-        );
     }
 
     #[test]
@@ -963,6 +846,57 @@ mod tests {
         assert_eq!(join_path(r"C:\a\\", "w", '\\'), r"C:\a\\w");
         assert_eq!(join_path("C:", "w", '\\'), r"C:\w");
         assert_eq!(join_path(r"a\b/", "w", '/'), "a/b/w");
+    }
+
+    #[test]
+    fn the_overlay_exe_is_the_versions_own() {
+        let p = Paths::new("R");
+        let got = overlay_path(&p, "1.2.3");
+        let name = if cfg!(windows) {
+            "chatq-overlay.exe"
+        } else {
+            "chatq-overlay"
+        };
+        assert_eq!(
+            got,
+            Path::new("R")
+                .join("bin")
+                .join("1.2.3")
+                .join(TARGET)
+                .join(name)
+        );
+    }
+
+    #[test]
+    fn a_strike_waits_for_the_launch_lock() {
+        let p = root("strike-waits");
+        let held = fsx::try_lock(&p.native_file("launch.lock")).unwrap();
+        let t = std::time::Instant::now();
+        let free = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            drop(held);
+        });
+        record_strike(&p, "1.0.0", "no ack", Some(1), Utc::now()).unwrap();
+        assert!(t.elapsed().as_millis() >= 500);
+        assert_eq!(fuse_for(&p, "1.0.0").0.len(), 1);
+        free.join().unwrap();
+    }
+
+    #[test]
+    fn preflight_of_a_binary_that_will_not_start_says_so() {
+        let p = root("preflight-none");
+        let bin = Path::new(&p.native).join("no-such-chatqd");
+        let why = preflight(&bin, &p.root, "1.0.0").unwrap_err();
+        assert!(why.starts_with("did not start:"), "{why}");
+    }
+
+    /// `CHATQ_CHATQD` given relative is the process folder's file.
+    #[test]
+    fn a_relative_binary_is_the_process_folders() {
+        let here = std::env::current_dir().unwrap().join("Cargo.toml");
+        let got = Identity::of(Path::new("Cargo.toml")).unwrap();
+        assert!(Path::new(&got.path).is_absolute());
+        assert_eq!(Some(got), Identity::of(&here));
     }
 
     #[test]
@@ -995,6 +929,17 @@ mod tests {
         assert!(!fuse_blown(&p, "1.0.1", now), "a new version starts clean");
         record_strike(&p, "1.0.1", "crash", Some(4), now).unwrap();
         assert!(!fuse_blown(&p, "1.0.0", now), "and the old record is gone");
+        for _ in 0..3 {
+            record_strike(&p, "1.0.1", "crash", None, now).unwrap();
+        }
+        assert!(fuse_blown(&p, "1.0.1", now));
+        assert!(!claim_fuse_alert(&p, "1.0.0", now), "not the blown one");
+        assert!(claim_fuse_alert(&p, "1.0.1", now));
+        assert!(!claim_fuse_alert(&p, "1.0.1", now), "one caller alone");
+        clear_fuse(&p).unwrap();
+        assert!(!claim_fuse_alert(&p, "1.0.1", now), "nothing blown");
+        assert!(!fuse_blown(&p, "1.0.1", now), "cleared by hand");
+        clear_fuse(&p).unwrap();
     }
 
     #[test]

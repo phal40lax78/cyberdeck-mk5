@@ -1,4 +1,4 @@
-//! native/vectors/gates.json (tests/vectors/gates.ps1): the watcher loop's
+//! native/vectors/gates.json: the watcher loop's
 //! cheap gates in [chatq_core::gates], each against files in a data/ of the
 //! case's own, read as chatqd reads them, in a zone of a fixed offset. The
 //! `block` set runs [chatq_core::gates::scan_block] on a watch state.
@@ -73,7 +73,7 @@ fn write_file(path: &Path, input: &Value, obj: &str, text: &str) {
     fs::write(path, body).expect("the file");
 }
 
-/// [Unprotect-ChatqSecret](src/alerts.ps1) on what a vector carries: a
+/// A secret as far as a vector carries one: a
 /// secret not protected is its value; DPAPI opens none of those that are.
 fn unprotect(s: &Value) -> Option<String> {
     let v = json::get(Some(s), "value");
@@ -150,7 +150,7 @@ fn soon(input: &Value, p: &Paths, now: Instant, fl: Flavour, zone: Zone) -> Valu
     let r = gates::usage_soon(&cfg, &blocked, &queued, &sent, tried, now, fl, zone);
     let mut due = r.due.clone();
     due.sort();
-    // Use-ChatqUsageAlertState: a key data/usage-alerts.json has already
+    // A key data/usage-alerts.json has already
     // is not sent again
     let st = read_json(&alerts, fl);
     let send: Vec<&String> = due

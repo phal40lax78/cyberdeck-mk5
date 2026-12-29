@@ -155,6 +155,15 @@ mod tests {
         let me = std::process::id();
         assert!(session_of(me).is_some());
         // a session with no shell (a service's) has none
+        let shell = snapshot().unwrap().iter().any(|p| {
+            ["sihost", "explorer"]
+                .iter()
+                .any(|n| p.name.eq_ignore_ascii_case(n))
+                && session_of(p.pid) == session_of(me)
+                && start_of(p.pid).is_some()
+        });
+        assert_eq!(sign_in_at().is_some(), shell);
+        assert_eq!(sign_in_at(), sign_in_at());
         if let Some(at) = sign_in_at() {
             let ft = start_of(me).unwrap();
             let mine = ((ft - FILETIME_UNIX) / 10_000) as i64;
@@ -169,5 +178,36 @@ mod tests {
         let got = image_path(std::process::id()).expect("an image path");
         assert!(got.eq_ignore_ascii_case(&me.to_string_lossy().replace("\\\\?\\", "")));
         assert_eq!(image_path(0), None);
+    }
+
+    /// Windows' own list, not a fake one. [table] reads a start for claude
+    /// and node chains alone, so this process's start is [start_of]'s.
+    #[cfg(windows)]
+    #[test]
+    fn the_real_list_holds_this_process_by_name_parent_and_start() {
+        use std::process::{Command, Stdio};
+        let me = std::process::id();
+        // a child that ends once its input closes: a parent known for sure
+        let mut child = Command::new("cmd")
+            .args(["/d", "/c", "pause"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("cmd");
+        let list = table();
+        drop(child.stdin.take());
+        child.wait().expect("the child");
+        let list = list.expect("the process list");
+        let exe = std::env::current_exe().unwrap();
+        let stem = exe.file_stem().unwrap().to_string_lossy().into_owned();
+        let mine = list.iter().find(|p| p.pid == me).expect("this process");
+        assert!(mine.name.eq_ignore_ascii_case(&stem), "{}", mine.name);
+        let kid = list
+            .iter()
+            .find(|p| p.pid == child.id())
+            .expect("the child");
+        assert_eq!((kid.name.to_lowercase(), kid.parent), ("cmd".into(), me));
+        let at = start_of(me).expect("a start");
+        assert!(at > FILETIME_UNIX && mine.created.is_none_or(|c| c == at));
     }
 }

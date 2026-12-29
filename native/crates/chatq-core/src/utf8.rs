@@ -1,9 +1,8 @@
 //! Bytes decoded as each PowerShell's .NET decodes them (SPEC 2.2, 2.6):
 //! `StreamReader`'s byte-order-mark detection, then UTF-8 - or the UTF-16 or
 //! UTF-32 a mark names - with U+FFFD for whatever does not decode. Both
-//! readers chatqd stands in for read this way: `Get-Content -Raw -Encoding
-//! UTF8` in [Read-ChatqJson](src/queue.ps1), and the stdout `StreamReader`
-//! of [Invoke-ChatqProcess](src/queue.ps1).
+//! things chatqd reads are read this way: `Get-Content -Raw -Encoding
+//! UTF8` for the data files, and a `StreamReader` for a process's stdout.
 //!
 //! The two .NETs differ twice, and a [Flavour] picks which one answers:
 //! - .NET Framework (Windows PowerShell 5.1) makes ONE U+FFFD of a lead byte
@@ -20,8 +19,8 @@ use crate::time::Flavour;
 
 const REPLACEMENT: char = '\u{FFFD}';
 
-/// What the `StreamReader` of [Read-ChatqJson](src/queue.ps1)'s Get-Content,
-/// or of [Invoke-ChatqProcess](src/queue.ps1)'s stdout, decodes with: UTF-8,
+/// What a data file's `Get-Content`, or a process's stdout `StreamReader`,
+/// decodes with: UTF-8,
 /// or what a byte-order mark switched it to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Encoding {
@@ -33,16 +32,15 @@ pub enum Encoding {
 }
 
 /// How many of a stream's first bytes [detect_bom] needs, as the
-/// `StreamReader`s of [Read-ChatqJson](src/queue.ps1) and
-/// [Invoke-ChatqProcess](src/queue.ps1) look at four: a reader holds that
+/// `StreamReader`s of `Get-Content` and of a process's stdout look at four:
+/// a reader holds that
 /// many (or the whole of a shorter stream) before it decodes.
 pub const BOM_WINDOW: usize = 4;
 
 /// `StreamReader.DetectEncoding`, on a stream's first [BOM_WINDOW] bytes, or
 /// all of a shorter stream: the encoding, and how many bytes its mark takes.
 /// It is the same in both .NETs, for `Get-Content -Encoding UTF8` in
-/// [Read-ChatqJson](src/queue.ps1) and for the stdout of
-/// [Invoke-ChatqProcess](src/queue.ps1) (`detectEncodingFromByteOrderMarks`).
+/// the files and for stdout (`detectEncodingFromByteOrderMarks`).
 /// Only the first mark is one: a second is text, U+FEFF.
 ///
 /// .NET looks at the bytes of its first read, so a pipe that hands over a
@@ -63,8 +61,7 @@ pub fn detect_bom(first: &[u8]) -> (Encoding, usize) {
 /// an unfinished sequence waits for the next call, so the text does not
 /// depend on where the chunks were cut - as with .NET's own decoders, which
 /// both PowerShells' readers keep across their buffer refills: the stdout
-/// reader of [Invoke-ChatqProcess](src/queue.ps1), and Get-Content's in
-/// [Read-ChatqJson](src/queue.ps1).
+/// reader of a process's stdout, and `Get-Content`'s of a file.
 #[derive(Debug)]
 pub struct Decoder {
     enc: Encoding,
@@ -85,8 +82,7 @@ pub struct Decoder {
 }
 
 impl Decoder {
-    /// A decoder as the `StreamReader`s of [Read-ChatqJson](src/queue.ps1)
-    /// and [Invoke-ChatqProcess](src/queue.ps1) build one: replacement,
+    /// A decoder as those `StreamReader`s build one: replacement,
     /// never an error.
     pub fn new(enc: Encoding, fl: Flavour) -> Decoder {
         Decoder {
@@ -105,7 +101,7 @@ impl Decoder {
     }
 
     /// The text of `bytes`, onto `out`: one read of stdout, as
-    /// [Invoke-ChatqProcess](src/queue.ps1)'s reader decodes it.
+    /// a stdout `StreamReader` decodes it.
     pub fn decode(&mut self, bytes: &[u8], out: &mut String) {
         match self.enc {
             Encoding::Utf8 => {
@@ -144,8 +140,7 @@ impl Decoder {
         }
     }
 
-    /// The end of the stream - stdout's in [Invoke-ChatqProcess](src/queue.ps1),
-    /// the file's in [Read-ChatqJson](src/queue.ps1): what an unfinished
+    /// The end of the stream, stdout's or the file's: what an unfinished
     /// sequence leaves. pwsh 7 flushes its decoder there, one U+FFFD for each
     /// unfinished thing; 5.1's `StreamReader` never does, so the bytes are
     /// dropped.
@@ -172,7 +167,7 @@ impl Decoder {
 
     /// Whether any byte so far failed to decode, or was dropped: the text
     /// does not encode back to the bytes - for a file
-    /// [Read-ChatqJson](src/queue.ps1) reads, a read that needed a repair
+    /// read as JSON, a read that needed a repair
     /// (SPEC 2.2).
     pub fn replaced(&self) -> bool {
         self.replaced
@@ -265,7 +260,7 @@ impl Decoder {
 }
 
 /// A whole stream as `StreamReader.ReadToEnd` - and so `Get-Content -Raw
-/// -Encoding UTF8` in [Read-ChatqJson](src/queue.ps1) - gives it: the mark
+/// -Encoding UTF8` - gives it: the mark
 /// detected and dropped, the rest decoded, the end flushed as `fl` flushes
 /// it. Also whether any byte failed to decode or was dropped (U+FFFD put,
 /// or an unfinished sequence lost): the "needed a repair" half of SPEC 2.2
@@ -283,8 +278,8 @@ pub fn read_text(bytes: &[u8], fl: Flavour) -> (String, bool) {
 /// stays U+FEFF), invalid bytes as `fl`'s .NET makes them U+FFFD, and a
 /// sequence the bytes end in the middle of one U+FFFD in both .NETs - where
 /// a `StreamReader` ([read_text]) drops it on 5.1, `GetString` always
-/// flushes. [Get-ChatqLogEntries](src/commands.ps1) decodes each line of a
-/// log so.
+/// flushes. Each line of a run's
+/// log is decoded so.
 pub fn get_string(bytes: &[u8], fl: Flavour) -> String {
     let mut d = Decoder::new(Encoding::Utf8, fl);
     let mut text = String::with_capacity(bytes.len());

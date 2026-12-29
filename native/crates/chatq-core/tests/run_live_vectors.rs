@@ -1,12 +1,8 @@
-//! native/vectors/run-live.json: [transcript] and [runlive] against
-//! src/queue.ps1's Get-ChatqLastTurn, Test-ChatqPromptLanded,
-//! Update-ChatqNewChatPath and Update-ChatqHeldTitle, src/live-chats.ps1's
-//! Repair-ChatListed, src/alerts.ps1's Get-ChatqQuietMinutes and
-//! Test-ChatqUserAway and the late window and the show-or-offer choice of
-//! src/watcher.ps1's Complete-ChatqJobRun, and [prelive] against
-//! src/chatrm.ps1's Get-ChatShowHold, src/auto-continue.ps1's
-//! Get-ChatqAutoHold and Test-ChatqAutoTerminal and src/live-chats.ps1's
-//! Resolve-ChatqLiveAction, under both PowerShells.
+//! native/vectors/run-live.json: [transcript], [runlive] and [prelive] against
+//! the frozen answers of both PowerShells: the last turn, the landed prompt,
+//! the new chat's path, the held title, the listing repair, the quiet and away
+//! checks, the late window, the show-or-offer choice and the holds before a
+//! run.
 //!
 //! The PowerShell side writes each case's transcripts under a data folder of
 //! its own (`claude/projects/<folder>/<id>.jsonl`), and so does this one.

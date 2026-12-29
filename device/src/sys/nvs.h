@@ -11,8 +11,8 @@
 
 namespace store {
 
-// forget() leaves `minfw`, `skin`, `bright`, `anim`, `night`, `rest`,
-// `chime` and `face`.
+// forget() leaves `minfw`, `skin`, `look`, `bright`, `anim`, `night`,
+// `rest`, `chime` and `face`.
 struct Config {
   char id[11];  // "" when not paired
   uint8_t key[32];
@@ -63,6 +63,9 @@ bool saveNum(Num which, int value);
 // The pack last worn, for the time before the PC is there; "" before one.
 void skin(char* out, size_t cap);
 bool saveSkin(const char* id);
+// The PC's theme last worn, for the time before the PC is there (Panel view); false before one.
+bool look(cqlink::Look& out);
+bool saveLook(const cqlink::Look& look);
 // The newest firmware that has run its first minute here (sys/guard.h); "" before one.
 void minFw(char* out, size_t cap);
 bool saveMinFw(const char* fw);

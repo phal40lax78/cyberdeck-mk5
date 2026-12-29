@@ -255,6 +255,7 @@ struct Finger {
   int16_t x0, y0, x, y;
   bool down;
   uint32_t at;  // when it came down
+  bool two;     // another finger has come down beside it
 };
 // The last touches, number n at n % kKept: a tap that came and went while a page
 // was being drawn waits here behind the one before it.
@@ -301,6 +302,7 @@ static void touchTask(void*) {
     }
     const uint32_t now = millis();
     const Point* p = nullptr;
+    bool beside = false;  // a finger that was not there has come beside the one followed
     if (good) {
       uint32_t here = 0;
       for (int i = 0; i < r.count; i++) {
@@ -310,6 +312,7 @@ static void touchTask(void*) {
       if (now - heardMs > kSilentMs) others = 0;
       heardMs = now;
       others &= here;
+      beside = p && id >= 0 && here & ~others & ~(1u << (p->id & 31));
       if (p) others |= here & ~(1u << (p->id & 31));
     }
     if (p) {
@@ -321,6 +324,7 @@ static void touchTask(void*) {
         Finger& f = g_fingers[g_fingerN % kKept];
         f.x = p->x;
         f.y = p->y;
+        f.two = f.two || beside;
       }
       portEXIT_CRITICAL(&g_fingerMux);
 #if CHATQ_DEV
@@ -393,6 +397,13 @@ bool touchWaits() {
   const bool waits = g_telling || g_told != g_fingerN;
   portEXIT_CRITICAL(&g_fingerMux);
   return waits;
+}
+
+bool touchTwo() {
+  portENTER_CRITICAL(&g_fingerMux);
+  const bool two = g_fingers[g_told % kKept].two;
+  portEXIT_CRITICAL(&g_fingerMux);
+  return two;
 }
 
 bool touchRead(int16_t& x, int16_t& y, uint32_t& at) {

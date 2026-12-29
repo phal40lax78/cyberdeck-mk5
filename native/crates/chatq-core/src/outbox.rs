@@ -1,8 +1,6 @@
-//! data/outbox, one file for each live alert on its way, as
-//! [Send-ChatqLiveAlert](src/phone.ps1) writes it: the event, the text, the
-//! priority and the chat it is about. The sender takes each and sends it
-//! ([Send-ChatqOutbox](src/phone.ps1), chatq_send::outbox), reading it with
-//! what is here.
+//! data/outbox, one file for each live alert on its way: the event, the text,
+//! the priority and the chat it is about. The sender takes each and sends it
+//! (chatq_send::outbox), reading it with what is here.
 
 use crate::fsx;
 use crate::json::{get, ps_return, to_pretty, to_ps_string, truthy};
@@ -31,8 +29,8 @@ pub struct Entry {
     pub kind: String,
 }
 
-/// `data/outbox/<name>.json`, its keys in Send-ChatqLiveAlert's order, `at`
-/// the time it was handed over. The file's path.
+/// `data/outbox/<name>.json`, its keys in a fixed order, `at` the time it was
+/// handed over. The file's path.
 pub fn write(p: &Paths, e: &Entry, name: &str, now: Instant) -> io::Result<PathBuf> {
     let mut o = Map::new();
     for (k, v) in [
@@ -69,26 +67,20 @@ pub enum Read {
     /// an alert: an object with an event
     Alert(Value),
     NotAnAlert,
-    /// it reads only repaired or lossy: what it says is PowerShell's to tell
-    PsOnly,
 }
 
-/// [Send-ChatqOutboxFile](src/phone.ps1)'s read of one file.
+/// The sender's read of one file.
 pub fn read(path: &Path, fl: Flavour) -> Read {
     let Some((_, t)) = fsx::read_json_raw(path, fl) else {
         return Read::NotAnAlert;
     };
-    if t.repaired || t.lossy {
-        return Read::PsOnly;
-    }
     match ps_return(t.value, fl) {
         Some(v) if truthy(get(Some(&v), "event")) => Read::Alert(v),
         _ => Read::NotAnAlert,
     }
 }
 
-/// [ConvertTo-ChatqLiveJob](src/phone.ps1): what a live alert says about its
-/// chat, in a job's shape.
+/// What a live alert says about its chat, in a job's shape.
 pub fn live_job(a: &Value) -> Value {
     let f = |n: &str| {
         get(Some(a), n)

@@ -1,25 +1,18 @@
 //! What a queued Claude run carries of its chat's session, and what it took:
-//! [Get-ChatqRunCarry]
-//! (src/queue.ps1) with the settings rules it reads
-//! ([Get-ChatqRunRules](src/queue.ps1)) and the transcript reader under it
-//! ([Get-ChatSessionSettings](src/chatrm.ps1), with
-//! [Get-ChatSessionRecord](src/chatrm.ps1), [Read-ChatEffortSay]
-//! (src/chatrm.ps1) and [ConvertFrom-ChatIsoTime](src/chatrm.ps1)); what the
-//! run itself took ([Get-ChatqRunTook](src/queue.ps1)) and the job's fields
-//! put right by it ([Confirm-ChatqRunCarry](src/queue.ps1)); and the words
-//! for the history and the log ([Format-ChatqRunCarry], [Format-ChatqUltracodeHeld]).
+//! the carry, with the settings rules it reads and the transcript reader under
+//! it (the session's settings, record by record, what each `/effort` said and
+//! the records' times); what the run itself took and the job's fields put
+//! right by it; and the words for the history and the log.
 //!
-//! A transcript line is read as PowerShell reads it: by the same grammar
-//! (`Get-ChatSessionRx`: compact JSON, no white space between tokens, a
-//! string never holding a control character), over bytes where PowerShell
-//! reads Latin-1 text, one char a byte. [session_settings] walks the lines
-//! last first with the same state, the same look-for literals and the same
-//! end as the PowerShell's chunked walk, in chunks of 1 MiB with a carry
-//! for a line longer than one (the generator proves a 777-byte chunk
-//! answers as the default one does). The head and
-//! tail shortcuts PowerShell takes for a turn or a tool's result are an
-//! optimisation of what [record] answers, and are not ported.
-//! Vector: native/vectors/run-carry.json.
+//! A transcript line is read as PowerShell read it: by the same grammar
+//! (compact JSON, no white space between tokens, a string never holding a
+//! control character), over bytes where PowerShell read Latin-1 text, one char
+//! a byte. [session_settings] walks the lines last first with the same state,
+//! the same look-for literals and the same end as a chunked walk, in chunks of
+//! 1 MiB with a carry for a line longer than one (the vector proves a 777-byte
+//! chunk answers as the default one does). The head and tail shortcuts
+//! PowerShell took for a turn or a tool's result are an optimisation of what
+//! [record] answers, and are not ported. Vector: native/vectors/run-carry.json.
 
 use crate::blockscan::home_dir;
 use crate::jobs::set_prop;
@@ -36,11 +29,11 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::LazyLock;
 
-/// `$script:ChatSessionScanBudget`: how much of a transcript
+/// How much of a transcript
 /// [session_settings] reads, from its end.
 pub const SESSION_SCAN_BUDGET: i64 = 16_777_216;
 
-/// `$script:ChatEffortLevels`: the levels `claude --effort` takes.
+/// The levels `claude --effort` takes.
 pub const EFFORT_LEVELS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 /// The stretch [session_settings] reads backwards at a time.
@@ -230,8 +223,8 @@ fn parse_arr(b: &[u8]) -> Option<Vec<&[u8]>> {
     }
 }
 
-/// [Read-ChatJsonText](src/chatrm.ps1): a string token's text, its bytes
-/// as UTF-8 and its escapes undone; None for a token that is no string.
+/// A string token's text, its bytes as UTF-8 and its escapes undone; None for a
+/// token that is no string.
 pub fn read_json_text(tok: &[u8]) -> Option<String> {
     if tok.len() < 2 || tok[0] != b'"' {
         return None;
@@ -276,8 +269,7 @@ pub fn read_json_text(tok: &[u8]) -> Option<String> {
     Some(String::from_utf16_lossy(&units))
 }
 
-/// [Find-ChatJsonKey](src/chatrm.ps1): one key's value in an object's
-/// text, the last where the key repeats.
+/// One key's value in an object's text, the last where the key repeats.
 fn find_key<'a>(json: &'a [u8], key: &str) -> Option<&'a [u8]> {
     if json.len() < 2 || json[0] != b'{' {
         return None;
@@ -329,9 +321,8 @@ static ISO: LazyLock<Regex> = LazyLock::new(|| {
     .expect("iso regex")
 });
 
-/// [ConvertFrom-ChatIsoTime](src/chatrm.ps1): JavaScript's `Date.parse` of a
-/// timestamp as Claude Code writes them: milliseconds since 1970, None
-/// where it gives NaN.
+/// JavaScript's `Date.parse` of a timestamp as Claude Code writes them:
+/// milliseconds since 1970, None where it gives NaN.
 pub fn iso_time(text: &str) -> Option<f64> {
     let c = ISO.captures(text)?;
     let n = |i: usize| c.get(i).and_then(|m| m.as_str().parse::<u32>().ok());
@@ -419,9 +410,8 @@ fn version_part(d: &str) -> f64 {
     }
 }
 
-/// [Read-ChatEffortSay](src/chatrm.ps1): what one `/effort` printed.
-/// `version` is the record's: what goes unsaid depends on it, and one that
-/// is not x.y.z is on neither side of 2.1.284.
+/// What one `/effort` printed. `version` is the record's: what goes unsaid
+/// depends on it, and one that is not x.y.z is on neither side of 2.1.284.
 pub fn effort_say(text: &str, version: &str) -> EffortSay {
     let x = &*SAY;
     let mut r = EffortSay::default();
@@ -516,8 +506,7 @@ fn falsy(v: &[u8]) -> bool {
     std::str::from_utf8(v).is_ok_and(|s| FALSY.is_match(s))
 }
 
-/// [Get-ChatSessionRecord](src/chatrm.ps1): one line as the session
-/// settings count it, or None.
+/// One line as the session settings count it, or None.
 pub fn record(line: &[u8]) -> Option<Rec> {
     let ms = parse_obj(line)?;
     // its keys, the last of a repeat, as JSON.parse keeps it
@@ -625,8 +614,7 @@ pub fn record(line: &[u8]) -> Option<Rec> {
 
 // --- what a chat set for its session ----------------------------------------------
 
-/// [Get-ChatSessionSettings](src/chatrm.ps1)'s answer: None where nothing
-/// says.
+/// The session's settings: None where nothing says.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SessionSettings {
     pub ultracode: Option<bool>,
@@ -752,12 +740,11 @@ impl Walk {
     }
 }
 
-/// [Get-ChatSessionSettings](src/chatrm.ps1): what a Claude chat set for its
-/// session only, which a new process for it - a tab closed and opened
-/// again, a queued run - starts without. Read from the end, as far as each
-/// answer needs: every line that begins in the last `budget` bytes (0: all),
-/// and what is not found by then is None. Never fails: a file that does not
-/// read says nothing.
+/// What a Claude chat set for its session only, which a new process for it - a
+/// tab closed and opened again, a queued run - starts without. Read from the
+/// end, as far as each answer needs: every line that begins in the last
+/// `budget` bytes (0: all), and what is not found by then is None. Never fails:
+/// a file that does not read says nothing.
 pub fn session_settings(path: &Path, budget: i64) -> SessionSettings {
     let none = SessionSettings::default();
     if path.as_os_str().is_empty() || budget < 0 {
@@ -832,7 +819,7 @@ pub fn session_settings(path: &Path, budget: i64) -> SessionSettings {
 // --- what a run carries -----------------------------------------------------------
 
 /// What the settings a queued Claude run loads say beyond the flags chatq
-/// gives it ([Get-ChatqRunRules](src/queue.ps1)).
+/// gives it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Rules {
     /// the strongest rule any of them has for Workflow: deny, ask, allow
@@ -843,7 +830,7 @@ pub struct Rules {
     pub effort_env: Option<&'static str>,
 }
 
-/// What a function (`Get-ChatField`) returns, as the pipeline enumerates it:
+/// What a PowerShell function returns, as the pipeline enumerates it:
 /// a list is its items, anything else one.
 fn enumerated(v: Option<&Value>) -> Vec<Value> {
     match v {
@@ -853,7 +840,7 @@ fn enumerated(v: Option<&Value>) -> Vec<Value> {
     }
 }
 
-/// `Get-ChatField`'s answer as the caller holds it: a list of one comes
+/// A field's answer as PowerShell's caller held it: a list of one comes
 /// back as its item, a list of none as null.
 fn field(v: &Value, name: &str) -> Option<Value> {
     let mut items = enumerated(get(Some(v), name));
@@ -869,9 +856,9 @@ fn workflow_with_args(t: &str) -> bool {
     t.len() >= "Workflow()".len() && t.starts_with("Workflow(") && t.ends_with(')')
 }
 
-/// [Get-ChatqRunRules](src/queue.ps1): the user's settings.json in the job's
-/// config dir (`~/.claude` when it names none), the project's and the local
-/// one in the job's folder. A file missing or spoilt says nothing.
+/// The user's settings.json in the job's config dir (`~/.claude` when it names
+/// none), the project's and the local one in the job's folder. A file missing
+/// or spoilt says nothing.
 pub fn rules(job: &Value, user_home: &Path, fl: Flavour) -> Rules {
     let mut r = Rules::default();
     let home0 = home_dir("claude", &to_ps_string(get(Some(job), "home")), user_home);
@@ -939,8 +926,7 @@ pub fn rules(job: &Value, user_home: &Path, fl: Flavour) -> Rules {
     r
 }
 
-/// [Get-ChatqRunCarry](src/queue.ps1)'s answer: what a queued Claude run
-/// carries of the chat's session-only settings.
+/// What a queued Claude run carries of the chat's session-only settings.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RunCarry {
     pub ultracode: bool,
@@ -974,10 +960,10 @@ pub struct CarryCx<'a> {
     pub effort_env_set: bool,
 }
 
-/// [Test-ChatqFreshChat](src/queue.ps1): a new chat's job whose chat does
-/// not exist yet. An Antigravity chat has no id until agy's init line gives
-/// one ([crate::runlive::adopt_agy_chat] keeps it on the job at once): fresh
-/// is an empty `sessionId`, not a missing transcript.
+/// Whether a new chat's job has a chat that does not exist yet. An Antigravity
+/// chat has no id until agy's init line gives one
+/// ([crate::runlive::adopt_agy_chat] keeps it on the job at once): fresh is an
+/// empty `sessionId`, not a missing transcript.
 pub fn fresh_chat(job: &Value) -> bool {
     if eq_str(get(Some(job), "provider"), "antigravity") {
         return eq_str(get(Some(job), "kind"), "new")
@@ -988,12 +974,12 @@ pub fn fresh_chat(job: &Value) -> bool {
             && Path::new(&to_ps_string(get(Some(job), "path"))).exists())
 }
 
-/// [Get-ChatqRunCarry](src/queue.ps1): what a queued Claude run carries of
-/// the chat's session-only settings (Ultracode, an effort level), which a
-/// new process for the chat starts without. Only into the chat as it is, on
-/// its own model; Codex has neither. A level only where nothing sets one
-/// already (the environment's or a settings file's `CLAUDE_CODE_EFFORT_LEVEL`
-/// overrides `--effort`); Ultracode where nothing asks before a Workflow.
+/// What a queued Claude run carries of the chat's session-only settings
+/// (Ultracode, an effort level), which a new process for the chat starts
+/// without. Only into the chat as it is, on its own model; Codex has neither. A
+/// level only where nothing sets one already (the environment's or a settings
+/// file's `CLAUDE_CODE_EFFORT_LEVEL` overrides `--effort`); Ultracode where
+/// nothing asks before a Workflow.
 pub fn carry(job: &Value, cx: &CarryCx) -> RunCarry {
     let none = RunCarry::default();
     if !eq_str(get(Some(job), "provider"), "claude")
@@ -1058,8 +1044,8 @@ pub fn carry(job: &Value, cx: &CarryCx) -> RunCarry {
     }
 }
 
-/// [Format-ChatqUltracodeHeld](src/queue.ps1): why a run goes without the
-/// Ultracode its chat had, in words for its history; `""` when it did not.
+/// Why a run goes without the Ultracode its chat had, in words for its history;
+/// `""` when it did not.
 pub fn held_words(c: &RunCarry) -> String {
     let held = c.ultracode_held.clone().unwrap_or_default();
     if held.is_empty() {
@@ -1078,11 +1064,11 @@ pub fn held_words(c: &RunCarry) -> String {
     }
 }
 
-/// [Format-ChatqRunCarry](src/queue.ps1): what a run carries of the chat's
-/// session, in words, from the job's own fields the watcher set at its
-/// start: `with Ultracode`, `at effort max`, both, or `""`. A Codex run's
-/// are the model and effort its chat last ran on, `""` on a `-Model` of the
-/// job's; an Antigravity run's are its chat's model, `""` on a `-Model`.
+/// What a run carries of the chat's session, in words, from the job's own
+/// fields the watcher set at its start: `with Ultracode`, `at effort max`,
+/// both, or `""`. A Codex run's are the model and effort its chat last ran on,
+/// `""` on a `-Model` of the job's; an Antigravity run's are its chat's model,
+/// `""` on a `-Model`.
 pub fn carry_words(job: &Value) -> String {
     let text = |name: &str| to_ps_string(get(Some(job), name));
     if eq_str(get(Some(job), "provider"), "codex") {
@@ -1129,8 +1115,7 @@ pub fn carry_words(job: &Value) -> String {
 
 // --- what the run took ------------------------------------------------------------
 
-/// [Get-ChatqRunTook](src/queue.ps1)'s answer: None where the records do
-/// not say.
+/// What a run took: None where the records do not say.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Took {
     pub ultracode: Option<bool>,
@@ -1154,14 +1139,13 @@ fn read_at(f: &mut File, at: i64, n: usize) -> Vec<u8> {
     b
 }
 
-/// [Get-ChatqRunTook](src/queue.ps1): what a queued run into a Claude chat
-/// took, from its own records - the ones after `from`, the transcript's
-/// length as it began. Effort: the level on the run's first turn, an
-/// assistant record of a print-mode entrypoint's with an effort. Ultracode:
-/// a notice of the run's before that turn says it; with none the run saw no
-/// change, so it had what the last notice before it says (a compact_boundary
-/// after it, or no notice at all, is off). Both only once the turn is
-/// there: a run cut off before its first turn says nothing. At most
+/// What a queued run into a Claude chat took, from its own records - the ones
+/// after `from`, the transcript's length as it began. Effort: the level on the
+/// run's first turn, an assistant record of a print-mode entrypoint's with an
+/// effort. Ultracode: a notice of the run's before that turn says it; with none
+/// the run saw no change, so it had what the last notice before it says (a
+/// compact_boundary after it, or no notice at all, is off). Both only once the
+/// turn is there: a run cut off before its first turn says nothing. At most
 /// `budget` bytes read each way. Never fails.
 pub fn took(path: &Path, from: i64, budget: i64) -> Took {
     let none = Took::default();
@@ -1330,11 +1314,10 @@ pub fn took(path: &Path, from: i64, budget: i64) -> Took {
     }
 }
 
-/// [Confirm-ChatqRunCarry](src/queue.ps1): a run's carry as it ends - the
-/// job's `ultracode` and `effort` (set at its start, [carry]) put right by
-/// what the run took - and what differed in words for its history:
-/// `Ultracode not taken`, `ran at effort high, not max`, both, or `""`.
-/// What the records do not say leaves the job as its start set it.
+/// A run's carry as it ends - the job's `ultracode` and `effort` (set at its
+/// start, [carry]) put right by what the run took - and what differed in words
+/// for its history: `Ultracode not taken`, `ran at effort high, not max`, both,
+/// or `""`. What the records do not say leaves the job as its start set it.
 pub fn confirm(job: &mut Value, took: Option<&Took>) -> String {
     let Some(t) = took else {
         return String::new();

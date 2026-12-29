@@ -1,4 +1,4 @@
-//! native/vectors/overlay-restartrows.json (tests/vectors/overlay-restartrows.ps1):
+//! native/vectors/overlay-restartrows.json:
 //! the restart rows against Get-ChatRestartCutOffs pass by pass,
 //! Get-ChatHostEndCause over VS Code's logs, Test-ChatRestartMid,
 //! Test-ChatStoppedByHand and Read-ChatqAskState, under both flavours. Each

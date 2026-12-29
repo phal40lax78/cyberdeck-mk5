@@ -9,8 +9,7 @@
 # spec's field map (8.1), written without looking at the Rust: a mistake in
 # one is a mismatch with the other. The only thing it takes from the host is
 # which `auto` states give a row the continue or the don't action (the chip's
-# table, src/overlay-data.ps1's Get-ChatOverlayChipActions, which the Rust
-# keeps in model::chip_actions).
+# table, which the Rust keeps in model::chip_actions).
 #
 # Cases are {op, ...}:
 #   build {file, [stale], [mood]}  -> the `snap` (stale defaults to false and
@@ -265,7 +264,7 @@ function New-NvDeviceSnap($File, [bool]$Stale, [string]$Mood) {
             $spent = Get-NvDeviceSnapProp $_ 'spentAt'
             (Get-NvDeviceSnapText (Get-NvDeviceSnapProp $_ 'provider')).ToLowerInvariant() -in $inUse -or ($null -ne $spent -and $at - [long]$spent -le 18000000)
         })
-    foreach ($u in @($shown | Select-Object -First 3)) {
+    foreach ($u in @($shown | Select-Object -First 6)) {
         $windows = Get-NvDeviceSnapItems $u 'windows'
         $w = New-Object System.Collections.Generic.List[object]
         foreach ($x in @($windows | Select-Object -First 3)) {
@@ -528,10 +527,10 @@ Register-NvVector -Name 'device-snapshot' -About 'The desk device''s snap (docs/
     # --- the caps
     $many = @(1..13 | ForEach-Object { New-NvDeviceSnapRowIn ([ordered]@{ key = "s:$_"; title = "Chat $_" }) })
     [ordered]@{ name = 'caps: 13 rows are all sent'; input = [ordered]@{ op = 'build'; file = (New-NvDeviceSnapFileIn $many (New-NvDeviceSnapHeaderIn ([ordered]@{})) (New-NvDeviceSnapCountsIn ([ordered]@{}))) } }
-    $four = @('Claude', 'Codex', 'Antigravity', 'Fourth') | ForEach-Object {
+    $seven = @('Claude', 'Codex', 'Antigravity', 'Fourth', 'Fifth', 'Sixth', 'Seventh') | ForEach-Object {
         [ordered]@{ provider = $_; spentAt = 1765843190000; stale = $false; windows = @((New-NvDeviceSnapWindowIn '5h' 1 $null 'normal' $false), (New-NvDeviceSnapWindowIn 'week' 2 $null 'warning' $false), (New-NvDeviceSnapWindowIn 'month' 3 $null 'critical' $true), (New-NvDeviceSnapWindowIn 'fourth' 4 $null 'normal' $false)) }
     }
-    [ordered]@{ name = 'caps: 3 providers of 3 windows'; input = [ordered]@{ op = 'build'; file = (New-NvDeviceSnapFileIn @() (New-NvDeviceSnapHeaderIn ([ordered]@{ usage = @($four) })) (New-NvDeviceSnapCountsIn ([ordered]@{}))) } }
+    [ordered]@{ name = 'caps: 6 providers of 3 windows'; input = [ordered]@{ op = 'build'; file = (New-NvDeviceSnapFileIn @() (New-NvDeviceSnapHeaderIn ([ordered]@{ usage = @($seven) })) (New-NvDeviceSnapCountsIn ([ordered]@{}))) } }
     $titles6 = @(1..6 | ForEach-Object { "Chat $_" })
     $reloads4 = @(1..4 | ForEach-Object { New-NvDeviceSnapReloadIn (4320 + $_) "r$_" "Reload $_" 'w' })
     $notes4 = @(1..4 | ForEach-Object { [ordered]@{ text = "Note $_"; tone = 'error'; kind = 'service' } })

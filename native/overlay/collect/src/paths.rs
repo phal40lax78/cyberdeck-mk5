@@ -1,9 +1,7 @@
 //! The files the overlay's collector reads, from the data folder the host
-//! passes (`"<ChatqData>"`, as Start-ChatOverlayUi (removed in 0.12.0)
-//! gave the panel): the root is data/.. and every name is the one the PS
-//! symbol in its comment joins ([src/overlay-data.ps1](src/overlay-data.ps1)
-//! lines 15-31, [src/overlay-host.ps1](src/overlay-host.ps1), [src/core.ps1](src/core.ps1)).
-//! And the Claude and Codex homes, as [src/core.ps1](src/core.ps1) finds them.
+//! passes (`"<ChatqData>"`): the root is data/.. and every name is the one
+//! the PowerShell variable in its comment held. And the Claude and Codex
+//! homes.
 
 use chatq_core::paths::{LOADER, Paths, join};
 use std::env;
@@ -56,7 +54,7 @@ impl OverlayPaths {
         self.d("overlay.pid")
     }
     /// `$script:ChatOverlayCmdPath`: never read or renamed by the shadow;
-    /// the host takes it as [Receive-ChatOverlayCommands](src/overlay-data.ps1)
+    /// the host takes it
     pub fn cmd(&self) -> PathBuf {
         self.d("overlay-cmd")
     }
@@ -74,7 +72,7 @@ impl OverlayPaths {
         self.d("reload-pending")
     }
     /// `$script:ChatqTaskAlertDir`: a file for each VS Code task that ended,
-    /// written by the extension, taken by Update-ChatqTaskAlerts
+    /// written by the extension, taken by the task alerts
     pub fn task_alerts(&self) -> PathBuf {
         self.d("task-alerts")
     }
@@ -119,8 +117,7 @@ impl OverlayPaths {
     pub fn host_starts(&self) -> PathBuf {
         self.core.native_file("host-starts.json")
     }
-    /// D/logs/overlay.log ([Write-ChatOverlayLog](src/overlay-data.ps1)):
-    /// the host's log, whichever host it is
+    /// D/logs/overlay.log: the host's log, whichever host it is
     pub fn overlay_log(&self) -> PathBuf {
         PathBuf::from(join(&self.core.logs, "overlay.log"))
     }
@@ -132,15 +129,6 @@ impl OverlayPaths {
     /// D/logs/overlay-shadow.log: the shadow's log, the other one
     pub fn shadow_log(&self) -> PathBuf {
         PathBuf::from(join(&self.core.logs, "overlay-shadow.log"))
-    }
-    /// D/native/overlay-ps-check.json: the snapshot of the PowerShell
-    /// checker on a check day ([Start-ChatOverlayCheckHost](src/overlay-host.ps1))
-    pub fn check_json(&self) -> PathBuf {
-        self.core.native_file("overlay-ps-check.json")
-    }
-    /// D/logs/overlay-check.log: the Rust host's lines on a check day
-    pub fn check_log(&self) -> PathBuf {
-        PathBuf::from(join(&self.core.logs, "overlay-check.log"))
     }
     /// `$script:ChatHostWorkDir`: each extension host's note of its chats
     /// at work ([crate::hostwork]), which the Rust host writes

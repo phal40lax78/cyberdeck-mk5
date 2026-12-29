@@ -58,7 +58,7 @@ pub trait Transport {
     }
 }
 
-/// The loop [Send-ChatqJoin](src/alerts.ps1) and [Send-ChatqNtfy](src/alerts.ps1)
+/// The loop the Join and ntfy sends
 /// share: 3 tries (1 with `quick`), `2 * try` seconds between them, each with
 /// the timeout the caller's request gets (8 s with `quick`, else 20 s). `one`
 /// makes the request: Ok(None) is sent, Ok(Some) is an answer that is an

@@ -1,9 +1,9 @@
 // What a Continue said it did, in the console and for the reset ask:
-// [Format-ChatqContinueSay](src/commands.ps1) ported. How many it queued,
-// that they go ahead of the prompts waiting and one at a time (the watcher
-// runs one job, then the next; up to N at once, one per chat, when the
-// watcher has N slots), and how many already had one. A restart's chats have
-// no limit to wait for, so their words leave that part out.
+// How many it queued, that they go ahead of the prompts waiting and one at a
+// time (the watcher runs one job, then the next; up to N at once, one per
+// chat, when the watcher has N slots), and how many already had one. A
+// restart's chats have no limit to wait for, so their words leave that part
+// out.
 
 // The words are the host's too, which says them to the console as a `say`
 // line after its Continue: one source, in the collector's words. Nothing in

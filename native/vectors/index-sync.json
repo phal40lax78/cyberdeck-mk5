@@ -1,5 +1,6 @@
 {
-  "about": "Sync-ChatIndex for claude, codex, copilotcli and gemini (Describe, reuse, other providers kept, tombstones, Save-ChatIndex bytes) and Get-ChatIndex over what Rust writes: native/overlay/collect/src/index/ (tests/vectors/index-sync.ps1)",
+  "frozen": "1.6.48",
+  "about": "Sync-ChatIndex for claude, codex, antigravity, copilotcli and gemini (Describe, reuse, other providers kept, tombstones, Save-ChatIndex bytes) and Get-ChatIndex over what Rust writes: native/overlay/collect/src/index/ (tests/vectors/index-sync.ps1)",
   "cases": [
     {
       "name": "claude: only a uuid-named jsonl one folder deep is listed",
@@ -18780,6 +18781,1733 @@
             "last": ["r"]
           }
         ]
+      }
+    },
+    {
+      "name": "agy: indexed from both stores, then nothing moved, then one gone",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              },
+              {
+                "k": "a2",
+                "p": "gemini",
+                "dir": "antigravity/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T02:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              }
+            ],
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+                ],
+                "wal": null
+              },
+              {
+                "store": "antigravity",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002', 'Of the sidebar', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {"providers": ["antigravity"]},
+          {"remove": ["a2"], "providers": ["antigravity"]}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 2,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002",
+                  "title": "Of the sidebar",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\",\"Of the sidebar\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "a2"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002",
+                  "title": "Of the sidebar",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\",\"Of the sidebar\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "a2"]
+            },
+            {
+              "fresh": 0,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 2,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002",
+                  "title": "Of the sidebar",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\",\"Of the sidebar\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "a2"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002",
+                  "title": "Of the sidebar",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\",\"Of the sidebar\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "a2"]
+            },
+            {
+              "fresh": 0,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agy: a row with a folder is kept though the db is newer and names another title",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              }
+            ],
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-03T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Renamed', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agy: a row with no folder is read again while the db is newer than it",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              }
+            ],
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {"providers": ["antigravity"]},
+          {
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-03T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {"providers": ["antigravity"]}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agy: a row with no folder is read again while only the -wal is newer",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              }
+            ],
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+                ],
+                "wal": ["UPDATE conversation_summaries SET workspace_uris = '[\"file:///c:/now\"]';"],
+                "walMtime": "2026-11-03T00:00:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "now",
+                  "cwd": "c:\\now",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"now\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\now\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "now",
+                  "cwd": "c:\\now",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"now\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\now\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agy: a chat killed since loses its row",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              }
+            ],
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 1);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {"providers": ["antigravity"]}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": true,
+              "took": 0,
+              "rows": [],
+              "csv": "\ufeff",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [],
+              "csv": "\ufeff",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": true,
+              "took": 0,
+              "rows": [],
+              "csv": "",
+              "tomb": null,
+              "alive": ["a1"]
+            },
+            {
+              "fresh": 0,
+              "wrote": false,
+              "took": 0,
+              "rows": [],
+              "csv": "",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agy: a db that does not read leaves the degraded row",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              }
+            ],
+            "providers": ["antigravity"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "text": "not a database, and longer than its header"
+              }
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "fix it",
+                  "titled": "first message",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-02T10:00:00.0000000+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"fix it\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T10:00:00.0000000+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 1,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "fix it",
+                  "titled": "first message",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-02T10:00:00.0000000+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"fix it\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T10:00:00.0000000+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agy: with the other four, in the order asked, then -Force",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "pj",
+                "p": "gemini",
+                "dir": "",
+                "name": "projects",
+                "mtime": "2026-11-01T00:00:00Z",
+                "lines": ["{\"projects\":{\"D:\\\\work\\\\app\":\"proj\"}}"],
+                "ext": ".json"
+              },
+              {
+                "k": "g1",
+                "p": "gemini",
+                "dir": "tmp/proj/chats",
+                "name": "session-2026-11-01T01-00-0a1b2c01",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"sessionId\":\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"startTime\":\"2026-11-01T00:59:00.000Z\",\"kind\":\"main\"}",
+                  "{\"id\":\"m\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"user\",\"content\":[{\"text\":\"first gemini\"}]}"
+                ]
+              },
+              {
+                "k": "p1",
+                "p": "copilot",
+                "dir": "session-state/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                "name": "events",
+                "mtime": "2026-11-02T03:00:00Z",
+                "lines": [
+                  "{\"type\":\"user.message\",\"data\":{\"content\":\"first copilot\"},\"timestamp\":\"2026-11-01T01:00:00.000Z\"}"
+                ]
+              },
+              {
+                "k": "y1",
+                "p": "copilot",
+                "dir": "session-state/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                "name": "workspace",
+                "mtime": "2026-11-02T00:00:00Z",
+                "lines": ["cwd: D:\\work\\app", "name: Named by the CLI", "user_named: false"],
+                "ext": ".yaml"
+              },
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              },
+              {
+                "k": "c1",
+                "p": "claude",
+                "dir": "proj-a",
+                "name": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                "mtime": "2026-11-02T00:00:00Z",
+                "lines": [
+                  "{\"type\":\"user\",\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"message\":{\"role\":\"user\",\"content\":\"first chat\"}}",
+                  "{\"type\":\"assistant\",\"timestamp\":\"2026-11-01T01:00:05.000Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}"
+                ]
+              },
+              {
+                "k": "x1",
+                "p": "codex",
+                "dir": "2026/11/01",
+                "name": "rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003",
+                "mtime": "2026-11-02T02:00:00Z",
+                "lines": [
+                  "{\"timestamp\":\"2026-11-01T00:59:00.000Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"x\",\"cwd\":\"D:\\\\work\\\\app\"}}",
+                  "{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"codex ask\"}]}}"
+                ]
+              }
+            ],
+            "providers": ["claude", "codex", "antigravity", "gemini", "copilotcli"],
+            "dbs": [
+              {
+                "store": "antigravity-cli",
+                "mtime": "2026-11-01T00:00:00Z",
+                "db": [
+                  "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+                  "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+                ],
+                "wal": null
+              }
+            ]
+          },
+          {"providers": ["claude", "codex", "antigravity", "gemini", "copilotcli"], "force": true}
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 5,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "claude",
+                  "path": "{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl",
+                  "size": 235,
+                  "mtime": 639291744000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first chat",
+                  "titled": "first message",
+                  "group": "proj-a",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:05.0000000+09:00",
+                  "first": ["first chat"],
+                  "last": ["first chat"]
+                },
+                {
+                  "provider": "codex",
+                  "path": "{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl",
+                  "size": 266,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003",
+                  "title": "codex ask",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["codex ask"],
+                  "last": ["codex ask"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "gemini",
+                  "path": "{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl",
+                  "size": 206,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first gemini",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first gemini"],
+                  "last": ["first gemini"]
+                },
+                {
+                  "provider": "copilotcli",
+                  "path": "{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl",
+                  "size": 98,
+                  "mtime": 639291852000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Named by the CLI",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first copilot"],
+                  "last": ["first copilot"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"claude\",\"{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl\",\"235\",\"639291744000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first chat\",\"first message\",\"proj-a\",\"False\",\"2026-11-01T10:00:05.0000000+09:00\",\"first chat\",\"first chat\",,\"False\"\r\n\"codex\",\"{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl\",\"266\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003\",\"codex ask\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"codex ask\",\"codex ask\",\"D:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"gemini\",\"{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl\",\"206\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first gemini\",\"first gemini\",\"D:\\work\\app\",\"False\"\r\n\"copilotcli\",\"{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl\",\"98\",\"639291852000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first copilot\",\"first copilot\",\"D:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "c1", "g1", "p1", "pj", "x1", "y1"]
+            },
+            {
+              "fresh": 5,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "claude",
+                  "path": "{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl",
+                  "size": 235,
+                  "mtime": 639291744000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first chat",
+                  "titled": "first message",
+                  "group": "proj-a",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:05.0000000+09:00",
+                  "first": ["first chat"],
+                  "last": ["first chat"]
+                },
+                {
+                  "provider": "codex",
+                  "path": "{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl",
+                  "size": 266,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003",
+                  "title": "codex ask",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["codex ask"],
+                  "last": ["codex ask"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "gemini",
+                  "path": "{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl",
+                  "size": 206,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first gemini",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first gemini"],
+                  "last": ["first gemini"]
+                },
+                {
+                  "provider": "copilotcli",
+                  "path": "{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl",
+                  "size": 98,
+                  "mtime": 639291852000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Named by the CLI",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first copilot"],
+                  "last": ["first copilot"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"claude\",\"{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl\",\"235\",\"639291744000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first chat\",\"first message\",\"proj-a\",\"False\",\"2026-11-01T10:00:05.0000000+09:00\",\"first chat\",\"first chat\",,\"False\"\r\n\"codex\",\"{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl\",\"266\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003\",\"codex ask\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"codex ask\",\"codex ask\",\"D:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"gemini\",\"{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl\",\"206\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first gemini\",\"first gemini\",\"D:\\work\\app\",\"False\"\r\n\"copilotcli\",\"{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl\",\"98\",\"639291852000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first copilot\",\"first copilot\",\"D:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "c1", "g1", "p1", "pj", "x1", "y1"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 5,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "claude",
+                  "path": "{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl",
+                  "size": 235,
+                  "mtime": 639291744000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first chat",
+                  "titled": "first message",
+                  "group": "proj-a",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:05.0000000+09:00",
+                  "first": ["first chat"],
+                  "last": ["first chat"]
+                },
+                {
+                  "provider": "codex",
+                  "path": "{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl",
+                  "size": 266,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003",
+                  "title": "codex ask",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["codex ask"],
+                  "last": ["codex ask"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "gemini",
+                  "path": "{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl",
+                  "size": 206,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first gemini",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first gemini"],
+                  "last": ["first gemini"]
+                },
+                {
+                  "provider": "copilotcli",
+                  "path": "{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl",
+                  "size": 98,
+                  "mtime": 639291852000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Named by the CLI",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first copilot"],
+                  "last": ["first copilot"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"claude\",\"{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl\",\"235\",\"639291744000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first chat\",\"first message\",\"proj-a\",\"False\",\"2026-11-01T10:00:05.0000000+09:00\",\"first chat\",\"first chat\",,\"False\"\r\n\"codex\",\"{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl\",\"266\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003\",\"codex ask\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"codex ask\",\"codex ask\",\"D:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"gemini\",\"{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl\",\"206\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first gemini\",\"first gemini\",\"D:\\work\\app\",\"False\"\r\n\"copilotcli\",\"{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl\",\"98\",\"639291852000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first copilot\",\"first copilot\",\"D:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "c1", "g1", "p1", "pj", "x1", "y1"]
+            },
+            {
+              "fresh": 5,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "claude",
+                  "path": "{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl",
+                  "size": 235,
+                  "mtime": 639291744000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first chat",
+                  "titled": "first message",
+                  "group": "proj-a",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:05.0000000+09:00",
+                  "first": ["first chat"],
+                  "last": ["first chat"]
+                },
+                {
+                  "provider": "codex",
+                  "path": "{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl",
+                  "size": 266,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003",
+                  "title": "codex ask",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["codex ask"],
+                  "last": ["codex ask"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Fix the build",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "c:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-10-19T18:00:00.1234567+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "gemini",
+                  "path": "{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl",
+                  "size": 206,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "first gemini",
+                  "titled": "first message",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first gemini"],
+                  "last": ["first gemini"]
+                },
+                {
+                  "provider": "copilotcli",
+                  "path": "{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl",
+                  "size": 98,
+                  "mtime": 639291852000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "Named by the CLI",
+                  "titled": "auto",
+                  "group": "app",
+                  "cwd": "D:\\work\\app",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-01T10:00:00.0000000+09:00",
+                  "first": ["first copilot"],
+                  "last": ["first copilot"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"claude\",\"{D}\\claude\\projects\\proj-a\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001.jsonl\",\"235\",\"639291744000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first chat\",\"first message\",\"proj-a\",\"False\",\"2026-11-01T10:00:05.0000000+09:00\",\"first chat\",\"first chat\",,\"False\"\r\n\"codex\",\"{D}\\codex\\sessions\\2026\\11\\01\\rollout-2026-11-01T00-59-00-0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003.jsonl\",\"266\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003\",\"codex ask\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"codex ask\",\"codex ask\",\"D:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"fix it\",\"fix it\",\"c:\\work\\app\",\"False\"\r\n\"gemini\",\"{D}\\gemini\\tmp\\proj\\chats\\session-2026-11-01T01-00-0a1b2c01.jsonl\",\"206\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"first gemini\",\"first message\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first gemini\",\"first gemini\",\"D:\\work\\app\",\"False\"\r\n\"copilotcli\",\"{D}\\copilot\\session-state\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\events.jsonl\",\"98\",\"639291852000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"Named by the CLI\",\"auto\",\"app\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"first copilot\",\"first copilot\",\"D:\\work\\app\",\"False\"\r\n",
+              "tomb": null,
+              "alive": ["a1", "c1", "g1", "p1", "pj", "x1", "y1"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tomb: an antigravity chat that is back ends its line, in either store",
+      "input": {
+        "kind": "sync",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "now": "2026-12-01T03:00:00Z",
+        "steps": [
+          {
+            "files": [
+              {
+                "k": "a1",
+                "p": "gemini",
+                "dir": "antigravity-cli/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T01:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              },
+              {
+                "k": "a2",
+                "p": "gemini",
+                "dir": "antigravity/brain/0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs",
+                "name": "transcript",
+                "mtime": "2026-11-02T02:00:00Z",
+                "lines": [
+                  "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfix it\\n</USER_REQUEST>\"}"
+                ]
+              }
+            ],
+            "tomb": "2026-11-30T10:00:00.0000000+09:00\t{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\r\n2026-11-30T10:00:00.0000000+09:00\t{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\r\n2026-11-30T10:00:00.0000000+09:00\t{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003\\.system_generated\\logs\\transcript.jsonl\r\n",
+            "providers": ["antigravity"]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "passes": [
+            {
+              "fresh": 2,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "fix it",
+                  "titled": "first message",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-02T10:00:00.0000000+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002",
+                  "title": "fix it",
+                  "titled": "first message",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-02T11:00:00.0000000+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"fix it\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T10:00:00.0000000+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\",\"fix it\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T11:00:00.0000000+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": "2026-11-30T10:00:00.0000000+09:00\t{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003\\.system_generated\\logs\\transcript.jsonl\r\n",
+              "alive": ["a1", "a2"]
+            }
+          ]
+        },
+        "Core": {
+          "passes": [
+            {
+              "fresh": 2,
+              "wrote": true,
+              "took": 0,
+              "rows": [
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291780000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001",
+                  "title": "fix it",
+                  "titled": "first message",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-02T10:00:00.0000000+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                },
+                {
+                  "provider": "antigravity",
+                  "path": "{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl",
+                  "size": 74,
+                  "mtime": 639291816000000000,
+                  "id": "0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002",
+                  "title": "fix it",
+                  "titled": "first message",
+                  "group": "antigravity",
+                  "cwd": "",
+                  "noCwd": false,
+                  "hidden": false,
+                  "when": "2026-11-02T11:00:00.0000000+09:00",
+                  "first": ["fix it"],
+                  "last": ["fix it"]
+                }
+              ],
+              "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291780000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0001\",\"fix it\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T10:00:00.0000000+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n\"antigravity\",\"{D}\\gemini\\antigravity\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"74\",\"639291816000000000\",\"0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0002\",\"fix it\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T11:00:00.0000000+09:00\",\"fix it\",\"fix it\",,\"False\"\r\n",
+              "tomb": "2026-11-30T10:00:00.0000000+09:00\t{D}\\gemini\\antigravity-cli\\brain\\0a0a0a0a-0a0a-40a0-80a0-0a0a0a0a0003\\.system_generated\\logs\\transcript.jsonl\r\n",
+              "alive": ["a1", "a2"]
+            }
+          ]
+        }
       }
     }
   ]

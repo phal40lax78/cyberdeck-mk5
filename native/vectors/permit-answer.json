@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Test-ChatqPermitAnswer (src/permit.ps1) over input.ans {raw, act}, a sealed message opened with input.master (the phone's key D, hex; null is no phone paired), against input.req {aid, digest, atMs, untilMs}, with input.used {nonces, aids} taken already. -> {verdict (wait, allow, refuse or refuse-unverified), note, why (cut at 'could not be read' where .NET's exception text follows), nonce, aid: what the call took}. Rust: chatq_send::answer::permit",
   "cases": [
     {

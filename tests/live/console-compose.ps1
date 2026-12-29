@@ -8,13 +8,13 @@ checks with no number.
 
 What runs for real: the native console (chatq-overlay.exe --console), cloaked,
 never in front, on a sandbox data folder, driven by CHATQ_CONSOLE_DRIVE
-(native/overlay/src/console/drive.rs); the console's own PowerShell steps
-(src/overlay-step.ps1 -> Invoke-ChatOverlayConsoleSend/Job/Auto, from a copy of
-the tool in the sandbox); the real watcher loop (Invoke-ChatqWatchLoop
--Foreground, in a child PowerShell) running the queued jobs against the stand-in
-agent tests/fake-claude.cmd. No real claude, codex, gh, VS Code, ntfy or Join,
+(native/overlay/src/console/drive.rs), which sends and acts in its own
+process; the real watcher (chatqd watch, native\target\release\chatqd.exe,
+over a copy of the tool in the sandbox) running the queued jobs against the
+stand-in agent tests/fake-claude.cmd. No real claude, codex, gh, VS Code, ntfy or Join,
 no network: the stand-ins are CHATQ_CLAUDE / CHATQ_CODEX, CHATQ_GH, CHATQ_CODE
-and the ChatqXxxSeam hooks, and the console's Open and Watch seams.
+in the child PowerShells the ChatqXxxSeam hooks, in chatqd CHATQ_NATIVE_SEAMS
+(alerts recorded, connects refused), and the console's Open and Watch seams.
 
   powershell -NoProfile -ExecutionPolicy Bypass -File tests\live\console-compose.ps1 [-Only console-send.1,...] [-List] [-Exe <chatq-overlay.exe>]
 
@@ -55,8 +55,7 @@ $script:CcPs51 = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powe
 $script:CcFakeAgent = Join-Path $script:ConsoleRoot 'tests\fake-agent.ps1'
 
 # --- the box: the console's data folder inside a copy of the tool, so the
-# console's PowerShell steps (<box>\src\overlay-step.ps1) and the watcher loop
-# find the same data folder the console has
+# child PowerShells and the watcher find the same data folder the console has
 function New-CcBox([string]$Box) {
     $cs = New-ConsoleSandbox $Box
     Copy-Item -LiteralPath (Join-Path $script:ConsoleRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $cs.Base
@@ -179,7 +178,11 @@ function Start-CcPs([string]$Name, [string]$Command, [hashtable]$More = @{}) {
     $f = Join-Path $cs.Base "out\$Name.ps1"
     $text = "`$ErrorActionPreference = 'Stop'`r`n. '$tool'`r`n$script:CcPrelude`r`n$Command`r`n"
     [IO.File]::WriteAllText($f, $text, [Text.UTF8Encoding]::new($true))
-    $psi = [Diagnostics.ProcessStartInfo]::new($script:CcPs51, ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"' -f $f))
+    Start-CcProc $script:CcPs51 ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}"' -f $f) $More
+}
+function Start-CcProc([string]$Exe, [string]$Line, [hashtable]$More = @{}) {
+    $cs = $script:CS
+    $psi = [Diagnostics.ProcessStartInfo]::new($Exe, $Line)
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardOutput = $true
@@ -211,9 +214,22 @@ function Invoke-CcPs([string]$Name, [string]$Command, [hashtable]$More = @{}, [i
     if (-not $p.WaitForExit($TimeoutSec * 1000)) { try { $p.Kill() } catch { } }
     Get-CcPsOut $p
 }
-# the real watcher loop, in a child, until it finds the queue empty (or $TimeoutSec)
-function Invoke-CcWatcher([hashtable]$More = @{}, [int]$TimeoutSec = 300, [string]$Name = 'watcher') {
-    Invoke-CcPs $Name 'Invoke-ChatqWatchLoop -Foreground' $More $TimeoutSec
+# the real watcher, with the arguments a launch gives it
+function Start-CcWatcher([hashtable]$More = @{}) {
+    $base = $script:CS.Base
+    $exe = Join-Path $script:ConsoleRoot 'native\target\release\chatqd.exe'
+    if (-not [IO.File]::Exists($exe)) { throw "no $exe - build chatqd first" }
+    $seams = Join-Path $base 'out\seams.json'
+    Write-ConsoleUtf8 $seams (ConvertTo-Json @{ capture = (Join-Path $base 'out\alerts'); idleSeconds = 99999; connectForbidden = $true })
+    $env1 = @{ CHATQ_NATIVE_SEAMS = $seams }
+    foreach ($k in $More.Keys) { $env1[$k] = $More[$k] }
+    Start-CcProc $exe ('watch --root "{0}" --script "{1}" --ps "{2}"' -f $base, (Join-Path $base 'Chat-Session-Agent-Mk5.ps1'), $script:CcPs51) $env1
+}
+# the watcher until it finds the queue empty (or $TimeoutSec); its log, for a failed check to show
+function Invoke-CcWatcher([hashtable]$More = @{}, [int]$TimeoutSec = 300) {
+    $p = Start-CcWatcher $More
+    if (-not $p.WaitForExit($TimeoutSec * 1000)) { try { $p.Kill() } catch { } }
+    (Get-CcPsOut $p) + ' ' + ((Get-CcWatchLog) -replace '\s+', ' ')
 }
 function Get-CcWatchLog { Read-CcFile (Join-Path $script:CS.Data 'logs\watcher.log') }
 function Get-CcArgv([string]$Rec) { Read-CcFile (Join-Path $Rec 'argv.txt') }
@@ -347,7 +363,7 @@ Add-ConsoleScenario 'console-send.2' 'a job sent Next in line into a chat that i
     $j = New-CcShellJob $chat 'go when you are idle' -Next
     Assert-Console $id ($j -and $j.state -eq 'queued' -and $j.sendNow -eq $true) "queued as Next: $($j.state) sendNow $($j.sendNow)"
     # the watcher in the background, the chat busy
-    $w = Start-CcPs 'watcher249' 'Invoke-ChatqWatchLoop -Foreground' $more
+    $w = Start-CcWatcher $more
     # the watcher's first minute is its own start (plugin checks against the stand-in), then its first look at the job
     $got = Wait-ConsoleFor { $x = Get-CcJob $j.id; $x -and $x.deferUntil } 270000
     $j1 = Get-CcJob $j.id
@@ -391,20 +407,20 @@ Add-ConsoleScenario 'console-send.3' '+ New chat in a folder (console) and chatq
     $made = @(Get-ChildItem -LiteralPath (Join-Path $script:CS.Data 'claude\projects') -Filter "$($j2.sessionId).jsonl" -Recurse -File -ErrorAction SilentlyContinue)
     Assert-Console $id ($j2.state -eq 'done' -and $j2.sessionId -and $made.Count -eq 1 -and (Get-CcAgentCalls | Where-Object { $_ -match "--session-id $($j2.sessionId)" -and $_ -match '--name' }).Count -ge 1) "the job ran and made the chat: $($j2.state) session $($j2.sessionId) transcript $($made.Count) $(if ($j2.state -ne 'done') { $out })"
     # the shell's own verbs, in the folder
-    $cmd = "Set-Location '$(Get-CcDir 'work')'`r`nchatq -New .\newproj2 'Scratch' -Prompt 'say hi' *> `$null`r`n`$j = @(Get-ChatqJobs | Where-Object { `$_.title -eq 'Scratch' })[0]`r`n'RESULT ' + (@{ id = [string]`$j.id; kind = [string]`$j.kind; cwd = [string]`$j.cwd; state = [string]`$j.state } | ConvertTo-Json -Compress)"
+    $cmd = "Set-Location '$(Get-CcDir 'work')'`r`nchatq -New .\newproj2 'Scratch' -Prompt 'say hi' *> `$null`r`n`$j = @(Get-ChildItem -LiteralPath (Join-Path `$script:ChatRoot 'data\queue') -Filter '*.json' -File | ForEach-Object { [IO.File]::ReadAllText(`$_.FullName) | ConvertFrom-Json } | Sort-Object seq | Where-Object { `$_.title -eq 'Scratch' })[0]`r`n'RESULT ' + (@{ id = [string]`$j.id; kind = [string]`$j.kind; cwd = [string]`$j.cwd; state = [string]`$j.state } | ConvertTo-Json -Compress)"
     $null = New-Item -ItemType Directory -Force (Join-Path (Get-CcDir 'work') 'newproj2')
     # the queue lock held, as a running watcher holds it: chatq queues and starts none
-    $lock = "`$null = New-Item -ItemType Directory -Path `$script:ChatqData -Force`r`n`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')`r`ntry {`r`n$cmd`r`n} finally { `$lk.Dispose() }"
+    $lock = "`$null = New-Item -ItemType Directory -Path (Join-Path `$script:ChatRoot 'data') -Force`r`n`$lk = [System.IO.File]::Open((Join-Path `$script:ChatRoot 'data\watcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')`r`ntry {`r`n$cmd`r`n} finally { `$lk.Dispose() }"
     $r1 = Invoke-CcPs 'chatq-new' $lock @{ FAKE_RECORD = $rec; FAKE_NEW_CHAT = '1' } 90
     $m = [regex]::Match($r1, 'RESULT (\{.*?\})')
     $q = if ($m.Success) { $m.Groups[1].Value | ConvertFrom-Json } else { $null }
     Assert-Console $id ($q -and $q.kind -eq 'new' -and $q.state -eq 'queued' -and ([string]$q.cwd).TrimEnd('\') -eq (Join-Path (Get-CcDir 'work') 'newproj2')) "chatq -New queued a new-chat job in the folder: $r1"
-    $out2 = Invoke-CcWatcher @{ FAKE_RECORD = $rec; FAKE_NEW_CHAT = '1' } 150 'watcher257'
+    $out2 = Invoke-CcWatcher @{ FAKE_RECORD = $rec; FAKE_NEW_CHAT = '1' } 150
     $q2 = Get-CcJob $q.id
     Assert-Console $id ($q2.state -eq 'done' -and $q2.sessionId) "the watcher ran it: $($q2.state) session $($q2.sessionId) $(if ($q2.state -ne 'done') { $out2 })"
     # the chat is listed once the index has it; chatq <id8> then finds that chat
     $id8 = ([string]$q2.sessionId).Substring(0, 8)
-    $pick = "`$null = Sync-ChatIndex -Provider claude`r`n`$null = New-Item -ItemType Directory -Path `$script:ChatqData -Force`r`n`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')`r`ntry { chatq $id8 -Prompt 'and again' *> `$null } finally { `$lk.Dispose() }`r`n`$j = @(Get-ChatqJobs | Where-Object { `$_.sessionId -eq '$($q2.sessionId)' -and `$_.state -eq 'queued' })[0]`r`n'RESULT ' + (@{ id = [string]`$j.id; sessionId = [string]`$j.sessionId; title = [string]`$j.title; rule = [string]`$j.rule } | ConvertTo-Json -Compress)"
+    $pick = "chatindex *> `$null`r`n`$null = New-Item -ItemType Directory -Path (Join-Path `$script:ChatRoot 'data') -Force`r`n`$lk = [System.IO.File]::Open((Join-Path `$script:ChatRoot 'data\watcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')`r`ntry { chatq $id8 -Prompt 'and again' *> `$null } finally { `$lk.Dispose() }`r`n`$j = @(Get-ChildItem -LiteralPath (Join-Path `$script:ChatRoot 'data\queue') -Filter '*.json' -File | ForEach-Object { [IO.File]::ReadAllText(`$_.FullName) | ConvertFrom-Json } | Sort-Object seq | Where-Object { `$_.sessionId -eq '$($q2.sessionId)' -and `$_.state -eq 'queued' })[0]`r`n'RESULT ' + (@{ id = [string]`$j.id; sessionId = [string]`$j.sessionId; title = [string]`$j.title; rule = [string]`$j.rule } | ConvertTo-Json -Compress)"
     $r2 = Invoke-CcPs 'chatq-id8' $pick @{ FAKE_RECORD = $rec } 120
     $m2 = [regex]::Match($r2, 'RESULT (\{.*?\})')
     $q3 = if ($m2.Success) { $m2.Groups[1].Value | ConvertFrom-Json } else { $null }
@@ -420,7 +436,7 @@ Add-ConsoleScenario 'console-send.3' '+ New chat in a folder (console) and chatq
 }
 
 # --- more helpers --------------------------------------------------------------
-# the console's step is done and its words said: it is under way no longer
+# the console's act is done and its words said: it is under way no longer
 function Wait-CcStep { Wait-ConsoleFor { $w = Get-ConsoleUi; $w -and $w.underWay -eq $false } 90000 }
 function Wait-CcStatus([string]$Like, [int]$Ms = 90000) { Wait-ConsoleFor { (Get-ConsoleText 'status') -like $Like } $Ms }
 # Tab round the ring to a stop (view.rs stop-names)
@@ -434,14 +450,14 @@ function Select-CcJob([string]$Id) {
     $null = Wait-ConsoleFor { (Get-ConsoleText 'job') -eq $Id } 4000
 }
 function Get-CcJobActs { $a = @{}; foreach ($l in ((Get-ConsoleText 'job-acts') -split "`n" | Where-Object { $_ })) { $f = @($l -split "`t"); $a[$f[0]] = $f }; $a }
-# a job for an existing chat, made by the sandbox's copy of the engine as the card's send makes it (New-ChatqJob), the queue
-# lock held as a running watcher holds it so none is started; -Next is Next in line, else In turn
+# a job for an existing chat, queued by the sandbox's chatq, the queue lock held as a running watcher holds it so none is
+# started; -Next is Next in line, else In turn
 function New-CcShellJob($Chat, [string]$Prompt, [switch]$Next) {
     $q = { param($s) "'" + ([string]$s).Replace("'", "''") + "'" }
-    $now = if ($Next) { '$true' } else { '$false' }
-    $cmd = "`$null = New-Item -ItemType Directory -Path `$script:ChatqData -Force`r`n`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')`r`ntry {`r`n`$row = Get-ChatqRowById $(& $q $Chat.Id) 'claude' $(& $q $Chat.Path) $(& $q $Chat.Cwd)`r`n`$m = New-ChatqJob -Row `$row -Info (Get-ChatqJobInfo `$row) -Rule 'picked' -Prompt $(& $q $Prompt) -First:$now -SendNow:$now`r`n'RESULT ' + [string]`$m.Job.id + ' ERR ' + [string]`$m.Error`r`n} finally { `$lk.Dispose() }"
+    $first = if ($Next) { ' -First' } else { '' }
+    $cmd = "`$d = Join-Path `$script:ChatRoot 'data'`r`n`$null = New-Item -ItemType Directory -Path `$d -Force`r`n`$lk = [System.IO.File]::Open((Join-Path `$d 'watcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')`r`ntry {`r`nchatq $(& $q $Chat.Id) -Prompt $(& $q $Prompt)$first *> `$null`r`n'RESULT ' + @(Get-ChildItem -LiteralPath (Join-Path `$d 'queue') -Filter '*.json' -File | Sort-Object LastWriteTimeUtc)[-1].BaseName + ' END'`r`n} finally { `$lk.Dispose() }"
     $r = Invoke-CcPs "job-$([guid]::NewGuid().ToString('n').Substring(0, 8))" $cmd
-    $m = [regex]::Match($r, 'RESULT (\S+) ERR')
+    $m = [regex]::Match($r, 'RESULT (\S+) END')
     if (-not $m.Success) { throw "no job made: $r" }
     Get-CcJob $m.Groups[1].Value
 }
@@ -462,7 +478,7 @@ function Get-CcDraft { $s = Get-CcState; if ($s) { $s.draft } }
 
 # --- scenarios: the job buttons ---------------------------------------------------
 
-Add-ConsoleScenario 'console-jobs.1' 'the details of a waiting job through the real step - When (Now, In turn, Next in line), Mode and Model chips, the pencil keeps the chatq head and the place, the paper plane saves and sends now - each says what it did; the top line has the bin' {
+Add-ConsoleScenario 'console-jobs.1' 'the details of a waiting job in the console - When (Now, In turn, Next in line), Mode and Model chips, the pencil keeps the chatq head and the place, the paper plane saves and sends now - each says what it did; the top line has the bin' {
     $id = 'console-jobs.1'
     $null = New-CcBox 'jobs66'
     $chat = New-CcChat -Title 'jobs chat'
@@ -609,7 +625,7 @@ Add-ConsoleScenario 'console-job-cancel.1' 'the bin of a run a live watcher hold
     $p = Start-CcConsole $more
     $null = Wait-CcIndex 1
     $j = New-CcShellJob $chat 'a long run'
-    $w = Start-CcPs 'watcher181' 'Invoke-ChatqWatchLoop -Foreground' $more
+    $w = Start-CcWatcher $more
     $running = Wait-ConsoleFor { (Get-CcJob $j.id).state -eq 'running' -and ((Get-CcArgv $rec) -match '--resume') } 270000
     $agentPid = Get-CcPidOf $rec
     $alive = $agentPid -and [bool](Get-Process -Id $agentPid -ErrorAction SilentlyContinue)

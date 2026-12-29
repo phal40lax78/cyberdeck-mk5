@@ -1,5 +1,5 @@
-//! native/vectors/overlay-consolejob-requeue.json
-//! (tests/vectors/overlay-consolejob-requeue.ps1): the Requeue button of the
+//! native/vectors/overlay-consolejob-requeue.json:
+//! the Requeue button of the
 //! Slint console's details pane answered by the console itself
 //! ([chatq_overlay_collect::consolejob::answer], act requeue) against
 //! Invoke-ChatOverlayConsoleJob, under both flavours: the words, tone, done
@@ -9,8 +9,10 @@
 //!
 //! `{D}` in the text of a .json file is the case's data/ path, JSON escaped,
 //! and is put back for it in the files read back. A case with `viaStep` is
-//! one the console leaves to the step: the runner asserts the answer is none
-//! and nothing was written, and compares nothing else.
+//! one the console leaves unanswered: the runner asserts the answer is none
+//! and nothing was written, and compares nothing else. One of them differs on
+//! purpose: a job with no history is given an empty one and requeued here,
+//! where PowerShell had a step do it.
 
 mod common;
 
@@ -181,6 +183,27 @@ fn run(case: &Case, root: &Path, fl: Flavour, report: &mut Report) {
     let got = answer(&act, &input["args"]);
 
     let after = files(data, via_step);
+    if case.name == "step: a job with no history" {
+        let answered = got.is_some_and(|a| a.done && a.text == "#4 queued again");
+        // a viaStep case reads its files as text
+        let text = after["queue/20261019-203015-0c0c.json"].as_str().unwrap();
+        let job: Value = serde_json::from_str(text).unwrap();
+        let want = json!({"id": "20261019-203015-0c0c", "seq": 4, "state": "queued", "title": "T",
+            "history": [{"at": "2026-10-19T20:30:15.2500001Z", "state": "queued", "why": "requeued"}],
+            "retryAs": "full", "autoContinue": false, "deferUntil": null, "deferredSince": null,
+            "retryAt": null, "noProgress": 0, "netRetries": 0});
+        let log = log_lines(&p);
+        if answered
+            && after.len() == before.len()
+            && job == want
+            && log == ["#4 queued - requeued \u{b7} T"]
+        {
+            report.pass();
+        } else {
+            report.fail(case, fl, format!("requeued as {job}, log {log:?}"));
+        }
+        return;
+    }
     if via_step {
         if got.is_some() {
             report.fail(case, fl, format!("left to the step, but answered {got:?}"));

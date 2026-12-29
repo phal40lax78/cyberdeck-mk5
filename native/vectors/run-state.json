@@ -1,5 +1,6 @@
 {
-  "about": "The run-state file and the writes a start makes to its job (src/chatrm.ps1, src/watcher.ps1). input.kind: state (Write-ChatRunState of job, read (the job as Find-ChatqJob reads it from jobFile, or as the start holds it), phase, run {hostPids, oldProcess, away, beside, handoverId}, runnerPid, now) -> {text (the file; the data folder %D%, every GUID %ID%), bom, idIsGuid, idReturned}; away (Get-ChatqAwayAtEnd of atStart, Test-ChatqUserAway answering away: true, false or throws) -> {value}; defer (Set-ChatqJobDeferred of job, act {why, since, note, shellOnly}, now; Complete-ChatqJob (completed), Set-ChatqJobState and Save-ChatqJob (kept), Send-ChatqAlert and Write-ChatqWatchLog stood in for) -> {returned, threw, calls, job}; undo (Undo-ChatqJobStart of running, with the was built from before) -> {job}; cancel (Stop-ChatqCancelledStart of running, cancelFile, before or none; Complete-ChatqJob, Write-ChatqWatchLog, Save-ChatqWatchState, Write-ChatqBoard stood in for) -> {cancelled, cancelFileGone, wCurrent, calls, job}. The zone is Korea Standard Time. files (Write-ChatRunState over a data/ that starts with files (name -> text in run-states/) and slot) -> {files (name -> text), slot}; read (Read-ChatRunState of jobId, or every job's, over the same seed) -> {ids}. Rust: runstate",
+  "frozen": "1.6.48",
+  "about": "The run-state file and the writes a start makes to its job (src/chatrm.ps1, src/watcher.ps1). input.kind: state (Write-ChatRunState of job, read (the job as Find-ChatqJob reads it from jobFile, or as the start holds it), phase, run {hostPids, oldProcess, away, beside, handoverId}, runnerPid, now) -> {text (the file; the data folder %D%, every GUID %ID%), bom, idIsGuid, idReturned}; away (Get-ChatqAwayAtEnd of atStart, Test-ChatqUserAway answering away: true, false or throws) -> {value}; defer (Set-ChatqJobDeferred of job, act {why, since, note, shellOnly}, now; Complete-ChatqJob (completed), Set-ChatqJobState and Save-ChatqJob (kept), Send-ChatqAlert and Write-ChatqWatchLog stood in for) -> {returned, threw, calls, job}; undo (Undo-ChatqJobStart of running, with the was built from before) -> {job}; cancel (Stop-ChatqCancelledStart of running, cancelFile, before or none; Complete-ChatqJob, Write-ChatqWatchLog, Save-ChatqWatchState, Write-ChatqBoard stood in for) -> {cancelled, cancelFileGone, wCurrent, calls, job}. The zone is Korea Standard Time. files (Write-ChatRunState over a data/ that starts with files (name -> text in run-states/) and slot) -> {files (name -> text), slot}; read (Read-ChatRunState of jobId, or every job's, over the same seed) -> {ids}. Rust: runstate Hand-edited after the freeze (CHANGELOG: the PowerShell engine is deleted): a file a run writes takes Windows PowerShell 5.1's layout whatever wrote its inputs, so Core's expected file texts are Desktop's.",
   "cases": [
     {
       "name": "state: a prompt running",
@@ -984,7 +985,7 @@
           "idReturned": true
         },
         "Core": {
-          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"running\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix <b>it</b> & 'that' \\\"now\\\"\\tok\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.0000000Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
+          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"running\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix \\u003cb\\u003eit\\u003c/b\\u003e \\u0026 \\u0027that\\u0027 \\\"now\\\"\\tok\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.0000000Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
           "bom": false,
           "idIsGuid": true,
           "idReturned": true
@@ -1332,7 +1333,7 @@
           "idReturned": true
         },
         "Core": {
-          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
+          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.0000000Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
           "bom": false,
           "idIsGuid": true,
           "idReturned": true
@@ -1408,7 +1409,7 @@
           "idReturned": true
         },
         "Core": {
-          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.45Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
+          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.4500000Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
           "bom": false,
           "idIsGuid": true,
           "idReturned": true
@@ -1552,7 +1553,7 @@
           "idReturned": true
         },
         "Core": {
-          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.12Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
+          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.1200000Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
           "bom": false,
           "idIsGuid": true,
           "idReturned": true
@@ -1628,7 +1629,7 @@
           "idReturned": true
         },
         "Core": {
-          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T11:59:00.5+09:00\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
+          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\20261015-120000-ab12.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T11:59:00.5000000+09:00\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
           "bom": false,
           "idIsGuid": true,
           "idReturned": true
@@ -1874,7 +1875,7 @@
           "idReturned": true
         },
         "Core": {
-          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\copy-of-job.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
+          "text": "{\"id\":\"%ID%\",\"kind\":\"prompt\",\"phase\":\"ended\",\"jobId\":\"20261015-120000-ab12\",\"seq\":7,\"provider\":\"claude\",\"sessionId\":\"s1\",\"title\":\"Fix the build\",\"cwd\":\"C:\\\\work\\\\proj\",\"home\":null,\"hostPids\":[],\"oldProcess\":\"none\",\"handoverId\":null,\"runnerPid\":4321,\"away\":null,\"beside\":null,\"ultracode\":false,\"effort\":null,\"log\":\"%D%\\\\logs\\\\20261015-120000-ab12.jsonl\",\"job\":\"%D%\\\\queue\\\\copy-of-job.json\",\"state\":\"running\",\"startedAt\":\"2026-10-15T02:59:00.0000000Z\",\"at\":\"2026-10-15T12:00:00.0000000+09:00\"}",
           "bom": false,
           "idIsGuid": true,
           "idReturned": true

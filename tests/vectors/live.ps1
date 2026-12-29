@@ -4,26 +4,26 @@
 # -Live, which CI runs under other zones.
 #
 # DPAPI keys are this user's and a zone's changes are this PC's, so each
-# check makes its cases here, takes this PowerShell's answers, and asks
-# chatqd the same:
-# - chatqd vector dpapi <hex>: Unprotect-ChatqSecret of
-#   {value: <hex>, protected: true}. Exit 0 with the text as UTF-8 on
+# check makes its cases here and asks chatqd the same:
+# - chatqd vector dpapi <hex>: a stored key's value, DPAPI's blob in hex as
+#   ConvertFrom-SecureString writes it. Exit 0 with the text as UTF-8 on
 #   stdout and nothing after it ('' is no bytes); exit 1 and nothing where
-#   PowerShell gives $null.
+#   the value is no sealed text.
 # - chatqd vector local-stamps --ps <exe> <stamp>...: per stamp one line,
-#   LF-ended: the instant ConvertTo-ChatqDate makes of the stamp as that
-#   PowerShell's ConvertFrom-Json hands it over, in this PC's zone as
-#   (Get-Date).ToString('o') would render it; an empty line for $null.
+#   LF-ended: the instant the stamp names, as that PowerShell's
+#   ConvertFrom-Json hands it over, in this PC's zone as
+#   (Get-Date).ToString('o') would render it; an empty line where it names
+#   none. Files written under either edition are read that way for good.
 # Like the generators, this file is ASCII: other text is U '\uXXXX'.
 
 function Invoke-NvLiveChecks([string]$Exe) {
     # one @{ name; ok; detail } per check; one that throws fails, and the
     # rest still run
     $checks = [ordered]@{
-        'DPAPI: what Protect-ChatqSecret seals opens to what Unprotect-ChatqSecret gives' = 'Get-NvLiveSealed'
-        'DPAPI: what Unprotect-ChatqSecret cannot open, chatqd refuses: exit 1, nothing said' = 'Get-NvLiveRefused'
+        'DPAPI: a sealed text opens to the text it was sealed from' = 'Get-NvLiveSealed'
+        'DPAPI: what is no sealed text is refused: exit 1, nothing said' = 'Get-NvLiveRefused'
         "local stamps: instants around this zone's changes, as (Get-Date).ToString('o') renders them" = 'Get-NvLiveNow'
-        'local stamps: those instants and wall-clock times, as ConvertTo-ChatqDate reads them from JSON' = 'Get-NvLiveRead'
+        'local stamps: those instants and wall-clock times, as this PowerShell reads them from JSON' = 'Get-NvLiveRead'
     }
     foreach ($name in @($checks.Keys)) {
         try {
@@ -38,33 +38,32 @@ function Invoke-NvLiveChecks([string]$Exe) {
 
 # --- DPAPI ---------------------------------------------------------------------
 function Get-NvLiveSealed([string]$Exe) {
-    # texts sealed as alerts, the phone and pairing seal theirs, then blobs
-    # DPAPI makes and Protect-ChatqSecret cannot: an empty text, the
-    # machine's scope, and hex in capitals
+    # texts sealed as a stored key is, then other blobs DPAPI makes: an empty
+    # text, the machine's scope, and hex in capitals
     Add-Type -AssemblyName System.Security
     $cases = @(
         foreach ($plain in @(
                 'chatq',
                 ('' + [char]0xD55C + [char]0xAE00 + ' ' + [char]0xD83D + [char]0xDE00 + ' caf' + [char]0xE9),
-                (ConvertTo-ChatqB64Url ([byte[]](0..31))),
+                ([Convert]::ToBase64String([byte[]](0..31)).TrimEnd('=').Replace('+', '-').Replace('/', '_')),
                 (U ' a b\tc\r\nd '),
                 ([string][char]0xFEFF + 'a BOM first'),
                 (U 'a\u0000b'),
                 ('0123456789abcdef' * 250))) {
-            @{ Label = "sealed $(Format-NvLiveText $plain)"; Hex = [string](Protect-ChatqSecret $plain).value }
+            @{ Label = "sealed $(Format-NvLiveText $plain)"; Hex = (Protect-NvLiveText $plain); Want = $plain }
         }
-        @{ Label = 'an empty text'; Hex = (Protect-NvLiveBytes @() 'CurrentUser') }
-        @{ Label = 'the machine scope'; Hex = (Protect-NvLiveBytes ([Text.Encoding]::Unicode.GetBytes('machine')) 'LocalMachine') }
-        @{ Label = 'hex in capitals'; Hex = ([string](Protect-ChatqSecret 'chatq').value).ToUpperInvariant() }
+        @{ Label = 'an empty text'; Hex = (Protect-NvLiveBytes @() 'CurrentUser'); Want = '' }
+        @{ Label = 'the machine scope'; Hex = (Protect-NvLiveBytes ([Text.Encoding]::Unicode.GetBytes('machine')) 'LocalMachine'); Want = 'machine' }
+        @{ Label = 'hex in capitals'; Hex = (Protect-NvLiveText 'chatq').ToUpperInvariant(); Want = 'chatq' }
     )
     Compare-NvLiveDpapi $Exe $cases
 }
 
 function Get-NvLiveRefused([string]$Exe) {
     # a blob spoilt as a hand edit or another tool spoils one, and blobs
-    # DPAPI opens that are still no text
+    # DPAPI opens that are still no sealed text: none of these has a Want
     Add-Type -AssemblyName System.Security
-    $h = [string](Protect-ChatqSecret 'chatq').value
+    $h = Protect-NvLiveText 'chatq'
     $mid = 2 * [int][Math]::Floor($h.Length / 4)
     $flip = '{0:x2}' -f ([Convert]::ToByte($h.Substring($mid, 2), 16) -bxor 1)
     $cases = @(
@@ -81,6 +80,11 @@ function Get-NvLiveRefused([string]$Exe) {
     Compare-NvLiveDpapi $Exe $cases
 }
 
+function Protect-NvLiveText([string]$Plain) {
+    # a key as it is stored: the text's UTF-16 under this user's DPAPI
+    Protect-NvLiveBytes ([Text.Encoding]::Unicode.GetBytes($Plain)) 'CurrentUser'
+}
+
 function Protect-NvLiveBytes([byte[]]$Bytes, [string]$Scope, [byte[]]$Entropy) {
     # ProtectedData's blob in ConvertFrom-SecureString's lowercase hex
     $blob = [Security.Cryptography.ProtectedData]::Protect([byte[]]@($Bytes), $Entropy, $Scope)
@@ -88,16 +92,16 @@ function Protect-NvLiveBytes([byte[]]$Bytes, [string]$Scope, [byte[]]$Entropy) {
 }
 
 function Compare-NvLiveDpapi([string]$Exe, $Cases) {
-    # each case's hex asked of chatqd, against Unprotect-ChatqSecret's answer
+    # each case's hex asked of chatqd: its Want, or a refusal where it has none
     $utf8 = New-Object System.Text.UTF8Encoding $false
     $misses = @(foreach ($c in $Cases) {
-            $want = Unprotect-ChatqSecret @{ value = $c.Hex; protected = $true }
+            $want = $c.Want
             $r = Invoke-NvLiveExe $Exe @('vector', 'dpapi', $c.Hex)
             $got = $utf8.GetString($r.Out)
             $same = if ($null -eq $want) { $r.Code -eq 1 -and $r.Out.Length -eq 0 } else { $r.Code -eq 0 -and [string]::Equals($got, [string]$want, [StringComparison]::Ordinal) }
             if (-not $same) {
                 $err = if ($r.Err) { ", stderr $(Format-NvLiveText $r.Err)" } else { '' }
-                "$($c.Label): PowerShell $(Format-NvLiveText $want), chatqd exit $($r.Code) $(Format-NvLiveText $got)$err"
+                "$($c.Label): expected $(Format-NvLiveText $want), chatqd exit $($r.Code) $(Format-NvLiveText $got)$err"
             }
         })
     @{ Cases = @($Cases).Count; Misses = $misses }
@@ -117,7 +121,7 @@ function Get-NvLiveNow([string]$Exe) {
 function Get-NvLiveRead([string]$Exe) {
     # each instant as a UTC stamp, a local one and a wall-clock time with no
     # zone, then wall-clock times at the edges and middle of each change's
-    # gap or overlap, all read as ConvertTo-ChatqDate reads them
+    # gap or overlap, all read as this PowerShell reads them from JSON
     $year = [DateTime]::UtcNow.Year
     $changes = @(Get-NvLiveChanges $year)
     $inv = [System.Globalization.CultureInfo]::InvariantCulture
@@ -139,12 +143,27 @@ function Get-NvLiveRead([string]$Exe) {
     )
     $cases = @(foreach ($s in $stamps) {
             $v = ('{"v":"' + $s + '"}' | ConvertFrom-Json).v
-            $d = ConvertTo-ChatqDate $v
+            $d = ConvertTo-NvLiveDate $v
             # the instant it means, which a pwsh DateTime with no zone keeps
             # implicit, rendered as Get-Date renders
             @{ Stamp = $s; Want = $(if ($null -eq $d) { '' } else { $d.ToUniversalTime().ToLocalTime().ToString('o') }) }
         })
     Compare-NvLiveStamps $Exe $cases
+}
+
+function ConvertTo-NvLiveDate($Text) {
+    # a stamp out of this PowerShell's ConvertFrom-Json, as a local time:
+    # pwsh 7 hands a [datetime] back already, 5.1 the text; $null for a text
+    # that is no time
+    if ($Text -is [datetime]) {
+        if ($Text.Kind -eq [System.DateTimeKind]::Utc) { return $Text.ToLocalTime() }
+        return $Text
+    }
+    try {
+        return [datetime]::Parse([string]$Text, [System.Globalization.CultureInfo]::InvariantCulture,
+            [System.Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime()
+    }
+    catch { return $null }
 }
 
 function Get-NvLiveChanges([int]$Year) {
@@ -217,10 +236,19 @@ function Compare-NvLiveStamps([string]$Exe, $Cases) {
 
 # --- running chatqd ------------------------------------------------------------
 function Invoke-NvLiveExe([string]$Exe, [string[]]$ArgList) {
-    # chatqd started as Invoke-ChatqNativePreflight starts it (a GUI exe,
-    # which & neither waits for nor reads), both pipes drained while it
-    # runs, and stdout kept as bytes, so a BOM it writes stays text
-    $p = [System.Diagnostics.Process]::Start((New-ChatqProcessStartInfo -Exe $Exe -ArgList $ArgList))
+    # chatqd is a GUI exe, which & neither waits for nor reads: a process
+    # with its pipes redirected and drained while it runs, stdout kept as
+    # bytes, so a BOM it writes stays text. Each argument is quoted as
+    # Windows reads a command line.
+    $si = New-Object System.Diagnostics.ProcessStartInfo
+    $si.FileName = $Exe
+    $si.Arguments = @($ArgList | ForEach-Object { '"' + (($_ -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }) -join ' '
+    $si.UseShellExecute = $false
+    $si.CreateNoWindow = $true
+    $si.RedirectStandardInput = $true
+    $si.RedirectStandardOutput = $true
+    $si.RedirectStandardError = $true
+    $p = [System.Diagnostics.Process]::Start($si)
     try {
         try { $p.StandardInput.Close() } catch {}
         $buf = New-Object System.IO.MemoryStream

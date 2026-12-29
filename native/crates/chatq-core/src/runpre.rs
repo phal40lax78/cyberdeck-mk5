@@ -1,24 +1,20 @@
-//! The pre-run of a native run:
-//! [Start-ChatqJobRun](src/watcher.ps1) as a pure function over a [PreIo],
-//! as the lane gate is over [crate::lane::LaneIo]. [plan] follows the PowerShell
-//! line by line: the re-read and the checks, the holds and deferrals, the
-//! handover, the start's saves, the permit and the launch. Each [PreIo]
-//! method stands for one PowerShell function the start calls (named for it
-//! in snake case), takes what that call takes and returns what it returns,
-//! so the vector's generator can stub the same functions and the call lists
-//! are compared one to one. Vector: native/vectors/run-start.json.
+//! The pre-run of a native run, as a pure function over a [PreIo], as the lane
+//! gate is over [crate::lane::LaneIo]. [plan] goes through: the re-read and the
+//! checks, the holds and deferrals, the handover, the start's saves, the permit
+//! and the launch. Each [PreIo] method is named as the vector names its call,
+//! takes what that call takes and returns what it returns, so the vector's call
+//! lists are compared one to one. Vector: native/vectors/run-start.json.
 //!
 //! The answer is a [Pre]:
 //! - `NoGo`: the job does not run (dropped, held, deferred, skipped, failed,
-//!   taken back, cancelled); `alerts` are what PowerShell sent on the way, in
+//!   taken back, cancelled); `alerts` are what was sent on the way, in
 //!   order, for the run's one `alert` step;
 //! - `Go`: the plan the spawn and post-run carry on with;
-//! - `Caught`: PowerShell would have thrown. The `ended` run-state is
-//!   already written where the start's `try` was open, which is PowerShell's
-//!   own `finally` ([plan] does it, not the caller).
+//! - `Caught`: a step threw. The `ended` run-state is already written where the
+//!   start's `try` was open ([plan] does it, not the caller).
 //!
 //! Where a [PreIo] method writes the job, it is the job's one Update-only
-//! write (`Save-ChatqJob -Existing`), and the plan sees only the `bool` it
+//! write (only a job still there), and the plan sees only the `bool` it
 //! says.
 
 use crate::board::prompt_stats;
@@ -46,15 +42,14 @@ use crate::worktree::Init;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
-/// `$script:ChatqDot`
+/// The dot between the parts of a line
 const DOT: char = '\u{00B7}';
-/// `$script:ChatqEllipsis`
+/// The mark that ends a text cut short
 const ELLIPSIS: char = '\u{2026}';
-/// `Read-ChatChunk $Job.path 262144`: what the folder's new name is read from
+/// How much of the transcript the folder's new name is read from
 const MOVED_CHUNK: u64 = 262_144;
 
-/// An alert the start sent, as Send-ChatqAlert takes it. `loud` is `-Loud`:
-/// past presence and quiet hours.
+/// An alert the start sent. `loud` is `-Loud`: past presence and quiet hours.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PreAlert {
     pub event: &'static str,
@@ -85,9 +80,8 @@ pub enum Pre {
     Caught(String),
 }
 
-/// [Get-ChatqContinuePrompt](src/queue.ps1)'s answer: the text a continue
-/// sends, and when the checkpoint note it quotes was written (`HH:mm`, local),
-/// None for the plain text.
+/// The text a continue sends, and when the checkpoint note it quotes was
+/// written (`HH:mm`, local), None for the plain text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ContinuePrompt {
     pub text: String,
@@ -104,78 +98,74 @@ pub trait PreIo {
     fn zone(&self) -> Zone;
     /// `Get-Date`
     fn now(&mut self) -> Instant;
-    /// [Get-ChatqRunnerPid](src/queue.ps1): chatqd's pid
+    /// chatqd's pid
     fn runner_pid(&mut self) -> u32;
-    /// `$script:ChatHandoverOff`, which `handoverOff` of §6.6 sets
+    /// Whether handover is off, as `handoverOff` of §6.6 sets it
     fn handover_off(&self) -> bool;
-    /// `Find-ChatqJob $id -Exact`
+    /// The job of exactly this id
     fn find_job(&mut self, id: &str) -> Option<Value>;
-    /// [Update-ChatqNewChatPath](src/queue.ps1): `path` and `group` of the job
+    /// `path` and `group` of a new chat's job
     fn new_chat_path(&mut self, job: &mut Value);
-    /// [Update-ChatqHeldTitle](src/queue.ps1): `title` and `titleHeld`
+    /// `title` and `titleHeld`
     fn held_title(&mut self, job: &mut Value);
-    /// [Get-ChatqLastTurn](src/queue.ps1) of the chat's transcript
+    /// The last turn of the chat's transcript
     fn last_turn(&mut self, path: &str) -> Result<Option<Last>, String>;
-    /// `Read-ChatChunk`: the first and last `size` bytes of a file
+    /// The first and last `size` bytes of a file
     fn read_chunk(&mut self, path: &str, size: u64) -> Option<Chunk>;
-    /// [Reset-ChatqLostWorktree](src/queue.ps1), which saves the job itself
-    /// where it took it back
+    /// A lost worktree reset, which saves the job itself where it took it back
     fn reset_lost_worktree(&mut self, job: &mut Value) -> Result<bool, String>;
-    /// [Initialize-ChatqWorktree](src/queue.ps1), which saves the job itself
+    /// The job's worktree made ready, which saves the job itself
     /// where it changed it
     fn initialize_worktree(&mut self, job: &mut Value) -> Result<Init, String>;
-    /// [Get-ChatShowHold](src/chatrm.ps1)
+    /// The hold a chat's show has on it
     fn show_hold(&mut self, sid: &str, now: Instant) -> Option<Instant>;
-    /// [Get-ChatqLiveSessions](src/live-chats.ps1) `-RegistryOnly` of a
-    /// config dir: the registry alone, never `claude agents --json` first,
-    /// which would start a process in a pre-run
+    /// The live sessions of a config dir: the registry alone, never
+    /// `claude agents --json` first, which would start a process in a pre-run
     fn live_sessions(&mut self, home: &str) -> Result<Vec<Entry>, String>;
-    /// [Test-ChatqAutoTerminal](src/auto-continue.ps1)
+    /// Whether an auto-continue job's chat is in a terminal
     fn auto_terminal(&mut self, job: &Value, live: &[Entry]) -> bool;
-    /// [Get-ChatqAutoHold](src/auto-continue.ps1)
+    /// The auto-continue hold
     fn auto_hold(&mut self, job: &Value, live: &[Entry], now: Instant) -> Option<Instant>;
-    /// [Resolve-ChatqLiveAction](src/live-chats.ps1)
+    /// What to do about the chat's live sessions
     fn live_action(&mut self, job: &Value, live: &[Entry], now: Instant) -> LiveAction;
-    /// `$script:ChatAgyHome`: the Antigravity home chatq reads chats from,
+    /// The Antigravity home chatq reads chats from,
     /// where a job's path says no other ([agy_lock_path])
     fn agy_home(&mut self) -> String;
-    /// [Test-ChatqAgyPresence](src/watcher.ps1) of a presence lock: whether
-    /// another process holds it open. It writes its own watcher.log line for
-    /// a refusal it cannot read ([Presence::Unsure]).
+    /// What holds an Antigravity presence lock: another process holds it open.
+    /// It writes its own watcher.log line for a refusal it cannot read
+    /// ([Presence::Unsure]).
     fn agy_presence(&mut self, lock: &str) -> Presence;
-    /// [Get-ChatAgyHub](src/agyhub.ps1) of a home: the live hub of the
-    /// sidebar's store, as [agy_hub] reads it
+    /// The live hub of the sidebar's store, as [agy_hub] reads it
     fn agy_hub(&mut self, home: &str) -> Option<AgyHub>;
-    /// `$script:ChatCopilotCliHome`: the Copilot CLI home chats are read from,
+    /// The Copilot CLI home chats are read from,
     /// where a job says no other ([copilot_dir])
     fn copilot_home(&mut self) -> String;
     /// Whether a running Copilot CLI has the chat of the folder `dir` open
     /// ([copilot_holder] over the processes there are)
     fn copilot_held(&mut self, dir: &str) -> bool;
-    /// [Stop-ChatIdleProcess](src/live-chats.ps1) `-JudgeOnly` of the act's
-    /// live entries
+    /// The idle processes judged only, of the act's live entries
     fn judge_idle(&mut self, job: &Value, live: &[Entry]) -> Result<Judged, String>;
-    /// [Stop-ChatIdleProcess](src/live-chats.ps1) of the entries still there
+    /// The idle processes stopped, of the entries still there
     fn stop_idle(&mut self, job: &Value, live: &[Entry]) -> Result<Judged, String>;
-    /// [Read-ChatqPrompt](src/queue.ps1): None where the file is not there
+    /// The job's prompt: None where the file is not there
     fn read_prompt(&mut self, job: &Value) -> Option<String>;
-    /// [Get-ChatqContinuePrompt](src/queue.ps1): [crate::checkpoint::continue_prompt]
+    /// The continue's prompt: [crate::checkpoint::continue_prompt]
     fn continue_prompt(&mut self, job: &Value) -> ContinuePrompt;
-    /// [Sync-ChatqAttachments](src/queue.ps1): the files it could not take in
+    /// The attachments synced: the files it could not take in
     fn sync_attachments(&mut self, job: &Value) -> Vec<String>;
-    /// [Get-ChatqAttachments](src/queue.ps1): the files' full names
+    /// The attachments: the files' full names
     fn attachments(&mut self, job: &Value) -> Vec<String>;
-    /// [Get-ChatqRunCarry](src/queue.ps1)
+    /// The carry of the chat's session-only settings
     fn run_carry(&mut self, job: &Value) -> RunCarry;
-    /// [Get-ChatqConfig](src/alerts.ps1)
+    /// config.json
     fn config(&mut self) -> Value;
-    /// [Test-ChatqUserAway](src/alerts.ps1); `Err` where it throws
+    /// Whether the user is away; `Err` where it throws
     fn user_away(&mut self, cfg: &Value) -> Result<bool, String>;
-    /// [Invoke-ChatqHandover](src/watcher.ps1) of the act's live entries;
-    /// `run` takes its `handover_id` and `tab_closed` as they are known
+    /// The handover of the act's live entries; `run` takes its `handover_id`
+    /// and `tab_closed` as they are known
     fn handover(&mut self, job: &Value, live: &[Entry], run: &mut Run) -> Result<Handed, String>;
-    /// [Complete-ChatqJob](src/watcher.ps1): the completion helper, with its
-    /// `-Existing` as `existing`; says whether it moved the job
+    /// The completion helper, with its `-Existing` as `existing`; says whether
+    /// it moved the job
     fn complete_job(
         &mut self,
         job: &mut Value,
@@ -184,29 +174,27 @@ pub trait PreIo {
         why: &str,
         existing: bool,
     ) -> bool;
-    /// [Set-ChatqJobState](src/queue.ps1): `job` takes [move_state], then it
-    /// is saved and the jobs.log line written; with `existing`, says whether
-    /// the job was still there
+    /// The state move: `job` takes [move_state], then it is saved and the
+    /// jobs.log line written; with `existing`, says whether the job was still
+    /// there
     fn set_job_state(&mut self, job: &mut Value, state: &str, why: &str, existing: bool) -> bool;
-    /// [Save-ChatqJob](src/queue.ps1)
+    /// The job saved
     fn save_job(&mut self, job: &Value, existing: bool) -> bool;
-    /// [Write-ChatqWatchLog](src/watcher.ps1)
+    /// A line of watcher.log
     fn watch_log(&mut self, text: &str);
-    /// [Save-ChatqWatchState](src/watcher.ps1)
+    /// W saved
     fn save_state(&mut self, w: &WatchState);
-    /// [Write-ChatqBoard](src/alerts.ps1)
+    /// The board written
     fn board(&mut self);
-    /// [Write-ChatRunState](src/chatrm.ps1)
+    /// The job's run-state written
     fn write_run_state(&mut self, job: &Value, phase: Phase, run: &Run);
-    /// [Write-ChatqRunEnded](src/watcher.ps1): the `ended` run-state, of the
-    /// job as the file holds it now
+    /// The `ended` run-state, of the job as the file holds it now
     fn write_ended(&mut self, job: &Value, run: &Run);
-    /// `(Test-ChatqPermitReady $null $Job).Ok`; `Err` where it throws
+    /// Whether the permit bridge is ready for the job; `Err` where it throws
     fn permit_ready(&mut self, job: &Value) -> Result<bool, String>;
-    /// [New-ChatqPermitRun](src/permit.ps1), which keeps `runId` on the job
-    /// and saves it
+    /// The permit run made, which keeps `runId` on the job and saves it
     fn new_permit_run(&mut self, job: &mut Value) -> Result<PermitRun, String>;
-    /// [New-ChatqRunLaunch](src/queue.ps1)
+    /// The run's launch
     fn new_run_launch(
         &mut self,
         job: &Value,
@@ -215,10 +203,26 @@ pub trait PreIo {
         permit: Option<&PermitRun>,
         carry: &RunCarry,
     ) -> Result<Launch, String>;
+    /// The chat's process, where the job's prompt can go into the chat as it
+    /// works ([crate::livesend]) in place of waiting for it. Rust only: no
+    /// world of the vectors has one.
+    fn live_into(&mut self, _job: &Value, _act: &LiveAction) -> Option<i32> {
+        None
+    }
+    /// The launch of that: `chatqd live-run` on the process `pid`.
+    fn live_launch(
+        &mut self,
+        _job: &Value,
+        _prompt: &str,
+        _files: &[String],
+        _pid: i32,
+    ) -> Result<Launch, String> {
+        Err("no way into an open chat here".into())
+    }
 }
 
-/// The two lines of [Set-ChatqJobState](src/queue.ps1) that change the job:
-/// `state`, and a `history` entry `{at, state, why}` after the ones it has.
+/// The part of a state move that changes the job: `state`, and a `history`
+/// entry `{at, state, why}` after the ones it has.
 pub fn move_state(job: &mut Value, state: &str, why: &str, at: Instant) {
     set_prop(job, "state", json!(state));
     let mut history = match get(Some(job), "history") {
@@ -292,7 +296,7 @@ pub fn moved_to(io: &mut dyn PreIo, job: &Value, fl: Flavour) -> Option<String> 
     }
 }
 
-/// What [Test-ChatqAgyPresence](src/watcher.ps1) answers of a presence lock.
+/// What a presence lock's test answers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Presence {
     /// no lock file, or one nobody holds
@@ -317,10 +321,10 @@ pub struct AgyStore {
     pub id: String,
 }
 
-/// [Get-ChatAgyStore](src/core.ps1): the one `brain\<id>` check. A chat's own
-/// transcript is `<home>\brain\<id>\.system_generated\logs\transcript.jsonl`;
-/// None where `path` is not that shape (names by ASCII case, the home and the
-/// id not empty).
+/// The one `brain\<id>` check. A chat's own transcript is
+/// `<home>\brain\<id>\.system_generated\logs\transcript.jsonl`; None where
+/// `path` is not that shape (names by ASCII case, the home and the id not
+/// empty).
 pub fn agy_store(path: &str) -> Option<AgyStore> {
     let (logs, leaf) = cut(path)?;
     if !leaf.eq_ignore_ascii_case("transcript.jsonl") {
@@ -388,11 +392,11 @@ pub fn copilot_holder(dir: &str, procs: &[crate::live::types::Proc]) -> bool {
     })
 }
 
-/// [Get-ChatqAgyLockPath](src/watcher.ps1): the presence lock of an
-/// Antigravity chat, `<home>\presence\<id>.lock`, in the home the chat's own
-/// transcript lives under ([agy_store]; agy ignores GEMINI_CLI_HOME, so the
-/// home the job was queued from is the one its sessions use). Where the job's
-/// path is not that shape, `agy_home`, the home chatq reads chats from.
+/// The presence lock of an Antigravity chat, `<home>\presence\<id>.lock`, in
+/// the home the chat's own transcript lives under ([agy_store]; agy ignores
+/// GEMINI_CLI_HOME, so the home the job was queued from is the one its sessions
+/// use). Where the job's path is not that shape, `agy_home`, the home chatq
+/// reads chats from.
 pub fn agy_lock_path(job: &Value, agy_home: &str) -> String {
     let (home, id) = match agy_store(&text(job, "path")) {
         Some(s) => (s.home, s.id),
@@ -429,13 +433,21 @@ fn int_field(v: &Value) -> Option<i32> {
     }
 }
 
-/// [Get-ChatAgyHub](src/agyhub.ps1): the live hub of an Antigravity home.
-/// Among `<home>\daemon\hub_*.json`, newest write first, the first whose
-/// `subclientType` is `hub` and whose `pid` runs and started no later than
-/// the file's last write (a stale file whose pid was reused started after
-/// it). `start_of` is [crate::live::procs::start_of]: a process's start as a
-/// FILETIME, None for one that does not run.
+/// The live hub of an Antigravity home. Among `<home>\daemon\hub_*.json`,
+/// newest write first, the first whose `subclientType` is `hub` and whose `pid`
+/// runs and started no later than the file's last write (a stale file whose pid
+/// was reused started after it). `start_of` is [crate::live::procs::start_of]:
+/// a process's start as a FILETIME, None for one that does not run.
 pub fn agy_hub(home: &str, start_of: &dyn Fn(u32) -> Option<u64>) -> Option<AgyHub> {
+    agy_hub_file(home, start_of).map(|(h, _)| h)
+}
+
+/// [agy_hub] with the file it was read from, which holds the hub's token:
+/// for the call that sends it.
+pub fn agy_hub_file(
+    home: &str,
+    start_of: &dyn Fn(u32) -> Option<u64>,
+) -> Option<(AgyHub, std::path::PathBuf)> {
     const EPOCH: u64 = 11_644_473_600;
     let mut files: Vec<(u64, std::path::PathBuf)> = list_dir(Path::new(&join(home, "daemon")))
         .ok()?
@@ -472,10 +484,11 @@ pub fn agy_hub(home: &str, start_of: &dyn Fn(u32) -> Option<u64>) -> Option<AgyH
         }
         match start_of(pid as u32) {
             Some(start) if start <= written => {
-                return Some(AgyHub {
+                let hub = AgyHub {
                     port: port as u32,
                     pid: pid as u32,
-                });
+                };
+                return Some((hub, path));
             }
             _ => {}
         }
@@ -483,7 +496,7 @@ pub fn agy_hub(home: &str, start_of: &dyn Fn(u32) -> Option<u64>) -> Option<AgyH
     None
 }
 
-/// What Set-ChatqJobDeferred is told of a live action: what it waits for.
+/// What a deferral is told of a live action: what it waits for.
 fn wait_of(a: &LiveAction) -> Wait {
     match &a.background {
         Some(b) => Wait {
@@ -496,9 +509,8 @@ fn wait_of(a: &LiveAction) -> Wait {
     }
 }
 
-/// `Set-ChatqJobDeferred $Job $act $now`: the writes [runstate::defer]
-/// decided, in its order. `Err` is its throw; `Ok(true)` that it gave up
-/// instead.
+/// The job deferred: the writes [runstate::defer] decided, in its order. `Err`
+/// is its throw; `Ok(true)` that it gave up instead.
 fn defer_job(
     io: &mut dyn PreIo,
     job: &mut Value,
@@ -534,8 +546,7 @@ fn defer_job(
     Ok(false)
 }
 
-/// [Stop-ChatqCancelledStart](src/watcher.ps1): true where a cancel was
-/// there, and the job ended as a cancelled run does.
+/// True where a cancel was there, and the job ended as a cancelled run does.
 fn cancelled(
     io: &mut dyn PreIo,
     w: &mut WatchState,
@@ -571,6 +582,8 @@ struct Pend {
     fresh: bool,
     act: LiveAction,
     was_live: bool,
+    /// [PreIo::live_into]
+    into: Option<i32>,
     judge: Option<Judged>,
     prompt: String,
     files: Vec<String>,
@@ -578,10 +591,9 @@ struct Pend {
     run_start: Instant,
 }
 
-/// [Start-ChatqJobRun](src/watcher.ps1) over `io`: the job `job_id` as the
-/// file holds it now, to a plan or to the reason it does not run. `w.current`
-/// is the job's id once it is running, and cleared where the start is taken
-/// back.
+/// The start over `io`: the job `job_id` as the file holds it now, to a plan or
+/// to the reason it does not run. `w.current` is the job's id once it is
+/// running, and cleared where the start is taken back.
 pub fn plan(io: &mut dyn PreIo, w: &mut WatchState, job_id: &str) -> Pre {
     let mut alerts = Vec::new();
     match start(io, w, job_id, &mut alerts) {
@@ -736,7 +748,17 @@ fn start(
         }
         return Ok(None);
     }
-    let act = io.live_action(&job, &live, now);
+    let mut act = io.live_action(&job, &live, now);
+    let into = if act.action == Act::Defer || act.beside {
+        io.live_into(&job, &act)
+    } else {
+        None
+    };
+    if into.is_some() {
+        act.action = Act::Run;
+        act.background = None;
+        act.beside = false;
+    }
     let mut judge = None;
     let mut defer_now = false;
     if matches!(act.action, Act::Stop | Act::Warn) {
@@ -901,7 +923,12 @@ fn start(
             wt.path.unwrap_or_default()
         ));
     }
-    let carry = io.run_carry(&job);
+    // the chat's own process has its settings
+    let carry = if into.is_some() {
+        RunCarry::default()
+    } else {
+        io.run_carry(&job)
+    };
     let cancel = PathBuf::from(join(&io.paths().queue, &format!("{job_id}.cancel")));
     let _ = std::fs::remove_file(&cancel);
     let was = Was::of(&job, fl);
@@ -955,6 +982,7 @@ fn start(
         fresh,
         act,
         was_live,
+        into,
         judge,
         prompt,
         files,
@@ -1099,7 +1127,9 @@ fn going(
     } else {
         format!(" - Ultracode left off ({held_why})")
     };
-    let beside_say = if p.act.beside {
+    let beside_say = if p.into.is_some() {
+        " - sent into the open chat"
+    } else if p.act.beside {
         " - beside a background command of the chat's, left running"
     } else {
         ""
@@ -1115,6 +1145,9 @@ fn going(
     io.board();
     let title = text(&p.job, "title");
     io.watch_log(&format!("#{seq} running: {title}{ultra_say}"));
+    if p.into.is_some() {
+        io.watch_log(&format!("#{seq} the chat is at work - sent into it"));
+    }
     let by = p.carry.held_by.clone().unwrap_or_default();
     if !held.is_empty() && (ieq(&by, "deny") || ieq(&by, "ask")) {
         io.watch_log(&format!(
@@ -1136,7 +1169,12 @@ fn going(
         ));
     }
     io.write_run_state(&p.job, Phase::Running, run);
-    let ready = io.permit_ready(&p.job);
+    // the open chat asks its own window
+    let ready = if p.into.is_some() {
+        Ok(false)
+    } else {
+        io.permit_ready(&p.job)
+    };
     let permit = match ready.and_then(|ok| {
         if ok {
             io.new_permit_run(&mut p.job).map(Some)
@@ -1171,7 +1209,10 @@ fn going(
     } else {
         None
     };
-    let launch = io.new_run_launch(&p.job, &p.prompt, &p.files, permit.as_ref(), &p.carry)?;
+    let launch = match p.into {
+        Some(pid) => io.live_launch(&p.job, &p.prompt, &p.files, pid)?,
+        None => io.new_run_launch(&p.job, &p.prompt, &p.files, permit.as_ref(), &p.carry)?,
+    };
     let what = if p.sends_continue {
         if has(&p.job, "auto") {
             "auto-continue".to_string()
@@ -1217,6 +1258,7 @@ fn going(
             },
             was_live: p.was_live,
             stale,
+            into: p.into.is_some(),
             run: run.clone(),
             run_start: p.run_start,
             run_len,

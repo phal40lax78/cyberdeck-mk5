@@ -1,4 +1,4 @@
-//! native/vectors/overlay-unlisted.json (tests/vectors/overlay-unlisted.ps1):
+//! native/vectors/overlay-unlisted.json:
 //! the head check of the chip's native open, as PowerShell does it and the
 //! overlay does it itself ([chatq_overlay_collect::unlisted]).
 //!

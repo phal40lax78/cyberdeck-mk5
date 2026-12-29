@@ -1,8 +1,7 @@
-//! native/vectors/ask-pending.json: [chatq_core::askpending] against
-//! src/ask.ps1's Get-ChatqPendingAsk, under both PowerShells. The PowerShell
-//! side writes each case's transcript under a data folder of its own
-//! (`claude/projects/<folder>/<id>.jsonl`), as tests/vectors/run-live.ps1
-//! does, and so does this one. The zone is Korea Standard Time.
+//! native/vectors/ask-pending.json: [chatq_core::askpending] against the
+//! frozen answers of both PowerShells. Each case's transcript is written
+//! under a data folder of its own (`claude/projects/<folder>/<id>.jsonl`).
+//! The zone is Korea Standard Time.
 //!
 //! The PowerShell paths are Windows ones, so this runs only there.
 

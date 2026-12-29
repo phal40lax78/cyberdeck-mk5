@@ -1,6 +1,7 @@
-//! [Get-ClaudeLeftovers](src/providers.ps1): everything on disk that
-//! belongs to one chat and nothing else, in the order it lists them.
+//! A Claude chat's leftovers: everything on disk that
+//! belongs to one chat and nothing else, in the order they are listed.
 
+use super::guard;
 use crate::cutoff::get_json_string;
 use crate::tail::read_chunk_in;
 use chatq_core::fsx;
@@ -18,6 +19,11 @@ pub fn of(file: &Path, home: &Path, fl: Flavour) -> Vec<PathBuf> {
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
+    // it names files and folders: a stray `..jsonl` has the stem `.`, which
+    // would be every chat's
+    if !id_shaped(&id) {
+        return Vec::new();
+    }
     let dir = file.parent().map(Path::to_path_buf).unwrap_or_default();
     let mut out = vec![
         // subagents/, tool-results/
@@ -76,7 +82,17 @@ pub fn of(file: &Path, home: &Path, fl: Flavour) -> Vec<PathBuf> {
         }
     }
     out.extend(plans(file, &dir, home, fl));
+    // one reached through a link is not this home's ([guard::unlinked])
+    out.retain(|p| guard::unlinked(p, &[home]));
     out
+}
+
+/// Letters, digits, `-` and `_` alone, as a session's id is.
+pub fn id_shaped(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 /// The regular files of a folder, in Get-ChildItem's order ([list_dir]).

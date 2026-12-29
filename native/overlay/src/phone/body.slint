@@ -687,7 +687,7 @@ export component PhoneBody inherits Rectangle {
                                     }
                                     Tick {
                                         label: "Listen all the time";
-                                        tip: "For the phone board and new chats: without it the PC reads the phone only while an alert is out. A hidden PowerShell asks ntfy.sh every 20 s.";
+                                        tip: "For the phone board and new chats: without it the PC reads the phone only while an alert is out. The watcher stays running and asks ntfy.sh every 20 s.";
                                         on: PhoneUi.listen;
                                         enabled: PhoneUi.idle;
                                         toggled(on) => { PhoneUi.flag("Listen", on); }

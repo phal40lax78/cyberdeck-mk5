@@ -1,5 +1,5 @@
 //! [Poller] against a fake ntfy on loopback (a `TcpListener` thread), with
-//! the steps a closure or a recorder, and the acts either recorded or, for
+//! the acts either recorded or, for
 //! [super::super::replyact], run by a [Live] with its alerts captured.
 //! Nothing here reaches the network, and every case checks that the topic is
 //! in no log.
@@ -13,6 +13,7 @@ use chatq_core::culture::Culture;
 use chatq_core::fsx::try_lock;
 use chatq_core::jobstore::CONTINUE_TEXT;
 use chatq_core::paths::Paths;
+use chatq_core::phonejob::{BoardPlan, ReplyPlan, RequeuePlan};
 use chatq_core::time::{Flavour, stamp_utc};
 use chatq_core::wire::{Sealed, label_keys};
 use chatq_send::seal::{EXPAND_MAX, open_down, seal};
@@ -117,19 +118,17 @@ fn reply(aid: &str, act: &str, nonce: &str, more: Value) -> String {
     )
 }
 
-/// A message chatqd hands over: the board's `list`, its compose id `cid`.
+/// A board's act that can only be refused: an archive naming no chat.
 fn sealed(cid: &str) -> String {
-    composed(cid, "list", &format!("n-{cid}"), json!({}))
+    composed(cid, "archive", &format!("n-{cid}"), json!({}))
 }
 
-/// Closures stand in for the steps, and no act is expected of them.
-impl<F: FnMut(&str, &WatchState, Value) -> Outcome> Effects for F {
-    fn step(&mut self, op: &str, w: &WatchState, args: Value) -> Outcome {
-        self(op, w, args)
-    }
+/// For a poll of which no act is expected.
+struct NoAct;
 
+impl Effects for NoAct {
     fn act(&mut self, _: &mut WatchState, _: &Reply) -> Result<(), String> {
-        panic!("an act where only steps were expected");
+        panic!("an act for a batch with no candidate");
     }
 }
 
@@ -189,19 +188,6 @@ fn replies(ctx: &Ctx) -> Value {
     serde_json::from_str(&fs::read_to_string(ctx.p.replies()).unwrap()).unwrap()
 }
 
-/// A good answer: `w` as it came, `result`.
-fn good(w: &WatchState, result: Value) -> Outcome {
-    let Value::Object(m) = result else {
-        unreachable!()
-    };
-    Outcome::Ok(Box::new(w.clone()), m)
-}
-
-/// A poll whose steps are refused: a batch with no candidate makes none.
-fn no_step(op: &str, _: &WatchState, _: Value) -> Outcome {
-    panic!("a {op} step for a batch with no candidate");
-}
-
 #[test]
 fn escaping_is_escape_data_string() {
     assert_eq!(escape_data("AZaz09-._~"), "AZaz09-._~");
@@ -224,7 +210,7 @@ fn junk_is_logged_and_saved_with_no_step() {
     let mut w = WatchState::default();
     let now = Utc::now();
     assert_eq!(
-        p.poll(&ctx, &mut w, 15, &PollArgs::loop_poll(), now, &mut no_step),
+        p.poll(&ctx, &mut w, 15, &PollArgs::loop_poll(), now, &mut NoAct),
         0
     );
     let lines = log(&ctx, "replies.log");
@@ -259,21 +245,14 @@ fn junk_is_logged_and_saved_with_no_step() {
     // MinSeconds: too soon, nothing fetched
     let soon = now + TimeDelta::seconds(5);
     assert_eq!(
-        p.poll(&ctx, &mut w, 15, &PollArgs::loop_poll(), soon, &mut no_step),
+        p.poll(&ctx, &mut w, 15, &PollArgs::loop_poll(), soon, &mut NoAct),
         0
     );
     assert_eq!(fake.lines().len(), 1);
     // then from lastId, the handled ids passed over: a save, no line
     let later = now + TimeDelta::seconds(16);
     assert_eq!(
-        p.poll(
-            &ctx,
-            &mut w,
-            15,
-            &PollArgs::loop_poll(),
-            later,
-            &mut no_step
-        ),
+        p.poll(&ctx, &mut w, 15, &PollArgs::loop_poll(), later, &mut NoAct),
         0
     );
     assert_eq!(
@@ -292,7 +271,7 @@ fn since_comes_from_the_state() {
     let mut w = WatchState::default();
     let now = Utc::now();
     fs::write(ctx.p.replies(), r#"{"since": 1700000000}"#).unwrap();
-    Poller::default().poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), now, &mut no_step);
+    Poller::default().poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), now, &mut NoAct);
     // an empty batch writes lastPolledAt alone, once in 5 minutes
     let st = replies(&ctx);
     assert!(
@@ -300,7 +279,7 @@ fn since_comes_from_the_state() {
         "{st}"
     );
     fs::write(ctx.p.replies(), r#"{"since": 0}"#).unwrap();
-    Poller::default().poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), now, &mut no_step);
+    Poller::default().poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), now, &mut NoAct);
     let at = now.timestamp() - 60;
     let want = [
         format!("GET /{TOPIC}/json?poll=1&since=1700000000 HTTP/1.1"),
@@ -315,106 +294,6 @@ fn since_comes_from_the_state() {
     no_topic(&ctx);
 }
 
-#[test]
-fn a_candidate_goes_whole_to_one_reply_step() {
-    let body = [
-        msg("aaa1", "hello"),
-        msg("bbb1", &sealed("abcdefghij")),
-        msg("ccc1", "junk"),
-    ]
-    .join("\n");
-    let fake = Fake::body(body.as_bytes());
-    let ctx = ctx("candidate", Some(&fake.base));
-    let mut p = Poller::default();
-    let mut w = WatchState::default();
-    let now = Utc::now();
-    let calls = RefCell::new(Vec::new());
-    let mut step = |op: &str, w: &WatchState, args: Value| {
-        calls.borrow_mut().push((op.to_string(), args));
-        // the step's own, later PolledAt
-        let mut back = w.clone();
-        let mut c = back.poll_caches();
-        c.polled_at = Some(now + TimeDelta::seconds(3));
-        c.handled.add("from|the-step");
-        back.set_poll_caches(&c);
-        good(&back, json!({"acted": 2}))
-    };
-    assert_eq!(
-        p.poll(&ctx, &mut w, 15, &PollArgs::loop_poll(), now, &mut step),
-        2
-    );
-    let calls = calls.into_inner();
-    assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0].0, "reply");
-    assert_eq!(
-        calls[0].1,
-        json!({"text": body, "maxMessages": 10, "quick": false, "timeoutSec": 8})
-    );
-    let c = w.poll_caches();
-    assert_eq!(
-        c.polled_at.map(stamp_utc),
-        Some(stamp_utc(now)),
-        "chatqd's wins"
-    );
-    assert!(c.handled.contains("from|the-step"), "the step's W taken");
-    // chatqd wrote nothing of its own: the step logs and saves
-    assert!(log(&ctx, "replies.log").is_empty());
-    assert!(!ctx.p.replies().exists(), "lastId never moved by chatqd");
-    no_topic(&ctx);
-}
-
-#[test]
-fn a_failed_step_keeps_the_batch_and_backs_off() {
-    let fake = Fake::body(msg("bbb1", &sealed("abcdefghij")).as_bytes());
-    let ctx = ctx("step-fails", Some(&fake.base));
-    let mut p = Poller::default();
-    let mut w = WatchState::default();
-    let t0 = Utc::now();
-    let mut answer: Box<dyn Fn(&WatchState) -> Outcome> = Box::new(|_| Outcome::NoAnswer(5));
-    let tries = RefCell::new(0);
-    let at =
-        |p: &mut Poller, w: &mut WatchState, secs: i64, answer: &dyn Fn(&WatchState) -> Outcome| {
-            let mut step = |_: &str, w: &WatchState, _: Value| {
-                *tries.borrow_mut() += 1;
-                answer(w)
-            };
-            p.poll(
-                &ctx,
-                w,
-                0,
-                &PollArgs::loop_poll(),
-                t0 + TimeDelta::seconds(secs),
-                &mut step,
-            )
-        };
-    assert_eq!(at(&mut p, &mut w, 0, &*answer), 0);
-    assert_eq!(at(&mut p, &mut w, 30, &*answer), 0, "held a minute");
-    assert_eq!(*tries.borrow(), 1);
-    assert_eq!(
-        fake.lines().len(),
-        2,
-        "fetched each pass, as PowerShell polls"
-    );
-    at(&mut p, &mut w, 61, &*answer);
-    assert_eq!(*tries.borrow(), 2);
-    at(&mut p, &mut w, 61 + 119, &*answer);
-    assert_eq!(*tries.borrow(), 2, "then two minutes");
-    answer = Box::new(|w| good(w, json!({"acted": 1})));
-    assert_eq!(at(&mut p, &mut w, 61 + 121, &*answer), 1);
-    assert_eq!(
-        at(&mut p, &mut w, 61 + 122, &*answer),
-        1,
-        "reset by a good answer"
-    );
-    let said = "phone replies wait: a reply step failed - tried again in a minute or more";
-    assert_eq!(log(&ctx, "watcher.log"), [said], "once in 10 minutes");
-    assert!(
-        !ctx.p.replies().exists(),
-        "the batch kept: lastId never moved"
-    );
-    no_topic(&ctx);
-}
-
 /// A fake whose `n`th answer (from 0) is `bodies[n]`, the last one after.
 fn fake_of(bodies: Vec<String>) -> Fake {
     let n = Arc::new(Mutex::new(0usize));
@@ -424,87 +303,6 @@ fn fake_of(bodies: Vec<String>) -> Fake {
         *i += 1;
         ok(b.as_bytes())
     })
-}
-
-#[test]
-fn junk_is_still_saved_while_a_failed_step_holds() {
-    let fake = fake_of(vec![
-        msg("bbb1", &sealed("abcdefghij")),
-        msg("aaa1", "hello"),
-    ]);
-    let ctx = ctx("held-junk", Some(&fake.base));
-    let mut p = Poller::default();
-    let mut w = WatchState::default();
-    let t0 = Utc::now();
-    let mut fails = |_: &str, _: &WatchState, _: Value| Outcome::NoAnswer(5);
-    p.poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), t0, &mut fails);
-    // held for a minute: the next batch, junk only, is triaged natively
-    let t1 = t0 + TimeDelta::seconds(20);
-    assert_eq!(
-        p.poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), t1, &mut no_step),
-        0
-    );
-    assert_eq!(fake.lines().len(), 2);
-    assert_eq!(replies(&ctx)["lastId"], "aaa1");
-    let lines = log(&ctx, "replies.log");
-    assert!(
-        lines.len() == 1 && lines[0].starts_with("reply aaa1 refused - format: "),
-        "{lines:?}"
-    );
-    no_topic(&ctx);
-}
-
-#[test]
-fn a_save_only_powershell_makes_goes_to_a_text_step() {
-    // reply.hours as text 5.1 and 7 read as numbers their own ways: the
-    // since read is native, either save is PowerShell's
-    let fake = fake_of(vec![String::new(), msg("aaa1", "hello")]);
-    let ctx = ctx("ps-only-save", Some(&fake.base));
-    let mut cfg: Value =
-        serde_json::from_str(&fs::read_to_string(ctx.p.config()).unwrap()).unwrap();
-    cfg["reply"]["hours"] = json!("0x10");
-    fs::write(ctx.p.config(), cfg.to_string()).unwrap();
-    let calls = RefCell::new(Vec::new());
-    let mut step = |op: &str, w: &WatchState, args: Value| {
-        calls.borrow_mut().push((
-            op.to_string(),
-            args["text"].clone(),
-            w.poll_caches().saved_at,
-        ));
-        good(w, json!({"acted": 0}))
-    };
-    let mut p = Poller::default();
-    let mut w = WatchState::default();
-    let t0 = Utc::now();
-    // an empty batch: the lastPolledAt save, ChatqReplySavedAt as it was
-    p.poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), t0, &mut step);
-    // a junk batch: the lastId save
-    p.poll(
-        &ctx,
-        &mut w,
-        0,
-        &PollArgs::loop_poll(),
-        t0 + TimeDelta::seconds(20),
-        &mut step,
-    );
-    let calls = calls.into_inner();
-    assert_eq!(fake.lines().len(), 2, "{:?}", fake.seen());
-    assert_eq!(calls.len(), 2, "{calls:?}");
-    assert!(
-        calls.iter().all(|c| c.0 == "reply" && c.2.is_none()),
-        "{calls:?}"
-    );
-    assert_eq!(calls[0].1, "");
-    assert_eq!(calls[1].1, msg("aaa1", "hello"));
-    assert!(!ctx.p.replies().exists(), "chatqd wrote nothing");
-    assert!(
-        log(&ctx, "replies.log").is_empty(),
-        "the step logs the junk"
-    );
-    let said = log(&ctx, "watcher.log");
-    assert_eq!(said.len(), 1, "said once: {said:?}");
-    assert!(said[0].ends_with(" - PowerShell steps read the phone's replies"));
-    no_topic(&ctx);
 }
 
 #[test]
@@ -525,7 +323,7 @@ fn a_failed_fetch_is_logged_once_in_ten_minutes() {
                 0,
                 &PollArgs::loop_poll(),
                 t0 + TimeDelta::seconds(s),
-                &mut no_step,
+                &mut NoAct,
             );
         }
         let line = format!("poll failed: {why}");
@@ -550,7 +348,7 @@ fn a_slow_server_times_out_at_8_s() {
         0,
         &PollArgs::loop_poll(),
         Utc::now(),
-        &mut no_step,
+        &mut NoAct,
     );
     let s = t.elapsed().as_secs_f64();
     assert!((7.5..9.5).contains(&s), "{s} s");
@@ -581,54 +379,6 @@ fn the_loops_args_are_the_defaults_of_the_reply_poll() {
 }
 
 #[test]
-fn a_tick_asks_the_reply_step_for_its_own_args() {
-    let body = msg("bbb1", &sealed("abcdefghij"));
-    let fake = Fake::body(body.as_bytes());
-    let ctx = ctx("tick-args", Some(&fake.base));
-    let mut w = WatchState::default();
-    let calls = RefCell::new(Vec::new());
-    let mut step = |op: &str, w: &WatchState, args: Value| {
-        calls.borrow_mut().push((op.to_string(), args));
-        good(w, json!({"acted": 1}))
-    };
-    let mut p = Poller::default();
-    let polled = p.poll(&ctx, &mut w, 5, &tick_args(), Utc::now(), &mut step);
-    assert_eq!(polled, 1);
-    let calls = calls.into_inner();
-    assert_eq!(calls.len(), 1);
-    assert_eq!(calls[0].0, "reply");
-    assert_eq!(
-        calls[0].1,
-        json!({"text": body, "maxMessages": 2, "quick": true, "timeoutSec": 5})
-    );
-    no_topic(&ctx);
-}
-
-#[test]
-fn a_ps_only_fetch_step_takes_the_ticks_args_too() {
-    // replies.json in a shape only PowerShell reads: the step fetches itself
-    let fake = Fake::body(b"");
-    let ctx = ctx("tick-ps-only", Some(&fake.base));
-    fs::write(ctx.p.replies(), r#"[{"lastId": "x"}, {"lastId": "y"}]"#).unwrap();
-    let calls = RefCell::new(Vec::new());
-    let mut step = |op: &str, w: &WatchState, args: Value| {
-        calls.borrow_mut().push((op.to_string(), args));
-        good(w, json!({"acted": 0}))
-    };
-    let mut w = WatchState::default();
-    Poller::default().poll(&ctx, &mut w, 5, &tick_args(), Utc::now(), &mut step);
-    assert_eq!(
-        calls.into_inner(),
-        [(
-            "reply".to_string(),
-            json!({"fetch": true, "maxMessages": 2, "quick": true, "timeoutSec": 5})
-        )]
-    );
-    assert!(fake.lines().is_empty(), "the step fetches");
-    no_topic(&ctx);
-}
-
-#[test]
 fn the_fetch_takes_the_args_deadline() {
     let fake = Fake::start(|_| {
         thread::sleep(Duration::from_secs(4));
@@ -646,7 +396,7 @@ fn the_fetch_takes_the_args_deadline() {
         0,
         &args,
         Utc::now(),
-        &mut no_step,
+        &mut NoAct,
     );
     let s = t.elapsed().as_secs_f64();
     assert!((0.8..3.0).contains(&s), "{s} s");
@@ -678,7 +428,7 @@ fn redirects_are_followed_five_times() {
         0,
         &PollArgs::loop_poll(),
         Utc::now(),
-        &mut no_step,
+        &mut NoAct,
     );
     assert_eq!(fake.lines().len(), 4);
     assert_eq!(log(&ctx, "replies.log").len(), 1, "followed to the answer");
@@ -691,7 +441,7 @@ fn redirects_are_followed_five_times() {
         0,
         &PollArgs::loop_poll(),
         Utc::now(),
-        &mut no_step,
+        &mut NoAct,
     );
     assert_eq!(
         log(&ctx, "replies.log"),
@@ -713,7 +463,7 @@ fn five_hundred_junk_lines_make_one_line_and_one_save() {
         0,
         &PollArgs::loop_poll(),
         Utc::now(),
-        &mut no_step,
+        &mut NoAct,
     );
     assert_eq!(log(&ctx, "replies.log").len(), 1);
     assert_eq!(w.poll_caches().junk_log["format"].count, 499);
@@ -735,7 +485,7 @@ fn bad_utf8_is_read_with_replacements() {
         0,
         &PollArgs::loop_poll(),
         Utc::now(),
-        &mut no_step,
+        &mut NoAct,
     );
     let lines = log(&ctx, "replies.log");
     assert_eq!(lines.len(), 1);
@@ -758,7 +508,7 @@ fn a_failed_save_is_logged_and_marks_nothing() {
         0,
         &PollArgs::loop_poll(),
         Utc::now(),
-        &mut no_step,
+        &mut NoAct,
     );
     let lines = log(&ctx, "replies.log");
     assert_eq!(lines.len(), 2, "{lines:?}");
@@ -772,69 +522,124 @@ fn a_failed_save_is_logged_and_marks_nothing() {
     no_topic(&ctx);
 }
 
+/// What blocked.json says, and watcher.log's lines.
+fn blocked(ctx: &Ctx) -> (Value, Vec<String>) {
+    let why = read_json_raw(&ctx.p.blocked(), ctx.fl).and_then(|(_, t)| t.value);
+    (
+        why.map_or(Value::Null, |v| v["why"].clone()),
+        log(ctx, "watcher.log"),
+    )
+}
+
+/// A replies.json that does not read is left as it is: nothing is fetched or
+/// taken, watcher.log says it once and blocked.json holds it for the panel.
+/// Once it reads again, polling goes on and blocked.json goes.
 #[test]
-fn a_state_only_powershell_reads_goes_to_a_fetch_step() {
+fn a_state_that_does_not_read_is_left_alone_and_said_once() {
+    for (name, held) in [
+        ("unreadable", "{"),
+        ("list", r#"[{"lastId": "x"}, {"lastId": "y"}]"#),
+    ] {
+        let fake = Fake::body(msg("aaa1", &ping("n1")).as_bytes());
+        let ctx = ctx(name, Some(&fake.base));
+        fs::write(ctx.p.replies(), held).unwrap();
+        let (mut w, mut p) = (WatchState::default(), Poller::default());
+        let t0 = Utc::now();
+        let args = PollArgs::loop_poll();
+        for s in [0, 20, 40] {
+            let at = t0 + TimeDelta::seconds(s);
+            assert_eq!(p.poll(&ctx, &mut w, 0, &args, at, &mut NoAct), 0);
+        }
+        assert!(fake.lines().is_empty(), "{name}: not fetched");
+        assert_eq!(fs::read_to_string(ctx.p.replies()).unwrap(), held, "{name}");
+        assert_eq!(
+            blocked(&ctx),
+            (json!(STATE_LINE), vec![STATE_LINE.to_string()])
+        );
+        assert!(log(&ctx, "replies.log").is_empty() && !w.reply_seen("n1"));
+
+        alerts(&ctx, json!({}));
+        let mut rec = Rec::new(&ctx);
+        let at = t0 + TimeDelta::seconds(60);
+        assert_eq!(p.poll(&ctx, &mut w, 0, &args, at, &mut rec), 1, "{name}");
+        assert!(!ctx.p.blocked().exists(), "{name}");
+        no_topic(&ctx);
+    }
+}
+
+/// Replies switched off: nothing is kept from being read, so blocked.json
+/// goes and the panel says nothing of it.
+#[test]
+fn a_block_is_dropped_once_replies_are_off() {
     let fake = Fake::body(b"");
-    let ctx = ctx("ps-only", Some(&fake.base));
-    fs::write(ctx.p.replies(), r#"[{"lastId": "x"}, {"lastId": "y"}]"#).unwrap();
-    let calls = RefCell::new(Vec::new());
-    let mut step = |op: &str, w: &WatchState, args: Value| {
-        calls.borrow_mut().push((op.to_string(), args));
-        good(w, json!({"acted": 0}))
-    };
-    let mut p = Poller::default();
+    let ctx = ctx("off-unblocked", Some(&fake.base));
+    fs::create_dir_all(ctx.p.blocked().parent().unwrap()).unwrap();
+    fs::write(ctx.p.blocked(), r#"{"why":"w"}"#).unwrap();
+    fs::write(ctx.p.config(), "{}").unwrap();
     let mut w = WatchState::default();
-    let t0 = Utc::now();
-    p.poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), t0, &mut step);
-    p.poll(
-        &ctx,
-        &mut w,
-        0,
-        &PollArgs::loop_poll(),
-        t0 + TimeDelta::seconds(20),
-        &mut step,
-    );
-    let want = json!({"fetch": true, "maxMessages": 10, "quick": false, "timeoutSec": 8});
+    let args = PollArgs::loop_poll();
+    Poller::default().poll(&ctx, &mut w, 0, &args, Utc::now(), &mut NoAct);
+    assert!(!ctx.p.blocked().exists());
+    assert!(fake.lines().is_empty());
+}
+
+/// The same where reply.hours is no plain number: nothing is saved by it.
+#[test]
+fn hours_that_are_no_plain_number_stop_the_replies() {
+    let fake = Fake::body(msg("aaa1", &ping("n1")).as_bytes());
+    let ctx = ctx("odd-hours", Some(&fake.base));
+    alerts(&ctx, json!({}));
+    let mut cfg: Value =
+        serde_json::from_str(&fs::read_to_string(ctx.p.config()).unwrap()).unwrap();
+    cfg["reply"]["hours"] = json!("0x10");
+    fs::write(ctx.p.config(), cfg.to_string()).unwrap();
+    let before = fs::read_to_string(ctx.p.replies()).unwrap();
+    let mut w = WatchState::default();
+    let args = PollArgs::loop_poll();
+    Poller::default().poll(&ctx, &mut w, 0, &args, Utc::now(), &mut NoAct);
+    assert!(fake.lines().is_empty());
+    assert_eq!(fs::read_to_string(ctx.p.replies()).unwrap(), before);
     assert_eq!(
-        calls.into_inner(),
-        [
-            ("reply".to_string(), want.clone()),
-            ("reply".to_string(), want)
-        ]
+        blocked(&ctx),
+        (json!(HOURS_LINE), vec![HOURS_LINE.to_string()])
     );
-    assert!(fake.lines().is_empty(), "the step fetches");
-    let said = log(&ctx, "watcher.log");
-    assert_eq!(said.len(), 1, "said once: {said:?}");
-    assert!(said[0].ends_with(" - PowerShell steps read the phone's replies"));
     no_topic(&ctx);
 }
 
+/// The save comes before the act: a chatqd that dies between them leaves
+/// the message saved, and the next one does not do it again.
 #[test]
-fn a_state_that_does_not_read_is_a_poll_error() {
-    let fake = Fake::body(b"");
-    let ctx = ctx("unreadable", Some(&fake.base));
-    fs::write(ctx.p.replies(), "{").unwrap();
-    let mut w = WatchState::default();
-    Poller::default().poll(
-        &ctx,
-        &mut w,
-        0,
-        &PollArgs::loop_poll(),
-        Utc::now(),
-        &mut no_step,
+fn a_reply_saved_and_never_acted_on_is_not_taken_again() {
+    struct Dies;
+    impl Effects for Dies {
+        fn act(&mut self, _: &mut WatchState, _: &Reply) -> Result<(), String> {
+            panic!("chatqd dies here");
+        }
+    }
+    let line = msg("aaa1", &prompt("n1", TEXT));
+    let (_f, ctx) = prompt_ctx("dies-before-act", std::slice::from_ref(&line));
+    let died = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let args = PollArgs::loop_poll();
+        let mut w = WatchState::default();
+        Poller::default().poll(&ctx, &mut w, 0, &args, Utc::now(), &mut Dies)
+    }));
+    assert!(died.is_err() && queued(&ctx).is_empty());
+    // another chatqd, which remembers nothing, is served the same message
+    fs::write(ctx.p.replies(), {
+        let mut st = replies(&ctx);
+        st["lastId"] = Value::Null;
+        st.to_string()
+    })
+    .unwrap();
+    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
+    walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
+    assert!(rec.acts.is_empty(), "{:?}", rec.names());
+    assert!(queued(&ctx).is_empty());
+    assert_eq!(
+        log(&ctx, "replies.log").last().unwrap(),
+        "reply aaa1 refused - seen before"
     );
-    let lines = log(&ctx, "replies.log");
-    assert_eq!(lines.len(), 1);
-    assert!(
-        lines[0].starts_with("poll error: data/replies.json could not be read: "),
-        "{lines:?}"
-    );
-    assert!(fake.lines().is_empty());
-    assert!(
-        w.poll_caches().polled_at.is_some(),
-        "after PolledAt, as PowerShell's catch"
-    );
-    no_topic(&ctx);
+    no_text(&ctx);
 }
 
 #[test]
@@ -860,7 +665,7 @@ fn replies_off_or_a_key_that_will_not_open_polls_nothing() {
             0,
             &PollArgs::loop_poll(),
             Utc::now(),
-            &mut no_step,
+            &mut NoAct,
         );
         assert!(w.poll_caches().polled_at.is_none(), "{name}");
     }
@@ -880,7 +685,7 @@ fn the_ntfy_base_seam_stands_in_for_the_default_server_only() {
         0,
         &PollArgs::loop_poll(),
         t0,
-        &mut no_step,
+        &mut NoAct,
     );
     assert_eq!(seam.lines().len(), 1, "no server named: the seam's");
     let cfg = json!({"reply": {"on": true, "server": format!("{}/", named.base),
@@ -892,7 +697,7 @@ fn the_ntfy_base_seam_stands_in_for_the_default_server_only() {
         0,
         &PollArgs::loop_poll(),
         t0,
-        &mut no_step,
+        &mut NoAct,
     );
     assert_eq!(seam.lines().len(), 1);
     assert_eq!(named.lines().len(), 1, "config's server, its / trimmed");
@@ -951,7 +756,7 @@ fn the_relays_messages_are_asked_for_too_and_never_move_last_id() {
         r.0 = Ok(msg(K1, "junk") + "\n");
         r.1 = Ok(msg("aaa1", "junk"));
     });
-    p.poll(&ctx, &mut w, 0, &args, t0, &mut no_step);
+    p.poll(&ctx, &mut w, 0, &args, t0, &mut NoAct);
     assert_eq!(asked()[0], up(""));
     assert_eq!(replies(&ctx)["lastId"], "aaa1");
     // the relay's alone: lastId stays
@@ -959,51 +764,93 @@ fn the_relays_messages_are_asked_for_too_and_never_move_last_id() {
         r.0 = Ok(msg(K2, "junk") + "\n");
         r.1 = Ok(String::new());
     });
-    p.poll(&ctx, &mut w, 0, &args, at(20), &mut no_step);
+    p.poll(&ctx, &mut w, 0, &args, at(20), &mut NoAct);
     assert_eq!(asked()[0], up(K1));
     assert_eq!(replies(&ctx)["lastId"], "aaa1");
-    // ntfy down: the relay's message still goes to a step, and one the step
-    // did not record is asked for again
+    // ntfy down: the relay's message is still taken, and one that could
+    // not be saved is asked for again
     let k3 = "keep0000000000000000000000000003";
     RELAYED.with_borrow_mut(|r| {
         r.0 = Ok(msg(k3, &sealed("abcdefghij")) + "\n");
         r.1 = Err(Fail::Status(429));
     });
-    let texts = RefCell::new(Vec::new());
-    p.poll(
-        &ctx,
-        &mut w,
-        0,
-        &args,
-        at(40),
-        &mut |_: &str, w: &WatchState, a: Value| {
-            texts
-                .borrow_mut()
-                .push(a["text"].as_str().unwrap().to_string());
-            good(w, json!({"acted": 0}))
-        },
-    );
+    let held = try_lock(&ctx.p.replies_lock()).unwrap();
+    let mut rec = Rec::new(&ctx);
+    assert_eq!(p.poll(&ctx, &mut w, 0, &args, at(40), &mut rec), 0);
     assert_eq!(asked()[0], up(K2));
-    assert!(texts.borrow()[0].contains(k3), "{texts:?}");
-    let n = p.poll(
-        &ctx,
-        &mut w,
-        0,
-        &args,
-        at(60),
-        &mut |_: &str, w: &WatchState, _: Value| {
-            let mut w = w.clone();
-            let mut c = w.poll_caches();
-            c.handled.add(&format!("{TOPIC}|{k3}"));
-            w.set_poll_caches(&c);
-            good(&w, json!({"acted": 1}))
-        },
-    );
+    drop(held);
+    let n = p.poll(&ctx, &mut w, 0, &args, at(60), &mut rec);
     assert_eq!((n, asked()[0].clone()), (1, up(K2)));
     RELAYED.with_borrow_mut(|r| r.0 = Ok(String::new()));
-    p.poll(&ctx, &mut w, 0, &args, at(80), &mut no_step);
+    p.poll(&ctx, &mut w, 0, &args, at(80), &mut NoAct);
     assert_eq!(asked()[0], up(k3));
     no_topic(&ctx);
+}
+
+/// A look at the relay alone, between polls: every 2 s at most, never
+/// ntfy.sh. What it finds brings one poll forward, which reads it from the
+/// look; the same message, unrecorded, brings no second one.
+#[test]
+fn a_peek_asks_the_relay_alone_and_brings_one_poll_forward() {
+    let ctx = relay_ctx("peek");
+    let up = |id: &str| format!("{RELAY}/{TOPIC}/up?since={id}");
+    let mut p = Poller::with_fetch(relayed);
+    let mut w = WatchState::default();
+    let t0 = Utc::now();
+    let at = |s| t0 + TimeDelta::seconds(s);
+    let args = PollArgs::loop_poll();
+    RELAYED.with_borrow_mut(|r| (r.0, r.1) = (Ok(String::new()), Ok(String::new())));
+    p.poll(&ctx, &mut w, 6, &args, t0, &mut NoAct);
+    asked();
+    assert!(!p.peek(&ctx, at(1)));
+    assert!(!p.peek(&ctx, at(2)), "1 s after the last");
+    assert_eq!(asked(), [up("")]);
+    // nothing found: the poll keeps to its 6 s
+    p.poll(&ctx, &mut w, 6, &args, at(3), &mut NoAct);
+    assert!(asked().is_empty());
+    let held = msg(K1, &sealed("abcdefghij")) + "\n";
+    RELAYED.with_borrow_mut(|r| r.0 = Ok(held));
+    assert!(p.peek(&ctx, at(3)));
+    assert!(p.peek(&ctx, at(3)), "still there for the poll");
+    assert_eq!(asked(), [up("")]);
+    let lock = try_lock(&ctx.p.replies_lock()).unwrap();
+    let mut rec = Rec::new(&ctx);
+    assert_eq!(p.poll(&ctx, &mut w, 6, &args, at(3), &mut rec), 0);
+    let urls = asked();
+    assert_eq!(urls.len(), 1, "the relay is not asked again: {urls:?}");
+    assert!(!urls[0].starts_with(RELAY));
+    let said = log(&ctx, "replies.log");
+    assert!(said[0].contains(K1), "what the look read: {said:?}");
+    assert_ne!(replies(&ctx)["lastId"], K1, "a relay's id is no cursor");
+    drop(lock);
+    // it was not recorded: it waits for the next poll
+    assert!(!p.peek(&ctx, at(5)));
+    p.poll(&ctx, &mut w, 6, &args, at(6), &mut NoAct);
+    assert_eq!(asked(), [up("")]);
+    no_topic(&ctx);
+}
+
+#[test]
+fn a_peek_that_fails_rests_a_minute_and_has_a_days_worth() {
+    let ctx = relay_ctx("peek-rest");
+    let mut p = Poller::with_fetch(relayed);
+    let t0 = Utc::now();
+    let at = |s| t0 + TimeDelta::seconds(s);
+    RELAYED.with_borrow_mut(|r| r.0 = Err(Fail::Timeout));
+    let n = |p: &mut Poller, s| {
+        p.peek(&ctx, at(s));
+        asked().len()
+    };
+    assert_eq!((n(&mut p, 0), n(&mut p, 59), n(&mut p, 60)), (1, 0, 1));
+    assert!(p.kept.rest.is_none(), "the poll still asks the relay");
+    RELAYED.with_borrow_mut(|r| r.0 = Ok(String::new()));
+    p.kept.peek.day = (at(200).date_naive(), PEEKS_PER_DAY - 1);
+    assert_eq!((n(&mut p, 200), n(&mut p, 210)), (1, 0));
+    assert_eq!(n(&mut p, 200 + 86400), 1, "the next day");
+    // no relay: nothing to look at
+    let ctx = self::ctx("peek-none", None);
+    p.peek(&ctx, at(2 * 86400));
+    assert!(asked().is_empty());
 }
 
 #[test]
@@ -1019,7 +866,7 @@ fn a_relay_that_fails_is_left_alone_for_a_while_and_ntfy_still_asked() {
         });
         let mut both = |s| {
             let now = t0 + TimeDelta::seconds(s);
-            p.poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), now, &mut no_step);
+            p.poll(&ctx, &mut w, 0, &PollArgs::loop_poll(), now, &mut NoAct);
             asked().len()
         };
         assert_eq!((both(0), both(rest - 1), both(rest)), (2, 1, 2), "{fail:?}");
@@ -1044,7 +891,7 @@ fn a_proxy_asking_for_credentials_is_said_once() {
             0,
             &PollArgs::loop_poll(),
             t0 + TimeDelta::seconds(s),
-            &mut no_step,
+            &mut NoAct,
         );
     }
     let d = fs::read_to_string(ctx.p.log_dir().join("chatqd.log")).unwrap();
@@ -1055,17 +902,16 @@ fn a_proxy_asking_for_credentials_is_said_once() {
 }
 
 #[test]
-fn a_connect_the_system_refuses_is_left_to_the_ps_watcher() {
+fn a_connect_the_system_refuses_is_said_once_and_asked_again_later() {
     let ctx = ctx("forbidden", None);
     let mut seams = Seams::default();
     seams.connect_forbidden = true;
-    let mut p = Poller::new(&seams);
+    let mut p = Poller::new(&seams, Rc::default());
     let mut w = WatchState::default();
     let before = Utc::now() - TimeDelta::seconds(30);
     let mut c = w.poll_caches();
     c.polled_at = Some(before);
     w.set_poll_caches(&c);
-    assert!(!p.forbidden());
     assert_eq!(
         p.poll(
             &ctx,
@@ -1073,18 +919,102 @@ fn a_connect_the_system_refuses_is_left_to_the_ps_watcher() {
             15,
             &PollArgs::loop_poll(),
             Utc::now(),
-            &mut no_step
+            &mut NoAct
         ),
         0
     );
-    assert!(p.forbidden());
     assert_eq!(log(&ctx, "watcher.log"), [FORBIDDEN_LINE]);
     assert!(log(&ctx, "replies.log").is_empty(), "no poll failed: line");
-    // the PS watcher's first poll is not held back by this one
-    let c = w.poll_caches();
-    assert_eq!(c.polled_at.map(stamp_utc), Some(stamp_utc(before)));
+    // this poll counts, so the next comes no sooner than any other
+    assert!(w.poll_caches().polled_at.is_some_and(|at| at > before));
+    let later = Utc::now() + TimeDelta::seconds(30);
+    p.poll(&ctx, &mut w, 15, &PollArgs::loop_poll(), later, &mut NoAct);
+    assert_eq!(log(&ctx, "watcher.log"), [FORBIDDEN_LINE], "said once");
     assert!(!ctx.p.replies().exists(), "nothing saved");
+    let kept = fs::read_to_string(ctx.p.blocked()).expect("blocked.json");
+    assert!(kept.contains(FORBIDDEN_LINE), "{kept}");
     no_topic(&ctx);
+}
+
+/// One page for a firewall, and none by a chatqd that finds it said.
+#[test]
+fn a_firewall_is_paged_once() {
+    let ctx = ctx("forbidden-page", None);
+    let wire = crate::pager::fake::Fake::new();
+    let cfg = json!({"ntfy": {"topic": {"value": "t", "protected": false}}});
+    let pager = crate::pager::Pager::load(
+        &cfg,
+        Flavour::Core,
+        Culture::invariant(),
+        wire.clone(),
+        Arc::new(|_: &str| {}),
+    );
+    let said = |new| {
+        note_blocked(
+            &ctx,
+            Some(&pager),
+            FORBIDDEN_LINE,
+            "a firewall",
+            Utc::now(),
+            new,
+        )
+    };
+    said(true);
+    // and by a chatqd after this one, which meets it anew
+    said(true);
+    assert_eq!(wire.seen().len(), 1);
+}
+
+/// A page the firewall stops too is tried again, hourly, until one is sent;
+/// the toast needs no network and shows once.
+#[test]
+fn a_block_is_paged_again_until_a_page_gets_out() {
+    let mut ctx = ctx("forbidden-retry", None);
+    let dir = std::path::Path::new(&ctx.args.root).join("captured");
+    fs::create_dir_all(&dir).unwrap();
+    ctx.seams.alert_capture = Some(Capture::new(dir.clone()));
+    let cfg = json!({"ntfy": {"topic": {"value": "t", "protected": false}}});
+    let start = Utc::now();
+    let told = |wire: &Arc<crate::pager::fake::Fake>, minutes, new| {
+        // a pager of its own each time: its limit is by the real clock
+        let pager = crate::pager::Pager::load(
+            &cfg,
+            Flavour::Core,
+            Culture::invariant(),
+            wire.clone(),
+            Arc::new(|_: &str| {}),
+        );
+        let now = start + TimeDelta::minutes(minutes);
+        note_blocked(&ctx, Some(&pager), FORBIDDEN_LINE, "a firewall", now, new);
+        wire.seen().len()
+    };
+    let down = crate::pager::fake::Fake::failing();
+    assert_eq!(told(&down, 0, true), 1);
+    let up = crate::pager::fake::Fake::new();
+    assert_eq!(told(&up, 30, false), 0);
+    assert_eq!(told(&up, 61, false), 1);
+    assert_eq!(told(&up, 180, false), 1);
+    assert_eq!(records(&dir, "toast").len(), usize::from(cfg!(windows)));
+}
+
+/// A reply whose plan could not be made is not saved as spent: the next poll
+/// takes it.
+#[test]
+fn a_reply_that_could_not_be_planned_waits_for_the_next_poll() {
+    let read = reply(AID, "read", "n1", json!({}));
+    let (_f, ctx) = walk_ctx("walk-no-plan", &[msg("aaa1", &read)]);
+    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
+    let mut p = Poller {
+        no_plan: true,
+        ..Poller::default()
+    };
+    let args = PollArgs::loop_poll();
+    assert_eq!(p.poll(&ctx, &mut w, 0, &args, Utc::now(), &mut rec), 0);
+    assert!(rec.acts.is_empty());
+    assert!(!handled(&w, "aaa1") && !w.reply_seen("n1"));
+    p.no_plan = false;
+    assert_eq!(p.poll(&ctx, &mut w, 0, &args, Utc::now(), &mut rec), 1);
+    assert!(w.reply_seen("n1"));
 }
 
 /// What a poll asked for: the steps' args, and each act with the `lastId`
@@ -1093,10 +1023,7 @@ fn a_connect_the_system_refuses_is_left_to_the_ps_watcher() {
 struct Rec {
     p: Paths,
     path: std::path::PathBuf,
-    steps: Vec<Value>,
-    seen: Vec<WatchState>,
     acts: Vec<(String, String)>,
-    fail: bool,
 }
 
 impl Rec {
@@ -1104,10 +1031,7 @@ impl Rec {
         Rec {
             p: Paths::new(&ctx.args.root),
             path: ctx.p.replies(),
-            steps: Vec::new(),
-            seen: Vec::new(),
             acts: Vec::new(),
-            fail: false,
         }
     }
 
@@ -1117,41 +1041,43 @@ impl Rec {
 }
 
 impl Effects for Rec {
-    fn step(&mut self, op: &str, w: &WatchState, args: Value) -> Outcome {
-        assert_eq!(op, "reply");
-        self.steps.push(args);
-        self.seen.push(w.clone());
-        if self.fail {
-            Outcome::NoAnswer(5)
-        } else {
-            good(w, json!({"acted": 1}))
-        }
-    }
-
     fn act(&mut self, _: &mut WatchState, reply: &Reply) -> Result<(), String> {
         let what = match reply {
             Reply::Refused(say) => format!("refused: {say}"),
+            Reply::Turned(t) => format!("turned {}: {}", t.act, t.say.as_deref().unwrap_or("")),
             Reply::Act(t) => t.name.clone(),
             Reply::Push(cid, p) => format!("push {cid}: {}", p["op"].as_str().unwrap_or("")),
             Reply::Prompt(p) => {
                 let none = |_: &str, _: &str| false;
                 p.1.run(&self.p, Flavour::Desktop, Zone::Local, Utc::now(), none);
-                "prompt".to_string()
+                match &p.1 {
+                    ReplyPlan::Say { say, .. } => format!("prompt: {say}"),
+                    _ => "prompt".to_string(),
+                }
             }
             Reply::Requeue(r) => {
                 r.1.run(&self.p, &r.0, Flavour::Desktop, Zone::Local, Utc::now())
                     .unwrap();
-                "requeue".to_string()
+                match &r.1 {
+                    RequeuePlan::Say { say, .. } => format!("requeue: {say}"),
+                    _ => "requeue".to_string(),
+                }
             }
             Reply::Read(r) => format!("read {}", r.0),
             Reply::Status(_) => "status".to_string(),
-            Reply::Trusted => format!("trusted after {} steps", self.steps.len()),
-            Reply::Board(c) => format!("board {}", c.act),
+            Reply::Trusted => "trusted".to_string(),
+            Reply::Board(c) => match &c.plan {
+                crate::watch::boardact::Plan::Say(say) => format!("board {}: {say}", c.act),
+                _ => format!("board {}", c.act),
+            },
             Reply::Send(s) => {
                 let none = |_: &str, _: &str| false;
                 s.plan
                     .run(&self.p, Flavour::Desktop, Zone::Local, Utc::now(), none);
-                "send".to_string()
+                match &s.plan {
+                    BoardPlan::Refused { say, .. } => format!("send: {say}"),
+                    _ => "send".to_string(),
+                }
             }
         };
         let st: Value = serde_json::from_str(&fs::read_to_string(&self.path).unwrap()).unwrap();
@@ -1225,7 +1151,6 @@ fn a_push_act_is_chatqds_and_taken_once() {
         2,
         "the replay is taken off too"
     );
-    assert!(rec.steps.is_empty());
     assert_eq!(rec.names(), [format!("push {CID}: key")]);
     assert_eq!(log(&ctx, "replies.log"), ["compose aaa1 - push key"]);
     assert!(handled(&w, "aaa1") && handled(&w, "bbb1") && w.reply_seen("p1"));
@@ -1233,7 +1158,7 @@ fn a_push_act_is_chatqds_and_taken_once() {
 }
 
 #[test]
-fn a_push_act_after_a_listing_is_taken_before_the_step() {
+fn a_push_act_between_two_refused_messages_is_taken() {
     let (_f, ctx) = walk_ctx(
         "walk-prompt-push",
         &[
@@ -1247,13 +1172,10 @@ fn a_push_act_after_a_listing_is_taken_before_the_step() {
     );
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert_eq!(rec.names(), [format!("push {CID}: off")]);
-    assert_eq!(
-        rec.steps.len(),
-        1,
-        "the listing and the board are the step's"
-    );
-    assert!(w.reply_seen("p2") && !w.reply_seen("p3"));
+    let unread = "turned : a message came in that could not be read - nothing done";
+    let off = format!("push {CID}: off");
+    assert_eq!(rec.names(), [unread, off.as_str(), "turned : "]);
+    assert!(w.reply_seen("p2"));
     no_topic(&ctx);
 }
 
@@ -1287,7 +1209,6 @@ fn a_push_acts_rate_limit_count_is_logged_once() {
         1,
         "{lines:?}"
     );
-    assert_eq!(rec.steps.len(), 1);
 }
 
 #[test]
@@ -1298,7 +1219,6 @@ fn junk_then_a_ping_is_all_chatqds() {
     );
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 1);
-    assert!(rec.steps.is_empty());
     assert_eq!(
         rec.acts,
         [("ping".to_string(), "bbb1".to_string())],
@@ -1311,49 +1231,6 @@ fn junk_then_a_ping_is_all_chatqds() {
     assert!(handled(&w, "aaa1") && handled(&w, "bbb1") && w.reply_seen("N1"));
     assert_eq!(replies(&ctx)["alerts"][AID]["uses"], 1);
     no_topic(&ctx);
-}
-
-#[test]
-fn a_listing_after_a_ping_goes_to_the_step_alone() {
-    let listing = msg("bbb1", &sealed(AID));
-    let (_f, ctx) = walk_ctx(
-        "walk-ping-list",
-        &[msg("aaa1", &ping("n1")), listing.clone()],
-    );
-    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-    assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 2);
-    assert_eq!(rec.names(), ["ping"]);
-    let want = json!({"text": listing, "maxMessages": 9, "quick": false, "timeoutSec": 8});
-    assert_eq!(rec.steps, [want]);
-    assert!(handled(&rec.seen[0], "aaa1") && rec.seen[0].reply_seen("n1"));
-    assert_eq!(replies(&ctx)["lastId"], "aaa1", "not past the listing");
-    no_topic(&ctx);
-}
-
-#[test]
-fn what_stands_before_a_handed_over_message_goes_with_it() {
-    for (name, lines) in [
-        (
-            "walk-junk-prompt",
-            [msg("aaa1", "hello"), msg("bbb1", &sealed(AID))],
-        ),
-        (
-            "walk-prompt-ping",
-            [msg("aaa1", &sealed(AID)), msg("bbb1", &ping("n1"))],
-        ),
-    ] {
-        let (_f, ctx) = walk_ctx(name, &lines);
-        let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-        assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 1);
-        assert!(rec.acts.is_empty(), "{name}");
-        assert_eq!(rec.steps.len(), 1);
-        assert_eq!(rec.steps[0]["text"], lines.join("\n"), "{name}");
-        assert_eq!(rec.steps[0]["maxMessages"], 10);
-        assert!(log(&ctx, "replies.log").is_empty(), "the step's to log");
-        assert!(replies(&ctx)["lastId"].is_null(), "{name}");
-        assert!(w.poll_caches().handled.tags().is_empty());
-        no_topic(&ctx);
-    }
 }
 
 #[test]
@@ -1407,7 +1284,7 @@ fn a_reply_whose_save_is_locked_out_is_not_acted_on() {
     let _held = try_lock(&ctx.p.replies_lock()).unwrap();
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 0);
-    assert!(rec.acts.is_empty() && rec.steps.is_empty());
+    assert!(rec.acts.is_empty());
     assert_eq!(
         log(&ctx, "replies.log"),
         [
@@ -1416,47 +1293,6 @@ fn a_reply_whose_save_is_locked_out_is_not_acted_on() {
         ]
     );
     assert!(!handled(&w, "aaa1") && !w.reply_seen("n1"));
-    no_topic(&ctx);
-}
-
-#[test]
-fn a_save_only_powershell_makes_hands_the_ping_over() {
-    let line = msg("aaa1", &ping("n1"));
-    let (_f, ctx) = walk_ctx("walk-ps-only", std::slice::from_ref(&line));
-    let mut cfg: Value =
-        serde_json::from_str(&fs::read_to_string(ctx.p.config()).unwrap()).unwrap();
-    cfg["reply"]["hours"] = json!("0x10");
-    fs::write(ctx.p.config(), cfg.to_string()).unwrap();
-    let before = fs::read_to_string(ctx.p.replies()).unwrap();
-    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-    assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 1);
-    assert!(rec.acts.is_empty());
-    assert_eq!(rec.steps[0]["text"], line);
-    assert_eq!(fs::read_to_string(ctx.p.replies()).unwrap(), before);
-    assert!(!w.reply_seen("n1") && !handled(&w, "aaa1"));
-    no_topic(&ctx);
-}
-
-#[test]
-fn a_step_that_fails_keeps_the_rest_and_the_ping_is_not_repeated() {
-    let lines = [msg("aaa1", &ping("n1")), msg("bbb1", &sealed(AID))];
-    let (_f, ctx) = walk_ctx("walk-step-fails", &lines);
-    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-    rec.fail = true;
-    let mut p = Poller::default();
-    let t0 = Utc::now();
-    let args = PollArgs::loop_poll();
-    assert_eq!(p.poll(&ctx, &mut w, 0, &args, t0, &mut rec), 1);
-    assert_eq!(replies(&ctx)["lastId"], "aaa1");
-    // held: the ping is passed over, the listing waits
-    let at = |s| t0 + TimeDelta::seconds(s);
-    assert_eq!(p.poll(&ctx, &mut w, 0, &args, at(30), &mut rec), 0);
-    assert_eq!(rec.steps.len(), 1);
-    rec.fail = false;
-    assert_eq!(p.poll(&ctx, &mut w, 0, &args, at(61), &mut rec), 1);
-    assert_eq!(rec.names(), ["ping"], "once");
-    assert!(handled(&rec.seen[1], "aaa1"), "the step passes it over too");
-    assert_eq!(replies(&ctx)["alerts"][AID]["uses"], 1);
     no_topic(&ctx);
 }
 
@@ -1497,7 +1333,6 @@ fn a_refusal_and_an_unknown_act_are_chatqds_too() {
     let (_f, ctx) = walk_ctx("walk-refused", &lines);
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 2);
-    assert!(rec.steps.is_empty());
     let said = "refused: a reply came in that could not be read - nothing done";
     assert_eq!(rec.names(), [said]);
     assert_eq!(
@@ -1968,13 +1803,12 @@ fn the_same_message_twice_makes_one_job() {
     let later = t0 + TimeDelta::seconds(30);
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, later, &mut rec), 1);
     assert_eq!(rec.names(), ["prompt"]);
-    assert!(rec.steps.is_empty());
     assert_eq!(texts(&ctx), [TEXT]);
     no_text(&ctx);
 }
 
 #[test]
-fn two_seals_of_the_same_words_make_one_job_and_one_step() {
+fn two_seals_of_the_same_words_make_one_job() {
     let lines = [
         msg("aaa1", &prompt("n1", TEXT)),
         msg("bbb1", &prompt("n2", TEXT)),
@@ -1982,10 +1816,14 @@ fn two_seals_of_the_same_words_make_one_job_and_one_step() {
     let (_f, ctx) = prompt_ctx("prompt-twice", &lines);
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert_eq!(rec.names(), ["prompt"]);
-    assert_eq!(rec.steps.len(), 1, "the second is the step's to refuse");
-    assert_eq!(rec.steps[0]["text"], lines[1]);
-    assert!(!w.reply_seen("n2"));
+    assert_eq!(
+        rec.names(),
+        [
+            "prompt",
+            "prompt: the same reply is already queued as #1 - nothing queued"
+        ]
+    );
+    assert!(w.reply_seen("n2"));
     assert_eq!(texts(&ctx), [TEXT]);
     no_text(&ctx);
 }
@@ -2117,7 +1955,7 @@ fn a_prompt_for_a_chat_on_a_prompt_at_the_pc_says_it_waits() {
 }
 
 #[test]
-fn a_prompt_chatqd_cannot_judge_is_the_steps() {
+fn a_prompt_chatqd_cannot_judge_is_refused_in_words() {
     // a text that is no string; a job's endLen that is no number, so that
     // whether the chat moved on cannot be told
     for (text, unsure) in [(json!(5), false), (json!(TEXT), true)] {
@@ -2131,26 +1969,19 @@ fn a_prompt_chatqd_cannot_judge_is_the_steps() {
         }
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-        assert!(rec.acts.is_empty(), "{:?}", rec.names());
-        assert_eq!(rec.steps.len(), 1);
-        assert_eq!(rec.steps[0]["text"], line);
-        assert!(!w.reply_seen("n1"), "unsaved");
+        assert!(w.reply_seen("n1"));
+        if unsure {
+            assert_eq!(
+                rec.names(),
+                ["prompt: nothing queued: the chat cannot be read"]
+            );
+        } else {
+            assert_eq!(rec.names(), ["prompt"]);
+            assert_eq!(texts(&ctx), ["5"], "[string]5");
+        }
         let jobs = chatq_core::jobs::read_jobs(&ctx.p.queue_dir(), ctx.fl);
-        assert_eq!(jobs.len(), usize::from(unsure));
+        assert_eq!(jobs.len(), 1);
     }
-}
-
-#[test]
-fn a_prompt_after_a_handed_over_message_goes_with_it() {
-    let lines = [msg("aaa1", &sealed(AID)), msg("bbb1", &prompt("n1", TEXT))];
-    let (_f, ctx) = prompt_ctx("prompt-behind", &lines);
-    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-    walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty() && queued(&ctx).is_empty());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], lines.join("\n"));
-    assert!(!w.reply_seen("n1"));
-    no_text(&ctx);
 }
 
 #[test]
@@ -2217,7 +2048,6 @@ fn a_prompt_with_a_forged_tag_is_refused_and_makes_nothing() {
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
     assert!(!rec.names().contains(&"prompt"), "{:?}", rec.names());
-    assert!(rec.steps.is_empty());
     assert!(!ctx.p.queue_dir().exists(), "nothing written");
     let lines = log(&ctx, "replies.log");
     assert!(lines[0].starts_with("reply aaa1 refused - "), "{lines:?}");
@@ -2319,7 +2149,7 @@ fn a_retry_whose_save_is_locked_out_does_nothing_and_comes_again() {
     let t0 = Utc::now();
     let args = PollArgs::loop_poll();
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, t0, &mut rec), 0);
-    assert!(rec.acts.is_empty() && rec.steps.is_empty());
+    assert!(rec.acts.is_empty());
     assert_eq!(job_text(&ctx), before);
     assert!(!handled(&w, "aaa1") && !w.reply_seen("n1"));
     drop(held);
@@ -2331,24 +2161,22 @@ fn a_retry_whose_save_is_locked_out_does_nothing_and_comes_again() {
 }
 
 #[test]
-fn a_retry_chatqd_cannot_judge_goes_to_the_step_with_nothing_written() {
+fn a_retry_chatqd_cannot_judge_is_refused_and_leaves_the_job() {
     let line = msg("aaa1", &retry("n1"));
     let (_f, ctx) = prompt_ctx("requeue-unjudged", std::slice::from_ref(&line));
     finished(&ctx, "failed", json!({}));
-    // Set-ChatqJobState throws with no history
+    // a job with no history must not make the requeue fail
     let mut j = job_of(&ctx);
     j.as_object_mut().unwrap().remove("history");
     fs::write(ctx.p.queue_dir().join(format!("{JOB}.json")), j.to_string()).unwrap();
     let before = (job_text(&ctx), fs::read_to_string(ctx.p.replies()).unwrap());
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], line);
-    let after = (job_text(&ctx), fs::read_to_string(ctx.p.replies()).unwrap());
-    assert_eq!(after, before);
-    assert!(log(&ctx, "replies.log").is_empty() && log(&ctx, "jobs.log").is_empty());
-    assert!(!w.reply_seen("n1"));
+    let why = "cannot retry it from here: the job's file has no history";
+    assert_eq!(rec.names(), [format!("requeue: {why}")]);
+    assert_eq!(job_text(&ctx), before.0);
+    assert!(w.reply_seen("n1"));
+    assert_eq!(replies(&ctx)["lastId"], "aaa1");
     no_topic(&ctx);
 }
 
@@ -2376,7 +2204,6 @@ fn a_retry_forged_expired_or_used_up_writes_no_job() {
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
         assert!(!rec.names().contains(&"requeue"), "{name}");
-        assert!(rec.steps.is_empty(), "{name}");
         assert_eq!(job_text(&ctx), before, "{name}");
         let lines = log(&ctx, "replies.log");
         assert!(lines[0].starts_with("reply aaa1 refused - "), "{lines:?}");
@@ -2411,10 +2238,6 @@ struct Meddled<'c> {
 }
 
 impl Effects for Meddled<'_> {
-    fn step(&mut self, op: &str, _: &WatchState, _: Value) -> Outcome {
-        panic!("a step: {op}");
-    }
-
     fn act(&mut self, _: &mut WatchState, reply: &Reply) -> Result<(), String> {
         let Reply::Requeue(r) = reply else {
             panic!("another act");
@@ -2490,7 +2313,10 @@ fn a_requeue_counts_against_max_messages() {
     finished(&ctx, "failed", json!({}));
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     assert_eq!(walk(&ctx, &mut w, &tick_args(), &mut rec), 2);
-    assert_eq!(rec.names(), ["requeue", "requeue"]);
+    assert_eq!(
+        rec.names(),
+        ["requeue", "requeue: #4 is queued - nothing to retry"]
+    );
     assert_eq!(replies(&ctx)["lastId"], "bbb1");
     no_topic(&ctx);
 }
@@ -2579,7 +2405,6 @@ fn a_read_of_a_chat_waiting_on_a_question_sends_the_ask_with_no_step() {
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
         assert_eq!(rec.names(), [format!("read {AID}")], "{name}");
-        assert!(rec.steps.is_empty(), "{name}");
         no_topic(&ctx);
     }
 
@@ -2686,11 +2511,10 @@ fn a_status_is_chatqds_with_the_state_only_listening_too() {
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
     assert_eq!(rec.names(), ["status"]);
-    assert!(rec.steps.is_empty());
 }
 
 #[test]
-fn a_status_whose_lane_scan_fails_is_the_steps_unsaved() {
+fn a_status_whose_lane_scan_fails_is_answered_in_words() {
     let line = msg("aaa1", &reply(AID, "status", "n1", json!({})));
     let (_f, ctx) = walk_ctx("status-unscanned", std::slice::from_ref(&line));
     fs::write(ctx.p.state(), json!({"listening": true}).to_string()).unwrap();
@@ -2705,10 +2529,10 @@ fn a_status_whose_lane_scan_fails_is_the_steps_unsaved() {
     fs::write(ctx.p.queue_dir().join(format!("{JOB}.json")), j.to_string()).unwrap();
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], line);
-    assert!(!w.reply_seen("n1"), "handed over unsaved");
+    let why =
+        "cannot status it from here: the queue's limits could not be read in time - ask again";
+    assert_eq!(rec.names(), [format!("refused: {why}")]);
+    assert!(w.reply_seen("n1"));
 }
 
 #[test]
@@ -2790,7 +2614,7 @@ fn a_retry_that_will_not_write_after_the_save_stops_the_walk_with_no_push() {
 }
 
 /// PowerShell cannot close a job with no `history`, so chatqd says no such
-/// thing and hands it over; with one it closes it.
+/// thing: it refuses, and the job stays as it is. With one it closes it.
 #[test]
 fn an_answered_job_with_no_history_is_not_said_closed() {
     for bare in [false, true] {
@@ -2807,10 +2631,9 @@ fn an_answered_job_with_no_history_is_not_said_closed() {
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
         if bare {
-            assert!(rec.acts.is_empty(), "{:?}", rec.names());
-            assert_eq!(rec.steps.len(), 1);
-            assert_eq!(rec.steps[0]["text"], line);
-            assert!(!w.reply_seen("n1"), "handed over unsaved");
+            let why = "cannot allow it from here: the job's file has no history";
+            assert_eq!(rec.names(), [format!("requeue: {why}")]);
+            assert!(w.reply_seen("n1"));
             assert_eq!(job_of(&ctx)["state"], "needs-input");
         } else {
             assert_eq!(rec.names(), ["requeue"]);
@@ -2924,7 +2747,6 @@ fn a_send_is_queued_saved_first_then_acked_and_pushed() {
     // about the new job, and with no link to answer it by
     assert!(push[0].contains("notificationId=chatq-s-1"), "{push:?}");
     assert!(!push[0].contains("&url="), "{push:?}");
-    assert!(live.board_stale, "the next step drops the board it kept");
     no_text(&ctx);
 }
 
@@ -2947,14 +2769,13 @@ fn the_same_send_twice_makes_one_job() {
     let later = t0 + TimeDelta::seconds(30);
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, later, &mut rec), 1);
     assert_eq!(rec.names(), ["send"]);
-    assert!(rec.steps.is_empty());
     assert_eq!(texts(&ctx), [TEXT]);
     assert_eq!(replies(&ctx)["compose"].as_array().unwrap().len(), 1);
     no_text(&ctx);
 }
 
 #[test]
-fn two_seals_of_a_sends_words_make_one_job_and_one_step() {
+fn two_seals_of_a_sends_words_make_one_job() {
     let lines = [
         msg("aaa1", &send_of("n1", json!({}))),
         msg("bbb1", &send_of("n2", json!({}))),
@@ -2962,10 +2783,14 @@ fn two_seals_of_a_sends_words_make_one_job_and_one_step() {
     let (_f, ctx) = send_ctx("send-twice", &lines);
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert_eq!(rec.names(), ["send"]);
-    assert_eq!(rec.steps.len(), 1, "the second is the step's to refuse");
-    assert_eq!(rec.steps[0]["text"], lines[1]);
-    assert!(!w.reply_seen("n2"));
+    assert_eq!(
+        rec.names(),
+        [
+            "send",
+            "send: the same message is already queued as #1 - nothing queued"
+        ]
+    );
+    assert!(w.reply_seen("n2"));
     assert_eq!(texts(&ctx), [TEXT]);
     no_text(&ctx);
 }
@@ -2980,7 +2805,7 @@ fn a_send_whose_save_is_locked_out_makes_no_job() {
     let t0 = Utc::now();
     let args = PollArgs::loop_poll();
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, t0, &mut rec), 0);
-    assert!(rec.acts.is_empty() && rec.steps.is_empty() && queued(&ctx).is_empty());
+    assert!(rec.acts.is_empty() && queued(&ctx).is_empty());
     assert!(!handled(&w, "aaa1") && !w.reply_seen("n1"));
     // the message comes again, and is taken then
     drop(held);
@@ -3012,14 +2837,14 @@ fn a_sends_job_that_will_not_write_after_the_save_is_said_and_not_handed_over() 
     );
     let push = join_urls(&dir);
     assert!(push.len() == 1 && push[0].contains(said), "{push:?}");
-    assert!(!live.board_stale, "no job: the board still holds");
     no_text(&ctx);
 }
 
 #[test]
-fn a_send_powershell_would_refuse_is_one_step_and_no_save() {
+fn a_send_powershell_would_refuse_makes_no_job() {
     let line = msg("aaa1", &send_of("n1", json!({})));
     // planned, then refused by the save; then what is never planned
+    let mut got = Vec::new();
     for case in ["hour", "off", "expired", "short", "moved"] {
         let (_f, ctx) = send_ctx(&format!("send-refused-{case}"), std::slice::from_ref(&line));
         let mut st = replies(&ctx);
@@ -3045,35 +2870,36 @@ fn a_send_powershell_would_refuse_is_one_step_and_no_save() {
             }
         }
         fs::write(ctx.p.replies(), st.to_string()).unwrap();
-        let before = fs::read_to_string(ctx.p.replies()).unwrap();
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-        assert!(rec.acts.is_empty(), "{case}: {:?}", rec.names());
-        assert_eq!(rec.steps.len(), 1, "{case}");
-        assert_eq!(rec.steps[0]["text"], line, "{case}");
-        assert!(!w.reply_seen("n1"), "{case}: unsaved");
-        assert_eq!(
-            fs::read_to_string(ctx.p.replies()).unwrap(),
-            before,
-            "{case}"
-        );
+        got.push(format!("{case}: {}", rec.names().join(" | ")));
         assert!(queued(&ctx).is_empty(), "{case}");
         no_text(&ctx);
     }
+    assert_eq!(
+        got,
+        [
+            "hour: turned send: too many from the phone this hour - nothing done",
+            "off: turned send: the PC does not take chats from the phone - chatnotify -Compose on",
+            "expired: turned send: that list is out of date - refresh it",
+            "short: turned send: that list is out of date - refresh it",
+            "moved: send: that chat moved on at the PC - the list is out of date, refresh it"
+        ]
+    );
 }
 
 #[test]
-fn a_send_sealed_as_version_1_is_the_steps() {
-    // only a `push` may be `v` 1:
-    // [Unprotect-ChatqComposeMessage](src/phone-down.ps1) refuses this one
+fn a_send_sealed_as_version_1_is_refused() {
+    // only a `push` may be `v` 1: the sealed message's opening refuses this
+    // one
     let line = msg("aaa1", &send_of("n1", json!({"v": 1})));
     let (_f, ctx) = send_ctx("send-v1", std::slice::from_ref(&line));
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], line);
-    assert!(!w.reply_seen("n1"), "unsaved");
+    assert_eq!(
+        rec.names(),
+        ["turned : a message came in that could not be read - nothing done"]
+    );
     assert!(queued(&ctx).is_empty());
     no_text(&ctx);
 }
@@ -3130,6 +2956,8 @@ fn a_continue_is_queued_saved_first_marked_acked_and_pushed() {
     let mark = fs::read_to_string(ctx.p.auto_dir().join("s-1_lim-1.json")).unwrap();
     let mark: Value = serde_json::from_str(&mark).unwrap();
     assert_eq!(mark["answer"], "continue");
+    assert_eq!(mark["source"], "phone");
+    assert_eq!(mark["sessionId"], "s-1");
     assert_eq!(mark["seq"], json!([1]));
     let st = replies(&ctx);
     assert_eq!(st["compose"][0]["act"], "continue");
@@ -3152,7 +2980,6 @@ fn a_continue_is_queued_saved_first_marked_acked_and_pushed() {
     let push = join_urls(&dir);
     assert!(push.len() == 1 && push[0].contains(CONTINUED), "{push:?}");
     assert!(!push[0].contains("&url="), "{push:?}");
-    assert!(live.board_stale, "the next step drops the board it kept");
     no_topic(&ctx);
 }
 
@@ -3177,44 +3004,29 @@ fn the_same_continue_twice_makes_one_job() {
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, later, &mut rec), 1);
     // the busy check would hide a broken replay check in the job count alone
     assert_eq!(rec.names(), ["send"]);
-    assert!(rec.steps.is_empty());
     assert_eq!(replies(&ctx)["compose"].as_array().unwrap().len(), 1);
     assert_eq!(texts(&ctx), [CONTINUE_TEXT]);
     no_topic(&ctx);
 }
 
-/// A second continue of a chat finds the first one's job: it is the step's to
-/// refuse, which is told to drop the board it kept.
-#[cfg(windows)]
+/// A second continue of a chat finds the first one's job, and says so.
 #[test]
-fn a_second_continue_of_a_chat_is_the_steps() {
-    const STUB: &str = r#"param([string]$In, [string]$Out, [string]$Watcher, [string]$WatcherStart, [string]$Seams)
-Copy-Item -LiteralPath $In -Destination (Join-Path $PSScriptRoot 'asked.json')
-$req = [IO.File]::ReadAllText($In) | ConvertFrom-Json
-$o = @{ v = 1; ok = $true; error = $null; w = $req.w; result = @{ acted = 0 } }
-[IO.File]::WriteAllText($Out, ($o | ConvertTo-Json -Depth 12))
-"#;
+fn a_second_continue_of_a_chat_is_refused_in_words() {
     let lines = [
         msg("aaa1", &continue_of("n1")),
         msg("bbb1", &continue_of("n2")),
     ];
-    let (_f, mut ctx) = continue_ctx("go-twice", &lines);
-    captured(&mut ctx);
-    let windows = std::env::var("SystemRoot").unwrap();
-    ctx.args.ps = format!(r"{windows}\System32\WindowsPowerShell\v1.0\powershell.exe");
-    let script = ctx.p.native_step();
-    fs::create_dir_all(script.parent().unwrap()).unwrap();
-    fs::write(&script, STUB).unwrap();
-    let mut w = WatchState {
-        started_at: stamp_utc(Utc::now()),
-        ..Default::default()
-    };
-    Live::new(&ctx).poll(&mut w, 0, &PollArgs::loop_poll());
-    let asked = fs::read_to_string(script.parent().unwrap().join("asked.json")).unwrap();
-    let asked: Value = serde_json::from_str(&asked).unwrap();
-    assert_eq!(asked["args"]["text"], lines[1]);
-    assert_eq!(asked["args"]["dropBoard"], true);
-    assert!(w.reply_seen("n1") && !w.reply_seen("n2"));
+    let (_f, ctx) = continue_ctx("go-twice", &lines);
+    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
+    walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
+    assert_eq!(
+        rec.names(),
+        [
+            "send",
+            "send: #1 is queued for that chat already - nothing queued"
+        ]
+    );
+    assert!(w.reply_seen("n1") && w.reply_seen("n2"));
     assert_eq!(texts(&ctx), [CONTINUE_TEXT]);
     no_topic(&ctx);
 }
@@ -3229,7 +3041,7 @@ fn a_continue_whose_save_is_locked_out_makes_no_job() {
     let t0 = Utc::now();
     let args = PollArgs::loop_poll();
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, t0, &mut rec), 0);
-    assert!(rec.acts.is_empty() && rec.steps.is_empty() && queued(&ctx).is_empty());
+    assert!(rec.acts.is_empty() && queued(&ctx).is_empty());
     assert!(!ctx.p.auto_dir().exists() && !w.reply_seen("n1"));
     // the message comes again, and is taken then
     drop(held);
@@ -3254,7 +3066,6 @@ fn a_continues_job_that_will_not_write_after_the_save_is_said_and_marks_nothing(
     assert!(said.starts_with("nothing queued: "), "{said}");
     assert_eq!(downs(&dir)[0]["ok"], false);
     assert!(!ctx.p.auto_dir().exists(), "no job, no mark");
-    assert!(!live.board_stale);
     no_topic(&ctx);
 }
 
@@ -3275,19 +3086,19 @@ fn a_cut_off_that_cannot_be_marked_for_its_folder_says_nothing_of_it() {
 }
 
 #[test]
-fn a_continue_of_a_chat_that_moved_on_is_one_step_and_no_save() {
+fn a_continue_of_a_chat_that_moved_on_is_refused_in_words() {
     let line = msg("aaa1", &continue_of("n1"));
     let (_f, ctx) = continue_ctx("go-moved", std::slice::from_ref(&line));
     let mut st = replies(&ctx);
     st["picks"][HANDLE]["at"] = stamp_utc(Utc::now() - TimeDelta::minutes(30)).into();
     fs::write(ctx.p.replies(), st.to_string()).unwrap();
-    let before = fs::read_to_string(ctx.p.replies()).unwrap();
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], line);
-    assert_eq!(fs::read_to_string(ctx.p.replies()).unwrap(), before);
+    assert_eq!(
+        rec.names(),
+        ["send: that chat moved on at the PC - the list is out of date, refresh it"]
+    );
+    assert!(w.reply_seen("n1"));
     assert!(queued(&ctx).is_empty() && !ctx.p.auto_dir().exists());
     no_topic(&ctx);
 }
@@ -3300,9 +3111,6 @@ fn a_cut_off_that_will_not_read_is_said_before_the_words() {
     use crate::watch::replyact::Phone;
     struct Turned<'h, 'c, 'x>(Phone<'h, 'c>, &'x Ctx);
     impl Effects for Turned<'_, '_, '_> {
-        fn step(&mut self, op: &str, w: &WatchState, args: Value) -> Outcome {
-            no_step(op, w, args)
-        }
         fn act(&mut self, w: &mut WatchState, reply: &Reply) -> Result<(), String> {
             cut_off(
                 self.1,
@@ -3316,7 +3124,6 @@ fn a_cut_off_that_will_not_read_is_said_before_the_words() {
     let mut live = Live::new(&ctx);
     let phone = Phone {
         live: &mut live,
-        pass: 1,
         quick: false,
         job: None,
     };
@@ -3338,44 +3145,6 @@ fn a_cut_off_that_will_not_read_is_said_before_the_words() {
         "{lines:?}"
     );
     assert_eq!(lines[2], format!("-> {CONTINUED}"));
-}
-
-/// Through [Phone::step](super::super::replyact) itself, over a real
-/// PowerShell whose step only says what it was told.
-#[cfg(windows)]
-#[test]
-fn a_step_after_a_send_is_told_to_drop_the_board_once() {
-    use crate::watch::replyact::Phone;
-    const STUB: &str = r#"param([string]$In, [string]$Out, [string]$Watcher, [string]$WatcherStart, [string]$Seams)
-$req = [IO.File]::ReadAllText($In) | ConvertFrom-Json
-$r = @{ acted = 0; told = [bool]$req.args.dropBoard }
-$o = @{ v = 1; ok = $true; error = $null; w = $req.w; result = $r }
-[IO.File]::WriteAllText($Out, ($o | ConvertTo-Json -Depth 12))
-"#;
-    let mut ctx = ctx("step-drop-board", None);
-    let windows = std::env::var("SystemRoot").unwrap();
-    ctx.args.ps = format!(r"{windows}\System32\WindowsPowerShell\v1.0\powershell.exe");
-    let script = ctx.p.native_step();
-    fs::create_dir_all(script.parent().unwrap()).unwrap();
-    fs::write(&script, STUB).unwrap();
-    let w = WatchState {
-        started_at: stamp_utc(Utc::now()),
-        ..Default::default()
-    };
-    let mut live = Live::new(&ctx);
-    live.board_stale = true;
-    let mut phone = Phone {
-        live: &mut live,
-        pass: 1,
-        quick: false,
-        job: None,
-    };
-    let mut told = || match phone.step("reply", &w, json!({})) {
-        Outcome::Ok(_, result) => result["told"].clone(),
-        other => panic!("{other:?}"),
-    };
-    assert_eq!(told(), true);
-    assert_eq!(told(), false, "the step that answered has dropped it");
 }
 
 #[test]
@@ -3402,7 +3171,6 @@ fn a_send_with_a_forged_tag_writes_nothing() {
     );
     assert!(!ctx.p.queue_dir().exists(), "nothing written");
     // junk, refused at its tag: the line that says so, and no step
-    assert!(rec.steps.is_empty());
     let lines = log(&ctx, "replies.log");
     assert!(
         lines.len() == 1 && lines[0].contains(" aaa1 refused - "),
@@ -3457,53 +3225,6 @@ fn a_sends_rate_limit_count_toasts_once_a_day() {
     let logged = log(&ctx, "replies.log");
     let limited = |l: &&String| l.starts_with("the phone was rate limited");
     assert_eq!(logged.iter().filter(limited).count(), 2, "{logged:?}");
-}
-
-/// The step shows the day's rate limit toast, and chatqd's own of a send
-/// after it is held back; the next step is told that time.
-#[cfg(windows)]
-#[test]
-fn the_rate_limit_toast_is_one_clock_across_chatqd_and_the_step() {
-    use crate::watch::replyact::Phone;
-    const STUB: &str = r#"param([string]$In, [string]$Out, [string]$Watcher, [string]$WatcherStart, [string]$Seams)
-$req = [IO.File]::ReadAllText($In) | ConvertFrom-Json
-$r = @{ acted = 0; told = [bool]$req.args.limitedAt; limitedAt = (Get-Date).ToUniversalTime().ToString('o') }
-$o = @{ v = 1; ok = $true; error = $null; w = $req.w; result = $r }
-[IO.File]::WriteAllText($Out, ($o | ConvertTo-Json -Depth 12))
-"#;
-    let lines = [msg("aaa1", &send_of("n1", json!({"rl": 3})))];
-    let (_f, mut ctx) = send_ctx("step-rl", &lines);
-    let dir = captured(&mut ctx);
-    let windows = std::env::var("SystemRoot").unwrap();
-    ctx.args.ps = format!(r"{windows}\System32\WindowsPowerShell\v1.0\powershell.exe");
-    let script = ctx.p.native_step();
-    fs::create_dir_all(script.parent().unwrap()).unwrap();
-    fs::write(&script, STUB).unwrap();
-    let mut w = WatchState {
-        started_at: stamp_utc(Utc::now()),
-        ..Default::default()
-    };
-    let mut live = Live::new(&ctx);
-    let told = |live: &mut Live, w: &WatchState| {
-        let mut phone = Phone {
-            live,
-            pass: 1,
-            quick: false,
-            job: None,
-        };
-        match phone.step("reply", w, json!({})) {
-            Outcome::Ok(_, result) => result["told"].clone(),
-            other => panic!("{other:?}"),
-        }
-    };
-    assert_eq!(told(&mut live, &w), false, "no toast yet");
-    live.poll(&mut w, 0, &PollArgs::loop_poll());
-    assert_eq!(texts(&ctx), [TEXT]);
-    let toasted = records(&dir, "toast")
-        .into_iter()
-        .any(|t| t["title"] == "Phone replies rate limited");
-    assert!(!toasted, "the step showed the day's");
-    assert_eq!(told(&mut live, &w), true);
 }
 
 // ------------------------------------------------------------------ a new chat
@@ -3609,7 +3330,6 @@ fn a_new_chat_is_queued_saved_first_then_acked_and_pushed() {
         "{push}"
     );
     assert!(!push.contains("&url="), "{push}");
-    assert!(live.board_stale, "the next step drops the board it kept");
     no_text(&ctx);
 }
 
@@ -3627,7 +3347,6 @@ fn a_new_chat_takes_its_folder_from_the_handle_and_its_mode_from_config() {
     fs::write(ctx.p.config(), cfg.to_string()).unwrap();
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.steps.is_empty());
     assert_eq!(texts(&ctx), [TEXT]);
     let j = &queued(&ctx)[0].0;
     let root = std::path::absolute(&ctx.args.root).unwrap();
@@ -3681,7 +3400,6 @@ fn the_same_new_twice_makes_one_chat() {
     let later = t0 + TimeDelta::seconds(30);
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, later, &mut rec), 1);
     assert_eq!(rec.names(), ["send"]);
-    assert!(rec.steps.is_empty());
     assert_eq!(texts(&ctx), [TEXT]);
     assert_eq!(replies(&ctx)["compose"].as_array().unwrap().len(), 1);
     no_text(&ctx);
@@ -3698,7 +3416,7 @@ fn a_new_chat_whose_save_is_locked_out_makes_no_job() {
     let t0 = Utc::now();
     let args = PollArgs::loop_poll();
     assert_eq!(p.poll(&ctx, &mut w, 0, &args, t0, &mut rec), 0);
-    assert!(rec.acts.is_empty() && rec.steps.is_empty() && queued(&ctx).is_empty());
+    assert!(rec.acts.is_empty() && queued(&ctx).is_empty());
     assert!(!handled(&w, "aaa1") && !w.reply_seen("n1"));
     drop(held);
     let later = t0 + TimeDelta::seconds(30);
@@ -3735,14 +3453,14 @@ fn a_new_chats_job_that_will_not_write_after_the_save_is_said_and_not_handed_ove
         push.contains("no new chat queued - the folder could not be used"),
         "{push}"
     );
-    assert!(!live.board_stale, "no job: the board still holds");
     no_text(&ctx);
 }
 
 #[test]
-fn a_new_chat_powershell_would_refuse_is_one_step_and_no_save() {
+fn a_new_chat_powershell_would_refuse_makes_no_job() {
     let line = msg("aaa1", &new_of("n1", json!({})));
     // planned, then refused by the save; then what is never planned
+    let mut got = Vec::new();
     for case in [
         "sixth", "changes", "off", "expired", "kind", "gone", "share", "held", "empty",
     ] {
@@ -3771,28 +3489,43 @@ fn a_new_chat_powershell_would_refuse_is_one_step_and_no_save() {
                 st["picks"][HANDLE]["expires"] = past.into();
             }
             "kind" => st["picks"][HANDLE]["kind"] = "chat".into(),
-            "gone" => st["picks"][HANDLE]["cwd"] = "C:\\no\\such\\folder-of-chatq".into(),
+            "gone" => {
+                let gone = if cfg!(windows) {
+                    "C:\\no\\such\\folder-of-chatq"
+                } else {
+                    "/no/such/folder-of-chatq"
+                };
+                st["picks"][HANDLE]["cwd"] = gone.into();
+            }
+            // a share is a path on Windows alone
+            "share" if !cfg!(windows) => continue,
             "share" => st["picks"][HANDLE]["cwd"] = "\\\\localhost\\nowhere".into(),
             // the neutral title's mark could not be written
             "held" => fs::write(ctx.p.held_titles(), "[1]").unwrap(),
             _ => {}
         }
         fs::write(ctx.p.replies(), st.to_string()).unwrap();
-        let before = fs::read_to_string(ctx.p.replies()).unwrap();
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-        assert!(rec.acts.is_empty(), "{case}: {:?}", rec.names());
-        assert_eq!(rec.steps.len(), 1, "{case}");
-        assert_eq!(rec.steps[0]["text"], line, "{case}");
-        assert!(!w.reply_seen("n1"), "{case}: unsaved");
-        assert_eq!(
-            fs::read_to_string(ctx.p.replies()).unwrap(),
-            before,
-            "{case}"
-        );
+        got.push(format!("{case}: {}", rec.names().join(" | ")));
         assert!(queued(&ctx).is_empty(), "{case}");
         no_text(&ctx);
     }
+    let want: Vec<&str> = [
+        "sixth: turned new: too many from the phone this hour - nothing done",
+        "changes: turned new: too many from the phone this hour - nothing done",
+        "off: turned new: the PC does not take chats from the phone - chatnotify -Compose on",
+        "expired: turned new: that list is out of date - refresh it",
+        "kind: turned new: that list is out of date - refresh it",
+        "gone: send: that folder is gone - nothing queued",
+        "share: send: that folder is gone - nothing queued",
+        "held: send: nothing queued: a held-titles.json it cannot rewrite",
+        "empty: send: an empty message - nothing queued",
+    ]
+    .into_iter()
+    .filter(|l| cfg!(windows) || !l.starts_with("share:"))
+    .collect();
+    assert_eq!(got, want);
 }
 
 #[test]
@@ -3810,7 +3543,6 @@ fn a_new_chat_with_a_forged_tag_writes_nothing() {
     assert_eq!(after["seen"], json!({}));
     assert_eq!(after["compose"], json!([]));
     assert!(!ctx.p.queue_dir().exists(), "nothing written");
-    assert!(rec.steps.is_empty());
     no_text(&ctx);
 }
 
@@ -3875,7 +3607,6 @@ fn a_boards_status_is_acked_with_the_report_and_never_pushed() {
         assert!(said.starts_with("chatq \u{00B7} 0 queued"), "{said}");
         assert_eq!(log(&ctx, "replies.log")[0], "compose aaa1 - status");
         assert!(join_urls(&dir).is_empty(), "no push");
-        assert!(!live.board_stale, "status leaves the board");
         assert_eq!(replies(&ctx)["compose"][0]["act"], "status");
         assert!(w.reply_seen("n1"));
     }
@@ -3905,7 +3636,7 @@ fn a_boards_status_with_the_days_down_messages_used_does_nothing() {
 }
 
 #[test]
-fn a_boards_status_whose_lane_scan_fails_is_the_steps_unsaved() {
+fn a_boards_status_whose_lane_scan_fails_is_answered_in_words() {
     let line = msg("aaa1", &board_status("n1", json!({})));
     let (_f, ctx) = send_ctx("board-status-unscanned", std::slice::from_ref(&line));
     fs::write(ctx.p.state(), json!({"listening": true}).to_string()).unwrap();
@@ -3918,14 +3649,12 @@ fn a_boards_status_whose_lane_scan_fails_is_the_steps_unsaved() {
     let mut j = job_of(&ctx);
     j["home"] = json!(home.to_str());
     fs::write(ctx.p.queue_dir().join(format!("{JOB}.json")), j.to_string()).unwrap();
-    let before = fs::read(ctx.p.replies()).unwrap();
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], line);
-    assert!(!w.reply_seen("n1"));
-    assert_eq!(fs::read(ctx.p.replies()).unwrap(), before);
+    let why =
+        "cannot status it from here: the queue's limits could not be read in time - ask again";
+    assert_eq!(rec.names(), [format!("board status: {why}")]);
+    assert!(w.reply_seen("n1"));
 }
 
 #[test]
@@ -3959,7 +3688,6 @@ fn a_send_after_a_status_and_a_push_in_capitals_starts_no_step() {
         rec.names(),
         ["board STATUS", &format!("push {CID}: nope"), "send"]
     );
-    assert!(rec.steps.is_empty(), "{:?}", rec.steps);
 }
 
 // ------------------------------------------------ the board's job buttons
@@ -4007,21 +3735,15 @@ fn a_boards_skip_is_acked_by_its_number_and_pushed_with_a_link() {
     let push = join_urls(&dir);
     assert_eq!(push.len(), 1, "{push:?}");
     assert!(push[0].contains("&url="), "{push:?}");
-    assert!(live.board_stale);
 }
 
 #[test]
-fn a_boards_button_naming_a_fraction_is_the_steps_unsaved() {
-    let (_f, ctx, _dir, message) = board_job("board-skip-n", "skip", "queued", json!(4.5));
-    let before = fs::read(ctx.p.replies()).unwrap();
+fn a_boards_button_naming_a_fraction_reads_it_as_powershells_int() {
+    let (_f, ctx, _dir, _) = board_job("board-skip-n", "skip", "queued", json!(4.5));
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], msg("aaa1", &message));
-    assert!(!w.reply_seen("n1"));
-    assert_eq!(fs::read(ctx.p.replies()).unwrap(), before);
-    assert_eq!(job_of(&ctx)["state"], "queued");
+    assert_eq!(rec.names(), ["board skip"]);
+    assert!(w.reply_seen("n1"));
 }
 
 #[test]
@@ -4045,9 +3767,6 @@ fn a_boards_button_on_a_job_changed_since_the_plan_writes_nothing() {
     use crate::watch::replyact::Phone;
     struct Turned<'h, 'c, 'x>(Phone<'h, 'c>, &'x Ctx, Option<&'static str>);
     impl Effects for Turned<'_, '_, '_> {
-        fn step(&mut self, op: &str, w: &WatchState, args: Value) -> Outcome {
-            no_step(op, w, args)
-        }
         fn act(&mut self, w: &mut WatchState, reply: &Reply) -> Result<(), String> {
             let file = self.1.p.queue_dir().join(format!("{JOB}.json"));
             match self.2 {
@@ -4084,7 +3803,6 @@ fn a_boards_button_on_a_job_changed_since_the_plan_writes_nothing() {
         let mut live = Live::new(&ctx);
         let phone = Phone {
             live: &mut live,
-            pass: 1,
             quick: false,
             job: None,
         };
@@ -4157,7 +3875,6 @@ fn a_boards_answer_goes_to_the_hook_and_is_acked_with_no_push() {
         "{said}"
     );
     assert!(join_urls(&dir).is_empty(), "no push");
-    assert!(live.board_stale);
     assert_eq!(w.take_ask_sent(ASKED).unwrap()["Title"], "start the build");
 }
 
@@ -4177,16 +3894,16 @@ fn a_boards_answer_refused_is_acked_and_pushed_with_no_link() {
 }
 
 #[test]
-fn a_boards_answer_naming_another_chat_is_the_steps_unsaved() {
-    let (_f, ctx, _dir, _hook, message) = board_ask("board-answer-id", json!({"id": "other"}));
-    let before = fs::read(ctx.p.replies()).unwrap();
+fn a_boards_answer_naming_another_chat_is_refused_and_answers_nothing() {
+    let (_f, ctx, _dir, _hook, _) = board_ask("board-answer-id", json!({"id": "other"}));
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(rec.steps[0]["text"], msg("aaa1", &message));
-    assert!(!w.reply_seen("n1"));
-    assert_eq!(fs::read(ctx.p.replies()).unwrap(), before);
+    assert_eq!(
+        rec.names(),
+        ["turned answer: that list is out of date - refresh it"]
+    );
+    assert!(w.reply_seen("n1"));
+    assert!(!ctx.p.ask_dir().join(format!("{ASKED}.ans.json")).exists());
 }
 
 #[test]
@@ -4229,7 +3946,6 @@ fn looked(name: &str, line: &str, config: Value) -> (Ctx, Vec<Value>, Vec<String
     let mut live = Live::new(&ctx);
     assert_eq!(live.poll(&mut w, 0, &PollArgs::loop_poll()), 1);
     assert!(w.reply_seen("n1"));
-    assert!(!live.board_stale, "a look leaves the board");
     (ctx, downs(&dir), join_urls(&dir))
 }
 
@@ -4314,10 +4030,10 @@ fn a_boards_read_with_the_days_down_messages_used_does_nothing() {
     assert_eq!(log(&ctx, "replies.log").last(), Some(&used));
 }
 
-/// pwsh 7 makes a DateTime of a date-shaped text: that chat is PowerShell's
-/// to read, and nothing is saved.
+/// pwsh 7 makes a DateTime of a date-shaped text; here it is text like any
+/// other, and the chat is read.
 #[test]
-fn a_boards_read_of_a_date_shaped_text_under_pwsh_is_the_steps_unsaved() {
+fn a_boards_read_of_a_date_shaped_text_under_pwsh_is_taken() {
     let message = board_look("read", "n1", json!({}));
     let (_f, mut ctx) = send_ctx("board-read-dated", &[msg("aaa1", &message)]);
     ctx.fl = Flavour::Core;
@@ -4326,13 +4042,10 @@ fn a_boards_read_of_a_date_shaped_text_under_pwsh_is_the_steps_unsaved() {
         [{"type": "text", "text": "2026-10-15T10:00:00Z"}]}});
     let text = fs::read_to_string(&chat).unwrap() + &said.to_string() + "\n";
     fs::write(&chat, text).unwrap();
-    let before = fs::read(ctx.p.replies()).unwrap();
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert!(!w.reply_seen("n1"));
-    assert_eq!(fs::read(ctx.p.replies()).unwrap(), before);
+    assert_eq!(rec.names(), ["board read"]);
+    assert!(w.reply_seen("n1"));
 }
 
 /// Pairing answers, sealed to a key of the test's own as the phone's
@@ -4472,8 +4185,7 @@ mod pairing_answers {
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 1);
         // no step; the trusted pairing is tried after the save, and does
         // nothing where the alert did not go through Join alone
-        assert!(rec.steps.is_empty());
-        assert_eq!(rec.names(), ["trusted after 0 steps"]);
+        assert_eq!(rec.names(), ["trusted"]);
         assert_eq!(rec.acts[0].1, "aaa1");
         let st = replies(&ctx);
         let c = &st["pairCandidates"][0];
@@ -4503,7 +4215,7 @@ mod pairing_answers {
         let (_f, ctx) = pair_ctx("pair-five", &key, &lines, false);
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 7);
-        assert_eq!(rec.names(), ["trusted after 0 steps"]);
+        assert_eq!(rec.names(), ["trusted"]);
         assert_eq!(
             labels(&ctx),
             ["phone 1", "phone 2", "phone 3", "phone 4", "phone 5"]
@@ -4544,7 +4256,7 @@ mod pairing_answers {
         fs::write(ctx.p.config(), cfg.to_string()).unwrap();
         let mut rec = Rec::new(&ctx);
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 1);
-        assert!(rec.acts.is_empty() && rec.steps.is_empty());
+        assert!(rec.acts.is_empty());
     }
 
     #[test]
@@ -4558,7 +4270,6 @@ mod pairing_answers {
         let (_f, ctx) = pair_ctx("pair-junk", &key, &lines, false);
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 10);
-        assert!(rec.steps.is_empty());
         let said = log(&ctx, "replies.log");
         assert_eq!(
             said[0],
@@ -4577,7 +4288,7 @@ mod pairing_answers {
         let (_f, ctx) = pair_ctx("pair-junk-alone", &key, &lines, false);
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 0);
-        assert!(rec.steps.is_empty() && rec.acts.is_empty());
+        assert!(rec.acts.is_empty());
         assert_eq!(replies(&ctx)["lastId"], "j2");
         assert!(handled(&w, "j1") && handled(&w, "j2"));
         assert_eq!(log(&ctx, "replies.log").len(), 1);
@@ -4593,7 +4304,7 @@ mod pairing_answers {
         let (_f, ctx) = pair_ctx("pair-old", &key, &lines, true);
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 2);
-        assert!(rec.steps.is_empty() && rec.acts.is_empty());
+        assert!(rec.acts.is_empty());
         let st = replies(&ctx);
         assert_eq!(st["lastId"], "bbb1");
         assert!(labels(&ctx).is_empty());
@@ -4617,7 +4328,7 @@ mod pairing_answers {
         let held = try_lock(&ctx.p.replies_lock()).unwrap();
         let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 0);
-        assert!(rec.acts.is_empty() && rec.steps.is_empty());
+        assert!(rec.acts.is_empty());
         assert_eq!(
             log(&ctx, "replies.log"),
             [
@@ -4629,7 +4340,7 @@ mod pairing_answers {
         drop(held);
         assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 2);
         assert_eq!(labels(&ctx), ["phone 1", "phone 2"]);
-        assert_eq!(rec.names(), ["trusted after 0 steps"]);
+        assert_eq!(rec.names(), ["trusted"]);
     }
 
     #[test]
@@ -4650,41 +4361,6 @@ mod pairing_answers {
             "could not save where polling got to: data/replies.lock is held by another process"
         );
         assert!(!handled(&w, "aaa1"));
-    }
-
-    #[test]
-    fn the_trusted_pairing_comes_after_what_is_handed_over() {
-        let key = rsa::generate().unwrap();
-        let lines = [
-            msg("aaa1", &good_answer(&key, 1)),
-            msg("bbb1", &sealed(AID)),
-        ];
-        let (_f, ctx) = pair_ctx("pair-then-step", &key, &lines, true);
-        let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-        assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 2);
-        assert_eq!(rec.steps.len(), 1);
-        assert_eq!(rec.steps[0]["text"], lines[1]);
-        assert_eq!(rec.names(), ["trusted after 1 steps"]);
-    }
-
-    #[test]
-    fn an_answer_only_powershell_can_save_is_handed_over_unsaved() {
-        let key = rsa::generate().unwrap();
-        for (name, hours, ago) in [("pair-ps-hours", "0x10", 0), ("pair-ps-old", "0x10", 1300)] {
-            let lines = [msg("aaa1", &answer_of(&key, 1, ago))];
-            let (_f, ctx) = pair_ctx(name, &key, &lines, true);
-            let mut cfg: Value =
-                serde_json::from_str(&fs::read_to_string(ctx.p.config()).unwrap()).unwrap();
-            cfg["reply"]["hours"] = json!(hours);
-            fs::write(ctx.p.config(), cfg.to_string()).unwrap();
-            let before = fs::read_to_string(ctx.p.replies()).unwrap();
-            let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-            assert_eq!(walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec), 1);
-            assert_eq!(rec.steps[0]["text"], lines[0]);
-            assert!(rec.acts.is_empty());
-            assert_eq!(fs::read_to_string(ctx.p.replies()).unwrap(), before);
-            assert!(!handled(&w, "aaa1"));
-        }
     }
 
     #[test]
@@ -4764,6 +4440,34 @@ mod pairing_answers {
             )
         );
         assert!(!dir.join("join-1.json").exists());
+    }
+
+    #[test]
+    fn an_answer_after_a_trusted_pairing_is_refused_and_changes_nothing() {
+        let key = rsa::generate().unwrap();
+        let feed = Arc::new(Mutex::new(msg("aaa1", &good_answer(&key, 1))));
+        let body = feed.clone();
+        let fake = Fake::start(move |_| ok(body.lock().unwrap().as_bytes()));
+        let mut ctx = ctx("pair-trusted-late", Some(&fake.base));
+        alerts(&ctx, json!({}));
+        let dir = captured(&mut ctx);
+        pairing_waits(&ctx, &key, true);
+        let mut w = WatchState::default();
+        assert_eq!(Live::new(&ctx).poll(&mut w, 0, &PollArgs::loop_poll()), 1);
+        let paired = fs::read_to_string(ctx.p.config()).unwrap();
+        assert!(dir.join("join-1.json").exists());
+
+        *feed.lock().unwrap() = msg("ccc1", &good_answer(&key, 3));
+        assert_eq!(Live::new(&ctx).poll(&mut w, 0, &PollArgs::loop_poll()), 0);
+        assert_eq!(fs::read_to_string(ctx.p.config()).unwrap(), paired);
+        assert!(labels(&ctx).is_empty());
+        let said = log(&ctx, "replies.log");
+        assert!(
+            said.last().unwrap().contains("for no pairing in progress"),
+            "{said:?}"
+        );
+        assert!(!dir.join("join-2.json").exists(), "no push");
+        no_key(&ctx, &key);
     }
 }
 
@@ -4859,34 +4563,40 @@ fn a_board_is_built_from_the_overlay_and_sent_under_the_cid() {
     assert!(live.board_cache.is_some());
 }
 
-/// No overlay, one that stopped writing, and one of another schema are the
-/// step's, which scans: nothing is saved here.
+/// The one ack of a board that could not be built: the message is taken and
+/// nothing is handed on.
+fn board_refused(ctx: &mut Ctx, name: &str) {
+    let dir = captured(ctx);
+    let (mut w, mut live) = (WatchState::default(), Live::new(ctx));
+    live.poll(&mut w, 0, &PollArgs::loop_poll());
+    let sent = downs(&dir);
+    assert_eq!(sent.len(), 1, "{name} {sent:?}");
+    assert_eq!(sent[0]["kind"], "ack", "{name}");
+    assert_eq!(sent[0]["ok"], false, "{name}");
+    assert_eq!(sent[0]["say"], "the PC could not build its board", "{name}");
+    assert!(w.reply_seen("n1"), "{name}");
+}
+
+/// No overlay, one that stopped writing, and one of another schema, with no
+/// exe to scan with: the phone is told.
 #[test]
-fn a_board_with_no_fresh_overlay_is_the_steps() {
+fn a_board_with_no_fresh_overlay_and_no_exe_is_refused() {
     for (name, snap) in [
         ("board-no-overlay", None),
         ("board-stale-overlay", Some((1, 180))),
         ("board-other-schema", Some((2, 0))),
     ] {
-        let line = board_msg("aaa1", "n1");
-        let (_f, ctx) = send_ctx(name, std::slice::from_ref(&line));
+        let (_f, mut ctx) = send_ctx(name, &[board_msg("aaa1", "n1")]);
         if let Some((schema, ago)) = snap {
             overlay(&ctx, schema, ago, json!([]));
         }
-        let before = fs::read(ctx.p.replies()).unwrap();
-        let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-        walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-        assert!(rec.acts.is_empty(), "{name} {:?}", rec.names());
-        assert_eq!(rec.steps.len(), 1, "{name}");
-        assert!(!w.reply_seen("n1"), "{name}");
-        assert_eq!(fs::read(ctx.p.replies()).unwrap(), before, "{name}");
+        board_refused(&mut ctx, name);
     }
 }
 
 #[test]
-fn a_board_whose_lane_scan_fails_is_the_steps_unsaved() {
-    let line = board_msg("aaa1", "n1");
-    let (_f, ctx) = send_ctx("board-unscanned", std::slice::from_ref(&line));
+fn a_board_whose_lane_scan_fails_is_refused() {
+    let (_f, mut ctx) = send_ctx("board-unscanned", &[board_msg("aaa1", "n1")]);
     overlay(&ctx, 1, 0, json!([]));
     fs::write(ctx.p.state(), json!({"listening": true}).to_string()).unwrap();
     let home = Path::new(&ctx.args.root).join("home");
@@ -4897,12 +4607,7 @@ fn a_board_whose_lane_scan_fails_is_the_steps_unsaved() {
     let mut j = job_of(&ctx);
     j["home"] = json!(home.to_str());
     fs::write(ctx.p.queue_dir().join(format!("{JOB}.json")), j.to_string()).unwrap();
-    let before = fs::read(ctx.p.replies()).unwrap();
-    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
-    walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    assert!(rec.acts.is_empty(), "{:?}", rec.names());
-    assert_eq!(rec.steps.len(), 1);
-    assert_eq!(fs::read(ctx.p.replies()).unwrap(), before);
+    board_refused(&mut ctx, "board-unscanned");
 }
 
 /// A second ask within 10 s gets the kept board, rows a cut took and all,
@@ -4963,7 +4668,6 @@ fn a_send_after_a_board_drops_the_kept_board_and_starts_no_step() {
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
     assert_eq!(rec.names(), ["board board", "send"]);
-    assert!(rec.steps.is_empty(), "{:?}", rec.steps);
 
     let (_f, mut ctx) = send_ctx("board-then-send-live", &lines);
     let dir = captured(&mut ctx);
@@ -4972,4 +4676,1030 @@ fn a_send_after_a_board_drops_the_kept_board_and_starts_no_step() {
     live.poll(&mut WatchState::default(), 0, &PollArgs::loop_poll());
     assert_eq!(downs(&dir)[0]["kind"], "board");
     assert!(live.board_cache.is_none(), "the send queued a job");
+}
+
+// ------------------------------------------------------------ list and open
+
+/// The board's `list` and `open`, which start the overlay's exe: fake-cli
+/// stands at its path, scripted by a `fake-script` beside it, and every home
+/// is under the test's root.
+#[cfg(any(windows, target_os = "macos"))]
+mod panel_exe {
+    use super::*;
+    use crate::fakecli;
+    use crate::watch::panelexe::Panel;
+    use chatq_core::launch::overlay_path;
+    use chatq_core::openwords::{COULD_NOT_OPEN, open_balloon};
+    use std::path::PathBuf;
+    use std::rc::Rc;
+
+    /// `panel` reading an environment that names the sandbox's user folder.
+    fn sandbox(ctx: &Ctx, panel: &Panel) {
+        let home = std::path::absolute(&ctx.args.root).unwrap().join("home");
+        fs::create_dir_all(&home).unwrap();
+        let home = home.to_string_lossy().into_owned();
+        panel.set_env(Box::new(move |name| match name {
+            "USERPROFILE" | "HOME" => Some(home.clone()),
+            _ => None,
+        }));
+    }
+
+    fn exe_of(ctx: &Ctx) -> PathBuf {
+        overlay_path(&ctx.p, crate::VERSION)
+    }
+
+    /// fake-cli at the overlay exe's path, to run `script`.
+    fn fake_exe(ctx: &Ctx, script: &str) {
+        let exe = exe_of(ctx);
+        let dir = exe.parent().unwrap();
+        fs::create_dir_all(dir).unwrap();
+        fs::copy(fakecli::exe(), &exe).unwrap();
+        fs::write(dir.join("fake-script"), script).unwrap();
+    }
+
+    /// The arguments of each start of the fake, tab separated.
+    fn calls(ctx: &Ctx) -> Vec<String> {
+        fs::read_to_string(exe_of(ctx).with_file_name("fake-calls.txt"))
+            .unwrap_or_default()
+            .lines()
+            .map(String::from)
+            .collect()
+    }
+
+    fn list_msg(id: &str, nonce: &str) -> String {
+        msg(id, &composed(CID, "list", nonce, json!({"v": 3})))
+    }
+
+    fn open_msg(id: &str, nonce: &str) -> String {
+        let more = json!({"v": 3, "h": HANDLE, "id": "s-1"});
+        msg(id, &composed(CID, "open", nonce, more))
+    }
+
+    /// A poll by a poller of its own that plans by `panel`.
+    fn walk_by(ctx: &Ctx, w: &mut WatchState, panel: &Rc<Panel>, rec: &mut Rec) {
+        let mut poller = Poller {
+            panel: panel.clone(),
+            ..Poller::default()
+        };
+        poller.poll(ctx, w, 0, &PollArgs::loop_poll(), Utc::now(), rec);
+    }
+
+    fn scanned() -> Value {
+        json!({"schema": 1, "at": 1, "rows": [open_chat("s-9", "from the scan")],
+            "recent": [], "header": {"usage": []}, "ui": {"windows": []}, "cutInfo": {}})
+    }
+
+    /// fake-cli as an exe whose `--board-scan` writes `snap` and ends by
+    /// `end`.
+    fn scan_exe(ctx: &Ctx, snap: &str, end: &str) {
+        // the exe makes the out file's folder itself; the fake does not
+        fs::create_dir_all(scan_file(ctx).parent().unwrap()).unwrap();
+        fake_exe(ctx, &format!("write-arg --out scan.json\n{end}"));
+        fs::write(exe_of(ctx).with_file_name("scan.json"), snap).unwrap();
+    }
+
+    fn scan_file(ctx: &Ctx) -> PathBuf {
+        Path::new(&ctx.p.data)
+            .join("native")
+            .join("board-scan.json")
+    }
+
+    /// A ctx with [board_pick] whose ntfy answers `lines`, and `panel` set.
+    fn scan_ctx(name: &str, lines: &[String]) -> (Fake, Ctx) {
+        let (fake, ctx) = send_ctx(name, lines);
+        scan_exe(&ctx, &scanned().to_string(), "exit 0");
+        (fake, ctx)
+    }
+
+    #[test]
+    fn a_board_with_no_fresh_overlay_is_built_of_the_exes_scan() {
+        let (_f, mut ctx) = scan_ctx("scan-built", &[board_msg("aaa1", "n1")]);
+        let dir = captured(&mut ctx);
+        overlay(&ctx, 1, 180, json!([open_chat("s-1", "stale")]));
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        let started = calls(&ctx);
+        assert_eq!(started.len(), 1, "{started:?}");
+        assert!(
+            started[0].starts_with("--board-scan\t--format\t1\t--data\t"),
+            "{started:?}"
+        );
+        assert!(started[0].contains("\t--out\t"), "{started:?}");
+        let sent = downs(&dir);
+        assert_eq!(sent.len(), 1, "{sent:?}");
+        assert_eq!(sent[0]["kind"], "board", "{sent:?}");
+        assert_eq!(sent[0]["from"], "scan");
+        assert_eq!(sent[0]["open"][0]["t"], "from the scan");
+        let acts = sent[0]["open"][0]["acts"].to_string();
+        assert!(!acts.contains("seen"), "{acts}");
+        let handle = sent[0]["open"][0]["h"].as_str().unwrap();
+        assert_eq!(replies(&ctx)["picks"][handle]["sessionId"], "s-9");
+        assert!(!scan_file(&ctx).exists(), "read and removed");
+        assert!(w.reply_seen("n1"));
+    }
+
+    #[test]
+    fn a_board_is_refused_or_sent_with_what_can_be_read() {
+        for (name, exe, kind) in [
+            ("scan-no-exe", false, "ack"),
+            ("scan-lanes", true, "ack"),
+            ("scan-tombstone", true, "ack"),
+            ("scan-drive-job", true, "board"),
+            ("scan-drive-console", true, "board"),
+            ("scan-dated-job", true, "ack"),
+        ] {
+            let line = board_msg("aaa1", "n1");
+            let (_f, mut ctx) = send_ctx(name, std::slice::from_ref(&line));
+            if exe {
+                scan_exe(&ctx, &scanned().to_string(), "exit 0");
+            }
+            match name {
+                "scan-tombstone" => ctx.fl = Flavour::Desktop,
+                "scan-dated-job" => ctx.fl = Flavour::Core,
+                _ => {}
+            }
+            let queue = ctx.p.queue_dir();
+            let queued = |more: Value| {
+                job(&ctx, "queued");
+                let mut j = job_of(&ctx);
+                for (k, v) in more.as_object().unwrap() {
+                    j[k] = v.clone();
+                }
+                fs::write(queue.join(format!("{JOB}.json")), j.to_string()).unwrap();
+            };
+            match name {
+                "scan-lanes" => {
+                    fs::write(ctx.p.state(), json!({"listening": true}).to_string()).unwrap();
+                    let home = Path::new(&ctx.args.root).join("home");
+                    fs::create_dir_all(&home).unwrap();
+                    let cache = r#"{"cachedUsageUtilization":{"fetchedAtMs":"soon"}}"#;
+                    fs::write(home.join(".claude.json"), cache).unwrap();
+                    queued(json!({"home": home.to_str()}));
+                }
+                "scan-tombstone" => {
+                    let top = if cfg!(windows) { "C:\\x\\" } else { "/x/" };
+                    let line = format!("{}\t{top}\u{d55c}.jsonl\r\n", stamp_utc(Utc::now()));
+                    fs::write(ctx.p.tombstones(), line).unwrap();
+                }
+                "scan-drive-job" => queued(json!({"cwd": if cfg!(windows) { "C:" } else { "/" }})),
+                "scan-drive-console" => {
+                    let top = if cfg!(windows) { "C:\\" } else { "/" };
+                    let state = json!({"folders": [top]});
+                    fs::write(ctx.p.console_state(), state.to_string()).unwrap();
+                }
+                "scan-dated-job" => queued(json!({"title": "2026-10-15T10:00:00Z"})),
+                _ => {}
+            }
+            let dir = captured(&mut ctx);
+            let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+            sandbox(&ctx, &live.panel);
+            live.poll(&mut w, 0, &PollArgs::loop_poll());
+            let sent = downs(&dir);
+            assert_eq!(sent.len(), 1, "{name} {sent:?}");
+            assert_eq!(sent[0]["kind"], kind, "{name} {sent:?}");
+            assert!(w.reply_seen("n1"), "{name}");
+        }
+    }
+
+    /// A scan that fails, a hung one too, is answered as a failed board, and
+    /// the next request scans again.
+    #[test]
+    fn a_scan_that_fails_is_answered_and_the_next_scans_again() {
+        let good = scanned().to_string();
+        for (name, snap, end) in [
+            ("scan-exit-101", good.as_str(), "exit 101"),
+            ("scan-exit-3", good.as_str(), "exit 3"),
+            ("scan-hangs", good.as_str(), "hang"),
+            ("scan-unwritten", good.as_str(), "exit 1"),
+            ("scan-broken", "{ not json", "exit 0"),
+            ("scan-other", "{}", "exit 0"),
+        ] {
+            let fake = fake_of(vec![board_msg("aaa1", "n1"), board_msg("aaa2", "n2")]);
+            let mut ctx = ctx(name, Some(&fake.base));
+            board_pick(&ctx, json!({}));
+            let dir = captured(&mut ctx);
+            scan_exe(&ctx, snap, end);
+            let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+            sandbox(&ctx, &live.panel);
+            if end == "hang" {
+                live.panel.scan_wait.set(Duration::from_secs(2));
+            }
+            live.poll(&mut w, 0, &PollArgs::loop_poll());
+            let sent = downs(&dir);
+            assert_eq!(sent.len(), 1, "{name} {sent:?}");
+            assert_eq!(sent[0]["kind"], "ack", "{name}");
+            assert_eq!(sent[0]["ok"], false, "{name}");
+            assert_eq!(sent[0]["say"], "the PC could not build its board", "{name}");
+            assert!(w.reply_seen("n1"), "{name}");
+            assert!(!scan_file(&ctx).exists(), "{name}");
+            let mut rec = Rec::new(&ctx);
+            walk_by(&ctx, &mut w, &live.panel, &mut rec);
+            assert_eq!(rec.names(), ["board board"], "{name}");
+        }
+    }
+
+    /// A board within 10 s is sent again with no scan; past that and within
+    /// 40 s of the scan it is built on the kept one, the queue read anew.
+    #[test]
+    fn a_scan_is_kept_40_s_and_the_board_built_of_it_10_s() {
+        let (_f, mut ctx) = scan_ctx("scan-kept", &[board_msg("aaa1", "n1")]);
+        let dir = captured(&mut ctx);
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        let mut ask = |live: &mut Live, id: &str, nonce: &str| {
+            let again = Fake::body(board_msg(id, nonce).as_bytes());
+            let mut cfg: Value =
+                serde_json::from_str(&fs::read_to_string(ctx.p.config()).unwrap()).unwrap();
+            cfg["reply"]["server"] = json!(again.base);
+            fs::write(ctx.p.config(), cfg.to_string()).unwrap();
+            live.poll(&mut w, 0, &PollArgs::loop_poll());
+            (again, downs(&dir).pop().unwrap())
+        };
+        let (_a, first) = ask(&mut live, "bbb1", "m1");
+        assert_eq!(first["from"], "scan", "{first}");
+        job(&ctx, "queued");
+        let (_b, again) = ask(&mut live, "bbb2", "m2");
+        assert_eq!(again["queue"], first["queue"]);
+        assert_eq!(calls(&ctx).len(), 1);
+        // the board aged past 10 s, its scan 20 s old
+        let ago = |s| Utc::now() - TimeDelta::seconds(s);
+        live.board_cache.as_mut().unwrap().0 = ago(11);
+        live.board_scan.as_mut().unwrap().0 = ago(20);
+        let (_c, later) = ask(&mut live, "bbb3", "m3");
+        assert_eq!(later["queue"].as_array().unwrap().len(), 1, "{later}");
+        assert_eq!(calls(&ctx).len(), 1, "the kept scan");
+        assert!(
+            live.board_scan.as_ref().unwrap().0 < ago(19),
+            "no longer kept"
+        );
+        live.board_cache.as_mut().unwrap().0 = ago(11);
+        live.board_scan.as_mut().unwrap().0 = ago(41);
+        ask(&mut live, "bbb4", "m4");
+        assert_eq!(calls(&ctx).len(), 2, "scanned again");
+    }
+
+    #[test]
+    fn an_act_that_changes_the_queue_drops_the_kept_scan() {
+        let lines = [
+            board_msg("aaa1", "n1"),
+            msg("bbb1", &send_of("n2", json!({}))),
+        ];
+        let (_f, mut ctx) = scan_ctx("scan-then-send", &lines);
+        let dir = captured(&mut ctx);
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        assert_eq!(downs(&dir)[0]["from"], "scan");
+        assert!(live.board_cache.is_none() && live.board_scan.is_none());
+    }
+
+    #[test]
+    fn a_list_that_cannot_be_synced_here_is_sent_as_the_index_stands() {
+        for (name, exe, refused) in [("list-no-exe", false, false), ("list-refused", true, true)] {
+            let (_f, mut ctx) = send_ctx(name, &[list_msg("aaa1", "n1")]);
+            let dir = captured(&mut ctx);
+            if exe {
+                fake_exe(&ctx, "exit 0");
+            }
+            let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+            sandbox(&ctx, &live.panel);
+            let until = std::time::Instant::now() + Duration::from_secs(60);
+            live.panel.index_hung_until.set(refused.then_some(until));
+            live.poll(&mut w, 0, &PollArgs::loop_poll());
+            assert!(calls(&ctx).is_empty(), "{name}");
+            let sent = downs(&dir);
+            assert_eq!(sent.len(), 1, "{name} {sent:?}");
+            assert_eq!(sent[0]["kind"], "list", "{name}");
+            assert!(w.reply_seen("n1"), "{name}");
+            let said = log(&ctx, "chatqd.log");
+            assert!(sent[0]["note"].is_string(), "{name} {sent:?}");
+            let may = "the list may be incomplete";
+            assert!(said.iter().any(|l| l.contains(may)), "{name} {said:?}");
+        }
+    }
+
+    #[test]
+    fn an_open_with_no_exe_is_answered_with_why() {
+        let (_f, mut ctx) = send_ctx("open-no-exe", &[open_msg("aaa1", "n1")]);
+        fs::write(chat_file(&ctx), "{}\n").unwrap();
+        let dir = captured(&mut ctx);
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        let sent = downs(&dir);
+        assert_eq!(sent.len(), 1, "{sent:?}");
+        assert_eq!(sent[0]["ok"], false, "{sent:?}");
+        assert_eq!(
+            sent[0]["say"],
+            "cannot open it from here: the overlay's exe is not there"
+        );
+        assert!(w.reply_seen("n1"));
+    }
+
+    #[test]
+    fn a_list_is_synced_once_and_sent_and_the_same_again_does_nothing() {
+        let line = list_msg("aaa1", "n1");
+        let again = line.replace("aaa1", "aaa2");
+        let (_f, mut ctx) = send_ctx("list-sent", &[line, again]);
+        let dir = captured(&mut ctx);
+        fake_exe(&ctx, "exit 0");
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        live.board_cache = Some((Utc::now(), json!({})));
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        let started = calls(&ctx);
+        assert_eq!(started.len(), 1, "{started:?}");
+        assert!(started[0].starts_with("--index-sync\t"), "{started:?}");
+        assert!(started[0].ends_with("\t--provider\tclaude,codex,antigravity,copilotcli"));
+        let sent = downs(&dir);
+        assert_eq!(sent.len(), 1, "{sent:?}");
+        assert_eq!(sent[0]["kind"], "list", "{sent:?}");
+        assert_eq!(sent[0]["ref"], CID);
+        assert!(join_urls(&dir).is_empty(), "no push");
+        let said = log(&ctx, "replies.log");
+        assert!(!said.iter().any(|l| l.starts_with("-> ")), "{said:?}");
+        assert!(w.reply_seen("n1"));
+        assert!(live.board_cache.is_some(), "a list leaves the board");
+        assert_eq!(live.panel.index_hung_until.get(), None);
+        assert!(sent[0].get("note").is_none(), "{sent:?}");
+    }
+
+    #[test]
+    fn a_quick_list_starts_no_program() {
+        let (_f, mut ctx) = send_ctx("list-quick", &[list_msg("aaa1", "n1")]);
+        let dir = captured(&mut ctx);
+        fake_exe(&ctx, "exit 0");
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        let args = PollArgs {
+            quick: true,
+            ..PollArgs::loop_poll()
+        };
+        live.poll(&mut w, 0, &args);
+        assert!(calls(&ctx).is_empty(), "{:?}", calls(&ctx));
+        assert_eq!(downs(&dir).len(), 1);
+        assert!(w.reply_seen("n1"));
+    }
+
+    /// The list goes as the index stands and says so; only a hang keeps the
+    /// next request from trying a sync.
+    #[test]
+    fn a_failed_sync_still_sends_the_list_and_only_a_hang_pauses_the_next() {
+        for (name, script, pauses) in [
+            ("sync-hangs", Some("hang"), true),
+            ("sync-exit-3", Some("exit 3"), false),
+            ("sync-exit-101", Some("exit 101"), false),
+            ("sync-no-start", None, false),
+            ("sync-exit-1", Some("exit 1"), false),
+        ] {
+            let fake = fake_of(vec![list_msg("aaa1", "n1"), list_msg("aaa2", "n2")]);
+            let mut ctx = ctx(name, Some(&fake.base));
+            board_pick(&ctx, json!({}));
+            let dir = captured(&mut ctx);
+            match script {
+                Some(s) => fake_exe(&ctx, s),
+                None => {
+                    fs::create_dir_all(exe_of(&ctx).parent().unwrap()).unwrap();
+                    fs::write(exe_of(&ctx), "no program").unwrap();
+                }
+            }
+            let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+            sandbox(&ctx, &live.panel);
+            if script == Some("hang") {
+                live.panel.sync_wait.set(Duration::from_secs(2));
+            }
+            live.poll(&mut w, 0, &PollArgs::loop_poll());
+            assert_eq!(downs(&dir).len(), 1, "{name}");
+            assert_eq!(downs(&dir)[0]["kind"], "list", "{name}");
+            assert!(downs(&dir)[0]["note"].is_string(), "{name}");
+            let paused = live.panel.index_hung_until.get().is_some();
+            assert_eq!(paused, pauses, "{name}");
+            let mut rec = Rec::new(&ctx);
+            walk_by(&ctx, &mut w, &live.panel, &mut rec);
+            assert_eq!(rec.names(), ["board list"], "{name}");
+        }
+    }
+
+    /// The `open` of `line` run by a [Live] against a fake ending as `script`
+    /// says: what the ack said, the fake's starts and watcher.log.
+    fn opened(name: &str, script: Option<&str>) -> (bool, String, Vec<String>, Vec<String>) {
+        let line = open_msg("aaa1", "n1");
+        let again = line.replace("aaa1", "aaa2");
+        let (_f, mut ctx) = send_ctx(name, &[line, again]);
+        let dir = captured(&mut ctx);
+        match script {
+            Some(s) => fake_exe(&ctx, s),
+            None => {
+                fs::create_dir_all(exe_of(&ctx).parent().unwrap()).unwrap();
+                fs::write(exe_of(&ctx), "no program").unwrap();
+            }
+        }
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        if script == Some("hang") {
+            live.panel.open_wait.set(Duration::from_secs(2));
+        }
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        let sent = downs(&dir);
+        assert_eq!(sent.len(), 1, "{name} {sent:?}");
+        assert_eq!(sent[0]["kind"], "ack", "{name}");
+        assert_eq!(sent[0]["act"], "open", "{name}");
+        assert!(join_urls(&dir).is_empty(), "{name}: no push");
+        assert!(w.reply_seen("n1"), "{name}");
+        (
+            sent[0]["ok"].as_bool().unwrap(),
+            sent[0]["say"].as_str().unwrap().to_string(),
+            calls(&ctx),
+            log(&ctx, "watcher.log"),
+        )
+    }
+
+    #[test]
+    fn every_end_of_an_open_is_answered_and_a_failure_logged_with_no_path() {
+        for code in [
+            0, 10, 15, 16, 20, 21, 25, 26, 30, 40, 41, 42, 43, 50, 7, 1, 2, 64, 101,
+        ] {
+            let name = format!("open-exit-{code}");
+            let (ok, say, started, lines) = opened(&name, Some(&format!("exit {code}")));
+            let failed = [1, 2, 64, 101].contains(&code);
+            let logged = failed || code == 7;
+            assert_eq!(ok, [0, 10, 16, 21, 25, 26].contains(&code), "{code}");
+            let words = if failed {
+                COULD_NOT_OPEN.to_string()
+            } else {
+                open_balloon(code).unwrap_or_else(|| "opened at the PC".into())
+            };
+            assert_eq!(say, words, "{code}");
+            assert_eq!(started.len(), 1, "{code} {started:?}");
+            let ours: Vec<_> = lines
+                .iter()
+                .filter(|l| l.contains("open (phone)"))
+                .collect();
+            assert_eq!(ours.len(), usize::from(logged), "{code} {lines:?}");
+            for l in ours {
+                assert!(l.contains(&format!("exit {code}")), "{l}");
+                assert!(
+                    !l.contains("s-1.jsonl") && !l.contains("start the build"),
+                    "{l}"
+                );
+            }
+        }
+        for (name, script) in [("open-hangs", Some("hang")), ("open-no-start", None)] {
+            let (ok, say, _, lines) = opened(name, script);
+            assert!(!ok, "{name}");
+            assert_eq!(say, COULD_NOT_OPEN, "{name}");
+            let ours = lines.iter().filter(|l| l.contains("open (phone) s-1: "));
+            assert_eq!(ours.count(), 1, "{name} {lines:?}");
+        }
+    }
+
+    #[test]
+    fn an_open_names_the_chat_and_a_home() {
+        let (ok, _, started, _) = opened("open-args", Some("exit 0"));
+        assert!(ok);
+        let args: Vec<&str> = started[0].split('\t').collect();
+        assert_eq!(args[0], "--open-chat", "{args:?}");
+        let value = |flag: &str| args[args.iter().position(|a| *a == flag).unwrap() + 1];
+        assert_eq!(value("--sid"), "s-1");
+        let root = Path::new(value("--root"));
+        assert!(root.join("home").is_dir(), "{args:?}");
+        assert!(root.is_absolute(), "{args:?}");
+        assert!(value("--home").ends_with(".claude"), "{args:?}");
+        assert!(value("--transcript").ends_with("s-1.jsonl"), "{args:?}");
+        assert!(value("--cwd").ends_with("work"), "{args:?}");
+        assert_eq!(value("--title"), "start the build");
+    }
+
+    /// The wait is for the exe alone: what it started, as a VS Code, lives on.
+    #[test]
+    fn what_an_open_started_outlives_the_wait() {
+        let (_f, mut ctx) = send_ctx("open-child", &[open_msg("aaa1", "n1")]);
+        let dir = captured(&mut ctx);
+        fake_exe(&ctx, "grandchild child.pid\nhang");
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        // long enough for the fake to start its child
+        live.panel.open_wait.set(Duration::from_secs(5));
+        let began = std::time::Instant::now();
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        let took = began.elapsed();
+        let pid = fs::read_to_string(exe_of(&ctx).with_file_name("child.pid")).unwrap();
+        let pid: u32 = pid.parse().unwrap();
+        let alive = chatq_core::live::procs::table()
+            .unwrap()
+            .iter()
+            .any(|p| p.pid == pid);
+        // this test's own grandchild, by its id
+        let (kill, args): (&str, &[&str]) = if cfg!(windows) {
+            ("taskkill", &["/F", "/PID"])
+        } else {
+            ("kill", &["-9"])
+        };
+        let _ = std::process::Command::new(kill)
+            .args(args)
+            .arg(pid.to_string())
+            .output();
+        assert!(alive, "the child was ended with the wait");
+        assert!(took < Duration::from_secs(60), "{took:?}");
+        assert_eq!(downs(&dir)[0]["say"], COULD_NOT_OPEN);
+    }
+
+    /// The chat index with one row.
+    fn index(ctx: &Ctx, provider: &str, path: &Path, id: &str) {
+        let path = path.to_string_lossy();
+        let text = format!("Provider,Path,Size,Mtime,Id\r\n{provider},{path},1,1,{id}\r\n");
+        fs::write(Path::new(&ctx.p.data).join("chat-index.csv"), text).unwrap();
+    }
+
+    /// A transcript in the CLI's agy store of [sandbox]'s home, and the store.
+    fn agy_chat(ctx: &Ctx, id: &str) -> (PathBuf, PathBuf) {
+        let root = std::path::absolute(&ctx.args.root).unwrap();
+        let store = root.join("home").join(".gemini").join("antigravity-cli");
+        let mut file = store.join("brain").join(id);
+        file.extend([".system_generated", "logs", "transcript.jsonl"]);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, "{\"type\":\"USER_INPUT\",\"content\":\"hi\"}\n").unwrap();
+        (file, store)
+    }
+
+    #[test]
+    fn a_list_with_an_agy_chat_the_index_lacks_is_chatqds() {
+        let (_f, mut ctx) = send_ctx("list-agy-new", &[list_msg("aaa1", "n1")]);
+        let dir = captured(&mut ctx);
+        fake_exe(&ctx, "exit 0");
+        agy_chat(&ctx, "0b1f7c1e-1111-4222-8333-444455556666");
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        assert_eq!(calls(&ctx).len(), 1);
+        let sent = downs(&dir);
+        assert_eq!(sent.len(), 1, "{sent:?}");
+        assert_eq!(sent[0]["kind"], "list", "{sent:?}");
+    }
+
+    /// An agy database that does not read, or a rollout that names no folder,
+    /// shows as less and the list still goes.
+    #[test]
+    fn a_list_in_doubt_is_sent_with_what_can_be_read() {
+        for (name, provider) in [("list-agy", "antigravity"), ("list-doubt", "codex")] {
+            let (_f, mut ctx) = send_ctx(name, &[list_msg("aaa1", "n1")]);
+            let dir = captured(&mut ctx);
+            fake_exe(&ctx, "exit 0");
+            let root = std::path::absolute(&ctx.args.root).unwrap();
+            let mut file = root.join("rollout.jsonl");
+            fs::write(&file, "{}\n").unwrap();
+            if provider == "antigravity" {
+                let (chat, store) = agy_chat(&ctx, "cx");
+                file = chat;
+                let db = store.join("conversation_summaries.db");
+                fs::write(db, "not a database, and longer than its header").unwrap();
+            }
+            index(&ctx, provider, &file, "cx");
+            let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+            sandbox(&ctx, &live.panel);
+            live.poll(&mut w, 0, &PollArgs::loop_poll());
+            let sent = downs(&dir);
+            assert_eq!(sent.len(), 1, "{name} {sent:?}");
+            assert_eq!(sent[0]["kind"], "list", "{name}");
+        }
+    }
+
+    #[test]
+    fn a_list_is_sent_with_the_handles_it_saved() {
+        let (_f, mut ctx) = send_ctx("list-handles", &[list_msg("aaa1", "n1")]);
+        let dir = captured(&mut ctx);
+        fake_exe(&ctx, "exit 0");
+        let root = std::path::absolute(&ctx.args.root).unwrap();
+        let file = root.join("rollout.jsonl");
+        let meta = json!({"type": "session_meta", "payload": {"cwd": root.join("work")}});
+        fs::write(&file, format!("{meta}\n")).unwrap();
+        index(&ctx, "codex", &file, "cx");
+        let (mut w, mut live) = (WatchState::default(), Live::new(&ctx));
+        sandbox(&ctx, &live.panel);
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        let sent = downs(&dir);
+        let h = sent[0]["chats"][0]["h"].as_str().unwrap();
+        assert!(!h.is_empty(), "{sent:?}");
+        assert_eq!(replies(&ctx)["picks"][h]["sessionId"], "cx", "{h}");
+    }
+
+    fn act_msg(id: &str, nonce: &str, act: &str) -> String {
+        let more = json!({"v": 3, "h": HANDLE, "id": "s-1"});
+        msg(id, &composed(CID, act, nonce, more))
+    }
+
+    /// A ctx whose ntfy answers `lines`, s-1's transcript on disk and
+    /// fake-cli as an exe that runs `script`, its answer file `answer`.
+    fn act_ctx(name: &str, lines: &[String], script: &str, answer: &str) -> (Fake, Ctx) {
+        let (fake, ctx) = send_ctx(name, lines);
+        fs::write(chat_file(&ctx), "{}\n").unwrap();
+        fake_exe(&ctx, script);
+        fs::write(exe_of(&ctx).with_file_name("act.json"), answer).unwrap();
+        // the exe makes the out file's folder itself; the fake does not
+        fs::create_dir_all(Path::new(&ctx.p.data).join("native")).unwrap();
+        (fake, ctx)
+    }
+
+    fn chat_file(ctx: &Ctx) -> PathBuf {
+        std::path::absolute(&ctx.args.root)
+            .unwrap()
+            .join("s-1.jsonl")
+    }
+
+    /// One poll; the ack's `ok` and words, which one push says too.
+    /// `short` shortens the exe's wait.
+    fn acted(ctx: &mut Ctx, name: &str, act: &str, short: bool) -> (bool, String) {
+        let dir = captured(ctx);
+        let (mut w, mut live) = (WatchState::default(), Live::new(ctx));
+        sandbox(ctx, &live.panel);
+        if short {
+            live.panel.act_wait.set(Duration::from_secs(2));
+        }
+        live.poll(&mut w, 0, &PollArgs::loop_poll());
+        let sent = downs(&dir);
+        assert_eq!(sent.len(), 1, "{name} {sent:?}");
+        assert_eq!(sent[0]["kind"], "ack", "{name}");
+        assert_eq!(sent[0]["act"], act, "{name}");
+        assert!(w.reply_seen("n1"), "{name}");
+        let left = fs::read_dir(Path::new(&ctx.p.data).join("native"))
+            .unwrap()
+            .count();
+        assert_eq!(left, 0, "{name}: no answer file stays");
+        let say = sent[0]["say"].as_str().unwrap().to_string();
+        let pushed = join_urls(&dir);
+        assert_eq!(pushed.len(), 1, "{name} {pushed:?}");
+        assert!(pushed[0].contains(&say), "{name} {pushed:?}");
+        (sent[0]["ok"].as_bool().unwrap(), say)
+    }
+
+    const ANSWER: &str = "write-arg --out act.json\n";
+
+    /// What the exe says is the ack's, its `why` goes to replies.log, and the
+    /// message sent twice starts it once.
+    #[test]
+    fn an_archive_and_a_delete_are_the_exes_and_its_answer_the_acks() {
+        for (name, act, exit, ok, say, why) in [
+            (
+                "act-delete",
+                "delete",
+                0,
+                true,
+                "Deleted \"start the build\".",
+                None,
+            ),
+            (
+                "act-archive-kept",
+                "archive",
+                1,
+                false,
+                "that chat could not be archived - replies.log at the PC says why",
+                Some("the registry could not be read"),
+            ),
+        ] {
+            let line = act_msg("aaa1", "n1", act);
+            let answer = json!({"ok": ok, "say": say, "why": why}).to_string();
+            let script = format!("{ANSWER}exit {exit}");
+            let lines = [line.clone(), line.replace("aaa1", "aaa2")];
+            let (_f, mut ctx) = act_ctx(name, &lines, &script, &answer);
+            let got = acted(&mut ctx, name, act, false);
+            assert_eq!(got, (ok, say.into()), "{name}");
+            let started = calls(&ctx);
+            assert_eq!(started.len(), 1, "{name} {started:?}");
+            let args: Vec<&str> = started[0].split('\t').collect();
+            assert_eq!(args[..5], ["--chat-act", "--format", "1", "--act", act]);
+            let value = |flag: &str| args[args.iter().position(|a| *a == flag).unwrap() + 1];
+            assert_eq!(value("--sid"), "s-1");
+            assert_eq!(value("--title"), "start the build");
+            assert!(value("--transcript").ends_with("s-1.jsonl"), "{args:?}");
+            assert!(value("--cwd").ends_with("work"), "{args:?}");
+            assert!(value("--home").ends_with(".claude"), "{args:?}");
+            assert!(Path::new(value("--data")).is_absolute(), "{args:?}");
+            assert!(value("--at").parse::<i64>().unwrap() > 0, "{args:?}");
+            assert!(!args.contains(&"--len"), "{args:?}");
+            let prefix = format!("{act}: ");
+            let said: Vec<_> = log(&ctx, "replies.log")
+                .into_iter()
+                .filter(|l| l.starts_with(&prefix))
+                .collect();
+            let want: Vec<_> = why.iter().map(|w| format!("{act}: {w}")).collect();
+            assert_eq!(said, want, "{name}");
+        }
+    }
+
+    /// An exe that ends with no answer is not tried again: the ack says what
+    /// is on disk. An answer beside an end that is not 0 or 1 is no answer.
+    #[test]
+    fn an_exe_that_dies_over_an_act_is_answered_from_the_disk() {
+        let lie = json!({"ok": true, "say": "Deleted."}).to_string();
+        let kept = |done: &str| format!("not {done}, look at the PC");
+        for (name, act, end, gone, manifest, ok, say) in [
+            (
+                "act-dies-kept",
+                "delete",
+                "exit 101",
+                false,
+                false,
+                false,
+                kept("deleted"),
+            ),
+            (
+                "act-hangs-kept",
+                "archive",
+                "hang",
+                false,
+                false,
+                false,
+                kept("archived"),
+            ),
+            (
+                "act-dies-gone",
+                "delete",
+                "exit 101",
+                true,
+                false,
+                true,
+                "Deleted \"start the build\".".into(),
+            ),
+            (
+                "act-dies-part",
+                "archive",
+                "exit 101",
+                true,
+                false,
+                false,
+                "moved to the archive only in part - look at the PC".into(),
+            ),
+            (
+                "act-dies-archived",
+                "archive",
+                "exit 101",
+                true,
+                true,
+                true,
+                "Archived \"start the build\".".into(),
+            ),
+        ] {
+            let line = act_msg("aaa1", "n1", act);
+            let lines = [line.clone(), line.replace("aaa1", "aaa2")];
+            // the chat goes while the exe runs, as the exe's own work
+            let gate = if gone { "wait-line gate 1\n" } else { "" };
+            let script = format!("{ANSWER}{gate}{end}");
+            let (_f, mut ctx) = act_ctx(name, &lines, &script, &lie);
+            if manifest {
+                let dir = Path::new(&ctx.p.data).join("archive/claude/s-1");
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(dir.join("manifest.json"), "{}").unwrap();
+            }
+            let going = gone.then(|| {
+                let chat = chat_file(&ctx);
+                let calls = exe_of(&ctx).with_file_name("fake-calls.txt");
+                let gate = exe_of(&ctx).with_file_name("gate");
+                thread::spawn(move || {
+                    for _ in 0..6000 {
+                        if calls.exists() {
+                            fs::remove_file(chat).unwrap();
+                            fs::write(gate, "go\n").unwrap();
+                            return;
+                        }
+                        thread::sleep(Duration::from_millis(10));
+                    }
+                })
+            });
+            let got = acted(&mut ctx, name, act, end == "hang");
+            assert_eq!(got, (ok, say), "{name}");
+            if let Some(t) = going {
+                t.join().unwrap();
+            }
+            assert_eq!(calls(&ctx).len(), 1, "{name}");
+            let lines = log(&ctx, "watcher.log");
+            let ours = format!("{act} (phone) s-1: ");
+            assert_eq!(
+                lines.iter().filter(|l| l.contains(&ours)).count(),
+                1,
+                "{name} {lines:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_act_refused_here_starts_nothing() {
+        for (name, say, more) in [
+            ("act-gone", "that chat is gone", json!({})),
+            (
+                "act-codex",
+                "delete is for Claude chats only",
+                json!({"provider": "codex"}),
+            ),
+        ] {
+            let line = act_msg("aaa1", "n1", "delete");
+            let (_f, mut ctx) = send_ctx(name, &[line]);
+            board_pick(&ctx, more);
+            if name == "act-gone" {
+                // the alert of [board_pick] wrote it
+                let _ = fs::remove_file(chat_file(&ctx));
+            }
+            fake_exe(&ctx, "exit 0");
+            fs::create_dir_all(Path::new(&ctx.p.data).join("native")).unwrap();
+            let got = acted(&mut ctx, name, "delete", false);
+            assert_eq!(got, (false, say.into()), "{name}");
+            assert!(calls(&ctx).is_empty(), "{name}");
+        }
+        let line = act_msg("aaa1", "n1", "delete");
+        let (_f, mut ctx) = send_ctx("act-no-exe", &[line]);
+        fs::write(chat_file(&ctx), "{}\n").unwrap();
+        fs::create_dir_all(Path::new(&ctx.p.data).join("native")).unwrap();
+        let got = acted(&mut ctx, "act-no-exe", "delete", false);
+        let why = "cannot delete it from here: the overlay's exe is not there";
+        assert_eq!(got, (false, why.into()));
+        assert!(chat_file(&ctx).exists());
+    }
+}
+
+// ------------------------------------------------------- the board, refusals
+
+#[test]
+fn a_board_is_recorded_for_the_hour_polls_faster_and_counts_for_the_day() {
+    let (_f, mut ctx) = send_ctx("board-recorded", &[board_msg("aaa1", "n1")]);
+    captured(&mut ctx);
+    overlay(&ctx, 1, 0, json!([]));
+    Live::new(&ctx).poll(&mut WatchState::default(), 0, &PollArgs::loop_poll());
+    let st = replies(&ctx);
+    let boards = st["compose"].as_array().unwrap();
+    assert_eq!(boards.len(), 1, "{st}");
+    assert_eq!(boards[0]["act"], "board");
+    let hot = chrono::DateTime::parse_from_rfc3339(st["hotUntil"].as_str().unwrap()).unwrap();
+    assert!(hot > Utc::now() + TimeDelta::seconds(90), "{hot}");
+    assert!(st["down"]["other"].as_i64().unwrap() >= 1, "{st}");
+    for (in_run, want) in [(false, 6), (true, 10)] {
+        let got = chatq_core::gates::reply_poll_seconds(
+            Some(&st),
+            in_run,
+            Utc::now(),
+            ctx.fl,
+            Zone::Local,
+        );
+        assert_eq!(got, want, "in a run: {in_run}");
+    }
+}
+
+#[test]
+fn a_second_refusal_within_a_minute_is_not_said() {
+    let lines = [
+        msg("aaa1", &composed(CID, "bogus", "n1", json!({"v": 3}))),
+        msg("bbb1", &composed(CID, "bogus2", "n2", json!({"v": 3}))),
+    ];
+    let (_f, mut ctx) = send_ctx("refused-twice", &lines);
+    let dir = captured(&mut ctx);
+    let mut w = WatchState::default();
+    Live::new(&ctx).poll(&mut w, 0, &PollArgs::loop_poll());
+    assert!(w.reply_seen("n1"));
+    assert_eq!(downs(&dir).len(), 1, "{:?}", downs(&dir));
+    assert_eq!(join_urls(&dir).len(), 1);
+}
+
+#[test]
+fn a_delete_naming_another_chat_than_the_handles_is_out_of_date_and_keeps_it() {
+    let line = msg(
+        "aaa1",
+        &composed(
+            CID,
+            "delete",
+            "n1",
+            json!({"v": 3, "h": HANDLE, "id": "zzzzzzzz"}),
+        ),
+    );
+    let (_f, ctx) = send_ctx("delete-other-id", std::slice::from_ref(&line));
+    let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
+    walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
+    assert_eq!(
+        rec.names(),
+        ["turned delete: that list is out of date - refresh it"]
+    );
+    assert!(Path::new(&ctx.args.root).join("s-1.jsonl").exists());
+}
+
+#[test]
+fn earlier_of_an_unknown_or_expired_alert_is_an_ack_and_no_push() {
+    for (name, id, expired) in [
+        ("earlier-unknown", "zzzzzzzzzz", false),
+        ("earlier-expired", AID, true),
+    ] {
+        let line = board_look("earlier", "n1", json!({"from": -1, "h": id}));
+        let (_f, mut ctx) = send_ctx(name, &[msg("aaa1", &line)]);
+        let dir = captured(&mut ctx);
+        if expired {
+            let past = -TimeDelta::minutes(1);
+            alerts(&ctx, json!({"expires": stamp_utc(Utc::now() + past)}));
+        }
+        let mut w = WatchState::default();
+        Live::new(&ctx).poll(&mut w, 0, &PollArgs::loop_poll());
+        let sent = downs(&dir);
+        assert_eq!(sent.len(), 1, "{name} {sent:?}");
+        assert_eq!(sent[0]["kind"], "ack", "{name}");
+        assert_eq!(sent[0]["ok"], false, "{name}");
+        assert_eq!(
+            sent[0]["say"], "that alert expired - open the chat from the board",
+            "{name}"
+        );
+        assert!(join_urls(&dir).is_empty(), "{name}: no push");
+    }
+}
+
+/// [send_ctx] whose board showed the chat before its last records.
+fn moved_ctx(name: &str, lines: &[String]) -> (Fake, Ctx) {
+    let (fake, ctx) = send_ctx(name, lines);
+    let mut st = replies(&ctx);
+    st["picks"][HANDLE]["at"] = stamp_utc(Utc::now() - TimeDelta::minutes(30)).into();
+    fs::write(ctx.p.replies(), st.to_string()).unwrap();
+    (fake, ctx)
+}
+
+const MOVED: &str = "that chat moved on at the PC - the list is out of date, refresh it";
+
+#[test]
+fn a_moved_on_refusal_with_the_days_messages_used_is_pushed_with_no_link() {
+    let line = msg("aaa1", &send_of("n1", json!({})));
+    let (_f, mut ctx) = moved_ctx("moved-no-budget", std::slice::from_ref(&line));
+    let dir = captured(&mut ctx);
+    let mut st = replies(&ctx);
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    st["down"] = json!({"day": day, "full": 0, "other": 200});
+    fs::write(ctx.p.replies(), st.to_string()).unwrap();
+    Live::new(&ctx).poll(&mut WatchState::default(), 0, &PollArgs::loop_poll());
+    assert!(downs(&dir).is_empty(), "no ack");
+    assert!(queued(&ctx).is_empty());
+    let push = join_urls(&dir);
+    assert_eq!(push.len(), 1, "{push:?}");
+    assert!(push[0].contains(MOVED), "{push:?}");
+    assert!(!push[0].contains("&url="), "{push:?}");
+}
+
+#[test]
+fn a_send_after_the_last_answer_was_read_is_judged_from_that_read() {
+    let lines = [
+        msg("aaa1", &board_look("read", "n1", json!({}))),
+        msg("bbb1", &send_of("n2", json!({}))),
+    ];
+    let (_f, mut ctx) = moved_ctx("read-then-send", &lines);
+    let dir = captured(&mut ctx);
+    Live::new(&ctx).poll(&mut WatchState::default(), 0, &PollArgs::loop_poll());
+    let sent = downs(&dir);
+    assert_eq!(sent[0]["kind"], "reply", "{sent:?}");
+    assert_eq!(sent[1]["ok"], true, "{sent:?}");
+    assert_eq!(texts(&ctx), [TEXT]);
+}
+
+#[test]
+fn a_moved_on_refusal_drops_the_kept_board() {
+    let line = msg("aaa1", &send_of("n1", json!({})));
+    let (_f, mut ctx) = moved_ctx("moved-drops-board", std::slice::from_ref(&line));
+    let dir = captured(&mut ctx);
+    let mut live = Live::new(&ctx);
+    live.board_cache = Some((Utc::now(), json!({})));
+    live.poll(&mut WatchState::default(), 0, &PollArgs::loop_poll());
+    assert_eq!(downs(&dir)[0]["say"], MOVED);
+    assert!(queued(&ctx).is_empty());
+    assert!(live.board_cache.is_none());
+}
+
+/// An id that is no ntfy id is passed over: not logged, never lastId.
+#[test]
+fn a_message_id_with_a_line_break_is_neither_logged_nor_the_cursor() {
+    let lines = [msg("aaa1", "junk"), msg("zz\nbad", "junk")];
+    let (_f, ctx) = walk_ctx("bad-id", &lines);
+    let mut w = WatchState::default();
+    Poller::default().poll(
+        &ctx,
+        &mut w,
+        0,
+        &PollArgs::loop_poll(),
+        Utc::now(),
+        &mut NoAct,
+    );
+    assert_eq!(replies(&ctx)["lastId"], "aaa1");
+    let said = log(&ctx, "replies.log").join("\n");
+    assert!(!said.contains("zz") && !handled(&w, "zz\nbad"), "{said}");
+}
+
+#[test]
+fn a_send_refused_as_moved_on_goes_once_the_board_is_read_again() {
+    let feed = Arc::new(Mutex::new(msg("aaa1", &send_of("n1", json!({})))));
+    let body = feed.clone();
+    let fake = Fake::start(move |_| ok(body.lock().unwrap().as_bytes()));
+    let mut ctx = ctx("moved-then-again", Some(&fake.base));
+    board_pick(&ctx, json!({}));
+    let mut st = replies(&ctx);
+    st["picks"][HANDLE]["at"] = stamp_utc(Utc::now() - TimeDelta::minutes(30)).into();
+    fs::write(ctx.p.replies(), st.to_string()).unwrap();
+    let dir = captured(&mut ctx);
+    let mut w = WatchState::default();
+    Live::new(&ctx).poll(&mut w, 0, &PollArgs::loop_poll());
+    assert!(queued(&ctx).is_empty());
+    // the pick as the next board records it, then the send on it
+    board_pick(&ctx, json!({}));
+    *feed.lock().unwrap() = msg("bbb1", &send_of("n2", json!({})));
+    Live::new(&ctx).poll(&mut w, 0, &PollArgs::loop_poll());
+    assert_eq!(texts(&ctx), [TEXT]);
+    assert_eq!(downs(&dir).last().unwrap()["ok"], true);
 }

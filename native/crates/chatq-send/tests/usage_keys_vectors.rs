@@ -1,4 +1,4 @@
-//! native/vectors/usage-keys.json (tests/vectors/usage-keys.ps1) through
+//! native/vectors/usage-keys.json through
 //! chatq_send::usage: the claim in data/usage-alerts.json and the keys it
 //! leaves, the soon alert for the lanes chatq_core::gates::usage_soon finds
 //! due (as chatqd's loop calls it) and the reset alert, with the push a stub

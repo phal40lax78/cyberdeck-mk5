@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatqLineRecord, Get-ChatqTypedAfter and Get-ChatqMovedOn (src/phone.ps1), in Korea Standard Time. kind line: what one transcript line says (long: its two ends put together). kind file: the lines (a {head, n, tail} is head + n x + tail), each ended by a line feed unless noEnd, the newest prompt after `after` (epoch ms) outside the windows `skip`, read from the byte fromLine lines and fromPlus bytes in (or from), within budget. kind job: the job (endLine: its endLen, that many lines), the mark the phone saw, since, sinceLine lines in, the transcript (path chat, gone or none), the other jobs of the queue; the answer is why it moved on (null: it did not) and typedAt. Rust: movedon",
   "cases": [
     {

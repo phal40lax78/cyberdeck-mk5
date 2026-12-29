@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What ConvertFrom-ChatqJoinDevices (src/phone.ps1) makes of the body of a Join listDevices answer, mapped as the window's devices op maps it: code and error where Join did not list (both null else), and rows of id, name, model and type, the three groups last, or none on a refusal. The values are invented.",
   "cases": [
     {

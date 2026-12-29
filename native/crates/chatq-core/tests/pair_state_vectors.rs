@@ -1,12 +1,12 @@
-//! native/vectors/pair-state.json (tests/vectors/pair-state.ps1): what
-//! pairing changes, through [chatq_core::pairing], [chatq_core::replystate]
-//! and [chatq_core::configfile] on a data/ of the case's own. PowerShell is
-//! given no clock there, so neither is this: a time in an input is `@+n`
-//! seconds from now, one in an answer `now+n` to the minute. The order each
-//! flow calls them in is the flow's here, as section by section of
-//! src/phone.ps1.
+//! native/vectors/pair-state.json: what pairing changes, through
+//! [chatq_core::pairing], [chatq_core::replystate] and
+//! [chatq_core::configfile] on a data/ of the case's own. PowerShell was given
+//! no clock there, so neither is this: a time in an input is `@+n` seconds
+//! from now, one in an answer `now+n` to the minute. The order each flow calls
+//! them in is the flow's here, section by section.
 
-#![cfg(windows)] // DPAPI seals what is in the files
+// DPAPI seals what is in the files on Windows; a Mac keeps them as they are
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
@@ -22,7 +22,7 @@ use serde_json::{Map, Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// `New-ChatqRandomName`, as the generator answers it.
+/// A random name, as the generator answers it.
 const ABC: &str = "abcdefghijklmnopqrstuvwxyz234567";
 
 fn now() -> Instant {
@@ -140,7 +140,7 @@ impl Run {
         }
     }
 
-    /// Start-ChatqReplyPairing.
+    /// A pairing started.
     fn start(&self, input: &Value) -> Value {
         let qr = input["qr"].as_bool().expect("qr");
         let sent = input["sent"].as_bool().expect("sent");
@@ -219,7 +219,7 @@ impl Run {
         json!({"code": code, "trusted": trusted, "link": link.as_str()})
     }
 
-    /// Receive-ChatqPairing with the answer opened already.
+    /// A pairing answer taken, opened already.
     fn receive(&self, input: &Value) -> Value {
         let id = input["id"].as_str().expect("an id");
         let mut payload = Map::new();
@@ -278,7 +278,7 @@ impl Run {
         }
     }
 
-    /// Confirm-ChatqPairCandidate, the push aside.
+    /// A candidate confirmed, the push aside.
     fn confirm(&self, input: &Value) -> Value {
         let code = input["code"].as_str().unwrap_or_default();
         let id = input["id"].as_str();
@@ -304,7 +304,7 @@ impl Run {
         }
     }
 
-    /// Stop-ChatqReplyPairing.
+    /// A pairing stopped.
     fn cancel(&self) -> Value {
         let mut found = None;
         self.change(|c| {
@@ -322,7 +322,7 @@ impl Run {
         json!({"code": null, "was": found.was})
     }
 
-    /// Remove-ChatqReplyPhone.
+    /// The phone removed.
     fn forget(&self) -> Value {
         let mut found = None;
         self.change(|c| {

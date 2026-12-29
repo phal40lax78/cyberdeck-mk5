@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What the phone board reads of a chat (src/phone-down.ps1), of a file of lines each ending in \\n. op turn: Get-ChatqTurnText -From with max, skipSummary and end. op earlier: Get-ChatqEarlierText from before, with max, window and cap. op act: the read or earlier of Invoke-ChatqCompose (src/phone-board.ps1) over a claude or copilotcli chat named by a pick (len: the alert's; alert: an alert's id named it; pickPath: another file): what it says, the body sent less ref and ts, and the len the pick keeps. An offset \"L3+1\" is one byte past line 3's end. long is a line of that many letters put before the others. Zone is KST. Rust: chatq_send::down",
   "cases": [
     {

@@ -22,7 +22,7 @@ enum class Msg : uint8_t { Unknown, Snap, Time, Cfg, Ack, File, FileEnd, Rm, Car
 Msg msgType(JsonObjectConst msg);
 
 constexpr int kRows = 128;  // the PC sends what a frame holds, which is about as many
-constexpr int kProviders = 3;
+constexpr int kProviders = 6;
 constexpr int kWindows = 3;
 constexpr int kAskTitles = 5;
 constexpr int kReloads = 3;
@@ -162,6 +162,15 @@ struct SkinName {
   char name[textSize(kSkinChars)];
 };
 
+// The PC's theme, each colour 0xAARRGGBB by look.rs's name for it: Panel view's own colours.
+// One 32-bit number after another, so that two are compared and kept as bytes.
+struct Look {
+  uint32_t text, dim, faint, accent, frame, edge, track, ghost, input, inputEdge;
+  uint32_t waiting, warning, warn, busy, running, idle, queued, cutoff;
+  uint32_t washNeed, washWork;  // how strong a tile's state lies on it, of 255
+};
+constexpr int kLookColours = 18;
+
 struct Cfg {
   int32_t rest;  // minutes, 0 is never; 10 when not given
   char skin[33];
@@ -170,6 +179,8 @@ struct Cfg {
   SkinName skins[kSkins];
   bool hasMute;  // false: the mute row is not drawn
   bool mute;
+  bool hasLook;  // false: a PC that sends none, and what is worn stays
+  Look look;
 };
 
 struct Todo {
@@ -183,7 +194,32 @@ struct Turn {
   char text[textSize(kTurnChars)];
 };
 
-// One chat's hover card, the answer to the verb `card`. About 110 KB: psAlloc it.
+constexpr int kQuestions = 4;  // the tool's own limits: a card past them is not answered here
+constexpr int kOptions = 4;
+
+struct Option {
+  char label[textSize(120)];
+  char about[textSize(300)];
+};
+
+struct Question {
+  char head[textSize(60)];
+  char text[textSize(600)];
+  bool multi;
+  int optionCount;  // 0: only the PC can answer it
+  Option o[kOptions];
+};
+
+// The question a chat waits on that only the PC can answer, on its card: shown,
+// never answered here. Count 0 for none.
+struct ShownAsk {
+  int count;
+  Question q[kQuestions];
+  char why[textSize(200)];  // why it cannot be answered from here, "" when not said
+  int64_t at;               // when it was asked, epoch ms, 0 when not said
+};
+
+// One chat's hover card, the answer to the verb `card`. About 150 KB: psAlloc it.
 struct Card {
   char key[kKeySize];
   int todoCount;
@@ -197,12 +233,13 @@ struct Card {
   char tool[textSize(kToolChars)];
   char what[textSize(kWhatChars)];
   int64_t from;                  // epoch ms, 0 when not known
+  ShownAsk ask;
 };
 
 // something that just happened; never sent again after a reconnect
 struct Ev {
   uint32_t id;
-  char kind[kWordSize];  // new, done or failed (crash: not sent yet)
+  char kind[kWordSize];  // new, done, failed or finished
   char key[kKeySize];
   char title[textSize(kTitleChars)];
 };
@@ -216,8 +253,6 @@ struct Ack {
 // The open permits and questions (spec 8.3), with the device's own caps.
 constexpr int kPermits = 3;
 constexpr int kAsks = 5;
-constexpr int kQuestions = 4;  // the tool's own limits: a card past them is not answered here
-constexpr int kOptions = 4;
 constexpr size_t kIdSize = 33;  // a rid, an alert's id
 constexpr size_t kJobSize = 41;
 constexpr size_t kHashSize = 65;  // a digest, sent back whole
@@ -236,21 +271,10 @@ struct PermitCard {
   bool btn;
 };
 
-struct Option {
-  char label[textSize(120)];
-  char about[textSize(300)];
-};
-
-struct Question {
-  char head[textSize(60)];
-  char text[textSize(600)];
-  bool multi;
-  int optionCount;  // 0: only the PC can answer it
-  Option o[kOptions];
-};
-
 struct AskCard {
   char rid[kIdSize], qh[kHashSize], sid8[9];
+  char key[kKeySize];  // the row of its chat, "" when none is listed
+  int64_t at;          // when it was asked, epoch ms, 0 when not said
   int64_t until;
   bool btn;
   char chat[textSize(kTitleChars)];
@@ -309,6 +333,7 @@ struct Offer {
   uint32_t size;
   uint8_t sha256[32];
   char fw[16];  // of `firmware` only; "" for a longer one
+  char ui[12];  // the same: cable::kUi of the one offered, "" from a PC before 0.5.0
 };
 
 void readSnap(JsonObjectConst msg, Snapshot& out);
@@ -342,6 +367,7 @@ struct Pack {
 struct Stat {
   const char* id;
   const char* fw;
+  const char* ui;  // which of the two firmwares: cable::kUi
   int32_t proto;
   const char* ip;
   uint32_t freeBytes;

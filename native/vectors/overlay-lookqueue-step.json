@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the look-queue step the Rust host runs itself (native/overlay/collect/src/lookstep.rs): Invoke-ChatOverlayLookQueue's crash continue (Invoke-ChatqCrashContinue) and auto-continue's scan (Invoke-ChatqAutoContinueScan, New-ChatqAutoJob, Update-ChatOverlayAuto's tail, Show-ChatOverlayAutoQueued), as the step's {queued, crash, auto}, the overlay log lines, the watcher's calls, the balloon, and the jobs, prompts, jobs.log lines, data/auto markers and auto-continue.json they leave; the input is one call over a data folder, {D}, {d} and {G} standing for it and the slug of its proj folder",
   "cases": [
     {

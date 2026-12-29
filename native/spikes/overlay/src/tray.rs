@@ -13,8 +13,8 @@
 //                     messages to the spike's own windows (tray/standin.rs)
 //
 // The hotkey is Ctrl+Alt+Shift+F12. The live overlay holds Ctrl+Alt+Shift+O
-// and Ctrl+Alt+Shift+Q (overlay-data.ps1, the hotkey and consoleHotkey
-// defaults; data/config.json sets neither); neither is ever touched here.
+// and Ctrl+Alt+Shift+Q (the overlay's hotkey and consoleHotkey defaults;
+// data/config.json sets neither); neither is ever touched here.
 //
 // Every tray, menu, balloon and hotkey event is heard where the crate's
 // window procedure (or thread) runs and is handed to Slint's loop with
@@ -406,7 +406,7 @@ fn sample_redraws(s: &mut State) {
     selflog::line(&format!("redraws {}: private={private:.1}MB gdi={gdi} user={user}", s.redraws));
 }
 
-/// The dot, as Set-ChatOverlayTrayColor draws it without the skin's art:
+/// The dot, as the overlay's tray draws it without the skin's art:
 /// 22/32 of the icon wide, at the small-icon size of this screen's scale,
 /// ringed in trayRing a sixteenth wide, edges anti-aliased.
 pub(crate) fn dot_icon(rgb: u32) -> Icon {
@@ -426,8 +426,8 @@ pub(crate) fn dot_icon(rgb: u32) -> Icon {
 }
 
 /// `units` UTF-16 units: szTip holds 128 with its NUL, so 127 is the most
-/// Windows keeps - the real overlay's cut (Format-ChatOverlayTooltip
-/// counts .NET's Length, UTF-16 units too). Hangul (a unit a syllable,
+/// Windows keeps - the real overlay's cut (counted in .NET's Length, UTF-16
+/// units too). Hangul (a unit a syllable,
 /// three UTF-8 bytes) and one character outside the BMP (two units) make
 /// characters, units and bytes all differ.
 fn tooltip(units: usize) -> String {
@@ -619,7 +619,7 @@ fn balloon_event(code: u32) -> String {
     format!("balloon: {name}")
 }
 
-/// The real overlay's close by hand (Close-ChatOverlayByHand): the close
+/// The real overlay's close by hand: the close
 /// balloon first, the process and its icon kept 4 s so it is read, then
 /// the icon removed and the loop ended.
 fn begin_close(s: &mut State, why: &str) {

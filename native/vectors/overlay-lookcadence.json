@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the cut-off look's cadence (Test-ChatOverlayLookDue): due at the first pass, a minute after the last, at once when CutSig changes (compared without case), 2 s on where a window waits on VS Code's log (CutAgain), never on a held -Peek pass, and off - its scans emptied - while nothing it serves is on",
   "cases": [
     {

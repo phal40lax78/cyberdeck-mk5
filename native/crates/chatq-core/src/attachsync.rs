@@ -1,18 +1,15 @@
-//! The files that come with a new job, and the files its prompt links to:
-//! [Save-ChatqAttachSources](src/queue.ps1) and
-//! [Add-ChatqAttachment](src/queue.ps1) (the console's staged files into
-//! `data/queue/<job id>/`, moved or copied, taken back when one fails), and
-//! [Sync-ChatqAttachments](src/queue.ps1) with
-//! [Get-ChatqPromptLinks](src/queue.ps1) (a `![alt](path)` or `[text](path)`
+//! The files that come with a new job, and the files its prompt links to: the
+//! console's staged files go into `data/queue/<job id>/`, moved or copied,
+//! taken back when one fails, and a link (`![alt](path)` or `[text](path)`)
 //! that points into `data/queue/` brings that file into the job's folder and
-//! is pointed at it), as [Register-ChatqJob](src/commands.ps1) runs it.
-//! [jobstore::create_job_with](crate::jobstore::create_job_with) calls both,
-//! in [New-ChatqJob](src/commands.ps1)'s order: the files before the prompt
+//! is pointed at it.
+//! [jobstore::create_job_with](crate::jobstore::create_job_with) does both:
+//! the files before the prompt
 //! file is written, the sync after the job's .json is. Parity is the value
 //! read back (SPEC 2.2). Vector: native/vectors/jobs-attach-sync.json.
 //!
-//! [Clear-ChatqStrayFiles](src/queue.ps1) is not on this path: only the
-//! watcher calls it, so it is not ported here.
+//! The sweep of stray files is not on this path: only the watcher calls it,
+//! so it is not here.
 //!
 //! Ported as the PowerShell does it, quirks included:
 //! - a link is found by the one pattern, on the whole prompt file, header
@@ -87,7 +84,7 @@ use std::sync::LazyLock;
 /// `GetFullPath` throws.
 const MAX_PATH: usize = 260;
 
-/// `-Sources` and `-MoveSources` of [New-ChatqJob](src/commands.ps1): the
+/// The `-Sources` and `-MoveSources` of a new job: the
 /// paths of files to go in with the prompt (an empty one is skipped), and
 /// whether they are the console's own staged copies, which move in rather
 /// than being copied.
@@ -100,6 +97,9 @@ pub struct Attach<'a> {
     /// and the restart's own jobs), such a prompt is queued as it was before
     /// this port, its links not synced.
     pub step: bool,
+    /// a picture off the clipboard, the bytes of a .png; empty for none.
+    /// [save_sources] writes it as clip.png after the files
+    pub image: &'a [u8],
 }
 
 impl Attach<'_> {
@@ -109,7 +109,7 @@ impl Attach<'_> {
 
     /// `$hasFiles`: there is a file to take in.
     pub fn any(&self) -> bool {
-        self.given().next().is_some()
+        self.given().next().is_some() || !self.image.is_empty()
     }
 }
 
@@ -117,7 +117,7 @@ impl Attach<'_> {
 /// in [crate::jobstore]'s words.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Stop {
-    /// New-ChatqJob's own words
+    /// words to show the user as they are
     Said(String),
     /// nothing written; the step is to answer, for the reason given
     Step(&'static str),
@@ -309,12 +309,12 @@ pub(crate) struct Scan {
     pub(crate) unread: Option<&'static str>,
 }
 
-/// `$queue` of [Get-ChatqPromptLinks](src/queue.ps1) before its separator.
+/// The queue folder's path before its separator.
 fn queue_root(paths: &Paths) -> Option<String> {
     full(paths.queue_dir()).map(|q| q.trim_end_matches(std::path::is_separator).to_string())
 }
 
-/// [Get-ChatqPromptLinks](src/queue.ps1): every link of `text` that names a
+/// Every link of `text` that names a
 /// file inside the queue folder, in order.
 pub(crate) fn scan(paths: &Paths, text: &str) -> Scan {
     static LINK: LazyLock<Regex> = LazyLock::new(|| {
@@ -421,7 +421,7 @@ pub(crate) fn scan(paths: &Paths, text: &str) -> Scan {
 /// written and percent-decoded, each with and without its `?` or `#` tail. A
 /// relative one is left for the caller to join. None for another URL. Err: a
 /// `file:` link that names no path of this computer.
-/// [Get-ChatqUnixReadings](src/queue.ps1)
+/// The readings of a link's target.
 fn unix_readings(target: &str) -> Result<Vec<String>, &'static str> {
     let url = target
         .get(..5)
@@ -581,7 +581,7 @@ fn busy(source: &str, moved: bool) -> String {
     }
 }
 
-/// [Add-ChatqAttachment](src/queue.ps1): one file into `dir` under a name
+/// One file into `dir` under a name
 /// nothing else in it has, with no space in it. Ok is where it went and its
 /// name. Err(Some) is PowerShell's words for a file gone or open elsewhere,
 /// Err(None) any other failure.
@@ -631,7 +631,7 @@ fn put(dir: &Path, source: &str, moved: bool) -> Result<(PathBuf, String), Optio
 /// where it came from.
 pub type Taken = Vec<(PathBuf, Option<String>)>;
 
-/// [Save-ChatqAttachSources](src/queue.ps1)'s `catch`: what was taken in put
+/// The failure path's undo: what was taken in put
 /// back - a moved file moved back, a copy removed - and the folder `dir` if
 /// it is then empty. A moved one goes back as [move_file] took it: the
 /// console's staged files may be on another volume than the queue, where a
@@ -676,10 +676,10 @@ fn stopped(dir: &Path, why: Option<String>, back: bool) -> Stop {
     }
 }
 
-/// [Save-ChatqAttachSources](src/queue.ps1): the files into `dir`, in order;
+/// The files into `dir`, in order;
 /// one that cannot go stops it, having put back what it took
 /// ([put_back]). Why is [stopped]'s. What went in is given back, for a caller
-/// whose next write fails: PowerShell's `New-ChatqJob` leaves the files in the
+/// whose next write fails: PowerShell left the files in the
 /// job's folder then, and the console's chips name paths that are gone; here
 /// they are put back.
 pub fn save_sources(dir: &Path, att: &Attach) -> Result<Taken, Stop> {
@@ -693,7 +693,31 @@ pub fn save_sources(dir: &Path, att: &Attach) -> Result<Taken, Stop> {
             }
         }
     }
+    if !att.image.is_empty() {
+        match put_bytes(dir, "clip", ".png", att.image) {
+            Ok(to) => added.push((to, None)),
+            Err(why) => {
+                let back = put_back(dir, &added);
+                return Err(stopped(dir, Some(why), back));
+            }
+        }
+    }
     Ok(added)
+}
+
+/// `<base><ext>` in `dir`, or the
+/// first of `<base>-2<ext>`, -3 and so on that is free.
+fn put_bytes(dir: &Path, base: &str, ext: &str, bytes: &[u8]) -> Result<PathBuf, String> {
+    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let mut dest = dir.join(format!("{base}{ext}"));
+    let mut n = 2;
+    while dest.exists() {
+        dest = dir.join(format!("{base}-{n}{ext}"));
+        n += 1;
+    }
+    fs::write(&dest, bytes).map_err(|e| e.to_string())?;
+    stamp_created(&dest);
+    Ok(dest)
 }
 
 /// Which file `path` opens, as the volume tells it: a volume folds names by
@@ -712,7 +736,7 @@ fn file_id(_: &str) -> Option<String> {
     None
 }
 
-/// [Sync-ChatqAttachments](src/queue.ps1) of the job `id` whose prompt file
+/// The link sync of the job `id` whose prompt file
 /// is `prompt`: the files its links name in the queue folder brought into
 /// the job's folder, the links pointed at them. Returns the full paths it
 /// could not take in, one for each link.

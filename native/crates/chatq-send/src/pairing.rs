@@ -1,8 +1,6 @@
 //! Pairing a phone, each flow of the PC's side from start to end, step for
-//! step as src/phone.ps1 goes: [start] (Start-ChatqReplyPairing), [confirm]
-//! (Confirm-ChatqPairCandidate), [confirm_trusted]
-//! (Confirm-ChatqTrustedPairing), [cancel] (Stop-ChatqReplyPairing) and
-//! [forget] (Remove-ChatqReplyPhone). What they change in the two files is
+//! step: [start], [confirm], [confirm_trusted], [cancel] and
+//! [forget]. What they change in the two files is
 //! [chatq_core::pairing]'s and [ReplyState]'s.
 //!
 //! Lock order, as there: config.json's lock is taken and released before
@@ -20,7 +18,7 @@ use chatq_core::permit::Where;
 use chatq_core::random::random_name;
 use chatq_core::replystate::{self, Error as StateError, ReplyState};
 use chatq_core::time::{Instant, Zone, stamp_utc};
-use chatq_core::{configfile, qr, replyconfig, rsa};
+use chatq_core::{configfile, fsx, qr, replyconfig, rsa};
 use chrono::TimeDelta;
 use serde_json::{Map, Value};
 use std::fs;
@@ -109,8 +107,8 @@ impl Sender<'_> {
     }
 }
 
-/// [Start-ChatqReplyPairing](src/phone.ps1) `-Qr:qr -Quick:quick`: a new key
-/// pair and reply topic, the old phone cut off, and the link sent in the
+/// A new key pair and reply topic (`quick`: one quick try), the old phone cut
+/// off, and the link sent in the pairing push or made a QR code (`qr`).
 /// pairing push or made a QR code.
 pub fn start(s: &Sender, carry: &mut Carry, qr: bool, quick: bool) -> Result<Done, Refused> {
     let cfg = s.pair_config();
@@ -136,9 +134,19 @@ pub fn start(s: &Sender, carry: &mut Carry, qr: bool, quick: bool) -> Result<Don
         let path = s.paths.replies();
         let mut moved = false;
         // a file there that cannot be read would wedge replies for good
-        if matches!(e, StateError::Unreadable(_)) && path.exists() {
-            match fs::rename(&path, path.with_file_name("replies.json.bad")) {
-                Ok(()) => moved = true,
+        // (a list among them, but no good file that a reply.hours cannot cut)
+        let bad = match e {
+            StateError::Unreadable(_) => true,
+            StateError::PsOnly(_) => fsx::read_json(&path, s.fl).is_some_and(|v| v.is_array()),
+            _ => false,
+        };
+        if bad && path.exists() {
+            let aside = path.with_file_name("replies.json.bad");
+            match fs::rename(&path, &aside) {
+                Ok(()) => {
+                    fsx::make_private(&aside);
+                    moved = true;
+                }
                 Err(e) => why = e.to_string(),
             }
         }
@@ -284,7 +292,7 @@ pub fn start(s: &Sender, carry: &mut Carry, qr: bool, quick: bool) -> Result<Don
     })
 }
 
-/// [Confirm-ChatqPairCandidate](src/phone.ps1): the one waiting answer `by`
+/// The one waiting answer `by`
 /// names is paired, its key into config.json first.
 pub fn confirm(s: &Sender, carry: &mut Carry, by: By, quick: bool) -> Result<Done, Refused> {
     let (code, id) = match by {
@@ -342,7 +350,7 @@ pub fn confirm(s: &Sender, carry: &mut Carry, by: By, quick: bool) -> Result<Don
     })
 }
 
-/// [Start-ChatqReplyStanding](src/phone-down.ps1): with reply.listen always,
+/// With reply.listen always,
 /// the phone's board is listened for from now. True where it is standing;
 /// false where that is not wanted, and on a failure, which is let go.
 pub fn start_standing(s: &Sender) -> bool {
@@ -357,7 +365,7 @@ pub fn start_standing(s: &Sender) -> bool {
     s.change_state(|st| st.start_standing(now)).is_ok()
 }
 
-/// [Confirm-ChatqTrustedPairing](src/phone.ps1): where the pairing alert
+/// Where the pairing alert
 /// went through Join alone, its oldest answer is paired with no code; a
 /// failure puts the pairing back to the code. None where nothing is trusted
 /// or nothing waits.
@@ -392,7 +400,7 @@ pub fn confirm_trusted(
     Some(got)
 }
 
-/// [Stop-ChatqReplyPairing](src/phone.ps1): the waiting pairing goes; a
+/// The waiting pairing goes; a
 /// paired phone stays. The replies.json half is done even with nothing in
 /// config.json to take, so a run cut off between the two is finished.
 pub fn cancel(s: &Sender) -> Result<Done, Refused> {
@@ -428,7 +436,7 @@ pub fn cancel(s: &Sender) -> Result<Done, Refused> {
     })
 }
 
-/// [Remove-ChatqReplyPhone](src/phone.ps1): the paired phone and any waiting
+/// The paired phone and any waiting
 /// pairing forgotten, the window shut. The replies.json half is done even
 /// with nothing in config.json to take.
 pub fn forget(s: &Sender) -> Result<Done, Refused> {

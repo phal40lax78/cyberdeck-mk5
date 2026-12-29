@@ -1,5 +1,6 @@
 {
-  "about": "Discover, Describe and Test-ChatIndexRowCurrent of the gemini and copilotcli providers, and Read-CopilotCliWorkspace: native/overlay/collect/src/index/gemini.rs and copilotcli.rs, chatq_core::copilot::workspace (tests/vectors/index-describe.ps1)",
+  "frozen": "1.6.48",
+  "about": "Discover, Describe and Test-ChatIndexRowCurrent of the gemini, copilotcli and antigravity providers, and Read-CopilotCliWorkspace: native/overlay/collect/src/index/gemini.rs, copilotcli.rs and antigravity.rs, chatq_core::copilot::workspace (tests/vectors/index-describe.ps1)",
   "cases": [
     {
       "name": "gemini: no tmp folder, no chats",
@@ -1450,6 +1451,436 @@
       }
     },
     {
+      "name": "copilot: no workspaceStorage, no chats",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [],
+        "after": [],
+        "remove": []
+      },
+      "expect": {"found": [], "csv": null, "current": []}
+    },
+    {
+      "name": "copilot: only <hash>/chatSessions/*.json is listed",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"in one\",\"parts\":[]},\"response\":[]}]}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h2/chatSessions/beef.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"in two\",\"parts\":[]},\"response\":[]}]}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/chatSessions/newer.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"kind\":0}"]
+          },
+          {"at": "workspaceStorage/h1/other.json", "mtime": "2026-11-02T00:00:00Z", "lines": ["{}"]},
+          {
+            "at": "workspaceStorage/h3/chatSessions/sub/deep.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "workspaceStorage/h1/chatSessions/c0c0.json",
+            "workspaceStorage/h2/chatSessions/beef.json"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"98\",\"639291744000000000\",\"c0c0\",\"in one\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"in one\",\"in one\",,\"False\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h2\\chatSessions\\beef.json\",\"98\",\"639291744000000000\",\"beef\",\"in two\",\"first message\",\"h2\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"in two\",\"in two\",,\"False\"\r\n",
+          "current": [true, true]
+        },
+        "Core": {
+          "found": [
+            "workspaceStorage/h1/chatSessions/c0c0.json",
+            "workspaceStorage/h2/chatSessions/beef.json"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"98\",\"639291744000000000\",\"c0c0\",\"in one\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"in one\",\"in one\",,\"False\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h2\\chatSessions\\beef.json\",\"98\",\"639291744000000000\",\"beef\",\"in two\",\"first message\",\"h2\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"in two\",\"in two\",,\"False\"\r\n",
+          "current": [true, true]
+        }
+      }
+    },
+    {
+      "name": "copilot: the first prompt is the title, three first and three last",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"one\",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"two\",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"two\",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"three\",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"four\",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"five\",\"parts\":[]},\"response\":[]}],\"creationDate\":1793500000000,\"lastMessageDate\":1793503600000}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":\"file:///d%3A/work/My%20App\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"500\",\"639291744000000000\",\"c0c0\",\"one\",\"first message\",\"My App\",\"False\",\"2026-11-01T12:26:40.0000000+09:00\",\"one\u001ftwo\u001fthree\",\"three\u001ffour\u001ffive\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"500\",\"639291744000000000\",\"c0c0\",\"one\",\"first message\",\"My App\",\"False\",\"2026-11-01T12:26:40.0000000+09:00\",\"one\u001ftwo\u001fthree\",\"three\u001ffour\u001ffive\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: a custom title",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"hello\",\"parts\":[]},\"response\":[]}],\"customTitle\":\"Named \\\"here\\\"\",\"creationDate\":1793500000000}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":\"file:///d%3A/work/My%20App\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"157\",\"639291744000000000\",\"c0c0\",\"Named \"\"here\"\"\",\"renamed\",\"My App\",\"False\",\"2026-11-01T11:26:40.0000000+09:00\",\"hello\",\"hello\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"157\",\"639291744000000000\",\"c0c0\",\"Named \"\"here\"\"\",\"renamed\",\"My App\",\"False\",\"2026-11-01T11:26:40.0000000+09:00\",\"hello\",\"hello\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: noise and blanks are no prompts, white space runs",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"<hint>\",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"   \",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"Caveat: below\",\"parts\":[]},\"response\":[]},{\"requestId\":\"r\",\"message\":{\"text\":\"  the \\t real\\n one  \",\"parts\":[]},\"response\":[]}]}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":\"file:///d%3A/work/My%20App\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"330\",\"639291744000000000\",\"c0c0\",\"the real one\",\"first message\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"the real one\",\"the real one\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"330\",\"639291744000000000\",\"c0c0\",\"the real one\",\"first message\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"the real one\",\"the real one\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: no request: (empty), the file's time",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"version\":3,\"requests\":[]}"]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":\"file:///d%3A/work/My%20App\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"28\",\"639291744000000000\",\"c0c0\",\"(empty)\",\"first message\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\",\"\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"28\",\"639291744000000000\",\"c0c0\",\"(empty)\",\"first message\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\",\"\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: no workspace.json: the storage folder's name",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"\ud55c\uae00\",\"parts\":[]},\"response\":[]}]}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"98\",\"639291744000000000\",\"c0c0\",\"\ud55c\uae00\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\ud55c\uae00\",\"\ud55c\uae00\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"98\",\"639291744000000000\",\"c0c0\",\"\ud55c\uae00\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"\ud55c\uae00\",\"\ud55c\uae00\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: a workspace.json with no folder",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"x\",\"parts\":[]},\"response\":[]}]}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"workspace\":\"file:///d%3A/a.code-workspace\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"93\",\"639291744000000000\",\"c0c0\",\"x\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"x\",\"x\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"93\",\"639291744000000000\",\"c0c0\",\"x\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"x\",\"x\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: a workspace.json that is no JSON",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"x\",\"parts\":[]},\"response\":[]}]}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"93\",\"639291744000000000\",\"c0c0\",\"x\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"x\",\"x\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"93\",\"639291744000000000\",\"c0c0\",\"x\",\"first message\",\"h1\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"x\",\"x\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: a Hangul folder, percent encoded",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/c0c0.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"version\":3,\"requests\":[{\"requestId\":\"r\",\"message\":{\"text\":\"x\",\"parts\":[]},\"response\":[]}]}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":\"file:///d%3A/work/%ED%95%9C%EA%B8%80\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"93\",\"639291744000000000\",\"c0c0\",\"x\",\"first message\",\"\ud55c\uae00\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"x\",\"x\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/c0c0.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\c0c0.json\",\"93\",\"639291744000000000\",\"c0c0\",\"x\",\"first message\",\"\ud55c\uae00\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"x\",\"x\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: a split file, the first prompts in the head and the last in the tail",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/big.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"requests\":[{\"message\":{\"text\":\"at the start\"}},",
+              {"head": "{\"response\":\"", "repeat": "y", "count": 600000, "tail": "\","},
+              "\"x\":1},",
+              {"head": "{\"response\":\"", "repeat": "y", "count": 600000, "tail": "\","},
+              {"head": "{\"response\":\"", "repeat": "y", "count": 600000, "tail": "\","},
+              "\"y\":1},{\"message\":{\"text\":\"at the end\"}}],\"customTitle\":\"In the tail\"}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":\"file:///d%3A/work/My%20App\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/big.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\big.json\",\"1800177\",\"639291744000000000\",\"big\",\"In the tail\",\"renamed\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"at the start\",\"at the end\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/big.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\big.json\",\"1800177\",\"639291744000000000\",\"big\",\"In the tail\",\"renamed\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"at the start\",\"at the end\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "copilot: a split file with no prompt in its head is read whole",
+      "input": {
+        "kind": "chats",
+        "provider": "copilot",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "workspaceStorage/h1/chatSessions/big.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"requests\":[",
+              {"head": "{\"response\":\"", "repeat": "y", "count": 600000, "tail": "\","},
+              "\"x\":1},{\"message\":{\"text\":\"only after the head\"}},",
+              {"head": "{\"response\":\"", "repeat": "y", "count": 600000, "tail": "\","},
+              {"head": "{\"response\":\"", "repeat": "y", "count": 600000, "tail": "\","},
+              "\"x\":1}]}"
+            ]
+          },
+          {
+            "at": "workspaceStorage/h1/workspace.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"folder\":\"file:///d%3A/work/My%20App\"}"]
+          }
+        ],
+        "after": [],
+        "remove": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": ["workspaceStorage/h1/chatSessions/big.json"],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\big.json\",\"1800122\",\"639291744000000000\",\"big\",\"only after the head\",\"first message\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"only after the head\",\"only after the head\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": ["workspaceStorage/h1/chatSessions/big.json"],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilot\",\"{D}\\code-user\\workspaceStorage\\h1\\chatSessions\\big.json\",\"1800122\",\"639291744000000000\",\"big\",\"only after the head\",\"first message\",\"My App\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"only after the head\",\"only after the head\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
       "name": "copilotcli: no session-state folder, no chats",
       "input": {
         "kind": "chats",
@@ -2398,6 +2829,1243 @@
           "found": ["session-state/0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001/events.jsonl"],
           "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"copilotcli\",\"{D}\\.copilot\\session-state\\0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\\events.jsonl\",\"160\",\"639291744000000000\",\"0c0c0c0c-0c0c-40c0-80c0-0c0c0c0c0001\",\"hello copilot\",\"first message\",\"copilotcli\",\"False\",\"2026-11-01T10:00:00.0000000+09:00\",\"hello copilot\",\"hello copilot\",,\"False\"\r\n",
           "current": [false]
+        }
+      }
+    },
+    {
+      "name": "antigravity: no stores, no chats",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [],
+        "after": [],
+        "remove": []
+      },
+      "expect": {"found": [], "csv": null, "current": []}
+    },
+    {
+      "name": "antigravity: only brain/<guid>/.system_generated/logs/transcript.jsonl is listed",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity-cli/brain/not-a-guid/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript_full.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity-cli/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: agy's title, folder and time",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: a plan run's title",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '/plan  Fix it ', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix it\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix it\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: no title, so the first prompt",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: no title and no prompt is (empty)",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"type\":\"PLANNER_RESPONSE\"}"]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"28\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"(empty)\",\"first message\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"\",\"\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"28\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"(empty)\",\"first message\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"\",\"\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: a long title is cut at 60",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', '\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 ', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9...\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"\ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9 \ud55c\uae00 \uc81c\ubaa9...\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: a killed chat is no row",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 1);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: a time that does not parse: the file's",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: no folder",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: the folder from last_conversations alone",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity-cli/cache/last_conversations.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}"]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"last\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"C:\\work\\last\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"last\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"C:\\work\\last\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: a chat only last_conversations holds",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity-cli/cache/last_conversations.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}"]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"last\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",\"C:\\work\\last\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"last\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",\"C:\\work\\last\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: two rows of one id, the last wins",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001', 'The first', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'The last', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/two\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"The last\",\"auto\",\"two\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\two\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"The last\",\"auto\",\"two\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\two\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: only in the -wal",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));"
+            ],
+            "wal": [
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ]
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: no db",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: a db that does not read",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity-cli/cache/last_conversations.json",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": ["{\"C:\\\\work\\\\last\":\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\"}"]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "text": "not a database, and longer than its header"
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"last\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",\"C:\\work\\last\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"last\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",\"C:\\work\\last\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: an id in capitals",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0A0A1234-0A0A-40A0-80A0-0A0A0A0A0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: both stores, each by its own db",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          },
+          {
+            "at": "antigravity/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nfrom the sidebar\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Of the CLI', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          },
+          {
+            "store": "antigravity",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002', 'Of the sidebar', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/side\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "antigravity/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Of the CLI\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"84\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\",\"Of the sidebar\",\"auto\",\"side\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"from the sidebar\",\"from the sidebar\",\"c:\\side\",\"False\"\r\n",
+          "current": [true, true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "antigravity/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Of the CLI\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"84\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\",\"Of the sidebar\",\"auto\",\"side\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"from the sidebar\",\"from the sidebar\",\"c:\\side\",\"False\"\r\n",
+          "current": [true, true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: a prompt shaped like a date",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\n2026-11-01T01:00:00Z\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"88\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"2026-11-01T01:00:00Z\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"2026-11-01T01:00:00Z\",\"2026-11-01T01:00:00Z\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"88\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"2026-11-01T01:00:00Z\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"2026-11-01T01:00:00Z\",\"2026-11-01T01:00:00Z\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: current, a folder though the db is newer",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ],
+        "afterDbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-03T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: current, no folder and the db older",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        }
+      }
+    },
+    {
+      "name": "antigravity: current, no folder and the db newer",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+            ],
+            "wal": null
+          }
+        ],
+        "afterDbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-03T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {
+      "name": "antigravity: current, no folder and only the -wal newer",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+            ],
+            "wal": null
+          }
+        ],
+        "afterDbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[]', 0);"
+            ],
+            "wal": ["UPDATE conversation_summaries SET title = 'x';"],
+            "walMtime": "2026-11-03T00:00:00Z"
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"antigravity\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {
+      "name": "antigravity: current, killed since",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ],
+        "afterDbs": [
+          {
+            "store": "antigravity-cli",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 1);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {
+      "name": "antigravity: current, killed since by the sidebar's own db",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": [
+          {
+            "store": "antigravity",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 0);"
+            ],
+            "wal": null
+          }
+        ],
+        "afterDbs": [
+          {
+            "store": "antigravity",
+            "mtime": "2026-11-01T00:00:00Z",
+            "db": [
+              "CREATE TABLE conversation_summaries (conversation_id text, title text NOT NULL DEFAULT \"\", last_modified_time datetime NOT NULL, workspace_uris text NOT NULL, killed numeric NOT NULL DEFAULT false, PRIMARY KEY (conversation_id));",
+              "INSERT INTO conversation_summaries (conversation_id, title, last_modified_time, workspace_uris, killed) VALUES ('0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002', 'Fix the build', '2026-10-19 09:00:00.1234567+00:00', '[\"file:///c:/work/app\"]', 1);"
+            ],
+            "wal": null
+          }
+        ]
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [false]
+        },
+        "Core": {
+          "found": [
+            "antigravity/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0002\",\"Fix the build\",\"auto\",\"app\",\"False\",\"2026-10-19T18:00:00.1234567+09:00\",\"hello agy\",\"hello agy\",\"c:\\work\\app\",\"False\"\r\n",
+          "current": [false]
+        }
+      }
+    },
+    {
+      "name": "antigravity: current, no folder and no db",
+      "input": {
+        "kind": "chats",
+        "provider": "antigravity",
+        "zone": {"id": "Korea Standard Time", "utcOffsetMinutes": 540},
+        "files": [
+          {
+            "at": "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl",
+            "mtime": "2026-11-02T00:00:00Z",
+            "lines": [
+              "{\"type\":\"USER_INPUT\",\"content\":\"<USER_REQUEST>\\nhello agy\\n</USER_REQUEST>\"}"
+            ]
+          }
+        ],
+        "after": [],
+        "remove": [],
+        "dbs": []
+      },
+      "expectByEdition": {
+        "Desktop": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\ufeff\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
+        },
+        "Core": {
+          "found": [
+            "antigravity-cli/brain/0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001/.system_generated/logs/transcript.jsonl"
+          ],
+          "csv": "\"Provider\",\"Path\",\"Size\",\"Mtime\",\"Id\",\"Title\",\"Titled\",\"Group\",\"Hidden\",\"When\",\"First\",\"Last\",\"Cwd\",\"NoCwd\"\r\n\"antigravity\",\"{D}\\.gemini\\antigravity-cli\\brain\\0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\\.system_generated\\logs\\transcript.jsonl\",\"77\",\"639291744000000000\",\"0a0a1234-0a0a-40a0-80a0-0a0a0a0a0001\",\"hello agy\",\"first message\",\"antigravity\",\"False\",\"2026-11-02T09:00:00.0000000+09:00\",\"hello agy\",\"hello agy\",,\"False\"\r\n",
+          "current": [true]
         }
       }
     },

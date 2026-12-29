@@ -8,15 +8,15 @@
 # release: build.rs refuses to build when they differ.
 [package]
 name = "chatq-overlay"
-version = "1.6.48"
+version = "1.6.49"
 edition = "2024"
 publish = false
 
 [workspace]
-members = [".", "collect"]
+members = [".", "cli", "collect"]
 
-# watcher: the exe is chatqd too (main.rs). Chat Manager's package carries no
-# watcher, so its builds pass --no-default-features --features panel-only.
+# watcher: the exe is chatqd too (main.rs). Chat Manager's build passes
+# --no-default-features --features panel-only,watcher (tools/pack.ps1).
 # panel-only: the compact chat-manager.vsix's panel
 # (tools/make-chat-manager.js): Panel view alone - the state always
 # disguised, Character view's menu items, its chord and the Skin menu gone.

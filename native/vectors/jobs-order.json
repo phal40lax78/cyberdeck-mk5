@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Get-ChatqJobs (src/queue.ps1): every *.json file in data/queue holding a job, in the queue order - put first (latest first ahead), then continues (kind continue, or rule restart), then the rest; each oldest createdAt first, then by [int]seq. Sort-Object is not stable, so ties land as each edition's .NET sort leaves them. Get-ChatqLane (src/watcher.ps1): provider, or provider|home. Rust: jobs::get_jobs, jobs::job_files, jobs::lane",
   "cases": [
     {

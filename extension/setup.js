@@ -1,5 +1,5 @@
 // The terminal half. This package carries the PowerShell scripts - payload/,
-// which build.js fills - and, on Windows, the native panel's exe
+// which build.js fills - and, on Windows and a Mac, the native exe
 // (copyBin), and puts them in the tool folder, where data/ lives:
 // never into a git checkout, never over a copy it cannot read the version of
 // or a newer one, never into a folder of someone else's, one window at a
@@ -213,13 +213,26 @@ function sayOnce(folder, key, show, log) {
     return true;
 }
 
+// A rename Windows refuses while something holds the file for a moment (a
+// virus scanner, another window): tried again, 100 ms doubling to 3.2 s.
+function renameHeld(from, to) {
+    for (let ms = 100; ; ms *= 2) {
+        try { module.exports._rename(from, to); return; }
+        catch (e) {
+            if (ms > 3200 || !e || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
+            module.exports._sleep(ms);
+        }
+    }
+}
+
 // written beside the target, then renamed over it: never half a file, and
-// no .new left behind when it fails
-function put(from, to) {
+// no .new left behind when it fails. rename: stableExe's own has no retry,
+// since its refusal is most often a running exe, which it moves aside.
+function put(from, to, rename) {
     const tmp = to + '.new';
     try {
         fs.copyFileSync(from, tmp);
-        fs.renameSync(tmp, to);
+        (typeof rename === 'function' ? rename : renameHeld)(tmp, to);
     } catch (e) {
         try { fs.unlinkSync(tmp); } catch (e2) { }
         throw e;
@@ -230,48 +243,83 @@ function put(from, to) {
 // way through (pruneBin)
 const VERSION_DIR = /^\d+\.\d+\.\d+(\.prune)?$/;
 
-// Whether build.js says the package's exe is the watcher too: Chat Manager's
-// is the panel alone. Read from build.json, so nothing is started to ask.
+// Whether build.js says the package's exe is the watcher too: it is not in a
+// package with no exe. Read from build.json, so nothing is started to ask.
 function hasWatcher(payload) {
     try { return JSON.parse(fs.readFileSync(path.join(payload, 'build.json'), 'utf8')).watcher === true; }
     catch (e) { return false; }
 }
 
-// The native exe and its licence notices - payload/bin/<version>/
-// x86_64-pc-windows-msvc/, which build.js stages - into the tool folder's
-// bin/, the exe under the name chatqd.exe too when it is the watcher
-// (hasWatcher): two copies, not a link, as Windows can refuse to replace one
-// name of a running linked exe. All before the scripts: the loader, last, is
-// what moves a launch onto the new version's folder (Get-ChatOverlayPanelExe),
-// and by then the exe is there. Windows only: the exe is Windows', and a Mac
-// or Linux has no use for it. Each file best-effort: one that cannot be written - held by
-// an antivirus, or the same version's exe running - is logged and left,
-// and the scripts still land; no exe, no overlay. The
-// files that failed, by their path under bin/.
+// What each system's part of bin/ is: its folder under bin/<version>/ and
+// bin/current/, the one program's two names, and the console program the
+// chat* commands run. Linux has none, and gets no exe.
+const WINDOWS_BIN = { target: 'x86_64-pc-windows-msvc', panel: 'chatq-overlay.exe', watcher: 'chatqd.exe', cli: 'chatq-cli.exe', sep: '\\' };
+const MAC_BIN = { target: 'universal-apple-darwin', panel: 'chatq-overlay', watcher: 'chatqd', cli: 'chatq-cli', sep: '/' };
+const binOf = (platform) => platform === 'win32' ? WINDOWS_BIN : platform === 'darwin' ? MAC_BIN : null;
+
+// A Mac's program, written by read, write, chmod and rename: a VSIX keeps no
+// exec bit and the umask may take one from writeFile; the rename gives the
+// name a new file, so what runs from the old one goes on; and a file this
+// process wrote carries no quarantine attribute. The signature is inside it.
+function putExec(from, to) {
+    const tmp = to + '.new';
+    try {
+        fs.writeFileSync(tmp, fs.readFileSync(from), { mode: 0o755 });
+        module.exports._chmod(tmp, 0o755);
+        fs.renameSync(tmp, to);
+    } catch (e) {
+        try { fs.unlinkSync(tmp); } catch (e2) { }
+        throw e;
+    }
+}
+
+// The native exe and its licence notices - payload/bin/<version>/<target>/,
+// which build.js stages - into the tool folder's bin/, this system's target
+// alone, the exe under the name chatqd too when it is the watcher: on Windows
+// where build.json says so (hasWatcher), on a Mac always, as the one Mac
+// build holds both. Two copies, not a link, as Windows can refuse to replace
+// one name of a running linked exe. All before the scripts: the loader, last,
+// is what moves a launch onto the new version's folder
+// (the overlay's exe lookup), and by then the exe is there. Each file
+// best-effort: one that cannot be written - held by an antivirus, or the same
+// version's exe running on Windows - is logged and left, and the scripts
+// still land; no exe, no overlay. The files that failed, by their path under
+// bin/.
 // Deferred: DEFERRED.md "Signing chatq-overlay.exe"
 function copyBin(payload, folder, log, platform) {
     const from = path.join(payload, 'bin');
-    if (platform !== 'win32' || !fs.existsSync(from)) return [];
+    const os = binOf(platform);
+    if (!os || !fs.existsSync(from)) return [];
+    const mac = os === MAC_BIN;
     const failed = [];
-    const watcher = hasWatcher(payload);
-    const copy = (src, r) => {
+    const watcher = mac || hasWatcher(payload);
+    const copy = (src, r, exec) => {
         try {
             fs.mkdirSync(path.dirname(path.join(folder, 'bin', r)), { recursive: true });
-            module.exports._put(src, path.join(folder, 'bin', r));
+            (exec ? module.exports._putExec : module.exports._put)(src, path.join(folder, 'bin', r));
         } catch (err) {
             failed.push(r);
-            log('setup: could not put bin\\' + r + ' - left as it was: ' + (err && err.message));
+            log('setup: could not put bin' + os.sep + r + ' - left as it was: ' + (err && err.message));
         }
     };
-    const walk = (rel) => {
+    // ours: whether rel is inside a folder this system takes - on a Mac its
+    // target's alone; on Windows everything but the Mac's (the desk device's
+    // firmware goes with it)
+    const walk = (rel, ours) => {
         for (const e of fs.readdirSync(path.join(from, rel), { withFileTypes: true })) {
             const r = path.join(rel, e.name);
-            if (e.isDirectory()) { walk(r); continue; }
-            copy(path.join(from, r), r);
-            if (watcher && e.name === 'chatq-overlay.exe') copy(path.join(from, r), path.join(rel, 'chatqd.exe'));
+            if (e.isDirectory()) {
+                if (mac) walk(r, ours || e.name === os.target);
+                else if (e.name !== MAC_BIN.target) walk(r, true);
+                continue;
+            }
+            if (mac && !ours) continue;
+            const exec = mac && (e.name === os.panel || e.name === os.cli);
+            copy(path.join(from, r), r, exec);
+            if (watcher && e.name === os.panel) copy(path.join(from, r), path.join(rel, os.watcher), exec);
         }
     };
-    try { walk(''); } catch (err) { failed.push(''); log('setup: could not read the package\'s bin: ' + (err && err.message)); }
+    try { walk('', !mac); } catch (err) { failed.push(''); log('setup: could not read the package\'s bin: ' + (err && err.message)); }
     return failed;
 }
 
@@ -297,10 +345,10 @@ function exeInUse(dir) {
 // (docs/maintenance-spec.md 4.6), and chatqd's where the firewall rule names
 // it: bin/current/<target>/chatq-overlay.exe and chatqd.exe, paths no release
 // moves. The hook is named in Claude Code's plugin, which
-// outlives a release until the next Sync-ChatqAskHook, and pruneBin deletes
+// outlives a release until the question hook is next synced, and pruneBin deletes
 // the old version's folder at the update: a hook whose exe is gone errs on
-// every Bash call. The firewall rule (Get-ChatqNativeStablePath in
-// src/watcher.ps1) is one path too, so chatqd.exe is put there with each
+// every Bash call. The firewall rule (chatqd's stable path, the watcher's)
+// is one path too, so chatqd.exe is put there with each
 // release rather than a path per version. Called with the version copyBin has
 // just put; an exe the release does not carry is skipped. A copy that
 // differs and is held by a running hook or watcher cannot be written over, but Windows
@@ -310,24 +358,33 @@ function exeInUse(dir) {
 // answers (the hook's contract does not change with a release). pruneBin
 // never touches current (VERSION_DIR names versions only). Best-effort:
 // nothing here throws. native/stage.ps1 does the same for a build in place.
+// On a Mac the same two paths under bin/current/universal-apple-darwin/, by
+// putExec's rename, which a running program does not stop: nothing goes
+// aside there.
 // Deferred: DEFERRED.md "Signing chatq-overlay.exe"
-const STABLE_TARGET = 'x86_64-pc-windows-msvc';
-const STABLE_EXES = ['chatq-overlay.exe', 'chatqd.exe'];
-function stableExe(folder, version, log) {
+function stableExe(folder, version, log, platform) {
     log = log || (() => { });
-    const dir = path.join(folder, 'bin', 'current', STABLE_TARGET);
+    const os = binOf(platform || 'win32');
+    if (!os) return;
+    const dir = path.join(folder, 'bin', 'current', os.target);
     const m = module.exports;
-    for (const name of STABLE_EXES) {
-        const from = path.join(folder, 'bin', version, STABLE_TARGET, name);
+    for (const name of [os.panel, os.watcher, os.cli]) {
+        const from = path.join(folder, 'bin', version, os.target, name);
         const to = path.join(dir, name);
         const base = name.replace(/\.exe$/, '');
         const asideOf = (n) => path.join(dir, base + '.old-' + n + '.exe');
-        const shown = 'bin\\current\\' + STABLE_TARGET + '\\' + name;
+        const shown = ['bin', 'current', os.target, name].join(os.sep);
         try {
             if (!fs.existsSync(from)) continue;
             fs.mkdirSync(dir, { recursive: true });
             let same = false;
             try { same = fs.existsSync(to) && fs.readFileSync(from).equals(fs.readFileSync(to)); } catch (e) { }
+            if (os === MAC_BIN) {
+                // the same bytes may have lost their exec bit
+                if (same) m._chmod(to, 0o755);
+                else m._putExec(from, to);
+                continue;
+            }
             if (!same) {
                 try { m._stablePut(from, to); }
                 catch (e) {
@@ -336,7 +393,7 @@ function stableExe(folder, version, log) {
                     const aside = asideOf(n);
                     try { m._renameFile(to, aside); }
                     catch (e2) { log('setup: could not replace ' + shown + ' - left as it was: ' + (e2 && e2.message)); continue; }
-                    try { m._stablePut(from, to); }
+                    try { m._put(from, to); }
                     catch (e3) {
                         let back = '';
                         try { m._renameFile(aside, to); } catch (e4) { back = ' (and the old copy is left as ' + path.basename(aside) + ')'; }
@@ -357,13 +414,15 @@ function stableExe(folder, version, log) {
 // that differs from the exe beside it is left from an earlier install - this
 // package has no watcher, or one of the two could not be written - and is
 // said, in the release's folder and in bin/current. Nothing is changed.
-function sayOddWatcher(folder, version, log) {
+function sayOddWatcher(folder, version, log, platform) {
+    const os = binOf(platform || 'win32');
+    if (!os) return;
     for (const v of [version, 'current']) {
-        const dir = path.join(folder, 'bin', v, STABLE_TARGET);
-        const watcher = path.join(dir, 'chatqd.exe'), panel = path.join(dir, 'chatq-overlay.exe');
+        const dir = path.join(folder, 'bin', v, os.target);
+        const watcher = path.join(dir, os.watcher), panel = path.join(dir, os.panel);
         try {
             if (fs.existsSync(watcher) && fs.existsSync(panel) && !fs.readFileSync(watcher).equals(fs.readFileSync(panel))) {
-                log('setup: bin\\' + v + '\\' + STABLE_TARGET + '\\chatqd.exe and the panel\'s exe beside it are not the same file - one is left from an earlier install');
+                log('setup: ' + ['bin', v, os.target, os.watcher].join(os.sep) + ' and the panel\'s exe beside it are not the same file - one is left from an earlier install');
             }
         } catch (e) { }
     }
@@ -405,6 +464,188 @@ function pruneBin(folder, keep, log) {
     }
 }
 
+// One message a cause a window for what nobody asked for: setup, the overlay's
+// own start, its blocked line, Show it. A click is answered each time, and
+// marks its cause too. On Windows missing and blocked are one sentence, so one
+// cause. True the first time.
+const causesSaid = new Set();
+function firstSaid(why, platform) {
+    const cause = why === 'missing' && binOf(platform || process.platform) !== MAC_BIN ? 'blocked' : why;
+    if (causesSaid.has(cause)) return false;
+    causesSaid.add(cause);
+    return true;
+}
+function forgetSaid() { causesSaid.clear(); }
+
+// The programs the package carries, each asked its version before an update
+// replaces anything: '' when they run, else what to say. A slow one is not a
+// blocked one. Windows alone; a Mac's get their exec bit only once put.
+async function blockedPayload(payload, version, log, platform) {
+    const on = platform || process.platform;
+    const os = binOf(on);
+    if (!os || os === MAC_BIN) return '';
+    for (const name of [os.cli, os.panel]) {
+        const exe = path.join(payload, 'bin', version, os.target, name);
+        if (!fs.existsSync(exe)) continue;
+        const r = await module.exports._run(exe, ['--version'], '--version', VERSION_MS, log);
+        if (!r.ok && r.why !== 'timeout') return texts.keptOld(name);
+    }
+    return '';
+}
+
+// The console program started once with --version, right after it was put:
+// one Windows blocks (it is not signed) is said here first, not at the first
+// command. The same sentence as the command's own (src/thin.ps1).
+async function startCli(folder, version, log, platform) {
+    const on = platform || process.platform;
+    if (!binOf(on)) return true;
+    const m = module.exports;
+    // the program the words will use (nativeUse): a package with none is not asked
+    const found = m._nativeOf(folder, 'cli', on, version);
+    if (!found.exe && !found.spare) return true;
+    const use = await m._nativeUse(folder, 'cli', on, version, VERSION_MS);
+    const exe = use.exe || found.spare;
+    let why = use.why, code = use.code;
+    if (use.exe) {
+        const r = await m._run(exe, ['--version'], '--version', VERSION_MS, log);
+        if (r.ok) return true;
+        why = r.why || 'blocked';
+        code = r.code;
+    }
+    // slow is not blocked: a virus scanner's first look at a new program
+    const name = path.basename(exe);
+    const said = why === 'timeout' ? texts.slowStart(name) : why === 'failed' ? texts.failedStart(name, code) : notRun(why, exe, on, code);
+    log('setup: ' + said + ' (' + exe + ')');
+    if (firstSaid(why, on)) vs().window.showWarningMessage(said);
+    return false;
+}
+
+// The panel's program (chatqd is the same file) started once too, so a block
+// is said here and not at the first run. One warning a cause, so after
+// startCli this one only where the console program ran.
+async function startPanel(folder, version, log, platform) {
+    const on = platform || process.platform;
+    if (!binOf(on)) return true;
+    const panel = module.exports._nativeOf(folder, 'panel', on, version).exe;
+    if (!panel) return true;
+    const r = await module.exports._run(panel, ['--version'], '--version', VERSION_MS, log);
+    if (r.ok || r.why === 'timeout') return true;
+    const why = r.why || 'blocked';
+    const said = why === 'failed' ? texts.failedStart(path.basename(panel), r.code) : notRun(why, panel, on, r.code);
+    log('setup: ' + said + ' (' + panel + ')');
+    if (firstSaid(why, on)) vs().window.showWarningMessage(said);
+    return false;
+}
+
+// --- the words the extension asks of chatq-cli -------------------------------
+// One of the tool folder's programs for this system: exe, that of the
+// loader's own version (or the version given), which matches the scripts
+// beside it; where that is not there, spare, bin/current's, to be used only
+// once it says it is that version (nativeUse). expected is what a message
+// names when neither can be used.
+function nativeOf(folder, which, platform, version) {
+    const os = binOf(platform);
+    if (!os) return { exe: null, spare: null, expected: '', version: null };
+    const loader = findLoader(folder);
+    const v = version || (loader ? readVersionFile(loader) : null);
+    const at = (d) => path.join(folder, 'bin', d, os.target, os[which]);
+    const own = v ? at(v) : null, current = at('current');
+    const exe = own && fs.existsSync(own) ? own : null;
+    return { exe, spare: !exe && fs.existsSync(current) ? current : null, expected: own || current, version: v };
+}
+
+// long enough for a virus scanner's first look at a new program
+const VERSION_MS = 60000;
+// what a program said its version is, by file and its time and size
+const versionsSaid = new Map();
+function versionSaid(exe, timeout) {
+    let key = exe;
+    try { const s = fs.statSync(exe); key += '|' + s.mtimeMs + '|' + s.size; } catch (e) { }
+    if (versionsSaid.has(key)) return Promise.resolve({ why: '', said: versionsSaid.get(key) });
+    return new Promise(resolve => {
+        const done = (err, stdout) => {
+            if (err) return resolve({ why: cliWhy(err), said: '', code: err.code });
+            const said = lastSaid(stdout, /\S/).split(/\s+/).pop();
+            versionsSaid.set(key, said);
+            resolve({ why: '', said });
+        };
+        try { module.exports._execCli(exe, ['--version'], { timeout, windowsHide: true }, done); }
+        catch (e) { done(e, ''); }
+    });
+}
+
+// The program to run: { exe, expected, why }. exe null with why as cliWhy has
+// it; a bin/current of another version is 'missing', and its
+// readers take it: never a program of another version than the scripts.
+async function nativeUse(folder, which, platform, version, timeout) {
+    const f = module.exports._nativeOf(folder, which, platform, version);
+    if (f.exe) return { exe: f.exe, expected: f.expected, why: '' };
+    if (!f.spare || !f.version) return { exe: null, expected: f.expected, why: 'missing' };
+    const r = await versionSaid(f.spare, timeout || VERSION_MS);
+    if (!r.why && r.said === f.version) return { exe: f.spare, expected: f.expected, why: '' };
+    return { exe: null, expected: f.expected, why: r.why === 'blocked' || r.why === 'timeout' ? r.why : 'missing', code: r.code, said: r.said };
+}
+
+// Why a program that was started gave no answer:
+//   missing  no file          blocked  the system did not run it
+//   old      exit 64: it is from before this command
+//   timeout  stopped by us    failed   it ran, and said nothing usable
+// Pure.
+function cliWhy(err) {
+    if (!err) return 'failed';
+    if (err.killed) return 'timeout';
+    if (err.code === 64) return 'old';
+    if (err.code === 'ENOENT') return 'missing';
+    // a spawn errno (EACCES, EPERM, UNKNOWN), and a Mac's kill of a program it
+    // will not run; node's own ERR_* is about a child that ran
+    if ((typeof err.code === 'string' && !/^ERR_/.test(err.code)) || err.signal === 'SIGKILL') return 'blocked';
+    return 'failed';
+}
+
+// One word of chatq-cli on the tool folder: `<word> --root <folder> [...]`,
+// which prints one JSON line. { why: '', json } when it answered, else why as
+// cliWhy has it, or 'none' on a system with no program (Windows and Mac only
+// for now). exe: the program asked, or looked for. Never rejects.
+function askCli(folder, args, o) {
+    const m = module.exports;
+    const platform = (o && o.platform) || process.platform;
+    if (!binOf(platform)) return Promise.resolve({ why: 'none', json: null, exe: '', detail: 'Windows and Mac only for now' });
+    const timeout = (o && o.timeout) || 60000;
+    const ask = (exe) => new Promise(resolve => {
+        const done = (err, stdout, stderr) => {
+            let json = null;
+            try { json = JSON.parse(lastSaid(stdout, /^\{/)); } catch (e) { }
+            if (!err && json && typeof json === 'object') return resolve({ why: '', json, exe, detail: '' });
+            const said = String(stderr || '').split(/\r?\n/).map(l => l.trim()).find(Boolean) || '';
+            resolve({ why: cliWhy(err), json: null, exe, code: err && err.code, detail: (err ? err.message : 'no answer') + (said ? ' - ' + said : '') });
+        };
+        try {
+            m._execCli(exe, [args[0], '--root', folder, ...args.slice(1)],
+                { timeout, windowsHide: true, maxBuffer: 1 << 20 }, done);
+        } catch (e) { done(e, '', ''); }
+    });
+    const found = m._nativeOf(folder, 'cli', platform);
+    if (found.exe) return ask(found.exe);
+    return m._nativeUse(folder, 'cli', platform, undefined, timeout).then(use => use.exe ? ask(use.exe) : {
+        why: use.why, json: null, exe: use.why === 'missing' ? use.expected : found.spare, code: use.code,
+        detail: 'no ' + use.expected + (use.said ? ' (bin/current is ' + use.said + ')' : '')
+    });
+}
+
+// The sentence for a program that cannot do what was asked - missing, blocked
+// or older than the extension - else ''. A Mac is never told of Windows. Pure.
+function notRun(why, exe, platform, code) {
+    const os = binOf(platform);
+    if (!os) return '';
+    // the program that was asked: Show it's is the panel's, the words' is the cli
+    const name = String(exe || '').split(/[\\/]/).pop() || os.cli;
+    if (why === 'old') return texts.old(name, exe);
+    if (why !== 'missing' && why !== 'blocked') return '';
+    if (os !== MAC_BIN) return texts.blocked(name);
+    if (why === 'missing') return texts.macMissing(name);
+    return code === 'EACCES' ? texts.macNotExecutable(exe) : texts.macRefused(exe);
+}
+
 // The panel's exe first (copyBin), then every part, then the loader, as
 // install.ps1 does: stopped half-way, the old loader still loads whole, or
 // names the part it cannot find. Then other versions' bin/ folders go.
@@ -425,7 +666,16 @@ function copyPayload(payload, folder, log, platform) {
         try { fs.writeFileSync(tmp, stubText(bundled)); fs.renameSync(tmp, old); log('setup: ' + OLD_LOADER + ' now loads ' + LOADER); }
         catch (e) { try { fs.unlinkSync(tmp); } catch (e2) { } log('setup: could not write the stand-in ' + OLD_LOADER + ': ' + (e && e.message)); }
     }
-    if (platform === 'win32' && bundled) { stableExe(folder, bundled, log); sayOddWatcher(folder, bundled, log); pruneBin(folder, bundled, log); }
+    // On a Mac only where this version's program landed: a package with no
+    // Mac part, or a copy that failed, prunes nothing there. No program of a
+    // Mac counts as in use (exeInUse): removing a running one's file leaves it
+    // running.
+    const os = binOf(platform);
+    if (os && bundled && (os !== MAC_BIN || fs.existsSync(path.join(folder, 'bin', bundled, os.target, os.panel)))) {
+        stableExe(folder, bundled, log, platform);
+        sayOddWatcher(folder, bundled, log, platform);
+        pruneBin(folder, bundled, log);
+    }
 }
 
 // Windows PowerShell on Windows, where it is; PowerShell 7 wherever it is on
@@ -476,7 +726,7 @@ function run(exe, args, shown, timeoutMs, log) {
             const out = String(stdout || '').trim();
             if (out) log(out.split(/\r?\n/).map(l => '    ' + l).join('\n'));
             if (err) log('  failed: ' + err.message + (stderr ? ' ' + String(stderr).trim().slice(0, 500) : ''));
-            resolve({ ok: !err, stdout: String(stdout || '') });
+            resolve({ ok: !err, code: err ? err.code : 0, why: err ? cliWhy(err) : '', stdout: String(stdout || '') });
         });
     });
 }
@@ -517,6 +767,9 @@ async function allowScripts(exe, log) {
 }
 
 const texts = {
+    keptOld: (name) => name + ' in this extension does not run on this PC (Windows blocks the program - it is not signed), so nothing was replaced and the version here stays.',
+    older: (there, mine) => 'The tool folder holds ' + there + ', newer than this extension\'s ' + mine + '. Put ' + mine + ' over it?',
+    platform: 'Cyberdeck Mk.5 runs on Windows and Mac only for now - not on Linux. Nothing was installed.',
     ask: 'Cyberdeck Mk.5: add chatrm, chatq and cyberdeck to your PowerShell profile, so every new terminal has them? The profile is backed up first.',
     askPolicy: (p) => 'Cyberdeck Mk.5: add chatrm, chatq and cyberdeck to your PowerShell profile, so every new terminal has them? ' +
         'PowerShell\'s execution policy is ' + p + ', which would stop that line, so Add also allows local scripts for your user (RemoteSigned). The profile is backed up first.',
@@ -537,6 +790,15 @@ const texts = {
     added: 'Added. New terminals have the chat commands; type chat for the list.',
     addFailed: 'The chat commands could not be added to your PowerShell profile. Chat Manager: Show log has the details, and Chat Manager: Install terminal commands tries again.',
     present: 'Your PowerShell profile already loads the chat commands.',
+    blocked: (name) => name + ' is missing or Windows blocked it (it is not signed). See \'Windows blocks the program\' in the guide, or run chatdoctor.',
+    macMissing: (name) => name + ' is missing. Reinstall the extension, or run install.ps1 again.',
+    macNotExecutable: (exe) => exe + ' is not executable. Run: chmod 755 ' + exe,
+    macRefused: (exe) => 'macOS did not run ' + exe + '. If it was downloaded in a browser, run: xattr -d com.apple.quarantine ' + exe,
+    old: (name, exe) => name + ' is older than this extension and has no such command (' + exe + '). Update the tool folder.',
+    slowStart: (name) => name + ' did not answer within 60 seconds. A virus scanner\'s first look at a new program can take that long; the next command starts it again.',
+    failedStart: (name, code) => name + ' started and ended with ' + code + ' when asked its version. Chat Manager: Show log has the details.',
+    notRestarted: (why) => 'Chat Manager was updated, but a running watcher and overlay could not be asked to restart, so they are still the old version. ' +
+        why + ' To restart the overlay: cyberdeck -Stop, then cyberdeck.',
     noPayload: 'This build of the extension carries no scripts - nothing to install.'
 };
 
@@ -565,7 +827,15 @@ async function profileStep(o) {
     const changed = action === 'install' || action === 'update';
     if (changed) {
         for (const exe of have) await m._runPs(exe, loader, 'chatinstall -NoRestart *>&1 | Out-String -Width 200', CHATINSTALL_MS, log);
-        await m._runPs(exes[0], loader, 'Restart-ChatBackground *>&1 | Out-String -Width 200', 60000, log);
+        const restart = await m._askCli(folder, ['restart-background'], { timeout: 60000 });
+        log('setup: restart-background ' + (restart.why ? 'failed: ' + restart.detail : JSON.stringify(restart.json)));
+        // the old watcher and overlay go on running: said, not only logged
+        if (restart.why && restart.why !== 'none' && action === 'update') {
+            const known = notRun(restart.why, restart.exe, process.platform, restart.code);
+            if (known) firstSaid(restart.why, process.platform);
+            vscode.window.showWarningMessage(texts.notRestarted(known ||
+                (restart.why === 'timeout' ? 'chatq-cli did not answer in time.' : 'Chat Manager: Show log says why.')));
+        }
     }
     let state = readState(folder);
     const added = [], failed = [];
@@ -627,6 +897,74 @@ function usable(folder) {
     }
 }
 
+// src/ files past releases had. Those this package has none of are removed
+// from the folder by name - never another file, nothing in data/ but the stop
+// asked of a PowerShell watcher from before, which is waited for first. While
+// it runs they stay.
+const RETIRED = ['agy-hub-run', 'agyhub', 'alerts', 'ask', 'ask-hook', 'auto-continue', 'chatrm', 'codex-appserver',
+    'codex-sidebar-run', 'commands', 'console', 'core', 'host-work', 'icon', 'live-chats', 'native-step', 'overlay',
+    'overlay-data', 'overlay-host', 'overlay-mac', 'overlay-step', 'overlay-windows', 'permit', 'phone', 'phone-board',
+    'phone-down', 'phone-extras', 'phone-setup', 'phone-setup-ops', 'providers', 'queue', 'watcher'];
+const RETIRE_WAIT_MS = 10 * 60000;
+
+// whether pid is a PowerShell's, as the watcher of releases before was
+function isPowerShell(pid, platform) {
+    const win = (platform || process.platform) === 'win32';
+    try {
+        const r = cp.spawnSync(win ? 'tasklist' : 'ps', win ? ['/FI', 'PID eq ' + pid, '/FO', 'CSV', '/NH'] : ['-p', String(pid), '-o', 'comm='],
+            { encoding: 'utf8', windowsHide: true, timeout: 10000 });
+        return (win ? /^"(powershell|pwsh)\.exe"/im : /(^|\/)pwsh\s*$/m).test(String(r.stdout || ''));
+    } catch (e) { return false; }
+}
+
+// Whether pid is that watcher's and not, watcher.pid being stale, some
+// terminal's that got its number: the watcher holds data/watcher.lock
+// (chatq's alive check tries that lock). A Mac's lock is not one node can see, so there the
+// command line is asked: the watcher's ran Invoke-ChatqWatchLoop.
+function isOldWatcher(pid, folder, platform) {
+    const m = module.exports;
+    const on = platform || process.platform;
+    if (pid === process.pid || !m._isPowerShell(pid, on)) return false;
+    if (on === 'win32') {
+        try { m._openForWrite(path.join(folder, 'data', 'watcher.lock')); return false; }
+        catch (e) { return !e || e.code !== 'ENOENT'; }
+    }
+    const enc = /-EncodedCommand\s+(\S+)/i.exec(m._commandOf(pid));
+    return !!enc && Buffer.from(enc[1], 'base64').toString('utf16le').includes('Invoke-ChatqWatchLoop');
+}
+
+function commandOf(pid) {
+    try {
+        const r = cp.spawnSync('ps', ['-ww', '-p', String(pid), '-o', 'command='], { encoding: 'utf8', timeout: 10000 });
+        return String(r.stdout || '');
+    } catch (e) { return ''; }
+}
+
+// Removes them, and resolves to their names. opts: waitMs, pollMs and platform for the tests.
+async function retire(payload, folder, log, opts) {
+    const m = module.exports;
+    const o = opts || {};
+    const file = (root, n) => path.join(root, 'src', n + '.ps1');
+    const gone = RETIRED.filter(n => fs.existsSync(file(folder, n)) && !fs.existsSync(file(payload, n)));
+    if (!gone.length) return [];
+    let pid = 0;
+    try { pid = Number(fs.readFileSync(path.join(folder, 'data', 'watcher.pid'), 'utf8').trim()) || 0; } catch (e) { }
+    const running = () => isOldWatcher(pid, folder, o.platform);
+    if (pid > 0 && running()) {
+        log('setup: asking the old PowerShell watcher (' + pid + ') to stop');
+        try { fs.writeFileSync(path.join(folder, 'data', 'stop'), 'stop'); } catch (e) { log('setup: could not ask: ' + e.message); }
+        const until = Date.now() + (o.waitMs !== undefined ? o.waitMs : RETIRE_WAIT_MS);
+        while (running() && Date.now() < until) await new Promise(r => setTimeout(r, o.pollMs || 500));
+        if (running()) { log('setup: it is still running - the old files in src stay'); return []; }
+    }
+    const removed = [];
+    for (const n of gone) {
+        try { fs.unlinkSync(file(folder, n)); removed.push(n); } catch (e) { log('setup: could not remove src/' + n + '.ps1: ' + e.message); }
+    }
+    if (removed.length) log('setup: removed from src, of releases before: ' + removed.join(', '));
+    return removed;
+}
+
 // the copy, under the install lock: 'copied', 'elsewhere' (another window
 // holds the lock), 'done' (another window finished it meanwhile) or 'failed'
 function copyUnderLock(o) {
@@ -673,6 +1011,11 @@ async function setUp(o) {
     const vscode = vs();
     const { extensionPath, folder, log, force, onReady, defaultFolder, fromSetting, onPick } = o;
     if (!path.isAbsolute(folder)) { log('setup: not a full path, nothing done: ' + folder); return 'none'; }
+    if (!binOf(o.platform || process.platform)) {
+        log('setup: ' + texts.platform);
+        if (force || !module.exports._saidPlatform) { module.exports._saidPlatform = true; vscode.window.showWarningMessage(texts.platform); }
+        return 'none';
+    }
     const payload = path.join(extensionPath, 'payload');
     const bundled = readVersionFile(path.join(payload, LOADER));
     const loader = path.join(folder, LOADER);
@@ -683,10 +1026,16 @@ async function setUp(o) {
     const onDisk = hasLoader ? readVersionFile(found) : null;
     const git = module.exports._inGitCheckout(folder);
     const foreign = !hasLoader && isForeign(folder);
-    const action = decide({ bundled, loader: hasLoader, onDisk, git, foreign });
+    let action = decide({ bundled, loader: hasLoader, onDisk, git, foreign });
     log('setup: ' + action + ' - carries ' + (bundled || 'nothing') + ', ' + folder + ' has ' +
         (hasLoader ? (onDisk || 'a loader of no readable version') : 'nothing') + (git ? ' (in a git checkout)' : ''));
     if (force && !bundled && !hasLoader) { vscode.window.showWarningMessage(texts.noPayload); return action; }
+    // an older version chosen: asked only of a click, never on activation
+    let chosen = false;
+    if (action === 'newer' && force) {
+        const yes = 'Install ' + bundled;
+        chosen = await vscode.window.showWarningMessage(texts.older(onDisk, bundled), { modal: true }, yes) === yes;
+    }
     // not our folder: nothing written there, not even a note of having said so
     if (action === 'foreign') {
         if (force || !module.exports._saidForeign) { module.exports._saidForeign = true; vscode.window.showWarningMessage(texts.foreign(folder)); }
@@ -733,7 +1082,13 @@ async function setUp(o) {
             } finally { releaseLock(ask); }
         }
     };
-    if (action === 'install' || action === 'update') {
+    if (action === 'install' || action === 'update' || chosen) {
+        // a failed update leaves the version that worked: one whose programs
+        // do not run here replaces nothing
+        if (action !== 'install') {
+            const blocked = await module.exports._blockedPayload(payload, bundled, log);
+            if (blocked) { log('setup: ' + blocked); vscode.window.showWarningMessage(blocked); return 'failed'; }
+        }
         const why = {};
         const bad = module.exports._usable(folder);
         let r;
@@ -744,6 +1099,12 @@ async function setUp(o) {
         if (r === 'done') ready();
         if (r === 'failed') await failedWith(why.msg, !!bad);
         if (r !== 'copied') return r === 'done' ? 'none' : r;
+        if (chosen) action = 'update';
+        // not awaited: a watcher running a job stops only when it ends, and
+        // setup must not wait on that
+        module.exports._retire(payload, folder, log).catch(e => log('setup: removing old files failed: ' + (e && e.message)));
+        await module.exports._startCli(folder, bundled, log);
+        await module.exports._startPanel(folder, bundled, log);
     }
     ready();
     const notice = action === 'skew' || action === 'unknown';
@@ -772,13 +1133,15 @@ module.exports = {
     setUp, OLD_ID, RENAMED_FROM, LOADER, OLD_LOADER, texts, psQuote, windowsPowerShell, lastSaid, readJson,
     _readVersion: readVersion, _compareVersions: compareVersions, _decide: decide, _needsProbe: needsProbe,
     _shouldAsk: shouldAsk, _takeLock: takeLock, _releaseLock: releaseLock, _readState: readState, _writeState: writeState,
-    _copyPayload: copyPayload, _copyBin: copyBin, _pruneBin: pruneBin, _stableExe: stableExe, _psArgs: psArgs, _lastBool: lastBool, _blocksProfile: blocksProfile,
+    _retire: retire, _isPowerShell: isPowerShell, _isOldWatcher: isOldWatcher, _commandOf: commandOf, _retired: RETIRED, _copyPayload: copyPayload, _copyBin: copyBin, _pruneBin: pruneBin, _stableExe: stableExe, _startCli: startCli, _startPanel: startPanel, _blockedPayload: blockedPayload, _run: run, _psArgs: psArgs, _lastBool: lastBool, _blocksProfile: blocksProfile,
     _inGitCheckout: inGitCheckout, _isForeign: isForeign, _findLoader: findLoader, _stubText: stubText,
     // replaced by the tests, which start no PowerShell - and stand in for
     // an exe Windows holds, which no file of node's own can be
-    _put: put, _stablePut: put, _renameFile: (a, b) => fs.renameSync(a, b), _unlinkFile: (p) => fs.unlinkSync(p),
+    _put: put, _stablePut: (a, b) => put(a, b, (x, y) => module.exports._rename(x, y)), _putExec: putExec, _chmod: (p, m) => fs.chmodSync(p, m), _renameFile: renameHeld,
+    _rename: (a, b) => fs.renameSync(a, b), _sleep: (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), _unlinkFile: (p) => fs.unlinkSync(p),
     _renameDir: (a, b) => fs.renameSync(a, b),
     _openForWrite: (p) => fs.closeSync(fs.openSync(p, 'r+')), _rmDir: (p) => fs.rmSync(p, { recursive: true, force: true }),
+    _nativeOf: nativeOf, _nativeUse: nativeUse, _firstSaid: firstSaid, _forgetSaid: forgetSaid, _askCli: askCli, _execCli: (exe, args, opts, done) => cp.execFile(exe, args, opts, done), _cliWhy: cliWhy, notRun, binOf,
     _hosts: hosts, _runPs: runPs, _policyOf: policyOf, _allowScripts: allowScripts, _profileStep: profileStep, _usable: usable,
     _saidForeign: false, _saidUnusable: false
 };

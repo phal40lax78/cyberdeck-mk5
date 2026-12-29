@@ -1,10 +1,6 @@
-//! The card's words, each a pure PowerShell function of overlay-data.ps1:
-//! [Get-ChatqExcerpt](src/queue.ps1) as [excerpt], Limit-ChatqText as
-//! [limit_text], [Format-ChatOverlayCardTime] as [card_time],
-//! [Get-ChatOverlayJsonText] as [json_text], [Get-ChatOverlayToolArg] as
-//! [tool_arg], [Format-ChatOverlayCardArg] as [card_arg],
-//! [Get-ChatOverlayCardStamp] as [card_stamp] and
-//! [Get-ChatOverlayCardPrompt] as [card_prompt].
+//! The card's words, each a pure function pinned by the `overlay-card`
+//! vector: [excerpt], [limit_text], [card_time], [json_text], [tool_arg],
+//! [card_arg], [card_stamp] and [card_prompt].
 //!
 //! A transcript window is a `&str` and a position in it a byte offset; the
 //! limits PowerShell counts in UTF-16 units go through [units].
@@ -22,8 +18,8 @@ use std::sync::{LazyLock, OnceLock};
 
 pub use crate::types::{DOT, ELLIPSIS};
 
-/// `-Limit-ChatqText`: at most `max` UTF-16 units, never between an emoji's
-/// two halves, `…` in the last place of the cut when asked.
+/// At most `max` UTF-16 units, never between an emoji's two halves, `…` in the
+/// last place of the cut when asked.
 ///
 /// Copied from the panel's `model::limit_text` (native/overlay/src/model.rs):
 /// this crate does not depend on the panel. Its input is always a `String`,
@@ -68,8 +64,8 @@ pub fn plain(s: &str) -> String {
     CONTROL.replace_all(s, "").into_owned()
 }
 
-/// Get-ChatqExcerpt: the end of a reply, where the summary or the question
-/// is, up to `max` units, fences and headers dropped, cut on a paragraph.
+/// The end of a reply, where the summary or the question is, up to `max`
+/// units, fences and headers dropped, cut on a paragraph.
 pub fn excerpt(text: &str, max: usize) -> String {
     if text.is_empty() {
         return String::new();
@@ -118,11 +114,10 @@ fn code_line(block: &str) -> String {
     format!("[code, {n} line{}]", if n == 1 { "" } else { "s" })
 }
 
-/// Get-ChatOverlayCardWhole: a reply as the card shows it, all of it. Each
-/// paragraph is one line, one blank line between them, a header's `#` marks
-/// dropped; a fenced block is one line of its own, `[code, N lines]`, as
-/// the phone's chat view draws it. The twin of [excerpt] for a card that
-/// scrolls: nothing is cut for length.
+/// A reply as the card shows it, all of it. Each paragraph is one line, one
+/// blank line between them, a header's `#` marks dropped; a fenced block is
+/// one line of its own, `[code, N lines]`, as the phone's chat view draws it.
+/// The twin of [excerpt] for a card that scrolls: nothing is cut for length.
 pub fn whole(text: &str) -> String {
     if text.is_empty() {
         return String::new();
@@ -137,7 +132,7 @@ pub fn whole(text: &str) -> String {
         .join("\n\n")
 }
 
-/// Format-ChatOverlayCardTime: `14:05` today, `Tue 14:05` within the week,
+/// The card's time: `14:05` today, `Tue 14:05` within the week,
 /// `Oct 3` before; a date ahead reads as a weekday. An error where the
 /// instant is out of .NET's range: the whole card then fails.
 pub fn card_time(ms: Option<i64>, now: NaiveDateTime, zone: Zone) -> Result<String, String> {
@@ -187,9 +182,9 @@ fn split_escape(s: &str) -> Option<usize> {
     None
 }
 
-/// Get-ChatOverlayJsonText: the first line of a JSON string as it sits
-/// between its quotes, unescaped and its spaces run together. Only `max`
-/// units are taken, and an escape the cut split is dropped.
+/// The first line of a JSON string as it sits between its quotes, unescaped
+/// and its spaces run together. Only `max` units are taken, and an escape the
+/// cut split is dropped.
 pub fn json_text(raw: &str, max: usize, fl: Flavour) -> String {
     if raw.is_empty() {
         return String::new();
@@ -257,9 +252,9 @@ fn workflow_name(fl: Flavour) -> &'static Regex {
     })
 }
 
-/// Get-ChatOverlayToolArg: what one tool call works on, in a line: the value
-/// of the first telling key of its input, else its first string. A workflow
-/// run from a script says its name in it.
+/// What one tool call works on, in a line: the value of the first telling key
+/// of its input, else its first string. A workflow run from a script says its
+/// name in it.
 pub fn tool_arg(name: &str, json: &str, fl: Flavour) -> String {
     if json.is_empty() {
         return String::new();
@@ -324,9 +319,9 @@ fn upper(c: char) -> char {
     }
 }
 
-/// Format-ChatOverlayCardArg: a tool call's words on a card. A file by its
-/// path from the chat's folder, a long one by its end, where its name is;
-/// anything else with what looks like a secret hidden.
+/// A tool call's words on a card. A file by its path from the chat's folder, a
+/// long one by its end, where its name is; anything else with what looks like
+/// a secret hidden.
 pub fn card_arg(name: &str, arg: &str, cwd: &str, fl: Flavour) -> String {
     if arg.is_empty() {
         return String::new();
@@ -362,9 +357,8 @@ pub fn card_arg(name: &str, arg: &str, cwd: &str, fl: Flavour) -> String {
     arg
 }
 
-/// Get-ChatOverlayCardStamp: the `"timestamp"` of the line at
-/// `[start, end)` of `t` as epoch ms. `last` takes the last one in the
-/// line, else the first.
+/// The `"timestamp"` of the line at `[start, end)` of `t` as epoch ms. `last`
+/// takes the last one in the line, else the first.
 pub fn card_stamp(t: &str, start: usize, end: usize, last: bool, fl: Flavour) -> Option<i64> {
     if end <= start {
         return None;
@@ -400,10 +394,9 @@ fn editor_words(fl: Flavour) -> &'static Regex {
     })
 }
 
-/// Get-ChatOverlayCardPrompt: what the user line at `[start, end)` says, its
-/// string or its text blocks joined, past the ones VS Code sends. None for
-/// no words (a picture alone) and, unless `typed`, for words that read as
-/// Claude Code's own.
+/// What the user line at `[start, end)` says, its string or its text blocks
+/// joined, past the ones VS Code sends. None for no words (a picture alone)
+/// and, unless `typed`, for words that read as Claude Code's own.
 pub fn card_prompt(t: &str, start: usize, end: usize, typed: bool, fl: Flavour) -> Option<String> {
     let c = start + t[start..end].find("\"content\":")? + 10;
     let mut words: Vec<String> = Vec::new();
@@ -426,8 +419,7 @@ pub fn card_prompt(t: &str, start: usize, end: usize, typed: bool, fl: Flavour) 
     Some(p)
 }
 
-/// The `$name` scriptblock of Get-ChatOverlayCardModel: a tool's name, an
-/// MCP one by its last part.
+/// A tool's name on the card, an MCP one by its last part.
 pub fn tool_name(n: &str) -> String {
     // `-like 'mcp__*'`
     if like_starts(n, "mcp__", Flavour::Core) {

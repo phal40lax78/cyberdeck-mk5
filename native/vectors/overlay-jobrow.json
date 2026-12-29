@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "What New-ChatqJob is given for a chat it continues (native/overlay/collect/src/jobrow.rs): Get-ChatIndex's rows, Get-ChatqRowById (the index, else the claude Describe of the transcript), Get-ChatqJobInfo and Get-ChatqRestartPrompt, and Invoke-ChatqContinueChats and Request-ChatqWatcher that put them together. input.kind: index (text of data/chat-index.csv), row (call {id, provider, path, cwd}, files), info (file, group, rowPath), codexinfo (a Codex chat's Get-ChatqJobInfo: file, rowPath, viaStep), restart (row {mid, cause, tasks}), continue (items, over the index, files and queue; now, configDir) or request (wake, alive, spawn); {D}, {d} and {G} stand for the case's data folder and the slug of its proj folder",
   "cases": [
     {

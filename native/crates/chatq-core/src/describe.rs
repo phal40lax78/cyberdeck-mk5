@@ -1,9 +1,7 @@
-//! The claude provider's `Describe` ([src/providers.ps1](src/providers.ps1),
-//! [claude]), and what it shares with codex's, from
-//! [src/core.ps1](src/core.ps1): [Get-ChatHeadTailPrompts]
-//! ([head_tail_prompts]), [Select-ChatDistinctRun] ([distinct_run]),
-//! [Read-ChatAllText] ([read_all_text]) and [Get-ChatTimestampFromText]
-//! ([when_of]).
+//! The claude provider's description of a chat ([claude]) and antigravity's
+//! ([agy]), and what they share with codex's: the prompts of the two ends
+//! ([head_tail_prompts]), the distinct runs ([distinct_run]), the whole-file
+//! read ([read_all_text]) and the time from the text ([when_of]).
 //!
 //! [claude]'s walk is shared by the overlay collector's index writer and the
 //! row a job is made from ([crate::autoscan::row::describe_claude]), so those
@@ -11,6 +9,7 @@
 //! transcript themselves (DEFERRED.md "The transcript readers' copies kept
 //! apart").
 
+use crate::agysums::Summary;
 use crate::autoscan::Env;
 use crate::autoscan::read::{
     json_lines_back_in, json_lines_in, read_claude_prompt_in, sidecar_raw, wide_bom_text,
@@ -19,7 +18,7 @@ use crate::live::index::last_stamp;
 use crate::live::tail::{Chunk, get_string, open_read, read_chunk_in};
 use crate::time::{Flavour, Instant, Zone};
 use crate::title::format_title;
-use crate::transcript::{get_json_string, lf_fwd, like_has, unescape_json};
+use crate::transcript::{Rec, agy_text, get_json_string, lf_fwd, like_has, unescape_json};
 use regex::Regex;
 use std::io::Read;
 use std::path::Path;
@@ -27,7 +26,7 @@ use std::sync::LazyLock;
 
 /// `$script:ChatPreview`: the prompts kept for `First` and for `Last`.
 const COUNT: usize = 3;
-/// Read-ChatChunk's default `-Size`.
+/// The default chunk size.
 const CHUNK: u64 = 524_288;
 
 /// .NET's `\w`, which Rust's is wider than.
@@ -105,7 +104,59 @@ pub fn claude(path: &Path, base: &str, mtime: Instant, env: &Env) -> Option<Desc
     })
 }
 
-/// The text of a whole file as [Read-ChatAllText](src/core.ps1)'s
+/// The antigravity provider's `Describe` of the transcript at `path`, whose
+/// chat is `id` and write time `mtime`; `summary` is agy's own of that chat
+/// ([crate::agysums]), whose folder is the caller's to take. A chat agy killed
+/// is none, told before the transcript is opened; one with no title and no
+/// prompt is titled `(empty)`. None too where the file will not read.
+pub fn agy(
+    path: &Path,
+    id: &str,
+    mtime: Instant,
+    summary: Option<&Summary>,
+    fl: Flavour,
+    zone: Zone,
+) -> Option<Described> {
+    if summary.is_some_and(|s| s.killed) {
+        return None;
+    }
+    let p = head_tail_prompts(
+        path,
+        &["\"type\":\"USER_INPUT\""],
+        &|l| Rec::parse(l.as_bytes(), fl, zone).map(|mut r| agy_text(&mut r, fl)),
+        fl,
+    )?;
+    let mut title = summary.map(|s| s.title.clone()).unwrap_or_default();
+    let mut source = "auto";
+    if title.is_empty() {
+        title = p.first.first().cloned().unwrap_or_default();
+        source = "first message";
+    }
+    // Split-Path of the folder less its last separators; a drive alone is its
+    // own leaf
+    let group = summary
+        .and_then(|s| s.cwd.as_deref())
+        .filter(|c| !c.is_empty())
+        .map_or("antigravity", |c| {
+            let c = c.trim_end_matches(['\\', '/']);
+            c.rsplit(['\\', '/']).next().unwrap_or(c)
+        })
+        .to_string();
+    Some(Described {
+        id: id.to_string(),
+        title: format_title(&title, 60),
+        titled: source,
+        group,
+        hidden: false,
+        when: summary
+            .and_then(|s| s.modified)
+            .unwrap_or_else(|| when_of(&p, mtime, fl, zone)),
+        first: p.first,
+        last: p.last,
+    })
+}
+
+/// The text of a whole file as PowerShell's
 /// StreamReader reads it: a UTF-16 or UTF-32 mark decoded as it names, a
 /// UTF-8 one dropped.
 pub fn read_all_text(path: &Path, fl: Flavour) -> Option<String> {
@@ -132,10 +183,10 @@ fn lower_invariant(c: char) -> char {
     }
 }
 
-/// Select-ChatDistinctRun: a text that is the one before it, by its first 80
+/// Distinct runs: a text that is the one before it, by its first 80
 /// UTF-16 units less everything that is no word character, lower-cased, is
 /// dropped. The first is always kept.
-fn distinct_run(texts: Vec<String>) -> Vec<String> {
+pub fn distinct_run(texts: Vec<String>) -> Vec<String> {
     let mut out = Vec::new();
     let mut prev: Option<Vec<u16>> = None;
     for t in texts {
@@ -165,7 +216,7 @@ pub struct Prompts {
     pub tail: String,
 }
 
-/// Get-ChatJsonLines for the first of `markers` the text holds (the lines'
+/// The JSONL lines for the first of `markers` the text holds (the lines'
 /// own skip words are the default three).
 fn lines(text: &str, markers: &[&str], back: bool, fl: Flavour) -> Vec<String> {
     let Some(m) = markers.iter().find(|m| text.contains(**m)) else {
@@ -179,7 +230,7 @@ fn lines(text: &str, markers: &[&str], back: bool, fl: Flavour) -> Vec<String> {
     }
 }
 
-/// Get-ChatHeadTailPrompts: the prompts of a transcript's two ends, and of
+/// The prompts of a transcript's two ends, and of
 /// the whole file where an end of a split one has none (a turn bigger than
 /// the chunk hid them). An empty prompt is none. None where the file will not
 /// read.
@@ -231,7 +282,7 @@ pub fn head_tail_prompts(
     })
 }
 
-/// Get-ChatTimestampFromText: the last `"timestamp"` of the tail, else of
+/// The last `"timestamp"` of the tail, else of
 /// the head, never later than the file's write time (compared as wall-clock
 /// time, as `-gt` on two DateTimes does); that time itself where there is
 /// none.

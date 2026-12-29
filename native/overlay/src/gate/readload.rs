@@ -1,30 +1,29 @@
-// The read-load stand-in (--gate, not --ui-only): the reads the PowerShell
-// collector does each pass (overlay-data.ps1), done from a worker thread of
+// The read-load stand-in (--gate, not --ui-only): the reads the collector
+// does each pass, done from a worker thread of
 // the spike every PASS, so the gate hour's memory includes what a ported
 // collector's I/O would hold. Read only, every file opened with all share
 // flags; nothing of what is read is logged but counts, bytes and times.
 //
-// Kept across passes, as the collector's $Ctx keeps it:
+// Kept across passes, as the collector keeps it:
 //   stat cache    each file's size and time, from the last pass that saw it
 //   open chats    each open row's transcript (projects/<slug of cwd>/<id>.jsonl,
 //                 else that name in any project), read only when it grew:
-//                 the new part from the last whole line, at most 8 MB back
-//                 (Update-ChatOverlayText); a new or shrunk one backwards,
+//                 the new part from the last whole line, at most 8 MB back;
+//                 a new or shrunk one backwards,
 //                 256 KB then 1 MB blocks, until its title, a prompt and
-//                 its mode are found, 16 MB at most (Find-ChatTailRecords)
+//                 its mode are found, 16 MB at most
 //   Recent pool   the 20 newest transcripts not open, listed at most once a
-//                 minute (Update-ChatOverlayRecent); each read again only when
+//                 minute; each read again only when
 //                 its size or time moved: the head, 64 KB (whole when 128 KB
-//                 or less, Read-ChatChunk), and a 256 KB tail
-//                 (Read-ChatOverlayRecentItem)
-//   process table one Toolhelp32 snapshot a pass (Get-ChatProcessTable)
+//                 or less), and a 256 KB tail
+//   process table one Toolhelp32 snapshot a pass
 //   leak samples  once a minute each process's private bytes, 15 kept, each
 //                 held against the newest at least 10 minutes back
-//                 (Update-ChatOverlayLeaks, 2 GB)
+//                 (2 GB)
 //   card tail     the card's chat, read again only when the chat or its
-//                 length changed (Update-ChatOverlayCard): the last 256 KB,
-//                 four times as much up to 4 MB while it holds no whole line
-//                 (Read-ChatOverlayCardTail); Claude's newest reply in it,
+//                 length changed: the last 256 KB,
+//                 four times as much up to 4 MB while it holds no whole line;
+//                 Claude's newest reply in it,
 //                 cut at 280 characters, handed to the card - never logged
 //   snapshot      data/gate-snapshot.json next to the exe, written whole each
 //                 pass (its own data, never the overlay's)
@@ -50,14 +49,14 @@ use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFOR
 use crate::selflog;
 
 const SHARE_ALL: u32 = 0x1 | 0x2 | 0x4;
-/// The collector's own cadence: Update-ChatOverlayRecent's doc, "Cheap on
-/// a 2 s pass". Each duty keeps its own limit within it.
+/// The collector's own cadence: a 2 s pass. Each duty keeps its own limit
+/// within it.
 pub const PASS: Duration = Duration::from_secs(2);
 const KB: u64 = 1024;
 const MB: u64 = 1024 * 1024;
 /// $ChatOverlayScanBudget: how far back one read of an open chat goes.
 const SCAN_BUDGET: u64 = 16 * MB;
-/// Get-ChatqExcerpt's cut of the reply on a card.
+/// The length of the reply's cut on a card.
 const REPLY_CHARS: usize = 280;
 const RECENT_POOL: usize = 20;
 const LEAK_KEEP: usize = 15;
@@ -172,7 +171,7 @@ fn field_at(text: &[u8], at: usize, field: &str) -> Option<String> {
     v.get(field)?.as_str().map(str::to_string)
 }
 
-/// Claude's name for a project folder (Get-ChatSlug).
+/// Claude's name for a project folder.
 fn slug(cwd: &str) -> String {
     let p = cwd.trim_end_matches(['\\', '/']);
     let p = if p.is_empty() || (p.len() == 2 && p.ends_with(':')) {
@@ -424,8 +423,8 @@ impl Load {
         let (pool, pool_reads) = self.recent_pool(&open_ids, &mut pass);
         let procs = process_table();
         let sampled = self.leak_sample(&procs);
-        // the card's chat read again only when it or its length changed
-        // (Update-ChatOverlayCard); its reply handed to the card
+        // the card's chat read again only when it or its length changed;
+        // its reply handed to the card
         let mut card_bytes = 0;
         if let Some((sid, cwd)) = targets.card.as_ref() {
             let path = self
@@ -520,13 +519,13 @@ struct TailRecords {
     prompt_len: usize,
 }
 
-/// Find-ChatTailRecords: back from the end, 256 KB then 1 MB at a time,
+/// The tail's records: back from the end, 256 KB then 1 MB at a time,
 /// down to `from` and `budget` bytes at most, until a prompt (a last-prompt
 /// record, a typed prompt or a slash command) and a title (an ai-title or a
 /// custom-title) are both found - and, with `mode` (a first sight, -Mode),
 /// a permissionMode too. The line end is where the file's last whole line
-/// ends. Unlike the real one, a typed prompt is told by its marker alone,
-/// not read (Read-ClaudePrompt).
+/// ends. Unlike the collector, a typed prompt is told by its marker alone,
+/// not read.
 fn tail_records(
     path: &Path,
     from: u64,
@@ -588,7 +587,7 @@ fn tail_records(
     Ok(out)
 }
 
-/// Read-ChatOverlayRecentItem: the head (64 KB, whole when 128 KB or
+/// A Recent item: the head (64 KB, whole when 128 KB or
 /// less), its first line not a side chat's and a cwd in it, then a 256 KB
 /// tail for the title.
 fn recent_item(path: &Path, len: u64, pass: &mut Pass) -> std::io::Result<RecentItem> {
@@ -637,7 +636,7 @@ fn has(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
 }
 
-/// Claude's newest text in the window (Read-ChatOverlayCardTail's Reply):
+/// Claude's newest text in the card tail's window:
 /// back from the end a line at a time, past a side chat's lines and Claude
 /// Code's own words (<synthetic>), the first assistant line that is a text
 /// block; its whitespace run together, cut as the card shows it.
@@ -679,7 +678,7 @@ fn newest_reply(t: &[u8], stop: usize) -> String {
     String::new()
 }
 
-/// Read-ChatOverlayCardTail: the last 256 KB, four times as much up to
+/// The card's tail: the last 256 KB, four times as much up to
 /// 4 MB while no whole line is in it.
 fn card_tail(path: &Path, pass: &mut Pass) -> std::io::Result<CardTail> {
     let mut f = open_read(path)?;

@@ -18,11 +18,11 @@
 //
 // Ids, for `click <id>` (acts.rs `act`): job:<id> picks a job, remove:<id>
 // is its row's bin and the box's, cancel:<id> the box's over a run (it asks as
-// the bin does, then runs the step's `cancel`), sheetclose shuts the box (Esc,
+// the bin does, then runs the act's `cancel`), sheetclose shuts the box (Esc,
 // a press beside it, or the window losing the focus), dontjob:<id> (acts.rs)
 // is Don't continue, jobopen:<id> is Open in VS Code, or Watch while it runs,
-// and jobact:<what>[=<value>]:<id> are the buttons of the step `console-job`
-// (send.rs). editsave is the box's pencil, the step's `save` of its words, and
+// and jobact:<what>[=<value>]:<id> are the buttons of the act `console-job`
+// (send.rs). editsave is the box's pencil, the act's `save` of its words, and
 // boxsend its paper plane ([Shell::box_send]).
 
 use std::collections::{HashMap, HashSet};
@@ -1057,7 +1057,7 @@ pub(super) fn ask_says<Tz: TimeZone>(a: &Ask, zone: &Tz) -> (String, &'static st
     }
 }
 
-/// What a click on a button that asks says, by what the step answered; `what`
+/// What a click on a button that asks says, by what the removal answered; `what`
 /// is what it does (`remove #12`), `on` the button.
 fn ask_words(step: RemoveStep, what: &str, on: &str) -> (String, &'static str) {
     let stale = step == RemoveStep::Stale;
@@ -1525,7 +1525,7 @@ impl Shell {
     }
 
     /// The pencil (`Invoke-ChatConsoleJobAction`'s
-    /// `save`): the box's words to the job's file by the step, which keeps the
+    /// `save`): the box's words to the job's file by the act, which keeps the
     /// file's head and the job's place.
     pub(super) fn job_save(&self) -> Answered {
         let id = self.queue.borrow().sel.clone();
@@ -1533,7 +1533,7 @@ impl Shell {
             return self.answer("no waiting prompt to save", "warn");
         }
         match self.edit_to_save() {
-            Ok(text) => self.job_step(&id, "save", "", &text),
+            Ok(text) => self.job_write(&id, "save", "", &text),
             Err(a) => a,
         }
     }
@@ -1568,7 +1568,7 @@ impl Shell {
             // emptied: no "send now" to a continue, and nothing to say
             Answered::Quiet("the second click of a double-click on send")
         } else if waits && (self.ui.get_edit_saves() || text.trim().is_empty()) {
-            self.job_step(&id, "now", "", "")
+            self.job_write(&id, "now", "", "")
         } else if text.trim().is_empty() {
             self.answer("nothing written yet", "warn")
         } else {
@@ -1906,7 +1906,7 @@ impl Shell {
         })
     }
 
-    /// The box's bin over a run: asks as a Remove does, then the step's
+    /// The box's bin over a run: asks as a Remove does, then the act's
     /// `cancel`.
     pub(super) fn job_cancel(&self, id: &str) -> Answered {
         let key = format!("cancel:{id}");
@@ -1915,7 +1915,7 @@ impl Shell {
         }
         self.queue.borrow_mut().confirm = None;
         self.queue_now();
-        self.job_step(id, "cancel", "", "")
+        self.job_write(id, "cancel", "", "")
     }
 
     /// A click on a job's bin (`Invoke-ChatConsoleJobAction`

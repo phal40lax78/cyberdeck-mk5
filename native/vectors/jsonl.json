@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "A run's stdout as Invoke-ChatqProcess (src/queue.ps1) reads it: a StreamReader over UTF-8 that detects a byte-order mark, ReadLineAsync line by line, each line written to the .jsonl log and then handed to -OnLine; and the 1048576-code-unit rule of Update-ChatqClaudeState. input: the bytes (hex), or a recipe {pre, line {head, fill, count, tail}, post} for a long line. expect: lines (past 256 code units as {units, sha256} of its UTF-8), log (the .jsonl as written on Windows, CRLF after each line; past 512 bytes as {length, sha256}), parsed (Update-ChatqClaudeState found the init line).",
   "cases": [
     {"name": "nothing", "input": {"hex": ""}, "expect": {"lines": [], "log": "", "parsed": []}},

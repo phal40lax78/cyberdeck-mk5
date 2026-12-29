@@ -1,13 +1,10 @@
-//! The words and decisions of the acts chatqd takes itself from a phone
-//! reply: [Invoke-ChatqReply](src/phone.ps1)'s ping, skip and stop,
-//! [Invoke-ChatqReplyWake](src/phone-extras.ps1),
-//! [Invoke-ChatqPermitReply](src/permit.ps1) and
-//! [Invoke-ChatqAskReply](src/ask.ps1). No effect is made here: the caller
-//! reads the job and the request, writes the answer file through what it
-//! passes in, finishes or stops the job, and sends the alert. A prompt's job
-//! is [crate::phonejob]'s, and so are a board send's and new chat's, whose
-//! log lines and rate limit report are here. Vectors:
-//! native/vectors/reply-receive.json and compose-receive.json.
+//! The words and decisions of the acts chatqd takes itself from a phone reply:
+//! ping, skip and stop, wake, and the answers to a permission request and to a
+//! question. No effect is made here: the caller reads the job and the request,
+//! writes the answer file through what it passes in, finishes or stops the job,
+//! and sends the alert. A prompt's job is [crate::phonejob]'s, and so are a
+//! board send's and new chat's, whose log lines and rate limit report are here.
+//! Vectors: native/vectors/reply-receive.json and compose-receive.json.
 
 use crate::askhook::config::ask_config;
 use crate::askhook::questions::{of_raw, same};
@@ -15,6 +12,7 @@ use crate::askhook::{answers, digest};
 use crate::askpending::Pending;
 use crate::autoscan::scan::auto_title;
 use crate::culture::Culture;
+use crate::fsx;
 use crate::jobedit::Stopped;
 use crate::jobs::{ps_int, state_in};
 use crate::json::{get, ieq, to_ps_string, truthy};
@@ -78,9 +76,9 @@ pub enum Route {
     Unknown,
 }
 
-/// [Invoke-ChatqReply](src/phone.ps1)'s switch, case-blind as it is.
-/// `moved-on` and `live-refused` are its own branch names, which an act so
-/// called reaches with nothing judged: each says its branch's words.
+/// The switch over a reply's act, case-blind. `moved-on` and `live-refused`
+/// are branch names of its own, which an act so called reaches with nothing
+/// judged: each says its branch's words.
 pub fn route(act: &str) -> Route {
     let native = [
         ("ping", Act::Ping),
@@ -115,16 +113,15 @@ pub fn route(act: &str) -> Route {
     }
 }
 
-/// The line [Invoke-ChatqReply](src/phone.ps1) logs for an act it has no
-/// branch for.
+/// The line logged for an act that has no branch.
 pub const UNKNOWN_ACT: &str = "unknown act - ignored";
 
 fn field(v: Option<&Value>, name: &str) -> String {
     to_ps_string(get(v, name))
 }
 
-/// [Receive-ChatqCompose](src/phone-board.ps1)'s line for a message it takes;
-/// `h` is the payload's, left out when it is nothing.
+/// replies.log's line for a board message it takes; `h` is the payload's, left
+/// out when it is nothing.
 pub fn compose_line(id: &str, act: &str, h: Option<&Value>) -> String {
     let h = h.filter(|h| truthy(Some(h)));
     let h = h.map_or(String::new(), |h| format!(" {}", to_ps_string(Some(h))));
@@ -143,7 +140,7 @@ pub fn limited_count(payload: &Value, fl: Flavour) -> Option<i64> {
     n.filter(|n| *n > 0).map(|n| i64::from(n).min(999))
 }
 
-/// [Write-ChatqPhoneLimited](src/phone-board.ps1)'s replies.log line for it.
+/// The replies.log line for a phone that hit its hourly limit.
 pub fn limited_line(n: i64) -> String {
     format!(
         "the phone was rate limited by ntfy.sh {n} time(s) since its last report - it waits a minute and sends again"
@@ -160,8 +157,7 @@ pub fn limited_toast(n: i64) -> String {
     )
 }
 
-/// What [Invoke-ChatqCompose](src/phone-board.ps1) does of an act once it has
-/// its outcome.
+/// What is done of a board act once it has its outcome.
 #[derive(Debug, PartialEq)]
 pub struct ComposeEnd {
     /// the board kept for a resend holds no more
@@ -213,13 +209,13 @@ fn entry_seq(entry: &AlertEntry) -> Option<i32> {
     entry.seq.filter(|n| *n != 0)
 }
 
-/// [Receive-ChatqReply](src/phone.ps1)'s line for a reply it takes.
+/// replies.log's line for a reply that is taken.
 pub fn reply_line(id: &str, entry: &AlertEntry, act: &str) -> String {
     let seq = entry_seq(entry).map_or(String::new(), |n| format!(" #{n}"));
     format!("reply {id} to {}{seq}: {act}", entry.event)
 }
 
-/// `$n`: how [Invoke-ChatqReply](src/phone.ps1) names the job.
+/// `$n`: how the pushes and the log name the job.
 pub fn job_label(job: Option<&Value>, entry: &AlertEntry) -> String {
     match (job, entry_seq(entry)) {
         (Some(j), _) => format!("#{}", field(Some(j), "seq")),
@@ -228,9 +224,8 @@ pub fn job_label(job: Option<&Value>, entry: &AlertEntry) -> String {
     }
 }
 
-/// [Get-ChatqMovedOn](src/phone.ps1) `-JobOnly`, for skip and stop about a
-/// chat that is not live: whether the job is not as the alert showed it.
-/// `mark` is the entry's, `now` the job's own now
+/// For skip and stop about a chat that is not live: whether the job is not as
+/// the alert showed it. `mark` is the entry's, `now` the job's own now
 /// (chatq_send::reply::job_mark). The watcher going on by itself - queued or
 /// running then and now, no new end - is not that. With no job (`now` empty)
 /// nothing moved.
@@ -268,8 +263,8 @@ pub fn gone_say(label: &str, act: Requeue) -> String {
     format!("{label} is gone - nothing to {}", act.word())
 }
 
-/// Retry's and allow's refusals of the job, in [Invoke-ChatqReply](src/phone.ps1)'s
-/// order: there, for allow a Claude job, and in a state the act takes.
+/// Retry's and allow's refusals of the job, in order: there, for allow a
+/// Claude job, and in a state the act takes.
 pub fn requeue_check(act: Requeue, job: Option<&Value>, label: &str) -> Result<(), String> {
     let Some(job) = job else {
         return Err(gone_say(label, act));
@@ -355,8 +350,7 @@ pub fn skip_result() -> Value {
 }
 
 /// The push for a job skipped; a continue auto-continue queued says what it
-/// will not be sent for ([Get-ChatqAutoSkipText](src/auto-continue.ps1),
-/// `when` from [crate::autoscan::scan::auto_when]).
+/// will not be sent for (`when` from [crate::autoscan::scan::auto_when]).
 pub fn skip_done_say(job: &Value, when: &str) -> String {
     let seq = field(Some(job), "seq");
     if truthy(get(Some(job), "auto")) {
@@ -395,14 +389,12 @@ pub fn stop_done_say(job: &Value, stopped: Stopped) -> String {
 pub enum Wake {
     /// nothing written
     Say(String),
-    /// write `now` to data/wake ([Send-ChatqWake](src/watcher.ps1)), keep the
-    /// time, then push this
+    /// write `now` to data/wake, keep the time, then push this
     Send(String),
 }
 
-/// [Invoke-ChatqReplyWake](src/phone-extras.ps1): `last` is the last wake
-/// this process sent, `queued` counts the queued jobs, asked only when
-/// wanted.
+/// The phone's wake: `last` is the last wake this process sent, `queued`
+/// counts the queued jobs, asked only when wanted.
 pub fn wake(
     entry: &AlertEntry,
     last: Option<Instant>,
@@ -456,7 +448,7 @@ pub struct PermitAsk<'a> {
     pub payload: &'a Value,
     /// the message as the phone posted it
     pub raw: &'a str,
-    /// [Find-ChatqJob](src/queue.ps1) `-Exact` of the entry's jobId
+    /// the job of the entry's jobId, found by that exact id
     pub job: Option<&'a Value>,
     pub now: Instant,
     pub zone: Zone,
@@ -474,9 +466,9 @@ fn verb(payload: &Value) -> &'static str {
     }
 }
 
-/// [Invoke-ChatqPermitReply](src/permit.ps1)'s check before the lock: what
-/// the push says for an alert that asked for nothing. None to go on into
-/// [permit_reply] under [crate::replystate::try_use_state].
+/// The permit reply's check before the lock: what the push says for an alert
+/// that asked for nothing. None to go on into [permit_reply] under
+/// [crate::replystate::try_use_state].
 pub fn permit_none(entry: &AlertEntry, payload: &Value) -> Option<String> {
     entry.permit.is_none().then(|| {
         format!(
@@ -486,14 +478,13 @@ pub fn permit_none(entry: &AlertEntry, payload: &Value) -> Option<String> {
     })
 }
 
-/// The block [Invoke-ChatqPermitReply](src/permit.ps1) runs under
-/// [Use-ChatqReplyState](src/phone.ps1): run it in
+/// The permit reply's block under the reply state's lock: run it in
 /// [crate::replystate::try_use_state]. `request` reads
-/// data/permit/<jobId>/<rid>.req.json as Read-ChatqJson does; `write` saves
-/// the answer file ([permit_answer_file]) as <rid>.ans.json beside it. The
-/// entry says answered only once `write` answered Ok; its Err saves nothing.
-/// An alert of a chat the user runs has no job: both are in data/permit-live
-/// (native/SPEC.md 5.5.9).
+/// data/permit/<jobId>/<rid>.req.json (None where it does not read); `write`
+/// saves the answer file ([permit_answer_file]) as <rid>.ans.json beside it.
+/// The entry says answered only once `write` answered Ok; its Err saves
+/// nothing. An alert of a chat the user runs has no job: both are in
+/// data/permit-live (native/SPEC.md 5.5.9).
 pub fn permit_reply<E>(
     st: &mut ReplyState,
     ask: &PermitAsk,
@@ -612,9 +603,12 @@ pub fn permit_reply<E>(
             pe.state = Some("timeout".into());
             return said(LIVE_LATE.to_string(), Some("timeout"));
         }
-        if !rq
-            .as_ref()
-            .is_some_and(|r| permitlive::is_open(r, ask.live_dir, ask.now, ask.fl, ask.zone))
+        // with no aid saved the hook takes no answer, so none is said sent
+        let sent = fsx::read_json(&permitlive::sent_file(ask.live_dir, &rid), ask.fl);
+        if sent.as_ref().and_then(permitlive::aid_of).is_none()
+            || !rq
+                .as_ref()
+                .is_some_and(|r| permitlive::is_open(r, ask.live_dir, ask.now, ask.fl, ask.zone))
         {
             pe.state = Some("gone".into());
             return said(ended(), Some("gone"));
@@ -689,13 +683,12 @@ pub fn permit_reply<E>(
     said(say, Some(new))
 }
 
-/// [Write-ChatqPermitAnswer](src/permit.ps1)'s <rid>.ans.json.
+/// The permit answer file, <rid>.ans.json.
 pub fn permit_answer_file(rid: &str, aid: &str, act: &str, raw: &str, now: Instant) -> Value {
     json!({"v": 1, "rid": rid, "aid": aid, "act": act, "raw": raw, "at": stamp_utc(now)})
 }
 
-/// The answer file [Invoke-ChatqAskReply](src/ask.ps1) saves as
-/// data/ask/<rid>.ans.json.
+/// The answer file of a question, saved as data/ask/<rid>.ans.json.
 pub fn ask_answer_file(rid: &str, via: &str, raw: &str, now: Instant) -> Value {
     json!({"v": 1, "rid": rid, "via": via, "raw": raw, "at": stamp_utc(now)})
 }
@@ -714,7 +707,7 @@ pub struct AskSource<'a> {
     /// its title, "" for none
     pub title: &'a str,
     /// its transcript, folder and config dir, by which the caller finds the
-    /// transcript ([Get-ChatqAskTranscript](src/ask.ps1))
+    /// transcript of the question
     pub path: Option<&'a str>,
     pub cwd: Option<&'a str>,
     pub home: Option<&'a str>,
@@ -728,8 +721,8 @@ pub struct AskAsk<'a> {
     pub source: &'a AskSource<'a>,
     /// `-Via`: `alert` or `board`
     pub via: &'a str,
-    /// data/ask/<rid>.req.json as Read-ChatqJson read it; None for none, or
-    /// an rid [ask_rid_ok] refuses
+    /// data/ask/<rid>.req.json as read; None for none, or an rid [ask_rid_ok]
+    /// refuses
     pub req: Option<&'a Value>,
     pub now: Instant,
     pub zone: Zone,
@@ -758,10 +751,10 @@ pub enum AskSaid {
     },
 }
 
-/// [Invoke-ChatqAskReply](src/ask.ps1), its checks in its order. `alive` is
-/// Test-ChatqAskHookAlive of the request; `pending` is Get-ChatqPendingAsk of
-/// the chat's own transcript, read afresh. On [AskSaid::Send] the caller
-/// saves [ask_answer_file], records ChatqAskSent, then logs.
+/// A question's answer from the phone, its checks in order. `alive` is whether
+/// the request's ask hook still runs; `pending` is the question pending in the
+/// chat's own transcript, read afresh. On [AskSaid::Send] the caller saves
+/// [ask_answer_file], records the answer as sent, then logs.
 pub fn ask_reply(
     a: &AskAsk,
     alive: impl FnOnce(&Value) -> bool,
@@ -798,7 +791,8 @@ pub fn ask_reply(
         hhmm(until)
     );
     let state = field(Some(req), "state");
-    if ieq(&state, "pc") {
+    let overlay = ieq(&field(Some(req), "answeredVia"), "overlay");
+    if ieq(&state, "pc") || (ieq(&state, "answered") && overlay) {
         return no("already answered at the PC".into());
     }
     if ieq(&state, "answered") {
@@ -869,8 +863,8 @@ pub fn ask_reply(
     }
 }
 
-/// [ConvertTo-ChatqLiveJob](src/phone.ps1) of an alert: what a push about a
-/// chat you run yourself is about, in a job's shape.
+/// An alert as a job: what a push about a chat you run yourself is about, in a
+/// job's shape.
 pub fn live_job(entry: &AlertEntry) -> Value {
     let text = |v: &Option<String>| v.clone().filter(|s| !s.is_empty());
     json!({
@@ -916,6 +910,30 @@ mod tests {
     /// the request's `request`, its hook holding the lock while `held`.
     #[cfg(windows)]
     fn live(name: &str, alert: &str, request: &str, held: bool, act: &str, note: &str) -> String {
+        tap(name, "the build", alert, request, held, act, note).say
+    }
+
+    /// What one [tap] left, and what a second one on the same alert says.
+    #[cfg(windows)]
+    struct Tapped {
+        say: String,
+        /// the answer file as written, None where none was
+        ans: Option<Value>,
+        /// the alert's permit state as replies.json keeps it
+        state: String,
+        again: String,
+    }
+
+    #[cfg(windows)]
+    fn tap(
+        name: &str,
+        title: &str,
+        alert: &str,
+        request: &str,
+        held: bool,
+        act: &str,
+        note: &str,
+    ) -> Tapped {
         use crate::paths::Paths;
         use crate::permitbridge::digest;
         use crate::replystate::try_use_state;
@@ -932,7 +950,7 @@ mod tests {
         let until = stamp_utc(now + TimeDelta::hours(1));
         let dig = digest("r", "Bash", "{}");
         let entry = json!({"at": stamp_utc(now), "expires": until, "event": "permission",
-            "uses": 0, "title": "the build", "permit": {"rid": "r", "run": "live",
+            "uses": 0, "title": title, "permit": {"rid": "r", "run": "live",
             "digest": dig, "state": alert, "tool": "Bash", "until": until}});
         std::fs::write(
             p.replies(),
@@ -950,36 +968,60 @@ mod tests {
                 .open(dir.join("r.lock"))
                 .unwrap()
         });
+        let sent = match name {
+            "no-sent" => None,
+            "no-aid" => Some(json!({"v": 1, "rid": "r"})),
+            _ => Some(json!({"v": 1, "rid": "r", "aid": "aaaaaaaaaa"})),
+        };
+        if let Some(s) = sent {
+            std::fs::write(permitlive::sent_file(&dir, "r"), s.to_string()).unwrap();
+        }
         let payload = json!({"act": act, "h": dig, "text": note});
         let culture = Culture::invariant();
-        let mut wrote = false;
-        let said = try_use_state(&p, 0.0, now, Flavour::Core, Zone::Local, |st| {
-            let entry = st.alert("aaaaaaaaaa").unwrap().clone();
-            let ask = PermitAsk {
-                aid: "aaaaaaaaaa",
-                entry: &entry,
-                payload: &payload,
-                raw: "sealed",
-                job: None,
-                now,
-                zone: Zone::Local,
-                culture: &culture,
-                fl: Flavour::Core,
-                live_dir: &dir,
-            };
-            permit_reply::<crate::replystate::Error>(
-                st,
-                &ask,
-                |_| Some(rq.clone()),
-                |_, _| {
-                    wrote = true;
-                    Ok(())
-                },
-            )
-        })
-        .unwrap();
-        assert_eq!(wrote, said.say.starts_with("sent - "), "{}", said.say);
-        said.say
+        let mut ans = None;
+        let mut tap_once = || {
+            try_use_state(&p, 0.0, now, Flavour::Core, Zone::Local, |st| {
+                let entry = st.alert("aaaaaaaaaa").unwrap().clone();
+                let ask = PermitAsk {
+                    aid: "aaaaaaaaaa",
+                    entry: &entry,
+                    payload: &payload,
+                    raw: "sealed",
+                    job: None,
+                    now,
+                    zone: Zone::Local,
+                    culture: &culture,
+                    fl: Flavour::Core,
+                    live_dir: &dir,
+                };
+                permit_reply::<crate::replystate::Error>(
+                    st,
+                    &ask,
+                    |_| Some(rq.clone()),
+                    |_, v| {
+                        ans = Some(v.clone());
+                        Ok(())
+                    },
+                )
+            })
+            .unwrap()
+            .say
+        };
+        let say = tap_once();
+        let again = tap_once();
+        let state = crate::replystate::read(&p.replies(), Flavour::Core, Zone::Local)
+            .unwrap()
+            .alert("aaaaaaaaaa")
+            .and_then(|e| e.permit.as_ref())
+            .and_then(|p| p.state.clone())
+            .unwrap_or_default();
+        assert_eq!(ans.is_some(), say.starts_with("sent - "), "{say}");
+        Tapped {
+            say,
+            ans,
+            state,
+            again,
+        }
     }
 
     #[cfg(windows)]
@@ -1090,6 +1132,93 @@ mod tests {
         }
         let said = live("done", "open", "allowed", false, "permit", "");
         assert!(said.starts_with("already answered - allowed at "), "{said}");
+    }
+
+    /// An Allow leaves the answer as posted and the entry allowed; the second
+    /// tap is told so. A chat with no title is "the chat".
+    #[cfg(windows)]
+    #[test]
+    fn a_live_answer_is_kept_as_posted_and_a_second_tap_told() {
+        let a = tap("kept", "the build", "open", "open", true, "permit", "");
+        let ans = a.ans.unwrap();
+        assert_eq!(ans["aid"], "aaaaaaaaaa");
+        assert_eq!(ans["act"], "permit");
+        assert_eq!(ans["raw"], "sealed");
+        assert_eq!(a.state, "allowed");
+        assert!(
+            a.again.starts_with("already answered - allowed at "),
+            "{}",
+            a.again
+        );
+        let d = tap("bare", "", "open", "open", true, "refuse", "not that one");
+        assert_eq!(d.say, "sent - Deny for Bash in the chat (with your note)");
+        assert_eq!(d.state, "refused");
+    }
+
+    /// A request whose sent.json is missing or names no aid: the hook could
+    /// not open an answer, so none is written and none is said sent.
+    #[cfg(windows)]
+    #[test]
+    fn a_request_with_no_aid_saved_takes_no_answer() {
+        for name in ["no-sent", "no-aid"] {
+            let t = tap(name, "the build", "open", "open", true, "permit", "");
+            assert_eq!(t.say, "that chat has ended - nothing to allow", "{name}");
+            assert_eq!(t.state, "gone", "{name}");
+            assert!(t.ans.is_none(), "{name}");
+        }
+    }
+
+    /// Answered at the PC, or gone: the state is kept in replies.json, the
+    /// second tap says the same and no answer is written.
+    #[cfg(windows)]
+    #[test]
+    fn a_request_that_is_over_keeps_its_state_and_takes_no_answer() {
+        for (name, alert, request, state) in [
+            ("k-pc", "open", "pc", "pc"),
+            ("k-back", "open", "back", "back"),
+            ("k-timeout", "open", "timeout", "timeout"),
+            ("k-off", "off", "off", "off"),
+            ("k-dead", "open", "open", "gone"),
+        ] {
+            let t = tap(name, "the build", alert, request, false, "permit", "");
+            assert_eq!(t.state, state, "{name}");
+            assert_eq!(t.again, t.say, "{name}");
+            assert!(t.ans.is_none(), "{name}");
+        }
+    }
+
+    #[test]
+    fn an_overlay_answer_was_not_the_phones() {
+        let config = json!({"ask": {"on": true}});
+        let payload = json!({"rid": "abcdefghij"});
+        let now = chrono::Utc::now();
+        let said = |via: &str| {
+            let req = json!({"rid": "abcdefghij", "session": "s", "state": "answered",
+                "answeredAt": stamp_utc(now), "answeredVia": via});
+            let asked = AskAsk {
+                config: &config,
+                payload: &payload,
+                source: &AskSource {
+                    session_id: "s",
+                    title: "",
+                    path: None,
+                    cwd: None,
+                    home: None,
+                },
+                via: "alert",
+                req: Some(&req),
+                now,
+                zone: Zone::Local,
+                culture: &Culture::invariant(),
+                fl: Flavour::Desktop,
+            };
+            match ask_reply(&asked, |_| false, || None) {
+                AskSaid::No { say, .. } => say,
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(said("overlay"), "already answered at the PC");
+        assert!(said("").starts_with("already answered - from the phone at "));
     }
 
     #[test]

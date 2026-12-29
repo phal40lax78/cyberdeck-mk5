@@ -1,5 +1,4 @@
-//! command.rs's tests, written from Invoke-ChatqAlertCommand in
-//! src/alerts.ps1: what would run per caller (a plan, no process), and the
+//! command.rs's tests: what would run per caller (a plan, no process), and the
 //! spawn itself on a command that exits with a code, one that outlives its
 //! limit, and one that reads what the plan set.
 
@@ -248,4 +247,20 @@ fn a_chatty_command_does_not_hang() {
     #[cfg(not(windows))]
     let p = spawn_plan("sh", &["-c", "yes | head -c 2000000"], &[], 30);
     assert_eq!(run(&p, Flavour::Core), Ok(0));
+}
+
+/// The text is data, never code: `&`, `%PATH%` and Hangul arrive as they are.
+#[cfg(windows)]
+#[test]
+fn the_text_reaches_the_command_verbatim() {
+    let cfg = json!({
+        "command": "if ($env:CHATQ_TEXT -ceq 'a & b %PATH% \u{D55C}\u{AE00}') { exit 7 } else { exit 1 }"
+    });
+    let f = Fields {
+        text: "a & b %PATH% \u{D55C}\u{AE00}",
+        ..fields()
+    };
+    let p = plan(&caller("powershell.exe", None), &cfg, &f).unwrap();
+    assert_eq!(value(&p, "CHATQ_TEXT"), Some(f.text));
+    assert_eq!(run(&p, Flavour::Desktop), Ok(7));
 }

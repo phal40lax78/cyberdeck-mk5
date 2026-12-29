@@ -1,4 +1,4 @@
-//! What the phone is never asked: [Get-ChatqPermitRule](src/permit.ps1).
+//! What the phone is never asked.
 //! An immediate deny's text, or None to ask the phone. Every match on a
 //! tool's name is case-blind, as the PowerShell operators are (`-eq`,
 //! `-like`, `-in`), so `edit` is path-checked as `Edit` is.
@@ -25,10 +25,9 @@ const SETTINGS: [&str; 4] = [
     "\\.mcp.json",
 ];
 
-/// `Get-ChatqPermitRule $Tool $ToolInput $State`, with chatq's data folder
+/// The rule for `tool` and its input, with chatq's data folder
 /// `data` and the machine's `w`. Err where `-like` throws on a pattern of
-/// `permit.tools`: the call is answered as failed, as PowerShell's catch
-/// does.
+/// `permit.tools`: the call is answered as failed.
 pub fn rule(
     tool: &str,
     input: Option<&Value>,

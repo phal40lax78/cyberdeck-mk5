@@ -1,5 +1,5 @@
-//! native/vectors/permit-gate.json: [permitgate] and [permittick] against
-//! src/permit.ps1's Update-ChatqPermitRequests, under both PowerShells.
+//! native/vectors/permit-gate.json: [permitgate] and [permittick] against the
+//! frozen answers of both PowerShells.
 //!
 //! A case is a run's permission requests over a series of ticks. The runner
 //! plays each tick's ops on a folder of its own and asks the gate ([list],
@@ -266,4 +266,59 @@ fn each_tick_is_powershells_and_the_gate_never_shut_where_it_acts() {
     }
     let _ = fs::remove_dir_all(&root);
     r.finish();
+}
+
+/// The 20-an-hour cap forgets the pushes older than an hour: 25 of those
+/// hold nothing back, 20 within the hour do.
+#[test]
+fn a_push_older_than_an_hour_counts_for_nothing_against_the_cap() {
+    let dir = std::env::temp_dir().join(format!("chatq-permit-hourly-{}", std::process::id()));
+    let culture = Culture::invariant();
+    let env = TickEnv {
+        fl: Flavour::Core,
+        zone: Zone::Fixed(FixedOffset::east_opt(0).unwrap()),
+        culture: &culture,
+    };
+    let now = parse_stamp("2026-10-15T12:00:00Z", Flavour::Core).unwrap();
+    let req = json!({
+        "rid": "r1", "run": "run1", "toolUseId": "t1", "tool": "Bash",
+        "inputRaw": "{}", "digest": chatq_core::permitbridge::digest("r1", "Bash", "{}"),
+        "until": stamp_utc(now + TimeDelta::minutes(5)),
+    });
+    for (minutes, count, want) in [(61, 25, true), (59, 19, true), (59, 20, false)] {
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("r1.req.json"), req.to_string()).unwrap();
+        let run = TickRun {
+            run_id: "run1",
+            dir: &dir,
+            wait_minutes: 10,
+            seq: "7",
+        };
+        let mut io = Stubs {
+            fl: Flavour::Core,
+            now,
+            on: true,
+            push_fails: false,
+            waiting: false,
+            lines: Vec::new(),
+        };
+        let mut asked = vec![now - TimeDelta::minutes(minutes); count];
+        let (mut seen, mut open) = (BTreeMap::new(), BTreeMap::new());
+        let listing = list(&dir, Flavour::Core, &seen, &open).unwrap();
+        let mut held = Held {
+            seen: &mut seen,
+            open: &mut open,
+            asked: &mut asked,
+        };
+        let tool_of = |_: &str| Some("Bash".to_string());
+        tick(&mut io, &run, &env, &listing, &tool_of, &mut held, now);
+        assert_eq!(
+            io.lines.iter().any(|l| l == "push r1"),
+            want,
+            "{count} of {minutes} min: {:?}",
+            io.lines
+        );
+    }
+    let _ = fs::remove_dir_all(&dir);
 }

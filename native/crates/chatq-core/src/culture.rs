@@ -46,7 +46,7 @@ impl Culture {
         }
     }
 
-    /// The block [Get-ChatqWatcherLaunch](src/watcher.ps1) builds:
+    /// The block the watcher's launcher builds:
     /// `{name, timeSep, groupSep, groupSizes}`.
     pub fn from_json(v: &serde_json::Value) -> Option<Culture> {
         let sizes = v
@@ -69,7 +69,7 @@ impl Culture {
         Culture::from_json(&serde_json::from_slice(&bytes).ok()?)
     }
 
-    /// `--culture <b64url(JSON)>` as [Get-ChatqWatcherLaunch](src/watcher.ps1)
+    /// `--culture <b64url(JSON)>` as the watcher's launcher
     /// writes it: the block in `ConvertTo-Json -Compress`'s key order, no
     /// padding.
     pub fn to_arg(&self) -> String {
@@ -118,7 +118,7 @@ impl Culture {
         groups.join(&self.group_sep)
     }
 
-    /// [Format-ChatqLane](src/watcher.ps1): a lane's provider part
+    /// A lane in words: its provider part
     /// title-cased, then ` (home)` when the home part is not empty. Only the
     /// first `|` splits, and an empty provider part stays empty: `|h` gives
     /// ` (h)`.
@@ -136,7 +136,7 @@ impl Culture {
         }
     }
 
-    /// [Format-ChatqProvider](src/watcher.ps1): a provider, or a lane's
+    /// A provider, or a lane's
     /// provider part, title-cased; `Claude` when that part is empty.
     pub fn provider_name(&self, lane: &str, fl: Flavour) -> String {
         let p = lane.split_once('|').map_or(lane, |(p, _)| p);
@@ -147,8 +147,8 @@ impl Culture {
         self.title_case(if p.is_empty() { "claude" } else { p }, fl)
     }
 
-    /// `TextInfo.ToTitleCase`, as [Format-ChatqLane](src/watcher.ps1) and
-    /// [Format-ChatqProvider](src/watcher.ps1) call it on `Get-Culture`. A
+    /// `TextInfo.ToTitleCase`, as the lane's and provider's words
+    /// call it on `Get-Culture`. A
     /// word starts at a letter, which goes upper case; the rest of it goes
     /// lower case unless it has no lower case letter (an acronym stays). A
     /// word runs on over letters, marks and digits, and past an apostrophe,

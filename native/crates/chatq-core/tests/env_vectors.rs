@@ -4,7 +4,7 @@
 
 mod common;
 
-use chatq_core::runenv::{Cli, ENV_DROP, RUN_ENV, block, child_env, run_delta};
+use chatq_core::runenv::{Cli, ENV_DROP, RUN_ENV, System, block, child_env, run_delta};
 use common::{Report, load};
 use serde_json::{Map, Value, json};
 
@@ -23,6 +23,8 @@ fn delta_value(d: &[(String, Option<String>)]) -> Value {
 #[test]
 fn every_environment_as_powershell_builds_it() {
     let mut r = Report::new("env.json");
+    // the oracle is Windows PowerShell and pwsh on Windows
+    let sys = System::Windows;
     for c in load("env") {
         let i = &c.input;
         for fl in c.flavours() {
@@ -44,9 +46,9 @@ fn every_environment_as_powershell_builds_it() {
                         other => panic!("'{}': cli {other:?}", c.name),
                     };
                     let p = parent(&i["parent"]);
-                    let d = run_delta(cli, i["home"].as_str(), i["bridge"].as_u64(), &p);
-                    let env = child_env(&p, &d, fl);
-                    let got = json!({"delta": delta_value(&d), "block": block(&env, fl)});
+                    let d = run_delta(cli, i["home"].as_str(), i["bridge"].as_u64(), &p, sys);
+                    let env = child_env(&p, &d, fl, sys);
+                    let got = json!({"delta": delta_value(&d), "block": block(&env, fl, sys)});
                     r.check(&c, fl, &got);
                 }
                 Some("block") => {
@@ -56,8 +58,8 @@ fn every_environment_as_powershell_builds_it() {
                         .iter()
                         .map(|(k, v)| (k.clone(), v.as_str().map(str::to_string)))
                         .collect();
-                    let env = child_env(&parent(&i["parent"]), &d, fl);
-                    r.check(&c, fl, &json!({"block": block(&env, fl)}));
+                    let env = child_env(&parent(&i["parent"]), &d, fl, sys);
+                    r.check(&c, fl, &json!({"block": block(&env, fl, sys)}));
                 }
                 k => panic!("'{}': kind {k:?}", c.name),
             }

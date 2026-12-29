@@ -1,13 +1,9 @@
-//! A run's state file and the writes a start makes to its job:
-//! [write] is [Write-ChatRunState](src/chatrm.ps1) (the job's own file in
-//! `data/run-states/` and `data/run-state`, the one slot older windows read
-//! to hand a chat's tab over to the run's live view), [read] and [read_all]
-//! are [Read-ChatRunState](src/chatrm.ps1),
-//! [away_at_end] is [Get-ChatqAwayAtEnd](src/watcher.ps1), and [defer],
-//! [undo_start] and [cancelled_start] are
-//! [Set-ChatqJobDeferred](src/watcher.ps1),
-//! [Undo-ChatqJobStart](src/watcher.ps1) and
-//! [Stop-ChatqCancelledStart](src/watcher.ps1).
+//! A run's state file and the writes a start makes to its job: [write] is the
+//! job's own file in `data/run-states/` and `data/run-state`, the one slot
+//! older windows read to hand a chat's tab over to the run's live view; [read]
+//! and [read_all] read them; [away_at_end] is away as a run ends; and [defer],
+//! [undo_start] and [cancelled_start] put a job off, take a start back and end
+//! one cancelled before it went in.
 //!
 //! The three job functions change the job they are given in memory, as
 //! PowerShell changes `$Job`, and answer what the caller then does with it:
@@ -16,32 +12,26 @@
 //! a write itself but for the cancel file it takes away.
 //!
 //! The state file is written as PowerShell's `ConvertTo-Json -Compress` writes
-//! it under the edition `fl` ([crate::permitrun::json_compact]). One
-//! difference is left open: a job read from its file under pwsh 7 holds its
-//! `startedAt` as a `[datetime]`, which that edition writes in its own
-//! spelling ([started_at] does that for the `o` stamp chatq writes); a
-//! `/Date(` form, or a `title` that is exactly such a stamp, is not
-//! followed. Vector: native/vectors/run-state.json.
-//! Deferred: DEFERRED.md "Dates past the shapes the vectors pin"
+//! it for Windows PowerShell 5.1 ([crate::permitrun::json_compact]), whatever
+//! read the job. Vector: native/vectors/run-state.json.
 
 use crate::board::defer_why;
 use crate::fsx;
 use crate::jobs::{is_continue, ps_int, set_prop};
-use crate::json::{self, get, ieq, parse_tolerant_in, ps_return, to_ps_string, truthy};
+use crate::json::{get, ieq, parse_tolerant_in, ps_return, to_ps_string, truthy};
 use crate::lane::Alert;
 use crate::paths::{Paths, join};
 use crate::permitrun::json_compact;
 use crate::time::{Flavour, Instant, Zone, date_of_in, stamp_in, stamp_utc};
-use chrono::{Duration, FixedOffset};
+use chrono::Duration;
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// `$script:ChatqDot`
+/// The dot between the parts of a line
 const DOT: char = '\u{00B7}';
 
-/// `$script:ChatqShellWaitMinutes` ([src/live-chats.ps1](src/live-chats.ps1)):
-/// how long a wait on a background shell alone is bounded to.
+/// How long a wait on a background shell alone is bounded to.
 pub const SHELL_WAIT_MINUTES: i64 = 20;
 
 /// `ValidateSet('handover', 'running', 'ended')`
@@ -104,21 +94,17 @@ impl Default for Run {
 pub struct Stamp {
     /// `[guid]::NewGuid()`
     pub id: String,
-    /// [Get-ChatqRunnerPid](src/queue.ps1): chatqd's own pid
+    /// chatqd's own pid
     pub runner_pid: u32,
     /// `Get-Date`, and the zone it reads in
     pub now: Instant,
     pub zone: Zone,
-    /// [Get-ChatqJobPath](src/queue.ps1): the file the job was read from
+    /// the file the job was read from
     pub job_path: String,
-    /// the job was read from its file just now (`Find-ChatqJob`, a pass of
-    /// `Get-ChatqJobs`), not held since the start set its fields: under
-    /// pwsh 7 its stamps are `[datetime]`s
-    pub read: bool,
 }
 
 /// The object [write] saves, in PowerShell's key order.
-pub fn state(p: &Paths, fl: Flavour, job: &Value, phase: Phase, run: &Run, at: &Stamp) -> Value {
+pub fn state(p: &Paths, job: &Value, phase: Phase, run: &Run, at: &Stamp) -> Value {
     let field = |n: &str| get(Some(job), n);
     let text = |n: &str| Value::String(to_ps_string(field(n)));
     let or_null = |n: &str| match field(n) {
@@ -178,44 +164,12 @@ pub fn state(p: &Paths, fl: Flavour, job: &Value, phase: Phase, run: &Run, at: &
     o.insert("log".into(), json!(join(&p.logs, &format!("{id}.jsonl"))));
     o.insert("job".into(), json!(at.job_path));
     o.insert("state".into(), text("state"));
-    o.insert("startedAt".into(), started_at(job, fl, at));
+    o.insert(
+        "startedAt".into(),
+        field("startedAt").cloned().unwrap_or(Value::Null),
+    );
     o.insert("at".into(), json!(stamp_in(at.now, at.zone)));
     Value::Object(o)
-}
-
-/// `$Job.startedAt` as `ConvertTo-Json` writes it. A job read from its file
-/// holds it as the `[datetime]` pwsh 7 made of the `o` stamp, which that
-/// edition writes with the fraction's trailing zeros dropped; 5.1 keeps a
-/// string a string.
-fn started_at(job: &Value, fl: Flavour, at: &Stamp) -> Value {
-    let v = get(Some(job), "startedAt").cloned().unwrap_or(Value::Null);
-    let (Value::String(s), true) = (&v, at.read && fl == Flavour::Core) else {
-        return v;
-    };
-    let Some(local) = FixedOffset::east_opt(at.zone.offset_at(at.now)) else {
-        return v;
-    };
-    let doc = serde_json::to_vec(&json!({ "v": s })).unwrap_or_default();
-    match json::ps_dates_in(&doc, fl, local).into_iter().next() {
-        Some((_, o)) => Value::String(trim_fraction(&o)),
-        None => v,
-    }
-}
-
-/// `2026-12-07T01:02:03.4500000Z` as `2026-12-07T01:02:03.45Z`: the
-/// fraction's trailing zeros, and the point where none is left, dropped.
-fn trim_fraction(o: &str) -> String {
-    let Some(dot) = o.find('.') else {
-        return o.to_string();
-    };
-    let digits = o[dot + 1..].bytes().take_while(u8::is_ascii_digit).count();
-    let frac = o[dot + 1..dot + 1 + digits].trim_end_matches('0');
-    let point = if frac.is_empty() {
-        String::new()
-    } else {
-        format!(".{frac}")
-    };
-    format!("{}{point}{}", &o[..dot], &o[dot + 1 + digits..])
 }
 
 /// How long an `ended` job file is kept ([prune]).
@@ -226,11 +180,10 @@ pub fn job_file(p: &Paths, job_id: &str) -> PathBuf {
     p.run_states_dir().join(format!("{job_id}.json"))
 }
 
-/// [Write-ChatRunState](src/chatrm.ps1): the job's own file, then the slot
-/// `data/run-state` with the same bytes, each written whole, replacing the
-/// last, and the new write's id returned. A write that fails is let go, as
-/// the `try` there lets it. The slot is the last write's, whichever job it
-/// is; older windows read only that.
+/// The job's own file, then the slot `data/run-state` with the same bytes, each
+/// written whole, replacing the last, and the new write's id returned. A write
+/// that fails is let go, as the `try` there lets it. The slot is the last
+/// write's, whichever job it is; older windows read only that.
 /// Deferred: DEFERRED.md "The legacy run-state slot".
 pub fn write(p: &Paths, fl: Flavour, job: &Value, phase: Phase, run: &Run, at: &Stamp) -> String {
     write_in(p, fl, job, phase, run, at, true);
@@ -239,7 +192,7 @@ pub fn write(p: &Paths, fl: Flavour, job: &Value, phase: Phase, run: &Run, at: &
 
 /// [write], the slot too only where `slot` says so (`-NoSlot`).
 fn write_in(p: &Paths, fl: Flavour, job: &Value, phase: Phase, run: &Run, at: &Stamp, slot: bool) {
-    let text = json_compact(&state(p, fl, job, phase, run, at), fl);
+    let text = json_compact(&state(p, job, phase, run, at), Flavour::Desktop);
     let _ = fsx::save_text(&job_file(p, &to_ps_string(get(Some(job), "id"))), &text);
     if slot {
         let _ = fsx::save_text(&p.run_state(), &text);
@@ -247,14 +200,13 @@ fn write_in(p: &Paths, fl: Flavour, job: &Value, phase: Phase, run: &Run, at: &S
     prune(p, fl, at.now, at.zone);
 }
 
-/// The run-state a watcher that died mid-run left, ended, as
-/// [Repair-ChatqInterrupted](src/watcher.ps1) ends it, so a window takes back
-/// the tab its handover closed. `away` is the idle clock now
+/// The run-state a watcher that died mid-run left, ended, so a window takes
+/// back the tab its handover closed. `away` is the idle clock now
 /// ([away_at_end]). The handover's id is kept as it was: whether a window
-/// closed the tab died with the watcher, and a 30 s hold on the chat's next
-/// run costs less than a run going in while a window puts the tab back. The
-/// slot is ended too only where it names the job: it may hold another run's.
-/// False where there is none for `job`, or it is `ended` already.
+/// closed the tab died with the watcher, and a 30 s hold on the chat's next run
+/// costs less than a run going in while a window puts the tab back. The slot is
+/// ended too only where it names the job: it may hold another run's. False
+/// where there is none for `job`, or it is `ended` already.
 pub fn end_left(
     p: &Paths,
     fl: Flavour,
@@ -311,14 +263,14 @@ fn prune(p: &Paths, fl: Flavour, now: Instant, zone: Zone) {
     }
 }
 
-/// One run-state file as [Read-ChatRunState](src/chatrm.ps1) reads it: its
-/// object, or None for no file, text that is not JSON or not an object.
+/// One run-state file as it is read: its object, or None for no file, text that
+/// is not JSON or not an object.
 pub fn read_file(path: &Path, fl: Flavour) -> Option<Value> {
     let bytes = fs::read(path).ok()?;
     ps_return(parse_tolerant_in(&bytes, fl).value, fl).filter(Value::is_object)
 }
 
-/// `Read-ChatRunState -JobId`: that job's file, else the slot if it names
+/// One job's run-state: that job's file, else the slot if it names
 /// that job.
 pub fn read(p: &Paths, fl: Flavour, job_id: &str) -> Option<Value> {
     read_file(&job_file(p, job_id), fl).or_else(|| {
@@ -326,10 +278,11 @@ pub fn read(p: &Paths, fl: Flavour, job_id: &str) -> Option<Value> {
     })
 }
 
-/// `Read-ChatRunState` with no `-JobId`: every file of `data/run-states/`
-/// by name (ordinal, case blind), then the slot, one entry per `jobId` - the slot's replaces its
-/// job's file only when its `at` is later - so a run's end the slot has
-/// since lost to another job's write is still there. Deferred: DEFERRED.md "The legacy run-state slot".
+/// Every run-state: every file of `data/run-states/` by name (ordinal, case
+/// blind), then the slot, one entry per `jobId` - the slot's replaces its job's
+/// file only when its `at` is later - so a run's end the slot has since lost to
+/// another job's write is still there.
+/// Deferred: DEFERRED.md "The legacy run-state slot".
 pub fn read_all(p: &Paths, fl: Flavour, zone: Zone) -> Vec<Value> {
     let mut files: Vec<PathBuf> = fs::read_dir(p.run_states_dir())
         .into_iter()
@@ -357,9 +310,8 @@ pub fn read_all(p: &Paths, fl: Flavour, zone: Zone) -> Vec<Value> {
     all
 }
 
-/// [Get-ChatqAwayAtEnd](src/watcher.ps1): away as a run ends, judged now.
-/// `away` is what [Test-ChatqUserAway](src/alerts.ps1) answered, `Err` where
-/// it threw: the start's judgement `at_start` stands then.
+/// Away as a run ends, judged now. `away` is what the user-away check answered,
+/// `Err` where it threw: the start's judgement `at_start` stands then.
 pub fn away_at_end(at_start: Option<bool>, away: Result<bool, String>) -> Option<bool> {
     match away {
         Ok(b) => Some(b),
@@ -367,9 +319,8 @@ pub fn away_at_end(at_start: Option<bool>, away: Result<bool, String>) -> Option
     }
 }
 
-/// `@{ Action; Why; Since; Note; ShellOnly }` of
-/// [Set-ChatqJobDeferred](src/watcher.ps1)'s `-Act`: what the chat is waited
-/// for. `why` is the reason, `None` or empty a busy chat.
+/// `@{ Action; Why; Since; Note; ShellOnly }` of what the chat is waited for.
+/// `why` is the reason, `None` or empty a busy chat.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Wait {
     pub why: Option<String>,
@@ -383,17 +334,18 @@ pub struct Wait {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Deferral {
     /// 24 hours of waiting: the job ends `failed`, for `why`, with `result`
-    /// (`Complete-ChatqJob ... -Existing`); `alert` is sent when that moved
-    /// the job. `Set-ChatqJobDeferred` returned `$true`.
+    /// (completed only where the job is still there); `alert` is sent when that
+    /// moved the job. The PowerShell's answer here was `$true`.
     GaveUp {
         result: Value,
         why: &'static str,
         alert: Alert,
     },
     /// Queued again for a later look. `alert` is the 2 h word, sent whether
-    /// or not the write below goes through. `moved`: `Set-ChatqJobState
-    /// queued <text> -Existing`, else `Save-ChatqJob -Existing`; where it
-    /// kept the job, `line` goes to watcher.log. Returned `$false`.
+    /// or not the write below goes through. `moved`: the state move to queued
+    /// with `<text>`, else the job saved; either only where it is still there,
+    /// and where it kept the job, `line` goes to watcher.log. The PowerShell's
+    /// answer here was `$false`.
     Waits {
         alert: Option<Alert>,
         moved: bool,
@@ -406,10 +358,9 @@ pub enum Deferral {
 pub const NO_SINCE: &str =
     "Cannot find an overload for \"op_Subtraction\" and the argument count: \"2\".";
 
-/// [Set-ChatqJobDeferred](src/watcher.ps1): a job put off because its chat
-/// is in use, looked at again later. `job` is changed as `Set-ChatqProp`
-/// changes it (`Err` is the throw, after the changes made so far); `now` is
-/// `Get-Date` and `zone` the zone it reads in.
+/// A job put off because its chat is in use, looked at again later. `job` is
+/// changed in place (`Err` is the throw, after the changes made so far);
+/// `now` is `Get-Date` and `zone` the zone it reads in.
 pub fn defer(
     job: &mut Value,
     act: &Wait,
@@ -543,8 +494,7 @@ fn note_value(act: &Wait) -> Value {
     }
 }
 
-/// `$was` of [Invoke-ChatqJob](src/watcher.ps1): the fields a start
-/// overwrites, as the job had them before.
+/// `$was`: the fields a start overwrites, as the job had them before.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Was {
     pub started_at: Value,
@@ -572,11 +522,10 @@ impl Was {
     }
 }
 
-/// [Undo-ChatqJobStart](src/watcher.ps1): a job set running whose run did
-/// not go in after all, as it was before it started - its attempt not
-/// counted, what it waited for last back, and no Ultracode or level, which
-/// the next start judges again - queued as quietly as it was set running (no
-/// history, no jobs.log line).
+/// A job set running whose run did not go in after all, as it was before it
+/// started - its attempt not counted, what it waited for last back, and no
+/// Ultracode or level, which the next start judges again - queued as quietly as
+/// it was set running (no history, no jobs.log line).
 pub fn undo_start(job: &mut Value, was: &Was) {
     set_prop(job, "state", json!("queued"));
     set_prop(job, "startedAt", was.started_at.clone());
@@ -592,7 +541,7 @@ pub fn undo_start(job: &mut Value, was: &Was) {
 }
 
 /// What [cancelled_start] leaves for the caller: the job ends `failed`
-/// (`Complete-ChatqJob`), then `line` goes to watcher.log, W is saved and
+/// (completed), then `line` goes to watcher.log, W is saved and
 /// the board redrawn.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CancelledStart {
@@ -601,12 +550,11 @@ pub struct CancelledStart {
     pub line: String,
 }
 
-/// [Stop-ChatqCancelledStart](src/watcher.ps1): a cancel written while the
-/// job stood running before its run went in. `None` when there is none;
-/// else the cancel file is taken away and `job` is as a run that never went
-/// in leaves it: the start before (`was`), no Ultracode or level, and
-/// ready to end `failed`, `cancelled`. W's `current` is the caller's to
-/// clear.
+/// A cancel written while the job stood running before its run went in. `None`
+/// when there is none; else the cancel file is taken away and `job` is as a run
+/// that never went in leaves it: the start before (`was`), no Ultracode or
+/// level, and ready to end `failed`, `cancelled`. W's `current` is the caller's
+/// to clear.
 pub fn cancelled_start(
     cancel: &Path,
     job: &mut Value,
@@ -632,26 +580,7 @@ pub fn cancelled_start(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_fraction_loses_its_trailing_zeros_and_then_its_point() {
-        assert_eq!(
-            trim_fraction("2026-12-07T01:02:03.4500000Z"),
-            "2026-12-07T01:02:03.45Z"
-        );
-        assert_eq!(
-            trim_fraction("2026-12-07T01:02:03.0000000Z"),
-            "2026-12-07T01:02:03Z"
-        );
-        assert_eq!(
-            trim_fraction("2026-12-07T01:02:03Z"),
-            "2026-12-07T01:02:03Z"
-        );
-        assert_eq!(
-            trim_fraction("2026-12-07T10:02:03.1234567+09:00"),
-            "2026-12-07T10:02:03.1234567+09:00"
-        );
-    }
+    use chrono::FixedOffset;
 
     #[test]
     fn the_start_s_judgement_stands_where_the_clock_cannot_be_read() {
@@ -674,7 +603,6 @@ mod tests {
             now: chrono::DateTime::parse_from_rfc3339(now).unwrap().into(),
             zone: Zone::Fixed(FixedOffset::east_opt(9 * 3600).unwrap()),
             job_path: String::new(),
-            read: false,
         };
         write(p, Flavour::Desktop, &job, phase, &Run::default(), &at);
     }
@@ -781,5 +709,44 @@ mod tests {
         assert_eq!(job["startedAt"], "x");
         assert_eq!(job["ultracode"], Value::Null);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The repair of a job left running ends its own file, keeping the pids,
+    /// `beside` and the handover's id, and leaves the slot alone where it
+    /// names another job.
+    #[test]
+    fn a_repair_keeps_what_the_run_state_said_and_leaves_another_jobs_slot() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data/core-runstate/repair");
+        let _ = fs::remove_dir_all(&dir);
+        let p = Paths::new(&dir.to_string_lossy());
+        fs::create_dir_all(p.run_states_dir()).unwrap();
+        let fl = Flavour::Desktop;
+        let at = |id: &str| Stamp {
+            id: id.into(),
+            runner_pid: 1,
+            now: Instant::UNIX_EPOCH,
+            zone: Zone::Local,
+            job_path: String::new(),
+        };
+        let job = |id: &str| json!({"id": id, "state": "running", "sessionId": id});
+        let run = |pid: i32| Run {
+            host_pids: vec![pid],
+            old_process: "live".into(),
+            handover_id: Some(format!("h-{pid}")),
+            beside: Some("unsure".into()),
+            ..Run::default()
+        };
+        write(&p, fl, &job("ja"), Phase::Running, &run(4242), &at("w1"));
+        write(&p, fl, &job("jb"), Phase::Running, &run(4343), &at("w2"));
+        assert!(end_left(&p, fl, &job("ja"), Ok(false), &at("w3")));
+        let ja = read(&p, fl, "ja").unwrap();
+        assert_eq!(ja["phase"], "ended");
+        assert_eq!(ja["handoverId"], "h-4242");
+        assert_eq!(ja["beside"], "unsure");
+        assert_eq!(ja["hostPids"], json!([4242]));
+        let slot = read_file(&p.run_state(), fl).unwrap();
+        assert_eq!(slot["jobId"], "jb");
+        assert_eq!(slot["phase"], "running");
     }
 }

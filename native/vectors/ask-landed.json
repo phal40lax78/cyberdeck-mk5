@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Test-ChatqAskLanded with Get-ChatqAskResult (src/ask.ps1): what each answer the phone sent came to, 20 s on. An input is {now, sent, [chat], [cut], [reqs]}, {D} the case's folder: the answers sent, the lines of the chat's transcript and the hook's request files. The answer is {left, outcomes, alerts, log, missed}: the rids still held, each outcome, the alerts, replies.log's lines with the stamp off, and data/ask/missed.json. The zone is UTC+9.",
   "cases": [
     {

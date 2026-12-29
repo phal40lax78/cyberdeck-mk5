@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The overlay's launcher: the exe of the loader's version (Get-ChatOverlayPanelExe), the host's words (Get-ChatOverlayRustArgs), the watch of a start (Wait-ChatOverlayRustStart) and the line a failed one logs (Watch-ChatOverlayRustStart). host/launch.rs ports them.",
   "cases": [
     {

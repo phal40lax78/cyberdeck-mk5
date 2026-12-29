@@ -1,30 +1,25 @@
 //! A job in a worktree of its own, as
-//! [src/queue.ps1](src/queue.ps1)'s "a job in its own worktree" holds it:
+//! is held here:
 //! `chatq -New <folder> -Worktree` makes the new chat's first run start in a
 //! git worktree on a branch of its own, `<main>.chatq-worktrees\<seq>-<slug>`
 //! beside the repository.
 //!
-//! [branch_slug] is `ConvertTo-ChatqBranchSlug`, [base] `Get-ChatqWorktreeBase`,
-//! [init] `Initialize-ChatqWorktree`, [reset_lost] `Reset-ChatqLostWorktree`,
-//! [status] `Get-ChatqWorktreeStatus`, [work] `Format-ChatqWorktreeWork` and
-//! [set_entry] `Set-ChatqWorktreeEntry`, over data/worktrees.json.
-//! [copy_includes] is `Copy-ChatqWorktreeIncludes`, [link_below]
-//! `Test-ChatqLinkBelow` and [file_digest] `Get-ChatqFileDigest`.
+//! The registry of the worktrees made is data/worktrees.json.
 //!
-//! Git goes through [Git], one method for `Invoke-ChatqGit` and one for
-//! `Get-Command git`: [SysGit] is the real one, and the tests give a scripted
-//! one. The files and folders the functions look at are read as they are.
+//! Git goes through [Git]: [SysGit] is the real one, and the tests give a
+//! scripted one. The files and folders the functions look at are read as
+//! they are.
 //!
 //! [init] and [reset_lost] change the job they are given in memory, as
 //! PowerShell changes `$Job`, and answer what the caller then does with it:
-//! the one Update-only job save (`Save-ChatqJob -Existing`) and, for [init],
+//! the one Update-only job save (of a job already there) and, for [init],
 //! the jobs.log line. Neither writes the job, as the leaves of
 //! [crate::runstate] do not: the pre-run's write is `jobs`' (5.2). A throw of PowerShell's (a
 //! folder that cannot be made, a `seq` that will not cast) is an `Err`.
 //!
 //! What differs from PowerShell, on purpose:
-//! - `Invoke-ChatqGit` runs in the process's own folder where `dir` is empty,
-//!   as PowerShell's does; a caller never gives one;
+//! - git runs in the process's own folder where `dir` is empty; a caller
+//!   never gives one;
 //! - a git that cannot be started says why in the system's words, where .NET
 //!   says its own, and so does a .worktreeinclude file that cannot be copied;
 //! - a link is what [std::fs::FileType::is_symlink] says one is: a junction, a
@@ -54,16 +49,16 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant as Clock};
 
-/// `$script:ChatqDot`
+/// The separator of the worktree state's words.
 const DOT: char = '\u{00B7}';
 
-/// `Invoke-ChatqGit`'s `-TimeoutSec` default
+/// How long a git command gets by default, in seconds
 const TIMEOUT: u64 = 60;
 
 /// `git worktree add`'s: a big checkout
 const ADD_TIMEOUT: u64 = 600;
 
-/// `Invoke-ChatqGit`'s answer: `@{ Code; Out; Err }`. Code -1: git not found,
+/// What a git command answered: code, stdout, stderr. Code -1: git not found,
 /// not started or past its time. Out and Err lose their trailing line breaks.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GitOut {
@@ -82,7 +77,7 @@ impl GitOut {
     }
 }
 
-/// Git, as [Invoke-ChatqGit](src/queue.ps1) and `Get-Command git` give it.
+/// Git, as the functions here need it.
 pub trait Git {
     /// Whether git is on PATH.
     fn present(&mut self) -> bool;
@@ -163,7 +158,7 @@ impl Git for SysGit {
             match child.try_wait() {
                 Ok(Some(s)) => break s,
                 Ok(None) if Clock::now() >= until => {
-                    // Stop-ChatqTree: git's own children go too
+                    // The whole tree: git's own children go too
                     crate::live::procs::kill_tree(child.id());
                     let _ = child.kill();
                     let _ = child.wait();
@@ -181,7 +176,7 @@ impl Git for SysGit {
     }
 }
 
-/// [Get-ChatqGitLine](src/queue.ps1): git's first word of why it failed, its
+/// Git's first word of why it failed, its
 /// first stderr line that is not blank.
 fn git_line(r: &GitOut) -> String {
     lines(&r.err)
@@ -198,7 +193,7 @@ fn lines(text: &str) -> Vec<&str> {
         .collect()
 }
 
-/// `[string](Get-ChatField $o $name)`
+/// A field's value as `[string]` gives it
 fn text(o: Option<&Value>, name: &str) -> String {
     to_ps_string(get(o, name))
 }
@@ -221,7 +216,7 @@ fn exists(p: &str) -> bool {
     !p.is_empty() && Path::new(p).exists()
 }
 
-/// [ConvertTo-ChatqBranchSlug](src/queue.ps1): a job's title as a branch's
+/// A job's title as a branch's
 /// last part: lower-case letters and digits, every other run one dash,
 /// trimmed, 30 characters at most; a title with none (Korean) is `chat`.
 pub fn branch_slug(title: &str, fl: Flavour) -> String {
@@ -262,7 +257,7 @@ fn lower_invariant(c: char, fl: Flavour) -> impl Iterator<Item = char> {
     std::iter::once(one)
 }
 
-/// [Get-ChatqWorktreeBase](src/queue.ps1)'s answer: where a worktree for a
+/// Where a worktree for a
 /// chat in a folder would start, or why it cannot. `error` is a clause
 /// without its ending: "; nothing queued" at queue time, "could not make its
 /// worktree: " before it at a run. The fields PowerShell leaves `$null` are
@@ -288,7 +283,7 @@ pub struct Base {
     pub dirty: usize,
 }
 
-/// [Get-ChatqWorktreeBase](src/queue.ps1) of `folder`.
+/// Where a worktree for a chat in `folder` would start.
 pub fn base(git: &mut dyn Git, folder: &str, with_dirty: bool) -> Base {
     let mut r = Base::default();
     if !git.present() {
@@ -376,7 +371,7 @@ pub fn base(git: &mut dyn Git, folder: &str, with_dirty: bool) -> Base {
     r
 }
 
-/// [Set-ChatqWorktreeEntry](src/queue.ps1): `entry` is the worktree's line in
+/// `entry` is the worktree's line in
 /// data/worktrees.json, None drops it. Best effort, as held-titles.json: a
 /// lost entry only means `chatqrm -Worktrees` does not know that worktree, git
 /// still does. Read, changed and written back under data/worktrees.lock (up
@@ -446,7 +441,7 @@ fn put_chat_in(job: &mut Value, fl: Flavour, cwd: &str, claude_home: &str) {
     set_prop(job, "group", Value::String(slug));
 }
 
-/// [Test-ChatqLinkBelow](src/queue.ps1): whether any part of `rel` under
+/// Whether any part of `rel` under
 /// `root` is a junction or a symlink. Git for Windows walks into a junction as
 /// into a folder, so what it lists can lie outside the repository. A cloud
 /// folder's placeholder files are no link.
@@ -463,7 +458,31 @@ fn link_below(root: &str, rel: &str) -> bool {
     false
 }
 
-/// [Get-ChatqFileDigest](src/queue.ps1): a file's SHA-256, base64.
+/// The .worktreeinclude
+/// copies in a registry entry's worktree that are no longer what was copied
+/// in. A copy deleted there is none; one that cannot be read is one.
+pub fn edited_copies(entry: &Value) -> Vec<String> {
+    let root = text(Some(entry), "path");
+    let copied = match get(Some(entry), "copied") {
+        Some(Value::Array(a)) => a.iter().collect(),
+        Some(v) if !v.is_null() => vec![v],
+        _ => Vec::new(),
+    };
+    copied
+        .into_iter()
+        .filter_map(|c| {
+            let file = text(Some(c), "file");
+            let path = Path::new(&root).join(&file);
+            if file.is_empty() || !path.exists() {
+                return None;
+            }
+            let now = file_digest(&path.to_string_lossy()).ok();
+            (now.as_deref() != Some(text(Some(c), "sha256").as_str())).then_some(file)
+        })
+        .collect()
+}
+
+/// A file's SHA-256, base64.
 fn file_digest(path: &str) -> std::io::Result<String> {
     let mut f = std::fs::File::open(path)?;
     let mut h = Sha256::new();
@@ -517,7 +536,7 @@ struct Included {
     failed: Vec<String>,
 }
 
-/// [Copy-ChatqWorktreeIncludes](src/queue.ps1): the files the checkout `from`'s
+/// The files the checkout `from`'s
 /// .worktreeinclude names (gitignore syntax) and git ignores there, copied to
 /// the same path under `to`. A file already there is never written over, no
 /// link is followed, and a copy git would not ignore in the worktree is taken
@@ -603,7 +622,7 @@ pub struct Init {
     pub reused: bool,
     pub branch: Option<String>,
     pub path: Option<String>,
-    /// the job changed: the caller saves it (`Save-ChatqJob -Existing`), then
+    /// the job changed: the caller saves it (never making a new one), then
     /// logs `line` and `notes`
     pub saved: bool,
     /// the jobs.log text of a worktree made
@@ -613,7 +632,7 @@ pub struct Init {
     pub notes: Vec<String>,
 }
 
-/// [Initialize-ChatqWorktree](src/queue.ps1): the job's worktree, made now -
+/// The job's worktree, made now -
 /// the first run of a job queued with `-Worktree`, before anything is sent -
 /// or found again: a retry before the chat exists finds the one it made.
 /// Starts from HEAD of the folder's own checkout as it is now, on
@@ -794,14 +813,14 @@ pub fn init(
     })
 }
 
-/// [Reset-ChatqLostWorktree](src/queue.ps1): a job queued with `-Worktree`
+/// A job queued with `-Worktree`
 /// whose chat is not made yet, and whose worktree folder is gone - removed by
 /// hand, `git worktree prune`, a clean-up - would fail "the chat's folder is
 /// gone" on every run, as its cwd is that folder. Nothing was made in it (no
 /// chat), so it is taken back to as queued: git prune, the branch deleted when
 /// it is still where it started, the registry entry dropped, the cwd,
 /// transcript path and group the folder's it was queued with. True when it
-/// did, and then the caller saves the job (`Save-ChatqJob -Existing`).
+/// did, and then the caller saves the job (never making a new one).
 pub fn reset_lost(
     git: &mut dyn Git,
     p: &Paths,
@@ -850,7 +869,7 @@ pub fn reset_lost(
     true
 }
 
-/// [Get-ChatqWorktreeStatus](src/queue.ps1)'s answer: what a worktree holds
+/// What a worktree holds
 /// now.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Status {
@@ -867,7 +886,7 @@ pub struct Status {
     pub error: Option<String>,
 }
 
-/// [Get-ChatqWorktreeStatus](src/queue.ps1) of `entry`: a registry entry
+/// What the worktree of `entry` holds: a registry entry
 /// (`Path`, `repo`, `branch`, `base`) or a job's `worktree` field (`path`,
 /// `repo`, ...).
 pub fn status(git: &mut dyn Git, entry: &Value) -> Status {
@@ -918,7 +937,7 @@ pub fn status(git: &mut dyn Git, entry: &Value) -> Status {
     r
 }
 
-/// [Format-ChatqWorktreeWork](src/queue.ps1): a worktree's state in words,
+/// A worktree's state in words,
 /// `2 commits, 1 uncommitted change` or `no commits, clean`.
 pub fn work(commits: i64, changes: i64) -> String {
     let c = if commits == 0 {

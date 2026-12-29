@@ -1,24 +1,26 @@
-//! The chat index's writer in Rust: [Sync-ChatIndex](src/core.ps1) for the
-//! claude, codex, copilotcli and gemini providers
-//! ([src/providers.ps1](src/providers.ps1)), byte for byte what Windows
-//! PowerShell 5.1 leaves in data/chat-index.csv. An [Ask] names which of them,
-//! their order, and -Force; its default is claude and codex. The shell reaches
-//! it through `--index-sync` (native/overlay/src/indexcli.rs).
+//! The chat index's writer in Rust, for the claude, codex, antigravity,
+//! copilotcli and gemini providers, byte for byte what Windows PowerShell 5.1
+//! leaves in data/chat-index.csv. An [Ask] names which of them, their order,
+//! and -Force; its default is claude and codex. The shell reaches it through
+//! `--index-sync` (native/overlay/src/indexcli.rs).
 //!
 //! [sync]: Discover each provider's transcripts, keep the row of one whose
 //! size and write time did not move ([plan]), Describe the rest ([claude],
-//! [codex], [copilotcli], [gemini]; [scan] is what they read with), keep
+//! [codex], [antigravity], [copilotcli], [gemini]; [scan] is what they read
+//! with), keep
 //! every other provider's rows as they lie, clear the tombstones ([tomb]) and
 //! save the file whole ([csv]; the swap is [chatq_core::fsx::save_text]'s). A
 //! failed save is the [Outcome]'s to say, not an error: the index stays as it
 //! was and the next sync rebuilds.
 //!
 //! data/index.lock is held from a second read of the index to the write, as
-//! Sync-ChatIndexPs holds it ([Open-ChatIndexLock](src/core.ps1)): what another
-//! writer saved during the scan is not written over.
+//! the shell's index writes always did: what another writer saved during the
+//! scan is not written over.
 
+mod antigravity;
 mod claude;
 mod codex;
+mod copilot;
 mod copilotcli;
 mod csv;
 #[cfg(test)]
@@ -40,7 +42,7 @@ pub(crate) use codex::{
 use scan::Found;
 use std::path::{Path, PathBuf};
 
-/// Save-ChatIndex's file, and the tombstones'.
+/// The index's file, and the tombstones'.
 const INDEX: &str = "chat-index.csv";
 const TOMB: &str = "rewritten.txt";
 /// The lock every writer of the index takes, PowerShell's two among them.
@@ -54,18 +56,26 @@ pub struct Homes {
     /// `$script:ChatCodexHome`: `sessions/**/*.jsonl` and `session_index.jsonl`
     pub codex: PathBuf,
     /// `$script:ChatGeminiHome`, the `.gemini` folder:
-    /// `tmp/<project>/chats/session-*.jsonl` and `projects.json`
+    /// `tmp/<project>/chats/session-*.jsonl` and `projects.json`, and
+    /// Antigravity's two stores, `antigravity-cli` and `antigravity`
     pub gemini: PathBuf,
     /// `$script:ChatCopilotCliHome`, Copilot CLI's:
     /// `session-state/<id>/events.jsonl` and `workspace.yaml`
     pub copilot: PathBuf,
+    /// `$script:ChatCodeUser`, VS Code's User folder:
+    /// `workspaceStorage/<hash>/chatSessions/<id>.json` is Copilot Chat's
+    pub code_user: PathBuf,
 }
 
 /// A provider this writer reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
+    Antigravity,
     Claude,
     Codex,
+    /// VS Code's Copilot Chat, which [Provider::parse] does not take:
+    /// `--index-sync` leaves its rows to whoever asked for them
+    Copilot,
     CopilotCli,
     Gemini,
 }
@@ -74,8 +84,10 @@ impl Provider {
     /// Its name in `$script:ChatProviders` and in a row's Provider.
     fn name(self) -> &'static str {
         match self {
+            Provider::Antigravity => "antigravity",
             Provider::Claude => "claude",
             Provider::Codex => "codex",
+            Provider::Copilot => "copilot",
             Provider::CopilotCli => "copilotcli",
             Provider::Gemini => "gemini",
         }
@@ -85,6 +97,7 @@ impl Provider {
     /// `--index-sync` takes.
     pub fn parse(name: &str) -> Option<Provider> {
         match name {
+            "antigravity" => Some(Provider::Antigravity),
             "claude" => Some(Provider::Claude),
             "codex" => Some(Provider::Codex),
             "copilotcli" => Some(Provider::CopilotCli),
@@ -94,7 +107,7 @@ impl Provider {
     }
 }
 
-/// [Sync-ChatIndex](src/core.ps1)'s -Provider and -Force.
+/// A sync's -Provider and -Force.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ask {
     /// what to sync, each once: their rows are saved, and were read, in
@@ -130,8 +143,7 @@ pub struct Outcome {
     pub save_error: Option<String>,
 }
 
-/// What Describe gives of one transcript ([src/providers.ps1](src/providers.ps1)'s
-/// record).
+/// What Describe gives of one transcript.
 pub(crate) struct Rec {
     pub id: String,
     pub title: String,
@@ -145,17 +157,30 @@ pub(crate) struct Rec {
     pub last: Vec<String>,
 }
 
-/// [Sync-ChatIndex](src/core.ps1) for [Ask::default]'s providers, as `fl` (the
-/// PowerShell edition whose reads of JSON and of bad bytes to follow) runs
-/// it, in this machine's time zone; `data` is the folder holding
-/// chat-index.csv and rewritten.txt.
+/// The sync for [Ask::default]'s providers, as `fl` (the PowerShell edition
+/// whose reads of JSON and of bad bytes to follow) runs it, in this machine's
+/// time zone; `data` is the folder holding chat-index.csv and rewritten.txt.
 pub fn sync(data: &Path, homes: &Homes, fl: Flavour) -> Outcome {
     sync_named(data, homes, fl, &Ask::default())
 }
 
 /// [sync] for the providers `ask` names.
 pub fn sync_named(data: &Path, homes: &Homes, fl: Flavour, ask: &Ask) -> Outcome {
-    let env = Env {
+    sync_ask(data, homes, &env_of(homes, fl), chrono::Utc::now(), ask)
+}
+
+/// [sync_named] with the rows of the providers asked, in `ask`'s order: what
+/// the shell's index sync hands its caller, a failed save or not.
+pub fn sync_rows(data: &Path, homes: &Homes, fl: Flavour, ask: &Ask) -> (Outcome, Vec<IndexRow>) {
+    let mut rows = Vec::new();
+    let env = env_of(homes, fl);
+    let now = chrono::Utc::now();
+    let out = sync_hooked(data, homes, &env, now, ask, Some(&mut rows), || {});
+    (out, rows)
+}
+
+fn env_of(homes: &Homes, fl: Flavour) -> Env {
+    Env {
         fl,
         zone: Zone::Local,
         culture: Culture::invariant(),
@@ -163,17 +188,105 @@ pub fn sync_named(data: &Path, homes: &Homes, fl: Flavour, ask: &Ask) -> Outcome
         codex_home: homes.codex.clone(),
         copilot_home: homes.copilot.clone(),
         user_home: crate::paths::user_home(),
-    };
-    sync_ask(data, homes, &env, chrono::Utc::now(), ask)
+    }
 }
 
-/// [Remove-ChatTombstone](src/chatrm.ps1): the lines of `data`'s tombstone
-/// file that name `path` are taken out, the rest left as they lay. A chat
-/// restored from a backup calls it before its file goes back, or a ghost
-/// watch in some open shell takes the file for a stub. Returns how many
-/// lines went.
+/// A provider's `Discover`: each transcript's path and size.
+pub fn files(provider: Provider, homes: &Homes) -> Vec<(PathBuf, u64)> {
+    let found = match provider {
+        Provider::Antigravity => antigravity::discover(&full(&homes.gemini)),
+        Provider::Claude => claude::discover(&full(&homes.claude)),
+        Provider::Codex => codex::discover(&full(&homes.codex)),
+        Provider::Copilot => copilot::discover(&full(&homes.code_user)),
+        Provider::CopilotCli => copilotcli::discover(&full(&homes.copilot)),
+        Provider::Gemini => gemini::discover(&full(&homes.gemini)),
+    };
+    found
+        .into_iter()
+        .map(|f| (f.path, u64::try_from(f.size).unwrap_or(0)))
+        .collect()
+}
+
+/// `When` of `row`'s chat as its file now says, None where the file is as the
+/// index has it, is gone or says nothing. `data` is as [sync]'s.
+pub fn moved(
+    data: &Path,
+    provider: Provider,
+    row: &IndexRow,
+    homes: &Homes,
+    fl: Flavour,
+) -> Option<String> {
+    let gemini_home = full(&homes.gemini);
+    let codex_home = full(&homes.codex);
+    let found = match provider {
+        Provider::Antigravity => antigravity::discover(&gemini_home),
+        Provider::Claude => claude::discover(&full(&homes.claude)),
+        Provider::Codex => codex::discover(&codex_home),
+        Provider::Copilot => copilot::discover(&full(&homes.code_user)),
+        Provider::CopilotCli => copilotcli::discover(&full(&homes.copilot)),
+        Provider::Gemini => gemini::discover(&gemini_home),
+    };
+    let f = found
+        .into_iter()
+        .find(|f| f.path.to_string_lossy() == row.path)?;
+    if f.size == row.size && f.ticks == row.mtime {
+        return None;
+    }
+    let env = env_of(homes, fl);
+    let mut sums = antigravity::Sums::new(data, &gemini_home);
+    let rec = match provider {
+        Provider::Antigravity => antigravity::describe(&f, &env, &mut sums),
+        Provider::Claude => claude::describe(&f, &env),
+        Provider::Codex => codex::describe(&f, &env, &codex::thread_names(&codex_home, fl)),
+        Provider::Copilot => copilot::describe(&f, &env),
+        Provider::CopilotCli => copilotcli::describe(&f, &env),
+        Provider::Gemini => gemini::describe(&f, &env, &gemini::project_roots(&gemini_home, fl)),
+    }?;
+    Some(stamp_in(rec.when, env.zone))
+}
+
+/// The tombstone removed: the lines of `data`'s tombstone file that name
+/// `path` are taken out, the rest left as they lay. A chat restored from a
+/// backup calls it before its file goes back, or a ghost watch in some open
+/// shell takes the file for a stub. Returns how many lines went.
 pub fn forget_tomb(data: &Path, path: &Path) -> usize {
     tomb::forget(&data.join(TOMB), path)
+}
+
+/// A stub the window wrote back: no message in it.
+pub(crate) fn claude_is_stub(path: &Path, len: i64, fl: Flavour) -> bool {
+    claude::is_empty(path, len, fl)
+}
+
+/// A VS Code Copilot Chat session no prompt was ever sent in.
+pub fn copilot_is_empty(path: &Path, len: u64, fl: Flavour) -> bool {
+    copilot::is_empty(path, i64::try_from(len).unwrap_or(i64::MAX), fl)
+}
+
+/// Whether a chat of `provider` holds no message at all, as chatclean asks
+/// it: Claude's and Codex's alone are ever judged so.
+pub fn is_ghost(provider: &str, path: &Path, fl: Flavour) -> bool {
+    let Ok(len) = std::fs::metadata(path).map(|m| m.len()) else {
+        return false;
+    };
+    let len = i64::try_from(len).unwrap_or(i64::MAX);
+    match provider {
+        "claude" => claude::is_empty(path, len, fl),
+        "codex" => codex::is_empty(path, len, fl),
+        _ => false,
+    }
+}
+
+/// The files of a provider that cannot be opened now: a part of an id must
+/// not skip them.
+pub fn unreadable(homes: &Homes, provider: &str) -> Vec<PathBuf> {
+    Provider::parse(provider)
+        .map(|p| files(p, homes))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(path, _)| path)
+        .filter(|p| std::fs::File::open(p).is_err() && p.exists())
+        .collect()
 }
 
 /// `FullName`'s home: made absolute and normalised (`/` to `\`, `.` and `..`
@@ -186,7 +299,7 @@ fn full(home: &Path) -> PathBuf {
     full
 }
 
-/// The rows of the index's bytes as Get-ChatIndex reads them: none for no
+/// The rows of the index's bytes as the index reader takes them: none for no
 /// file or one that does not read (which includes a Size or an Mtime that is
 /// no number).
 fn rows_in(bytes: Option<&[u8]>, fl: Flavour) -> Vec<IndexRow> {
@@ -209,7 +322,8 @@ fn row_of(provider: &str, f: &Found, r: Rec, zone: Zone) -> IndexRow {
         // a Codex record has a Cwd member, null where the rollout names none,
         // and Export-Csv writes that as `""`; a Claude record has none, and
         // its null is the bare field, as is that of a Gemini or Copilot CLI
-        // chat no folder is named for (native/vectors/index-sync.json)
+        // chat no folder is named for, or of an Antigravity one
+        // (native/vectors/index-sync.json)
         cwd: if provider == "codex" {
             Some(r.cwd.unwrap_or_default())
         } else {
@@ -232,7 +346,7 @@ pub fn sync_in(data: &Path, homes: &Homes, env: &Env, now: Instant) -> Outcome {
 
 /// [sync_in] for the providers `ask` names.
 pub fn sync_ask(data: &Path, homes: &Homes, env: &Env, now: Instant, ask: &Ask) -> Outcome {
-    sync_hooked(data, homes, env, now, ask, || {})
+    sync_hooked(data, homes, env, now, ask, None, || {})
 }
 
 /// [sync_ask] with `scanned` run where another writer can come in: the scan
@@ -243,21 +357,32 @@ fn sync_hooked(
     env: &Env,
     now: Instant,
     ask: &Ask,
+    mine: Option<&mut Vec<IndexRow>>,
     scanned: impl FnOnce(),
 ) -> Outcome {
     let (fl, zone) = (env.fl, env.zone);
     let (claude_home, codex_home) = (full(&homes.claude), full(&homes.codex));
     let (gemini_home, copilot_home) = (full(&homes.gemini), full(&homes.copilot));
+    let code_user = full(&homes.code_user);
     let index = data.join(INDEX);
     // before indexing, so a chat the window wrote back never gets indexed
+    let [agy_cli, agy] = antigravity::STORES.map(|s| gemini_home.join(s).join("brain"));
     let took = tomb::clear(
         &data.join(TOMB),
         &claude_home.join("projects"),
         &codex_home.join("sessions"),
-        [
+        &[
             &gemini_home.join("tmp"),
             &copilot_home.join("session-state"),
+            &agy_cli,
+            &agy,
         ],
+        // VS Code Copilot's lines are decided only by a sync that reads them:
+        // the others keep them for one that does
+        ask.names
+            .contains(&Provider::Copilot)
+            .then(|| code_user.join("workspaceStorage"))
+            .as_deref(),
         now,
         zone,
         fl,
@@ -275,30 +400,35 @@ fn sync_hooked(
     );
     let mut thread_names: Option<codex::Names> = None;
     let mut gemini_roots: Option<gemini::Roots> = None;
+    let mut sums = antigravity::Sums::new(data, &gemini_home);
     // each row with whether this pass described it
     let mut rows: Vec<(bool, IndexRow)> = Vec::new();
     let (mut fresh, mut reused) = (0, 0);
     for &provider in &ask.names {
         let files = match provider {
+            Provider::Antigravity => antigravity::discover(&gemini_home),
             Provider::Claude => claude::discover(&claude_home),
             Provider::Codex => codex::discover(&codex_home),
+            Provider::Copilot => copilot::discover(&code_user),
             Provider::CopilotCli => copilotcli::discover(&copilot_home),
             Provider::Gemini => gemini::discover(&gemini_home),
         };
         for f in files {
-            if let Some(hit) = old.reuse(&f, &gemini_home, fl) {
+            if let Some(hit) = old.reuse(&f, &gemini_home, &mut sums, fl) {
                 // unchanged since last time, its row as it was, its path too
                 rows.push((false, hit.clone()));
                 reused += 1;
                 continue;
             }
             let rec = match provider {
+                Provider::Antigravity => antigravity::describe(&f, env, &mut sums),
                 Provider::Claude => claude::describe(&f, env),
                 Provider::Codex => {
                     let threads =
                         thread_names.get_or_insert_with(|| codex::thread_names(&codex_home, fl));
                     codex::describe(&f, env, threads)
                 }
+                Provider::Copilot => copilot::describe(&f, env),
                 Provider::CopilotCli => copilotcli::describe(&f, env),
                 Provider::Gemini => {
                     let roots =
@@ -340,11 +470,14 @@ fn sync_hooked(
         // here; the next sync finds it again
         rows.retain(|(made, r)| !(changed || *made) || Path::new(&r.path).is_file());
         out.rows = rows.len();
-        all.extend(rows.into_iter().map(|(_, r)| r));
+        all.extend(rows.iter().map(|(_, r)| r.clone()));
         match fsx::save_text(&index, &csv::to_csv(&all)) {
             Ok(()) => out.wrote = true,
             Err(e) => out.save_error = Some(e.to_string()),
         }
+    }
+    if let Some(mine) = mine {
+        mine.extend(rows.into_iter().map(|(_, r)| r));
     }
     out
 }
@@ -393,6 +526,7 @@ pub(crate) mod testkit {
                 codex: self.codex.clone(),
                 gemini: self.root.join("gemini"),
                 copilot: self.root.join("copilot"),
+                code_user: self.root.join("code-user"),
             }
         }
 
@@ -712,7 +846,62 @@ mod tests {
     /// [sync_it] with another writer's work done between the scan and the save.
     fn sync_between(sb: &Sandbox, between: impl FnOnce()) -> Outcome {
         let ask = Ask::default();
-        sync_hooked(&sb.data(), &sb.homes(), &env(sb), now(), &ask, between)
+        sync_hooked(
+            &sb.data(),
+            &sb.homes(),
+            &env(sb),
+            now(),
+            &ask,
+            None,
+            between,
+        )
+    }
+
+    #[test]
+    fn a_vs_code_copilot_chat_is_indexed_only_when_asked_and_its_stub_taken() {
+        let sb = Sandbox::new("copilot-rows");
+        let chats = sb
+            .homes()
+            .code_user
+            .join("workspaceStorage")
+            .join("h1")
+            .join("chatSessions");
+        let (chat, ghost) = (chats.join("a.json"), chats.join("b.json"));
+        sb.put(
+            &chat,
+            "{\"requests\":[{\"message\":{\"text\":\"hi copilot\"}}]}",
+        );
+        sb.put(&ghost, "{\"requests\":[]}");
+        let tomb = sb.data().join("rewritten.txt");
+        let stamp = chatq_core::time::stamp_in(chrono::Utc::now(), Zone::Local);
+        sb.put(&tomb, &format!("{stamp}\t{}\r\n", ghost.display()));
+        // a sync that does not ask for Copilot neither reads nor takes it
+        let claude = Ask {
+            names: vec![Provider::Claude],
+            force: false,
+        };
+        let (done, rows) = sync_rows(&sb.data(), &sb.homes(), Flavour::Desktop, &claude);
+        assert_eq!((done.took, rows.len()), (0, 0));
+        assert!(ghost.exists());
+        let ask = Ask {
+            names: vec![Provider::Copilot],
+            force: false,
+        };
+        let (done, rows) = sync_rows(&sb.data(), &sb.homes(), Flavour::Desktop, &ask);
+        assert_eq!(done.took, 1);
+        assert!(!ghost.exists() && chat.exists());
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            (rows[0].provider.as_str(), rows[0].title.as_str()),
+            ("copilot", "hi copilot")
+        );
+        // read back, an empty cwd is text where the scan had none
+        let saved = rows_of(&sb);
+        assert_eq!(saved.len(), 1);
+        assert_eq!(
+            (&saved[0].path, &saved[0].when),
+            (&rows[0].path, &rows[0].when)
+        );
     }
 
     fn gemini_row() -> IndexRow {

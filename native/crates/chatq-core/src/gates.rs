@@ -17,18 +17,18 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 /// `$script:ChatqStrayHours`: how old a file no prompt links to must be
-/// before [Clear-ChatqStrayFiles](src/queue.ps1) takes it.
+/// before the stray sweep takes it.
 pub const STRAY_HOURS: u64 = 24;
 
-/// [Update-ChatqBlock](src/watcher.ps1): a waiting lane's limits are read
+/// A waiting lane's limits are read
 /// again at most this often (`TotalMinutes -lt 10` skips), unless forced.
 pub const RESCAN_MINUTES: i64 = 10;
 
-/// [Get-ChatqDueTime](src/watcher.ps1): a lane is free a minute after its
+/// The watcher's due time: a lane is free a minute after its
 /// limit resets (`$b.Until.AddSeconds(60)`).
 pub const AFTER_RESET_SECONDS: i64 = 60;
 
-/// [Get-ChatqLane](src/watcher.ps1): what a limit or an overload applies to,
+/// What a limit or an overload applies to,
 /// the provider, and `provider|home` when the job names its own config dir.
 /// PS keeps lanes as hashtable keys, so compare them with [ieq].
 pub fn lane(job: &Value) -> String {
@@ -41,7 +41,7 @@ pub fn lane(job: &Value) -> String {
     }
 }
 
-/// [Test-ChatqPhoneEvent](src/phone.ps1): `test`, `reply`, `pair`, `summary`
+/// Which events reach the phone: `test`, `reply`, `pair`, `summary`
 /// and `permission` always reach the phone; with `phoneEvents` absent or
 /// null every event does; else `$Event -in @($Cfg.phoneEvents)`, which
 /// compares each item `-eq` the event, the item's type first. A lone value
@@ -66,7 +66,7 @@ pub fn phone_event(cfg: &Value, ev: &str) -> bool {
     })
 }
 
-/// [ConvertTo-ChatqDate](src/queue.ps1) on a job's field, a zoneless stamp
+/// A date on a job's field, a zoneless stamp
 /// read in `zone` as pwsh 7 reads it.
 fn date_in(v: Option<&Value>, fl: Flavour, zone: Zone) -> Option<Instant> {
     parse_stamp_in(v?.as_str()?, fl, zone)
@@ -74,7 +74,7 @@ fn date_in(v: Option<&Value>, fl: Flavour, zone: Zone) -> Option<Instant> {
 
 /// A value as PowerShell passes it on out of a function, a scriptblock or an
 /// `if`: a list is unrolled, so a list of one is its element and an empty
-/// list is $null. [Read-ChatqJson](src/queue.ps1) does it to a whole file.
+/// list is $null. The read of a JSON file does it to the whole file.
 pub fn unroll(v: Option<&Value>) -> Option<&Value> {
     match v {
         Some(Value::Array(a)) if a.len() <= 1 => a.first(),
@@ -82,7 +82,7 @@ pub fn unroll(v: Option<&Value>) -> Option<&Value> {
     }
 }
 
-/// [Get-ChatqDueTime](src/watcher.ps1): when the watcher may next pick
+/// When the watcher may next pick
 /// `job`, None for now. The latest still ahead of `now` of: its lane's limit
 /// plus [AFTER_RESET_SECONDS] (`blocked_until`, `$W.blocked[lane].Until`),
 /// its lane's next overload check (`outage_next`, `$W.outage[lane].NextCheck`),
@@ -112,14 +112,14 @@ pub fn due_time(
     times.into_iter().max()
 }
 
-/// [Invoke-ChatqWatchLoop](src/watcher.ps1)'s `$atHeld`: is `due`, the
+/// The watcher loop's `$atHeld`: is `due`, the
 /// job's [due_time], its own notBefore (`-At`/`-In`)? Then no limit or
 /// deferral holds it past the time the user chose.
 pub fn due_is_at(job: &Value, due: Instant, fl: Flavour, zone: Zone) -> bool {
     date_in(json::get(Some(job), "notBefore"), fl, zone) == Some(due)
 }
 
-/// [Update-ChatqBlock](src/watcher.ps1) `-Force` for one lane, as the
+/// The forced limit read for one lane, as the
 /// post-run's `limited` row asks it: `found` is
 /// what the lane's files say (`LaneIo::block`'s `Until`), the lane takes it
 /// where it is later than the limit it holds (or holds none), and is stamped
@@ -149,7 +149,7 @@ pub fn force_block(
     }
 }
 
-/// [Update-ChatqBlock](src/watcher.ps1) after its skip rule, for one lane:
+/// The limit read after its skip rule, for one lane:
 /// `found` is what [crate::blockscan::claude_block_at] or
 /// [crate::blockscan::codex_block_at] read.
 /// - The history rule: with `lastAllowed[lane]` set, a record with no `at`
@@ -176,7 +176,7 @@ pub fn scan_block(w: &mut WatchState, lane: &str, found: Option<Blocked>, now: I
     w.scanned_at.set(lane, Value::String(stamp_utc(now)));
 }
 
-/// [Update-ChatqBlock](src/watcher.ps1)'s skip rule: does a lane last
+/// The skip rule of the limit read: does a lane last
 /// scanned at `scanned_at` get its limits read again? When forced, never
 /// scanned, or scanned [RESCAN_MINUTES] or more ago; a scan stamped ahead of
 /// the clock waits. A scan sets the lane's `scannedAt` to `now`.
@@ -184,7 +184,7 @@ pub fn rescan_due(scanned_at: Option<Instant>, now: Instant, force: bool) -> boo
     force || scanned_at.is_none_or(|at| now - at >= TimeDelta::minutes(RESCAN_MINUTES))
 }
 
-/// [Test-ChatqReplyOpen](src/phone.ps1): replies on with a topic, a phone
+/// Is a reply window open: replies on with a topic, a phone
 /// paired or a pairing not yet expired, and an alert window open or the
 /// standing listen. Never throws; a read that fails is a closed window.
 pub fn reply_open(cfg: &Value, replies: &Path, now: Instant, fl: Flavour) -> bool {
@@ -220,9 +220,8 @@ pub fn reply_open_in(cfg: &Value, replies: &Path, now: Instant, fl: Flavour, zon
     date_in(json::get(st, "openUntil"), fl, zone).is_some_and(|u| u > now)
 }
 
-/// [Test-ChatqHeldWaiting](src/phone-extras.ps1): held.jsonl is there, or a
-/// `held-*.sending` claimed more than 10 minutes ago
-/// ([Get-ChatqStaleSending](src/phone-extras.ps1)).
+/// Is anything held waiting: held.jsonl is there, or a
+/// `held-*.sending` claimed more than 10 minutes ago.
 pub fn held_waiting(p: &Paths, now: SystemTime) -> bool {
     if p.held().exists() {
         return true;
@@ -244,11 +243,11 @@ pub fn held_waiting(p: &Paths, now: SystemTime) -> bool {
     })
 }
 
-/// [Send-ChatqHeldSummary](src/phone-extras.ps1): a push that failed is
+/// A held summary whose push failed is
 /// tried again this many minutes later at the soonest.
 pub const HELD_RETRY_MINUTES: i64 = 5;
 
-/// [ConvertTo-ChatqClock](src/phone-extras.ps1), not `-Loose`: `HH:mm` as
+/// A clock time, strictly: `HH:mm` as
 /// `^([01]\d|2[0-3]):([0-5]\d)$` takes it, a final newline let by as .NET's
 /// `$` does. Only ASCII digits, where .NET's `\d` takes any.
 fn clock(s: &str) -> Option<NaiveTime> {
@@ -263,7 +262,7 @@ fn clock(s: &str) -> Option<NaiveTime> {
     NaiveTime::from_hms_opt(h, m, 0)
 }
 
-/// [Get-ChatqQuietHours](src/phone-extras.ps1)'s answer: the window, the
+/// The quiet hours' answer: the window, the
 /// events let through it and its text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QuietHours {
@@ -276,7 +275,7 @@ pub struct QuietHours {
     pub text: String,
 }
 
-/// [Get-ChatqQuietHours](src/phone-extras.ps1), or None when quiet hours are
+/// The quiet hours, or None when quiet hours are
 /// off: no quietHours, a from or to that is not `HH:mm`, or a from equal to
 /// the to.
 pub fn quiet_hours(cfg: &Value) -> Option<QuietHours> {
@@ -309,7 +308,7 @@ pub fn quiet_hours(cfg: &Value) -> Option<QuietHours> {
     })
 }
 
-/// [Test-ChatqQuietNow](src/phone-extras.ps1)'s answer.
+/// Whether it is quiet now, and until when.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct QuietNow {
     /// `In`: the time of day on the wall clock of `zone`, inside a window that
@@ -320,7 +319,7 @@ pub struct QuietNow {
     pub until: Instant,
 }
 
-/// [Test-ChatqQuietNow](src/phone-extras.ps1) of `q` at `now`.
+/// Whether `q` is quiet at `now`.
 pub fn quiet_now(q: &QuietHours, now: Instant, zone: Zone) -> QuietNow {
     let wall = zone.wall(now);
     let t = wall.time();
@@ -340,7 +339,7 @@ pub fn quiet_now(q: &QuietHours, now: Instant, zone: Zone) -> QuietNow {
     }
 }
 
-/// SPEC 3.6's held pre-gate: would [Send-ChatqHeldSummary](src/phone-extras.ps1)
+/// SPEC 3.6's held pre-gate: would the held summary's send
 /// get as far as its claim? Something held is waiting ([held_waiting]), its
 /// last failed push (`tried_at`, `ChatqSummaryTriedAt`) is not under
 /// [HELD_RETRY_MINUTES] old, and now is outside quiet hours on the local
@@ -367,10 +366,9 @@ pub fn held_summary_due_in(
     held_summary_due_quiet(p, cfg, tried_at, now_sys, now, now, zone)
 }
 
-/// [held_summary_due_in] with quiet hours judged at `quiet_at`, where
-/// [Get-ChatqNow](src/phone-extras.ps1) would be: the `clock` seam's time
-/// (SPEC 6.5), while the retry wait goes by the real clock, as
-/// [Send-ChatqHeldSummary](src/phone-extras.ps1)'s `Get-Date` does.
+/// [held_summary_due_in] with quiet hours judged at `quiet_at`, the `clock`
+/// seam's time (SPEC 6.5), while the retry wait goes by the real clock, as
+/// the summary's send reads it.
 pub fn held_summary_due_quiet(
     p: &Paths,
     cfg: &Value,
@@ -385,7 +383,7 @@ pub fn held_summary_due_quiet(
         && !quiet_hours(cfg).is_some_and(|q| quiet_now(&q, quiet_at, zone).inside)
 }
 
-/// [Get-ChatqAutoContinue](src/queue.ps1): only the word "on" is on.
+/// A job's auto-continue: only the word "on" is on.
 fn auto_continue_on(cfg: &Value) -> bool {
     match json::get(Some(cfg), "autoContinue") {
         Some(Value::Bool(_)) => false,
@@ -393,7 +391,7 @@ fn auto_continue_on(cfg: &Value) -> bool {
     }
 }
 
-/// [Get-ChatqRepingMinutes](src/watcher.ps1): config `repingMinutes`, 15 to
+/// The reminder's interval: config `repingMinutes`, 15 to
 /// 720, else 0 (off).
 pub fn reping_minutes(cfg: &Value) -> u32 {
     let s = json::to_ps_string(json::get(Some(cfg), "repingMinutes"));
@@ -405,7 +403,7 @@ pub fn reping_minutes(cfg: &Value) -> u32 {
 }
 
 /// Whether to look for a reminder at all ([crate::reping::run]): `repingMinutes` is on and a job
-/// is parked on needs-input. Everything else [Invoke-ChatqReping](src/watcher.ps1)
+/// is parked on needs-input. Everything else the reminder step
 /// weighs (the reminders sent, the age, an answer) stays with the step.
 pub fn reping_due(cfg: &Value, jobs: &[Value]) -> bool {
     reping_minutes(cfg) > 0
@@ -414,7 +412,7 @@ pub fn reping_due(cfg: &Value, jobs: &[Value]) -> bool {
             .any(|j| crate::jobs::state_in(j, &["needs-input"]))
 }
 
-/// [Test-ChatqAutoWanted](src/auto-continue.ps1): the switch on, or one chat
+/// Is auto-continue wanted: the switch on, or one chat
 /// in data/auto-continue.json set to always.
 pub fn auto_wanted(cfg: &Value, auto_state: Option<&Value>) -> bool {
     if auto_continue_on(cfg) {
@@ -429,7 +427,7 @@ pub fn auto_wanted(cfg: &Value, auto_state: Option<&Value>) -> bool {
         .any(|c| ieq(&json::to_ps_string(json::get(Some(c), "auto")), "always"))
 }
 
-/// [ConvertFrom-ChatqB64Url](src/phone.ps1)'s decode: padding optional, and
+/// Base64url decode: padding optional, and
 /// .NET lets the bits a last character leaves over be anything.
 const B64URL: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,
@@ -438,7 +436,7 @@ const B64URL: GeneralPurpose = GeneralPurpose::new(
         .with_decode_allow_trailing_bits(true),
 );
 
-/// [ConvertFrom-ChatqB64Url](src/phone.ps1): None where it gives $null. Its
+/// Base64url decode: None where PowerShell's gave $null. Its
 /// `-cnotmatch '^[A-Za-z0-9_-]*$'` lets a final newline by, as .NET's `$`
 /// does, but no such text then decodes, so the check here is exact.
 fn b64url(s: &str) -> Option<Vec<u8>> {
@@ -452,10 +450,10 @@ fn b64url(s: &str) -> Option<Vec<u8>> {
     B64URL.decode(s).ok()
 }
 
-/// [Get-ChatqReplyConfig](src/phone.ps1)'s Links: alerts carry a reply link.
+/// The reply config's Links: alerts carry a reply link.
 /// Replies switched on (`on -eq $true`), a topic that opens, and a phone's
 /// key that opens and reads back as 32 bytes; a pairing still waiting is not
-/// enough. `unprotect` is [Unprotect-ChatqSecret](src/alerts.ps1) on a
+/// enough. `unprotect` is the secret's reader on a
 /// secret field's value: None where it gives $null.
 pub fn reply_links(cfg: &Value, unprotect: &dyn Fn(&Value) -> Option<String>) -> bool {
     let rp = unroll(json::get(Some(cfg), "reply").filter(|v| json::truthy(Some(v))));
@@ -468,8 +466,8 @@ pub fn reply_links(cfg: &Value, unprotect: &dyn Fn(&Value) -> Option<String>) ->
             .is_some_and(|m| m.len() == 32)
 }
 
-/// SPEC 1.4: does [Send-ChatqAlert](src/alerts.ps1) register this alert as
-/// answerable (New-ChatqReplyAlert, then Update-ChatqReplyFull), once past
+/// SPEC 1.4: does the alert's send register this alert as
+/// answerable (the reply alert made, then its full text), once past
 /// its earlier gates? Every alert not sent `-NoReply` while [reply_links].
 /// The watcher sends no pairing push, so `-PairLink` is not here.
 pub fn alert_answerable(
@@ -480,24 +478,24 @@ pub fn alert_answerable(
     !no_reply && reply_links(cfg, unprotect)
 }
 
-/// [Get-ChatqUsageAlertConfig](src/phone-extras.ps1): usage.soonMinutes when
+/// The usage alerts' config: usage.soonMinutes when
 /// unset or not a whole number from 0 to 120.
 pub const SOON_DEFAULT_MINUTES: i64 = 10;
 
-/// [Get-ChatqUsageAlertConfig](src/phone-extras.ps1): the largest
+/// The usage alerts' config: the largest
 /// usage.soonMinutes taken.
 pub const SOON_MAX_MINUTES: i64 = 120;
 
-/// [Send-ChatqUsageSoon](src/phone-extras.ps1): a lane blocked for less than
+/// The soon alert: a lane blocked for less than
 /// this is the watcher's guess at a reset, not one a limit named.
 pub const SOON_MIN_WAIT_MINUTES: i64 = 30;
 
-/// [Test-ChatqUsageLimitBlock](src/phone-extras.ps1): block types that are
+/// The usage limit test: block types that are
 /// no usage limit (`-notin`, so case-blind).
 const NOT_A_LIMIT: [&str; 3] = ["probe failed", "login needed", "overloaded"];
 
-/// [Get-ChatqUsageAlertConfig](src/phone-extras.ps1)'s Reset and SoonMinutes,
-/// as [Send-ChatqUsageSoon](src/phone-extras.ps1) reads them: how many
+/// The usage alerts' Reset and SoonMinutes,
+/// as the soon alert reads them: how many
 /// minutes before a reset the soon alert goes, None when it is off (reset
 /// alerts switched off, or soonMinutes 0). A field changes its default only
 /// as PowerShell takes it: reset only when it is a bool, soonMinutes only
@@ -525,7 +523,7 @@ pub fn usage_soon_minutes(cfg: &Value) -> Option<i64> {
     (soon > 0).then_some(soon)
 }
 
-/// A lane in `$W.blocked` as [Send-ChatqUsageSoon](src/phone-extras.ps1)
+/// A lane in `$W.blocked` as the soon alert
 /// reads it: the key, `Until`, `Type`, and `At`, when the lane was blocked.
 #[derive(Clone, Copy, Debug)]
 pub struct BlockedLane<'a> {
@@ -535,7 +533,7 @@ pub struct BlockedLane<'a> {
     pub at: Option<Instant>,
 }
 
-/// What [Send-ChatqUsageSoon](src/phone-extras.ps1) decides on a pass.
+/// What the soon alert decides on a pass.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct UsageSoon {
     /// The soonest time a soon alert still waits for (its return value), so
@@ -544,21 +542,21 @@ pub struct UsageSoon {
     /// The [soon_key] of each lane due its alert now, in `blocked`'s order.
     /// The process records each as sent (`$script:ChatqUsageSent`), and the
     /// alert goes only where data/usage-alerts.json does not have the key
-    /// yet, which is added under its lock (Use-ChatqUsageAlertState).
+    /// yet, which is added under its lock.
     pub due: Vec<String>,
 }
 
-/// `"s|$lane|$(Get-ChatqEpochMinutes $b.Until)"`: one lane's one reset, in
+/// `"s|$lane|$(epoch minutes of $b.Until)"`: one lane's one reset, in
 /// `$script:ChatqUsageSent` and data/usage-alerts.json.
 pub fn soon_key(lane: &str, until: Instant) -> String {
     format!("s|{lane}|{}", until.timestamp().div_euclid(60))
 }
 
 /// Does data/usage-alerts.json, as read ([crate::fsx::read_json]), have
-/// `key` already, so that [Send-ChatqUsageSoon](src/phone-extras.ps1) would
+/// `key` already, so that the soon alert would
 /// record it as sent and send nothing? What
-/// [Get-ChatqUsageAlertState](src/phone-extras.ps1) keeps is a top-level
-/// name whose value [ConvertTo-ChatqDate](src/queue.ps1) reads as a time;
+/// the usage alert state keeps is a top-level
+/// name whose value reads as a date;
 /// `ContainsKey` finds it case-blind. A file that is no object holds none,
 /// but for a list of one on pwsh 7, whose ConvertFrom-Json unrolls it.
 pub fn soon_already_sent(usage_alerts: Option<&Value>, key: &str, fl: Flavour) -> bool {
@@ -572,7 +570,7 @@ pub fn soon_already_sent(usage_alerts: Option<&Value>, key: &str, fl: Flavour) -
     })
 }
 
-/// [Send-ChatqUsageSoon](src/phone-extras.ps1)'s gate. A lane counts when
+/// The soon alert's gate. A lane counts when
 /// its block is a usage limit, at least [SOON_MIN_WAIT_MINUTES] long when
 /// it was set, its reset still ahead, and a job queued in it that its
 /// notBefore does not hold past the reset; `sent` holds the keys this
@@ -632,19 +630,19 @@ pub fn usage_soon(
     out
 }
 
-/// [Get-ChatqReplyPollSeconds](src/phone-down.ps1): the loop's wait while
+/// The reply poll's seconds: the loop's wait while
 /// the phone asked for something in the last 2 minutes (hotUntil).
 pub const POLL_HOT_SECONDS: u32 = 6;
-/// [Get-ChatqReplyPollSeconds](src/phone-down.ps1): while an alert is out.
+/// The reply poll's seconds while an alert is out.
 pub const POLL_OPEN_SECONDS: u32 = 15;
-/// [Get-ChatqReplyPollSeconds](src/phone-down.ps1): only listening.
+/// The reply poll's seconds when only listening.
 pub const POLL_IDLE_SECONDS: u32 = 20;
-/// [Get-ChatqReplyPollSeconds](src/phone-down.ps1) `-InRun`: from inside a run.
+/// The reply poll's seconds from inside a run.
 pub const RUN_POLL_SECONDS: u32 = 30;
-/// [Get-ChatqReplyPollSeconds](src/phone-down.ps1) `-InRun`, while hot.
+/// The reply poll's seconds from inside a run, while hot.
 pub const RUN_POLL_HOT_SECONDS: u32 = 10;
 
-/// [Get-ChatqReplyPollSeconds](src/phone-down.ps1): how long between two
+/// How long between two
 /// looks at the reply topic, from data/replies.json as read
 /// ([crate::fsx::read_json]): hot, then an alert window, then listening.
 pub fn reply_poll_seconds(
@@ -665,7 +663,7 @@ pub fn reply_poll_seconds(
     }
 }
 
-/// [Get-ChatqReplyListenText](src/phone-down.ps1): the watcher's log line as
+/// The watcher's log line as
 /// it starts to listen, "until HH:mm" in `zone` and the launcher's culture,
 /// "all the time", or "until". From data/replies.json as read, of which it
 /// looks at openUntil and standing only.
@@ -861,7 +859,7 @@ mod tests {
         }
     }
 
-    /// The history rule's edges and the later rule, as Update-ChatqBlock
+    /// The history rule's edges and the later rule, as the limit read
     /// writes them: `-lt` drops a record before `lastAllowed` and no more,
     /// `-gt` takes only a later reset.
     #[test]
@@ -934,5 +932,39 @@ mod tests {
             now,
         );
         assert_eq!(held(&w), Some(until + Cd::minutes(1)), "a later one is");
+    }
+
+    #[test]
+    fn reset_alerts_switched_off_send_no_soon_alert_either() {
+        assert_eq!(
+            usage_soon_minutes(&json!({"usage": {"reset": false}})),
+            None
+        );
+        assert!(usage_soon_minutes(&json!({"usage": {"reset": true}})).is_some());
+    }
+
+    #[test]
+    fn a_reset_an_hour_off_wakes_the_loop_10_minutes_before_it() {
+        let now = Utc::now();
+        let until = now + Cd::hours(1);
+        let lanes = [BlockedLane {
+            lane: "claude",
+            until,
+            kind: "session",
+            at: Some(now - Cd::hours(1)),
+        }];
+        let queued = [json!({"state": "queued", "provider": "claude"})];
+        let got = usage_soon(
+            &json!({}),
+            &lanes,
+            &queued,
+            &[],
+            None,
+            now,
+            Flavour::Core,
+            Zone::Local,
+        );
+        assert!(got.due.is_empty());
+        assert_eq!(got.next, Some(until - Cd::minutes(10)));
     }
 }

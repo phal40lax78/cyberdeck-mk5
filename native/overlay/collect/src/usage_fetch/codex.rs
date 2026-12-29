@@ -1,11 +1,8 @@
-//! Codex's windows, asked of `codex app-server` as
-//! [Start-ChatqCodexUsageFetch](src/overlay-data.ps1) asks it
+//! Codex's windows, asked of `codex app-server`
 //! (`account/rateLimits/read`: no model turn, and Codex's own login, never
-//! handed to chatq) over the JSON-RPC of
-//! [src/codex-appserver.ps1](src/codex-appserver.ps1): one JSON object a
-//! line each way, initialize and initialized, the one request, its reply -
-//! and the server ended, always, answered or not. Read as
-//! [Complete-ChatqCodexUsageFetch](src/overlay-data.ps1) reads it. stdin
+//! handed to chatq) over its JSON-RPC: one JSON object a line each way,
+//! initialize and initialized, the one request, its reply - and the server
+//! ended, always, answered or not. stdin
 //! stays open until the reply is in: the server exits the moment it ends,
 //! and a reply still being worked out is never sent.
 
@@ -22,7 +19,7 @@ use std::process::{Child, ChildStdin};
 use std::sync::{LazyLock, mpsc};
 use std::time::Duration;
 
-/// `$script:ChatqCodexAppServerMin`: an older codex is never started.
+/// An older codex than this is never started.
 pub const MIN_VERSION: &str = "0.159.0";
 
 /// How long the server gets to leave by itself once its stdin ends, before
@@ -34,7 +31,7 @@ static QUIET: LazyLock<Regex> = LazyLock::new(|| {
         .expect("a valid pattern")
 });
 
-/// [ConvertFrom-ChatqCodexRateLimitsReply](src/queue.ps1): the windows and
+/// The windows and
 /// the plan of what `account/rateLimits/read` answered. `rateLimits` is the
 /// single-bucket view the rollouts carry; the per-limit view's `codex`
 /// bucket stands in for it if empty. None when there is no window.
@@ -160,6 +157,16 @@ fn receive(s: &mut Session, want: &str, ctx: &Ctx) -> Result<Got, String> {
     }
 }
 
+/// `exe`'s version, read again where the cached one is under the floor,
+/// before it is refused: the cache outlives an upgrade in place.
+fn floor_version(exe: &std::path::Path) -> Option<String> {
+    let v = cli_version(exe, false);
+    if v.as_deref().is_some_and(|v| !version_ok(v, MIN_VERSION)) {
+        return cli_version(exe, true);
+    }
+    v
+}
+
 /// The session: start, initialize, the request, the server ended.
 fn session(home: &str, version: &str, env: &Env, ctx: &Ctx) -> Got {
     let found = clifind::exe_pick(
@@ -178,13 +185,8 @@ fn session(home: &str, version: &str, env: &Env, ctx: &Ctx) -> Got {
         return ended(&format!("no Codex home at {home}"));
     }
     // older than the floor: not asked at all - it would only answer
-    // "unknown variant". Read again before refusing: the cached version
-    // outlives an upgrade in place
-    let mut v = cli_version(&exe, false);
-    if v.as_deref().is_some_and(|v| !version_ok(v, MIN_VERSION)) {
-        v = cli_version(&exe, true);
-    }
-    if let Some(v) = v.filter(|v| !version_ok(v, MIN_VERSION)) {
+    // "unknown variant"
+    if let Some(v) = floor_version(&exe).filter(|v| !version_ok(v, MIN_VERSION)) {
         return ended(&format!("codex {v} is older than {MIN_VERSION}"));
     }
     let mut c = proc::command(&exe, &["app-server"]);
@@ -254,4 +256,23 @@ fn talk(s: &mut Session, version: &str, ctx: &Ctx) -> Got {
 pub fn fetch(home: &str, version: &str, env: &Env, ctx: &Ctx) -> Value {
     let g = session(home, version, env, ctx);
     answer(g.why.as_deref(), g.result.as_ref(), g.error.as_deref())
+}
+
+#[cfg(all(test, windows))]
+mod version_tests {
+    use super::*;
+
+    #[test]
+    fn a_codex_upgraded_in_place_is_seen_though_its_old_version_was_cached() {
+        let dir = std::env::temp_dir().join(format!("chatq-codex-version-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("codex.cmd");
+        let says = |v: &str| std::fs::write(&exe, format!("@echo codex-cli {v}\r\n")).unwrap();
+        says("0.100.0");
+        assert_eq!(floor_version(&exe).as_deref(), Some("0.100.0"));
+        says(MIN_VERSION);
+        assert_eq!(floor_version(&exe).as_deref(), Some(MIN_VERSION));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

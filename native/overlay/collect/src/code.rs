@@ -1,6 +1,4 @@
-//! Finding and starting VS Code for the chip's native open. PowerShell
-//! twins in [src/live-chats.ps1]: Get-ChatCodeEnvDrops, Get-ChatCodeLaunch,
-//! Find-ChatCodeCommand and Open-ChatCodeWindow, pinned by
+//! Finding and starting VS Code for the chip's native open. Pinned by
 //! native/vectors/overlay-code.json.
 //!
 //! Windows PowerShell 5.1's answers throughout: where `Get-Command code`
@@ -13,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 /// The names a child that starts code must not inherit: VS Code's own
 /// `VSCODE_*` and `ELECTRON_*`, in any case, in the order they came.
-/// [Get-ChatCodeEnvDrops](src/live-chats.ps1).
+/// The env names to drop.
 pub fn env_drops<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
     names
         .filter(|n| starts_ci(n, "VSCODE_") || starts_ci(n, "ELECTRON_"))
@@ -33,10 +31,9 @@ pub struct Launch {
 }
 
 /// How to run `code -n <folder>`, or None where it cannot go on a command
-/// line safely. [Get-ChatCodeLaunch](src/live-chats.ps1): an `.exe`
-/// (CHATQ_CODE), or anything off Windows, is started itself; code.cmd goes
-/// through cmd.exe, whose quotes have no escape for `%` or `"`, so a path
-/// holding either (or a line break) is refused.
+/// line safely: an `.exe` (CHATQ_CODE), or anything off Windows, is started
+/// itself; code.cmd goes through cmd.exe, whose quotes have no escape for `%`
+/// or `"`, so a path holding either (or a line break) is refused.
 pub fn code_launch(code: &str, folder: &str, windows: bool, comspec: &str) -> Option<Launch> {
     if code.is_empty() || folder.is_empty() {
         return None;
@@ -91,11 +88,10 @@ pub struct Where {
 /// What Windows gives PowerShell when PATHEXT is not set at all.
 const DEFAULT_PATHEXT: &str = ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC";
 
-/// [Find-ChatCodeCommand](src/live-chats.ps1): CHATQ_CODE as it is; else the
-/// code.cmd (or code-insiders.cmd) beside a running Code.exe, the VS Code
-/// whose windows these are (on a Mac the `code` in the running app); else
-/// `code` on PATH; else the per-user, then the
-/// system installer's place; else None.
+/// The code command: CHATQ_CODE as it is; else the code.cmd (or
+/// code-insiders.cmd) beside a running Code.exe, the VS Code whose windows
+/// these are (on a Mac the `code` in the running app); else `code` on PATH;
+/// else the per-user, then the system installer's place; else None.
 pub fn find_code(w: &Where) -> Option<String> {
     if !w.chatq_code.is_empty() {
         return Some(w.chatq_code.clone());
@@ -200,8 +196,8 @@ pub fn where_now() -> Where {
     }
 }
 
-/// [Get-ChatRunningCodeExes](src/live-chats.ps1): the image files of the
-/// processes named `Code` or `Code - Insiders`.
+/// The running VS Codes: the image files of the processes named `Code` or
+/// `Code - Insiders`.
 fn running_exes() -> Vec<String> {
     exes_of(
         &crate::sys::procs::table().unwrap_or_default(),
@@ -210,7 +206,7 @@ fn running_exes() -> Vec<String> {
 }
 
 /// The images of `table`'s Code and Code - Insiders rows, by name then pid
-/// (Get-Process's order), one a path, as many processes as there are of it.
+/// (name order, then pid), one a path, as many processes as there are of it.
 /// A row whose image cannot be read is passed over.
 fn exes_of(table: &[crate::types::Proc], image: impl Fn(u32) -> Option<String>) -> Vec<String> {
     let mut rows: Vec<(String, u32)> = table
@@ -247,9 +243,8 @@ pub struct CodeRun {
 /// How long `code -n` is waited for, as `WaitForExit(20000)`.
 const WAIT: std::time::Duration = std::time::Duration::from_secs(20);
 
-/// [Open-ChatCodeWindow](src/live-chats.ps1): `code -n <folder>`, VS Code
-/// raising the window that has the folder or opening one. Every refusal and
-/// failure is a watcher.log line in `log_dir`.
+/// `code -n <folder>`, VS Code raising the window that has the folder or
+/// opening one. Every refusal and failure is a watcher.log line in `log_dir`.
 pub fn open_window(folder: &str, log_dir: &Path) -> CodeRun {
     open_with(folder, log_dir, &where_now(), WAIT)
 }

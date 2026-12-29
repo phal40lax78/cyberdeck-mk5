@@ -8,7 +8,7 @@
 
 // Korean: font_s, m, row, l, title, quest and done fall back to IBM Plex Sans KR (font_ko14, 17, 20, 28).
 extern "C" {
-LV_FONT_DECLARE(font_xs)     // Bold 13: the small gauge's and the alerts' figures, ASK
+LV_FONT_DECLARE(font_xs)     // Bold 13: the small gauge's and the alerts' figures
 LV_FONT_DECLARE(font_s)      // Rajdhani SemiBold 16: times, the keys' names
 LV_FONT_DECLARE(font_m)      // SemiBold 19: talk, the card's title, an alert's words
 LV_FONT_DECLARE(font_l)      // SemiBold 23: titles
@@ -116,12 +116,16 @@ void sign(lv_layer_t* l, float x, float y, float z, Sign s, const Blink& b = {},
 enum class Mark : uint8_t { None, Panel, Term, Run };
 void mark(lv_layer_t* l, float x, float y, Mark m, uint32_t rgb);
 
+// A choice's mark about (x, y): round for one of them, square for several; `on` it is
+// filled with `rgb` and ticked in `tick`, else only outlined.
+void pick(lv_layer_t* l, float x, float y, bool multi, bool on, uint32_t rgb, uint32_t tick);
+
 // The tracker's crosshair, `w` wide, its right end and its middle.
 void crosshair(lv_layer_t* l, float right, float y, float w, uint8_t o = 255);
 
 // A key: a cyan disc of radius 17 with its icon, its name above it. `held` is
 // how much of the 0.8 s ring is there, 0 to 1. `on` is how lit it is, 0 to 1.
-enum class Key : uint8_t { Open, Read, Archive, Delete, Ask };
+enum class Key : uint8_t { Open, Read, Archive, Delete };
 void key(lv_layer_t* l, float x, float y, Key k, const char* name, float on, float held = 0);
 
 inline float ease(float k) {  // cubic, out

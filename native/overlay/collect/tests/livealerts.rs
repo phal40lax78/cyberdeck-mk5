@@ -1,4 +1,4 @@
-//! native/vectors/overlay-livealerts.json (tests/vectors/overlay-livealerts.ps1)
+//! native/vectors/overlay-livealerts.json
 //! against alerts.rs: the live alerts' candidates over scripted passes,
 //! config.json and state.json in a data folder of the case's own, the
 //! config's 10 s on a monotonic clock moved as the passes' wall clock is.
@@ -235,4 +235,67 @@ fn overlay_livealerts_vectors() {
         }
     }
     rep.finish();
+}
+
+/// No done alert for a `claude -p`, by its kind or its `sdk-*` entrypoint,
+/// nor for a chat the watcher runs a job in; one for the chat beside them,
+/// with you away - whichever window is in front, which is not asked.
+#[test]
+fn a_print_run_and_a_watchers_job_alert_nobody() {
+    let root = std::env::temp_dir().join(format!("chatq-livealerts-none-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let data = root.join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    let paths = OverlayPaths::from_data(&data.to_string_lossy());
+    std::fs::write(
+        paths.core.config(),
+        json!({ "ntfy": "made-up" }).to_string(),
+    )
+    .unwrap();
+    let mut env = Env::real(Flavour::Desktop);
+    env.zone = zone();
+    let mut st = State::default();
+    let mono = std::time::Instant::now();
+    let entry = |sid: &str, kind: &str, entrypoint: &str, status: &str| Entry {
+        session_id: sid.into(),
+        status: status.into(),
+        kind: kind.into(),
+        entrypoint: entrypoint.into(),
+        ..Entry::default()
+    };
+    let live = |status: &str| {
+        vec![
+            entry("chat", "interactive", "claude-vscode", status),
+            entry("printed", "print", "cli", status),
+            entry("sdk", "interactive", "sdk-cli", status),
+            entry("run", "interactive", "claude-vscode", status),
+        ]
+    };
+    let jobs = [JobView {
+        job: json!({ "id": "j1", "state": "running", "sessionId": "run" }),
+        ..JobView::default()
+    }];
+    let mut pass = |live: &[Entry], sec: i64| -> Vec<String> {
+        alerts::update(
+            &mut st,
+            live,
+            &CiMap::new(),
+            &CiMap::new(),
+            &CiMap::new(),
+            &jobs,
+            &paths,
+            zone().wall(base() + TimeDelta::seconds(sec)),
+            mono + Duration::from_secs(sec as u64),
+            &|| Some(100_000.0),
+            &env,
+            &mut Vec::new(),
+        )
+        .into_iter()
+        .map(|c| c.sid)
+        .collect()
+    };
+    assert!(pass(&live("busy"), 0).is_empty());
+    assert!(pass(&live("idle"), 1).is_empty());
+    assert_eq!(pass(&live("idle"), 8), ["chat"]);
+    let _ = std::fs::remove_dir_all(&root);
 }

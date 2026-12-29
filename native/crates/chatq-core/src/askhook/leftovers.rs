@@ -1,7 +1,6 @@
 //! The question hook's requests on disk (`data/ask/*.req.json`): the read
 //! both the hook and the watcher make of them, whether one's hook is still
-//! there by its process, and the sweep a watcher's start makes
-//! ([Remove-ChatqAskLeftovers](src/ask.ps1)).
+//! there by its process, and the sweep a watcher's start makes.
 
 use super::gates::alive_by_lock;
 use super::request;
@@ -19,7 +18,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// [Get-ChatqAskRequests](src/ask.ps1): every `*.req.json` in `ask_dir` that
+/// Every `*.req.json` in `ask_dir` that
 /// reads and has a `rid`, with its file.
 pub fn read_requests(ask_dir: &Path, fl: Flavour) -> Vec<(PathBuf, Value)> {
     let Ok(rd) = list_dir(ask_dir) else {
@@ -38,7 +37,7 @@ pub fn read_requests(ask_dir: &Path, fl: Flavour) -> Vec<(PathBuf, Value)> {
         .collect()
 }
 
-/// [Test-ChatqAskHookAlive](src/ask.ps1) by its process, for a request
+/// Whether the hook is alive by its process, for a request
 /// without `lock`: the pid names a `powershell`, `pwsh` or `chatqd` of
 /// `table`, started in [at - 2 min, at + 5 s]. Not the command line
 /// (native/SPEC.md 5.5.6 D1). Off Windows and macOS no start is read, so none
@@ -64,7 +63,7 @@ pub fn alive_by_process(req: &Value, table: &HashMap<u32, Proc>, fl: Flavour, zo
     start <= at + TimeDelta::seconds(5) && start >= at - TimeDelta::minutes(2)
 }
 
-/// [Remove-ChatqAskLeftovers](src/ask.ps1): an open request past its deadline
+/// The sweep: an open request past its deadline
 /// becomes `timeout`, one whose hook is gone `gone` - rewritten, not deleted,
 /// so the page and a late answer can still be told what became of it. A
 /// request goes, with its answer and a stale lock, only once it is not open
@@ -146,6 +145,31 @@ mod tests {
         assert!(!alive(json!({"hookPid": me, "at": at})));
         assert!(!alive(json!({"hookPid": 2147483000, "at": at})));
         assert!(!alive(json!({"at": at})));
+    }
+
+    /// A PowerShell of the test's own, started just before the request, is
+    /// its hook's process; the same one is not an older request's.
+    #[cfg(windows)]
+    #[test]
+    fn a_live_powershell_started_about_then_is_the_hooks() {
+        let mut child = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", "Start-Sleep 30"])
+            .spawn()
+            .unwrap();
+        let table: HashMap<u32, Proc> = procs::table()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| (p.pid, p))
+            .collect();
+        let alive = |at: Instant| {
+            let r = json!({"hookPid": child.id(), "at": stamp_utc(at)});
+            alive_by_process(&r, &table, Flavour::Desktop, Zone::Local)
+        };
+        let now = Utc::now();
+        let got = (alive(now), alive(now + TimeDelta::minutes(10)));
+        let _ = child.kill();
+        let _ = child.wait();
+        assert_eq!(got, (true, false));
     }
 
     #[test]

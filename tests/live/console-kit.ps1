@@ -105,8 +105,7 @@ function Resolve-ConsoleExe([string]$Exe = '') {
     $stale = $true
     if ([IO.File]::Exists($exe)) {
         $built = (Get-Item -LiteralPath $exe).LastWriteTimeUtc
-        # the Cargo.tomls too: a version bump alone must rebuild, or the
-        # helper step refuses the exe ("version 1.3.23 is not 1.3.22")
+        # the Cargo.tomls too: a version bump alone must rebuild
         $newer = Get-ChildItem -LiteralPath (Join-Path $script:ConsoleRoot 'native\overlay\src'), (Join-Path $script:ConsoleRoot 'native\overlay\collect\src'), (Join-Path $script:ConsoleRoot 'native\overlay\Cargo.toml'), (Join-Path $script:ConsoleRoot 'native\overlay\collect\Cargo.toml') -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTimeUtc -gt $built } | Select-Object -First 1
         $stale = [bool]$newer
@@ -142,7 +141,7 @@ function Write-ConsoleUtf8([string]$Path, [string]$Text) {
     [IO.File]::WriteAllText($Path, $Text, [Text.UTF8Encoding]::new($false))
 }
 
-# overlay.json as the headless host writes it (Invoke-ChatOverlayCollectLoop); $AgeMs old
+# overlay.json as the host writes it; $AgeMs old
 function Write-ConsoleSnap([int]$AgeMs = 0) {
     $script:ConsoleSnapN++
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $AgeMs

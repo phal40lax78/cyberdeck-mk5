@@ -1,5 +1,5 @@
-//! native/vectors/stray.json: [Clear-ChatqStrayFiles](src/queue.ps1) under
-//! each PowerShell, answered by chatq_core::stray::sweep. A case describes
+//! native/vectors/stray.json: the stray files swept, as each PowerShell
+//! answered it, against chatq_core::stray::sweep. A case describes
 //! the queue folder (files with their creation and write times, a folder's
 //! the same) and the prompts held open; the answer is the paths removed and
 //! every path left.

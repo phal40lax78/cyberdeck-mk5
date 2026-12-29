@@ -1,4 +1,4 @@
-//! native/vectors/spare.json (tests/vectors/spare.ps1): [spare::hold]
+//! native/vectors/spare.json: [spare::hold]
 //! against Get-ChatqSpareHold - whether a job for spare quota waits, until
 //! when and of what kind.
 

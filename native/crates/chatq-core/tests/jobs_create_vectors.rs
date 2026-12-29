@@ -443,6 +443,7 @@ fn run(case: &Case, root: &Path, fl: Flavour) -> (Value, Option<String>) {
         let att = Attach {
             files: &sources,
             moved: true,
+            image: &[],
             step: true,
         };
         jobstore::create_new_chat_job(&p, &nc, &job, &att, fl, zone, now)

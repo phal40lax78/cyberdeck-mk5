@@ -1,5 +1,5 @@
 // What leaving the cut-off chats does, for the ask's Leave tooltip:
-// [Format-ChatqAskLeaveTip](src/queue.ps1). The panel's chip and tray already
+// the tooltip's words. The panel's chip and tray already
 // say it from the same snapshot ask, so the console reuses that port
 // (crate::model::ask_leave_tip) rather than a second copy that could drift;
 // this kind pins it again from the console's own vector.

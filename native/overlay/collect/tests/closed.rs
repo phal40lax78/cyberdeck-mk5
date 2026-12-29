@@ -1,4 +1,4 @@
-//! native/vectors/overlay-closed.json (tests/vectors/overlay-closed.ps1):
+//! native/vectors/overlay-closed.json:
 //! the close by hand kept in overlay-state.json by [close::mark], lifted by
 //! [close::clear] and read by [close::closed_by_hand]; and the hide a start
 //! lifts ([close::start_shown]) unless a restart's stamp ([close::hand_off])

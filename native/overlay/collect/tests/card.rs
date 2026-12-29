@@ -1,6 +1,6 @@
 //! native/vectors/overlay-card.json: the card the host answers itself
 //! (src/card/), against the PowerShell functions behind the panel's `card`
-//! verb (tests/vectors/overlay-card.ps1).
+//! verb.
 
 mod common;
 

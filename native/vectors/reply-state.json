@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Use-ChatqReplyState (src/phone.ps1) on data/replies.json: the file (none, json, text or hex bytes; a recipe makes the caps case) read under data/replies.lock, the change (the watcher's junk-only one: lastId and lastPolledAt; polled: lastPolledAt only; null: none) and Save-ChatqReplyState's write at now in a zone utcOffsetMinutes east, with reply.hours hours (0: from config). The answer is the saved file read back, its seen, refused and downSent sorted by name (hashtables, in no fixed order); for a recipe the alert, pick and seen names kept; or threw (locked, unreadable, invalid) and whether the file was left unchanged. repair marks a file chatqd refuses to write back (SPEC 2.2), its read and save checked one step lower. A change with an op is the alert sender's: addAlert (New-ChatqReplyAlert's block), window (Open-ChatqReplyWindow, a since a minute before the real clock is written now-60), downSent (Send-ChatqReplyText's record), downSentRead (Get-ChatqDownSent: sent is its answer) and downCount (Add-ChatqDownCount: went is whether it let the message go).",
   "cases": [
     {

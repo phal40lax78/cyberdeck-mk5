@@ -1,5 +1,5 @@
-//! The index as [Save-ChatIndex](src/core.ps1) writes it under Windows
-//! PowerShell 5.1: `Export-Csv -NoTypeInformation -Encoding UTF8`.
+//! The index's file, as Windows PowerShell 5.1 writes it:
+//! `Export-Csv -NoTypeInformation -Encoding UTF8`.
 //!
 //! A byte-order mark (5.1 reads a file with none in the ANSI code page, which
 //! garbles Hangul), a header, every field in quotes with `"` doubled, CRLF
@@ -13,7 +13,7 @@ use chatq_core::live::index::IndexRow;
 /// `$script:ChatIndexSep`: the unit separator between a row's previews.
 const SEP: &str = "\u{1F}";
 
-/// Save-ChatIndex's columns, in its order.
+/// The file's columns, in order.
 const HEADER: [&str; 14] = [
     "Provider", "Path", "Size", "Mtime", "Id", "Title", "Titled", "Group", "Hidden", "When",
     "First", "Last", "Cwd", "NoCwd",
@@ -116,7 +116,7 @@ mod tests {
         ]
     }
 
-    /// What Windows PowerShell 5.1's Save-ChatIndex pipeline wrote for these
+    /// What Windows PowerShell 5.1's pipeline wrote for these
     /// two rows (the claude one with a null Cwd, the codex one with none of
     /// either preview).
     fn written_by_5_1() -> String {

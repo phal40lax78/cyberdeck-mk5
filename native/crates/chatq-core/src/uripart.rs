@@ -1,5 +1,5 @@
-//! [ConvertTo-ChatqUriPart](src/phone.ps1): a value of a URL or of a link's
-//! fragment, escaped as each PowerShell escapes it.
+//! A value of a URL or of a link's fragment, escaped as each PowerShell
+//! escapes it.
 
 use crate::time::Flavour;
 
@@ -73,7 +73,7 @@ fn escape_desktop(units: &[u16]) -> Option<String> {
     Some(out)
 }
 
-/// [ConvertTo-ChatqUriPart](src/phone.ps1) over a .NET string's UTF-16 code
+/// [uri_part] over a .NET string's UTF-16 code
 /// units: `[Uri]::EscapeDataString`. Half of a surrogate pair (an emoji cut
 /// in two by a trim) is what the two editions answer differently, so the
 /// port follows the Flavour: pwsh 7 escapes it as U+FFFD; Windows PowerShell

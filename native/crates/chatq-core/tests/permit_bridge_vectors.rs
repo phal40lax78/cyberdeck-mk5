@@ -1,7 +1,7 @@
-//! native/vectors/permit-bridge.json: [permitbridge] against src/permit.ps1's
-//! Invoke-ChatqMcpRequest, Invoke-ChatqPermitCall, Get-ChatqPermitRule,
-//! Get-ChatqPermitDigest, Update-ChatqPermitPending and Read-ChatqMcpLine,
-//! plus PowerShell's `-like` on the tools list, under both PowerShells.
+//! native/vectors/permit-bridge.json: [permitbridge] against the frozen
+//! answers of both PowerShells: the MCP requests and their lines, the permit
+//! call, its rule and digest, the pending request, plus PowerShell's `-like`
+//! on the tools list.
 //!
 //! The generator's world is rebuilt here: a data folder under a home folder
 //! (the placeholders in a case name its paths), the working directory the
@@ -9,9 +9,12 @@
 //! case carries as `serverInfo.version`, and the files `<rid>.sent.json` and
 //! `<rid>.ans.json` held by a [Host] that keeps what each pass was given.
 //! The answer check is the generator's stub: the case says what each request
-//! hears. The PowerShell paths are Windows ones, so this runs only there.
+//! hears. The PowerShell paths are Windows ones: a Mac answers the `like` and
+//! `frame` cases alone, its path rule having vectors of its own
+//! (permit_mac_vectors.rs) and its server a process test (chatqd's
+//! tests/permit_hook.rs).
 
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
@@ -292,7 +295,7 @@ fn run_like(input: &Value) -> Value {
     }
 }
 
-/// Read-ChatqMcpLine over a StringReader: the first line, its byte-order
+/// The first line of a text, its byte-order
 /// marks off; None at the end of the text.
 fn run_frame(input: &Value) -> Value {
     let text = s(input, "text");
@@ -315,6 +318,9 @@ fn permit_bridge_vectors() {
 }
 
 fn check(report: &mut Report, n: usize, case: &Case) {
+    if !cfg!(windows) && !matches!(s(&case.input, "kind"), "like" | "frame") {
+        return;
+    }
     for fl in case.flavours() {
         let got = match s(&case.input, "kind") {
             "session" => run_session(n, fl, &case.input),

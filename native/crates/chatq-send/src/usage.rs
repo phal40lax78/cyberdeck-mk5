@@ -1,15 +1,14 @@
 //! The usage alerts' send halves: the claim in
-//! data/usage-alerts.json, the soon alert's text and the reset alert whole, as
-//! [Use-ChatqUsageAlertState], [Send-ChatqUsageSoon] and
-//! [Send-ChatqUsageReset] in src/phone-extras.ps1 do them. Which lanes are due
+//! data/usage-alerts.json, the soon alert's text and the reset alert whole.
+//! Which lanes are due
 //! is chatq-core's [gates::usage_soon]. Vector: native/vectors/usage-keys.json
 //! (the keys the file holds after, and whether an alert was asked for and its
-//! event and kind: what PowerShell reads back); the texts are what a person
+//! event and kind: what PowerShell read back); the texts are what a person
 //! reads, pinned by the unit tests below, not by a PowerShell vector.
 //!
 //! As held.rs, the sender's own state is parameters, not an Env: the Env
-//! trait comes with the sender. `send` is `Send-ChatqAlert 'usage'
-//! <text> <priority> -UsageKind <kind>`, whose answer neither alert reads.
+//! trait comes with the sender. `send` is a `usage` alert of a text, a
+//! priority and a kind, whose answer neither alert reads.
 
 use crate::look::DOT;
 use chatq_core::board::{self, clock_time};
@@ -26,9 +25,9 @@ use std::fs;
 use std::path::PathBuf;
 
 /// What the functions here need to know of the moment and the world: the
-/// data folder, `Get-Date`, the edition whose JSON grammar reads the file, the
+/// data folder, the time now, the edition whose JSON grammar reads the file, the
 /// zone and culture a time is shown in, and the watcher's log
-/// (Write-ChatqWatchLog's file: the caller's).
+/// (its file the caller's).
 pub struct Ctx<'a> {
     pub paths: &'a Paths,
     pub now: Instant,
@@ -43,8 +42,8 @@ fn file(p: &Paths) -> PathBuf {
     p.usage_alerts()
 }
 
-/// [Use-ChatqUsageAlertState](src/phone-extras.ps1) with the one block both
-/// alerts give it: `key` recorded with the time now, only when it is not
+/// The claim both
+/// alerts make: `key` recorded with the time now, only when it is not
 /// there. Ok(true) when this call recorded it, Ok(false) when it was there,
 /// Err when the lock cannot be had or the save fails; and then the caller
 /// sends nothing, and the next pass tries again
@@ -63,8 +62,8 @@ pub fn claim(cx: &Ctx, key: &str) -> Result<bool, String> {
     Ok(usagealert::claim_all(&store, &claims)?.contains(&true))
 }
 
-/// `Get-ChatqLaneQueued $lane $jobs | Where-Object { notBefore not past
-/// until }`: the jobs the soon alert counts.
+/// The queued jobs of the lane whose notBefore is not past `until`: the ones
+/// the soon alert counts.
 fn soon_jobs<'a>(cx: &Ctx, lane: &str, until: Instant, queued: &'a [Value]) -> Vec<&'a Value> {
     queued
         .iter()
@@ -77,10 +76,10 @@ fn soon_jobs<'a>(cx: &Ctx, lane: &str, until: Instant, queued: &'a [Value]) -> V
         .collect()
 }
 
-/// The send half of [Send-ChatqUsageSoon](src/phone-extras.ps1) for one lane
+/// The send half of the soon alert for one lane
 /// [gates::usage_soon] found due: the claim, then the key into `usage_sent`
-/// (whether the claim said go or not: PowerShell sets
-/// `$script:ChatqUsageSent[$key]` before it tests `$go`), then the alert,
+/// (whether the claim said go or
+/// not), then the alert,
 /// `<lane> resets <time> · <n> queued · it goes then`, and the log line. With
 /// several queued the words say how they go at `slots` at once
 /// ([board::go_words]): `one at a time` at 1, else `k at once` or `k at a
@@ -143,7 +142,7 @@ pub fn usage_soon(
     Ok(true)
 }
 
-/// [Test-ChatqUsageLimitBlock](src/phone-extras.ps1) of a `was` as chatqd
+/// A block `was` as chatqd
 /// writes it, `{Until, Type, ...}`: its time, when the block is a usage
 /// limit: not a probe that failed, a login refused or an overload.
 fn limit_until(cx: &Ctx, was: &Value) -> Option<Instant> {
@@ -153,18 +152,18 @@ fn limit_until(cx: &Ctx, was: &Value) -> Option<Instant> {
     (!not_limit.iter().any(|k| ieq(&kind, k))).then_some(until)
 }
 
-/// [Get-ChatqUsageAlertConfig](src/phone-extras.ps1)'s `Reset`: on unless
+/// The `usage.reset` setting: on unless
 /// usage.reset is the boolean false.
 fn reset_on(cfg: &Value) -> bool {
     let usage = get(Some(cfg), "usage").filter(|u| truthy(Some(u)));
     !matches!(get(usage, "reset"), Some(Value::Bool(false)))
 }
 
-/// [Send-ChatqUsageReset](src/phone-extras.ps1): the alert for a lane that was
+/// The alert for a lane that was
 /// limited and probes allowed with two or more prompts queued in it, before
 /// `job` runs. One per lane and reset: `r|<lane>|<epoch minutes>` is claimed.
 /// `was` is the block the lane had; `jobs` the jobs file as read at that
-/// moment (the queued count is a disk read in PowerShell). True when it went;
+/// moment (the queued count was a disk read in PowerShell). True when it went;
 /// never fails.
 pub fn usage_reset(
     cx: &Ctx,

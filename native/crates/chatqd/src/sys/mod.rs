@@ -7,11 +7,13 @@ mod os;
 #[path = "win.rs"]
 mod os;
 
+// a Mac's choice among CFNetwork's proxies; its tests run on every system
+#[cfg(any(target_os = "macos", test))]
+mod proxy;
+
 #[cfg(test)]
 pub use os::peak_working_set;
-pub use os::{
-    Awake, alive, is_chatqd, launch, own_start_ticks, peek_message, spawn_waited, system_proxy,
-};
+pub use os::{Awake, alive, is_chatqd, launch, peek_message, spawn_waited, system_proxy};
 pub use os::{PipedChild, in_job, kill_tree, own_session, spawn_logged, spawn_piped};
 // a run's command line is given whole on Windows only; Unix spawns from the
 // plan's args and spawn_piped: watch/run.rs's
@@ -29,26 +31,6 @@ pub struct Piped {
     pub stderr: std::io::PipeReader,
 }
 
-/// chatqd's half of a helper step's launch ([chatq_core::step::Spawn]):
-/// [spawn_waited] and [own_start_ticks].
-pub struct Os;
-
-impl chatq_core::step::Spawn for Os {
-    type Child = os::Waited;
-    fn spawn(&self, exe: &str, args: &[String], cwd: &str) -> std::io::Result<os::Waited> {
-        spawn_waited(exe, args, cwd)
-    }
-    fn own_start_ticks(&self) -> std::io::Result<i64> {
-        own_start_ticks()
-    }
-}
-
-impl chatq_core::step::Child for os::Waited {
-    fn wait(&mut self, timeout: std::time::Duration) -> Option<i32> {
-        os::Waited::wait(self, timeout)
-    }
-}
-
 /// The process's own environment, set before any thread exists (SPEC 4.1).
 pub fn set_env(name: &str, value: Option<&str>) {
     // SAFETY: called only at start-up, from the main thread, before chatqd
@@ -62,16 +44,9 @@ pub fn set_env(name: &str, value: Option<&str>) {
 }
 
 /// The Windows command line of a launch: the exe always quoted, as .NET
-/// quotes it, then [ConvertTo-ChatqArgLine](src/queue.ps1)'s line.
+/// quotes it, then the line of its arguments.
 pub fn command_line(exe: &str, args: &[String]) -> String {
     format!("\"{exe}\" {}", chatq_core::argline::arg_line(args))
-}
-
-/// How a launch starts: chatqd itself, or a PowerShell (console) watcher.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    Native,
-    Ps,
 }
 
 #[cfg(test)]
@@ -82,7 +57,7 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::{Path, PathBuf};
-    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    use std::time::Duration;
 
     fn root(name: &str) -> PathBuf {
         let r = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -126,21 +101,6 @@ mod tests {
         let r = root("missing");
         let exe = r.join("no-such.exe");
         assert!(spawn_waited(exe.to_str().unwrap(), &[], r.to_str().unwrap()).is_err());
-    }
-
-    #[test]
-    fn own_start_ticks_is_now_as_dotnet_reads_it() {
-        let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        let now = 621_355_968_000_000_000 + (since.as_nanos() / 100) as i64;
-        let start = own_start_ticks().unwrap();
-        // A wrong epoch or a local/UTC mix is off by 30 minutes (the
-        // smallest zone offset) or more; this process may have run its
-        // other tests for minutes first, as on a CI runner.
-        assert!(start <= now + 10_000_000, "{start} is after {now}");
-        assert!(
-            now - start < 20 * 60 * 10_000_000,
-            "{start} is long before {now}"
-        );
     }
 
     #[cfg(unix)]

@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "a job file updated in place, as the console's job buttons do it: Save-ChatqJob -Existing over the job found by its id (Get-ChatqJobsById; the twin refusal, a job removed meanwhile left gone, a state check), Set-ChatqJobFirst, Stop-ChatqJobRun (a cancel file where Test-ChatqWatcherAlive says a watcher holds data/watcher.lock, else Complete-ChatqJob failed, cancelled), and Invoke-ChatOverlayConsoleJob's prompt save (the queue's head kept). input: now, files {path under data/, text | hex}, hold (paths held open with no sharing for the call: watcher.lock held is a watcher alive), op save|first|cancel|prompt, id, and for save set [{name, value}], onlyIfState, removeMeanwhile; for prompt text. expect: {result; files: every file of data/ but logs/jobs.log and the locks, a .json read back, by path; log: jobs.log's lines, the stamp cut off}. Rust: jobs::update_job, jobedit::set_first, jobedit::stop_run, jobedit::save_prompt",
   "cases": [
     {

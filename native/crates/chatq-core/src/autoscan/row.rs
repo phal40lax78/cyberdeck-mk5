@@ -1,7 +1,6 @@
-//! What [New-ChatqJob](src/commands.ps1) is given for the chat an auto
-//! continue is queued for: the index's row ([Get-ChatqRowById](src/commands.ps1)
-//! over [Get-ChatIndex](src/core.ps1), else the claude `Describe` of
-//! [src/providers.ps1] of the transcript) and [Get-ChatqJobInfo](src/commands.ps1)
+//! What a new job is given for the chat an auto continue is queued for: the
+//! index's row (else a Claude chat described from its transcript) and the job
+//! info
 //! of a claude chat. The overlay collector's `jobrow` calls it, and keeps the
 //! Codex chat's info, the restart prompt and `continue_chats`, which no auto
 //! continue reaches.
@@ -24,7 +23,7 @@ use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// Read-ChatChunk's default `-Size`.
+/// The default chunk size.
 const CHUNK: u64 = 524_288;
 
 /// The model of a Claude turn. Claude's own error turns carry `<synthetic>`,
@@ -33,7 +32,7 @@ static MODEL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#""message":\{"model":"(claude-[^"]+)""#).expect("model regex"));
 // ---------------------------------------------------------------- the row
 
-/// [Get-ChatqRowById](src/commands.ps1): the index's row for a chat known by
+/// The index's row for a chat known by
 /// its id (`provider` empty for any), else a Claude chat described from its
 /// transcript: `path`, or found by `cwd` and id. A hidden chat is none.
 /// A Claude row whose file is gone is described from the transcript too:
@@ -79,7 +78,7 @@ pub fn row_by_id(
         }
     }
     if ieq(provider, "antigravity") {
-        return describe_agy(p, path, id, env.fl);
+        return describe_agy(p, path, id, env);
     }
     if ieq(provider, "copilotcli") {
         return describe_copilot(path, id, env.fl);
@@ -98,7 +97,7 @@ pub fn row_by_id(
     describe_claude(&found, env).or(stale)
 }
 
-/// The copilotcli provider's `Describe` ([src/providers.ps1]) of the
+/// The copilotcli provider's description of the
 /// events.jsonl at `path`, when its folder is the chat `id`'s: the name
 /// workspace.yaml has, else the first prompt. None where nothing was typed.
 fn describe_copilot(path: &str, id: &str, fl: Flavour) -> Option<NewRow> {
@@ -137,43 +136,35 @@ fn describe_copilot(path: &str, id: &str, fl: Flavour) -> Option<NewRow> {
     })
 }
 
-/// The antigravity provider's `Describe` ([src/providers.ps1]) of the
-/// transcript at `path`, when it is the chat `id`'s: its title and time are
-/// agy's own ([agysums::summary]). None where agy names the chat killed, and
-/// where only the transcript's prompts could title or date it, which
-/// PowerShell reads.
-fn describe_agy(p: &Paths, path: &str, id: &str, fl: Flavour) -> Option<NewRow> {
+/// The antigravity provider's `Describe` ([describe::agy]) of the transcript
+/// at `path`, when it is the chat `id`'s. None where agy names the chat
+/// killed, where its summaries are in doubt ([agysums::summary]) and for a
+/// drive's root as its folder, whose words PowerShell has.
+fn describe_agy(p: &Paths, path: &str, id: &str, env: &Env) -> Option<NewRow> {
+    let fl = env.fl;
     let store = agy_store(path).filter(|s| ieq(&s.id, id))?;
-    if !Path::new(path).is_file() {
-        return None;
-    }
+    let file = Path::new(path);
+    let md = std::fs::metadata(file).ok().filter(|m| m.is_file())?;
     let sum = agysums::summary(Path::new(&p.data), Path::new(&store.home), id, fl)?;
-    if sum.killed || sum.title.is_empty() {
+    let mtime = Instant::from(md.modified().ok()?);
+    let d = describe::agy(file, &store.id, mtime, Some(&sum), fl, env.zone)?;
+    // a drive's root has no leaf to split off alike everywhere
+    if sum.cwd.is_some() && d.group.contains(':') {
         return None;
     }
-    let group = match sum.cwd.as_deref() {
-        // a drive's root has no leaf to split off alike everywhere
-        Some(c) => c
-            .trim_end_matches(['\\', '/'])
-            .rsplit(['\\', '/'])
-            .next()
-            .filter(|l| !l.is_empty() && !l.contains(':'))?
-            .to_string(),
-        None => "antigravity".to_string(),
-    };
     Some(NewRow {
         provider: "antigravity".into(),
-        id: store.id,
-        title: format_title(&sum.title, 60),
-        titled: "auto".into(),
-        group,
+        id: d.id,
+        title: d.title,
+        titled: d.titled.into(),
+        group: d.group,
         path: path.to_string(),
-        when: Some(sum.modified?),
+        when: Some(d.when),
     })
 }
 
 /// The claude provider's `Describe` ([describe::claude], the index's own) of
-/// the transcript at `path`, as the row [Get-ChatqRowById] makes of it. None
+/// the transcript at `path`, as the row [row_by_id] makes of it. None
 /// for a file that will not read and for a hidden (sidechain) chat.
 pub fn describe_claude(path: &Path, env: &Env) -> Option<NewRow> {
     let md = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
@@ -194,7 +185,7 @@ pub fn describe_claude(path: &Path, env: &Env) -> Option<NewRow> {
 
 // ---------------------------------------------------------------- the info
 
-/// [Find-ChatqTailString](src/queue.ps1): the last value of a JSON string
+/// The last value of a JSON string
 /// key, looked for back from the end in growing windows.
 fn find_tail_string(path: &Path, key: &str, fl: Flavour) -> Option<String> {
     let len = std::fs::metadata(path).map_or(0, |m| m.len());
@@ -211,7 +202,7 @@ fn find_tail_string(path: &Path, key: &str, fl: Flavour) -> Option<String> {
     None
 }
 
-/// [Find-ChatqTailMatch](src/queue.ps1): the last match of `re`'s first
+/// The last match of `re`'s first
 /// group, looked for back from the end in growing windows.
 pub(crate) fn find_tail_match(path: &Path, re: &Regex, fl: Flavour) -> Option<String> {
     let len = std::fs::metadata(path).map_or(0, |m| m.len());
@@ -249,7 +240,7 @@ fn chat_cwd(path: &Path, group: &str, fl: Flavour) -> Option<String> {
         .cloned()
 }
 
-/// [Get-ChatqJobInfo](src/commands.ps1) of a Claude chat: where it ran and
+/// The job info of a Claude chat: where it ran and
 /// in which mode (`default` where it has none), and the model it last ran
 /// on. Err is the PowerShell's `Error`, which its callers throw or show:
 /// the transcript is gone, or no folder it names exists any more. A Codex

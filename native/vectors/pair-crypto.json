@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "A pairing answer opened: Unprotect-ChatqPairMessage (src/phone.ps1) with the private key of tests/fixtures/pair-vector.json, the message sealed by Node's crypto (tests/fixtures/pair-open.json), for the pairing id in pid - ok, the refusal (what follows could not be read: as *), and for an answer that opens its label, ts, d and the code Get-ChatqPairCode gives.",
   "cases": [
     {

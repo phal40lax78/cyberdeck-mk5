@@ -1,4 +1,4 @@
-//! native/vectors/overlay-judge.json (tests/vectors/overlay-judge.ps1): who
+//! native/vectors/overlay-judge.json: who
 //! holds a chat when the chip opens it, every case under both PowerShells'
 //! rules. A case's files are made under a folder of its own in
 //! CARGO_TARGET_TMPDIR; its entries' parents are what the case's `parents`

@@ -1,17 +1,15 @@
 //! The cut-off look's scan on a thread of its own (SPEC 3.10 "The look"):
-//! what [Invoke-ChatOverlayCycle](src/overlay-data.ps1) does when its cadence
-//! says look - the transcripts read for a limit or a 529
-//! ([crate::cutoff::scan]), the answered marks read and the old ones pruned
-//! ([crate::marks::prune]), and the restart notes read and written
+//! what the pass does when its cadence says look - the transcripts read for a
+//! limit or a 529 ([crate::cutoff::scan]), the answered marks read and the old
+//! ones pruned ([crate::marks::prune]), and the restart notes read and written
 //! ([crate::restarts::cutoffs] with `prune`) - so the loop never waits on a
 //! disk. The cadence stays in the pass ([crate::cycle]): it hands back a
 //! [ScanJob], the caches moved into it (`std::mem::take`, no sharing, no
 //! lock), and they come back with the result ([ScanOut]), which lands at the
 //! start of the next pass ([Scanner::poll]). One scan at a time: the pass
 //! holds the cadence while one is out, so a look that comes due meanwhile is
-//! taken the pass it lands. A scan past [crate::ostep::STEP_MAX] is
-//! abandoned with its caches, as the card's read is
-//! ([crate::card::worker]).
+//! taken the pass it lands. A scan past [crate::ostep::STEP_MAX] is abandoned
+//! with its caches, as the card's read is ([crate::card::worker]).
 
 use crate::background::BackgroundCache;
 use crate::types::{CiMap, CiSet, CutOff, Entry, Env, JobView, Proc, Seams};
@@ -82,9 +80,8 @@ pub struct ScanOut {
     pub took_ms: u128,
 }
 
-/// [Invoke-ChatOverlayCycle](src/overlay-data.ps1)'s look, the scan part:
-/// the cut-off scan, `Read-ChatqAskState` (the marks over 8 days old
-/// deleted), `Get-ChatRestartCutOffs -Prune`.
+/// The look's scan part: the cut-off scan, the answered marks read (those over
+/// 8 days old deleted), the restart cut-offs read and pruned.
 pub fn scan(mut j: ScanJob) -> ScanOut {
     let t0 = std::time::Instant::now();
     let env = j.env.clone();

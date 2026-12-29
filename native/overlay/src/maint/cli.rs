@@ -6,8 +6,8 @@
 // `--yes`.
 //
 // The answer is JSON lines on stdout, the last the outcome, and an exit code:
-// 0 done, 1 refused, 6 partly done, 64 usage. 3 is never used: rust-port-spec's
-// stand-in reads 3 as "not mine".
+// 0 done, 1 refused, 6 partly done, 64 usage. 3 is never used: it meant "not
+// mine" to rust-port-spec's two-engine launcher, and stays free.
 //
 // The dispatch is here; each verb of the spec's table is parsed here when the
 // step that builds its operation lands. Step 3.1 brings `backup run`, step 4.2
@@ -95,7 +95,7 @@ fn real_child_env(flag: Option<&Path>) -> Result<Env, (String, i32)> {
 /// what it writes, the children it runs, and the plugin step of the token
 /// saver's switch. The real ones are [real_tools]; a test hands a table and a
 /// log, so no verb of a test meets this PC's registry or services, or starts
-/// PowerShell.
+/// `claude`.
 pub struct Tools {
     pub machine: Box<dyn Machine>,
     pub writer: Box<dyn Writer>,
@@ -114,7 +114,7 @@ fn real_tools(env: &Env) -> Tools {
         }),
         writer: Box::new(privacy::SystemWriter),
         runner: Box::new(super::run::System::from_process()),
-        plugin: Box::new(saver::PowerShell),
+        plugin: Box::new(saver::Claude),
     }
 }
 
@@ -745,9 +745,7 @@ mod tests {
     #[test]
     fn hook_saver_exits_1_when_the_step_failed_and_the_choice_stays() {
         let env = fixture("saver-refused");
-        let fake = Rc::new(saver::Fake::new(Err(
-            "the PowerShell step exited 1 with no answer".into(),
-        )));
+        let fake = Rc::new(saver::Fake::new(Err("claude is not on PATH".into())));
         let (lines, code) = go_with(
             &["hook", "saver", "warn"],
             &|r| {

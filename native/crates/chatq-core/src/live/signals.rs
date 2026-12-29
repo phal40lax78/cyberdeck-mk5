@@ -1,13 +1,11 @@
 //! What a delete, an archive or a run writes to data/ for the extension to
-//! read: [Write-ChatReloadRequest](src/chatrm.ps1) and
-//! [Save-ChatRequest](src/chatrm.ps1) with [Read-ChatRequests](src/chatrm.ps1),
-//! moved out of the overlay collector so chatqd can write a run's request
-//! too. Each is the PowerShell's own file, in its own shape, so the
-//! PowerShell side goes on reading it.
+//! read: the reload request ([write_request]) and the signal file's requests
+//! ([save_request], [read_requests]), moved out of the overlay collector so
+//! chatqd can write a run's request too.
 //!
 //! The JSON text differs by engine (Windows PowerShell 5.1 escapes `'`,
-//! `<`, `>` and `&`; this and pwsh 7 do not), so a request is the same as
-//! PowerShell's by its parsed value and its key order, not by its bytes.
+//! `<`, `>` and `&`; this and pwsh 7 do not), so two writers give the same
+//! request by its parsed value and key order, not by its bytes.
 
 use crate::fsx;
 use crate::json::{get, ieq, to_ps_string, truthy};
@@ -27,7 +25,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 /// there and asked again.
 pub const CARRY_MAX: usize = 99;
 pub const CARRY_SECONDS: i64 = 60;
-/// [Open-ChatqLock](src/queue.ps1): tries for this long.
+/// The data lock: tries for this long.
 pub const LOCK_FOR: Duration = Duration::from_secs(3);
 
 /// What [write_reload] is given: a delete's or an archive's request, where
@@ -38,13 +36,12 @@ pub struct Reload<'a> {
     pub cwd: &'a str,
     pub title: &'a str,
     pub busy: bool,
-    /// [Get-ChatCloseTabs](src/chatrm.ps1)'s entries
+    /// the tabs to close, as entries
     pub close_tabs: Vec<Value>,
 }
 
-/// What [write_request] is given: every parameter of
-/// [Write-ChatReloadRequest](src/chatrm.ps1). `busy` and `away` are `None`
-/// for PowerShell's `$null`, "not judged". A string left empty is a
+/// What [write_request] is given: `busy` and `away` are `None`
+/// for "not judged". A string left empty is a
 /// parameter not given. `Default` is all of them not given, so a caller
 /// names only what it passes.
 #[derive(Clone, Debug, Default)]
@@ -101,10 +98,10 @@ pub fn guid() -> String {
     )
 }
 
-/// [Write-ChatReloadRequest](src/chatrm.ps1) for a delete or an archive
-/// (`away` stays null: not judged) to `path`, with [save_request]'s carry
-/// of the few before it. The fields run in the order PowerShell writes
-/// them: id, kind, cwd, title, busy, away, closeTabs when there are any,
+/// The reload request for a delete or an archive (`away` stays null: not
+/// judged) to `path`, with [save_request]'s carry of the few before it. The
+/// fields run in order: id, kind, cwd, title, busy, away, closeTabs when
+/// there are any, at.
 /// at.
 pub fn write_reload(path: &Path, lock: &Path, r: &Reload, now: Instant, zone: Zone, fl: Flavour) {
     let q = Request {
@@ -118,7 +115,7 @@ pub fn write_reload(path: &Path, lock: &Path, r: &Reload, now: Instant, zone: Zo
     write_request(path, lock, &q, now, zone, fl);
 }
 
-/// [Write-ChatReloadRequest](src/chatrm.ps1), the whole of it: id, kind,
+/// The whole of a reload request: id, kind,
 /// cwd, title (always a string), busy, away; with a session id, then
 /// sessionId, home (null when empty), oldProcess (`none` when empty),
 /// hostPids (`host_pids` without its zeros, else `handover_pids` without
@@ -177,7 +174,7 @@ pub fn write_request(path: &Path, lock: &Path, q: &Request, now: Instant, zone: 
     save_request(path, lock, req, now, zone, fl);
 }
 
-/// [Save-ChatRequest](src/chatrm.ps1): the request whole, and under
+/// The request whole, and under
 /// `earlier` the few written just before it, oldest first - at most [CARRY_MAX], none
 /// older than a minute at `now`, none with its id. data/signal.lock is held
 /// from the read to the write, so two writers never drop each other's;
@@ -209,13 +206,13 @@ pub fn save_request(
             o.insert("earlier".into(), Value::Array(keep));
         }
     }
-    // Save-ChatSignal: the extension reads it whole, and JSON.parse takes
+    // the extension reads it whole, and JSON.parse takes
     // no BOM; a failure is no error
     let _ = fsx::save_text(path, &Value::Object(o).to_string());
     drop(held);
 }
 
-/// [Read-ChatRequests](src/chatrm.ps1): a signal file's requests, oldest
+/// A signal file's requests, oldest
 /// first - those under `earlier` that are objects with an id, then the
 /// file's own without it. A file that is not one JSON object is none.
 pub fn read_requests(path: &Path) -> Vec<Value> {
@@ -512,5 +509,57 @@ mod tests {
         drop(held);
         let v: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert!(v.get("earlier").is_none());
+    }
+
+    #[test]
+    fn past_the_carry_the_oldest_go_first_and_the_files_own_is_read_last() {
+        let d = dir("order");
+        let (path, lock) = (d.join("reload.json"), d.join("signal.lock"));
+        let q = Request {
+            kind: "ran",
+            ..Request::default()
+        };
+        let mut written = Vec::new();
+        for _ in 0..CARRY_MAX + 4 {
+            write_request(&path, &lock, &q, Utc::now(), zone(), Flavour::Core);
+            let v: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+            written.push(v["id"].clone());
+        }
+        let read: Vec<Value> = read_requests(&path)
+            .iter()
+            .map(|e| e["id"].clone())
+            .collect();
+        assert_eq!(read, written[3..]);
+    }
+
+    fn asked(id: &str, kind: &str) -> Map<String, Value> {
+        let mut m = Map::new();
+        m.insert("id".into(), id.into());
+        m.insert("kind".into(), kind.into());
+        m.insert("sessionId".into(), "s-1".into());
+        m.insert("at".into(), crate::time::stamp_utc(Utc::now()).into());
+        m
+    }
+
+    #[test]
+    fn a_writer_that_finds_the_lock_held_waits_and_keeps_the_holders_request() {
+        let d = dir("waits");
+        let (path, lock) = (d.join("open-request"), d.join("signal.lock"));
+        let held = fsx::try_lock(&lock).unwrap();
+        let first = asked("first", "open");
+        let text = Value::Object(first.clone()).to_string();
+        let theirs = path.clone();
+        let holder = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            fs::write(theirs, text).unwrap();
+            drop(held);
+        });
+        let second = asked("second", "watch");
+        save_request(&path, &lock, second, Utc::now(), zone(), Flavour::Core);
+        holder.join().unwrap();
+        let v: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        // the watch is the file, the open carried whole under earlier
+        assert_eq!((&v["id"], &v["kind"]), (&"second".into(), &"watch".into()));
+        assert_eq!(v["earlier"], Value::Array(vec![Value::Object(first)]));
     }
 }

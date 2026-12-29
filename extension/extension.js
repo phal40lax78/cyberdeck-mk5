@@ -5,7 +5,7 @@ const path = require('path');
 const os = require('os');
 const cp = require('child_process');
 const setup = require('./setup');
-const { psQuote, windowsPowerShell, lastSaid, readJson: readRequest } = setup;
+const { psQuote, lastSaid, readJson: readRequest } = setup;
 // a new version installed, and every reload chatq asks for, held to the
 // chats this window runs (safe-restart.js)
 const safe = require('./safe-restart');
@@ -30,9 +30,6 @@ const GUID = /^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
 //   judgedMaxAge   the script's away and busy verdict older than this is not
 //                  trusted for acting without asking
 //   verdictTimeout Show it's check, at most
-//   psVerdictTimeout the same check in PowerShell, the fallback: a cold
-//                  powershell.exe and its scripts' load took 15 to 21 s with
-//                  the CPU busy (the rig's T2 and T5, 2026-12-06), past 20 s
 //   commandTimeout a command run from the show queue, at most; 0 is no limit
 //   pickBudget     the picker's titles read before it lists the chats; the
 //                  rest are filled in as they come
@@ -49,8 +46,7 @@ const GUID = /^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
 //                  watcher that died mid-run and wrote nothing more
 //   graceSeconds   Show it's second check waits this long for the chat's
 //                  process to leave by itself, its tab closed, before it
-//                  ends it; the check itself gets 20 s more, or
-//                  psVerdictTimeout more in PowerShell
+//                  ends it; the check itself gets 20 s more
 //   ackWindow      a handover answered later than this after run-state's
 //                  write is not answered at all: the watcher reads answers
 //                  for ChatHandoverAckSeconds (3 s), and this keeps within it
@@ -98,7 +94,7 @@ const GUID = /^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
 const timing = {
     tabPoll: 50,
     retry: 2500, tabSettle: 400, tabRecount: 1500, startupOpen: 2000,
-    openMaxAge: 120000, judgedMaxAge: 20000, verdictTimeout: 20000, psVerdictTimeout: 60000,
+    openMaxAge: 120000, judgedMaxAge: 20000, verdictTimeout: 20000,
     commandTimeout: 15000, pickBudget: 250, labelBudget: 1500, anywayFresh: 60000,
     runPoll: 1000, runCheck: 5000, graceSeconds: 8, ackWindow: 2750, restoreHold: 4000,
     tabHold: 600000, carryWait: 60000, putBackWait: 30 * 60000, restartHold: 30000,
@@ -190,7 +186,7 @@ function log(s) {
 // newest, as it always was - an older extension, or the old
 // chatManagerReload one, reads it so and misses only what it always missed -
 // and the script carries the few it wrote just before under earlier
-// (Save-ChatRequest, src/chatrm.ps1): two requests inside one poll, a
+// (chatq-core's live::signals::save_request): two requests inside one poll, a
 // delete right after a queued run, used to leave the first overwritten
 // unseen. A file from an older script has no earlier, and is one request.
 function requestsOf(file) {
@@ -962,10 +958,9 @@ function hostPidsOf(req) { return Array.isArray(req.hostPids) ? req.hostPids : [
 // writes sdk-cli, so a chat whose first prompt was a pasted screenshot - 64
 // KB of base64 and no entrypoint - fell out of the list after one queued
 // prompt or phone reply, and a new chat chatq started was never in it. The
-// watcher mends a chat as its run ends (Repair-ChatListed in
-// src/live-chats.ps1, the same rule and the same line); these mend what is
-// still out as a chat is opened - one hidden before, or whose run was cut
-// short.
+// watcher mends a chat as its run ends (the same rule and the same line);
+// these mend what is still out as a chat is opened - one hidden before, or
+// whose run was cut short.
 const CLAUDE_SPAN = 65536;
 const SDK_ENTRYPOINTS = new Set(['sdk-cli', 'sdk-ts', 'sdk-py']);
 
@@ -1039,7 +1034,7 @@ async function headAndTail(file) {
 // know (spike S37), carrying the entrypoint of a VS Code panel - the one
 // about to open it. No timestamp: chatq's index takes a chat's last
 // activity from the last one in its tail, and this line is none. Byte for
-// byte Get-ChatListedLine's (src/live-chats.ps1). Pure.
+// byte the line chatqd appends. Pure.
 function listedLine(sid) {
     return JSON.stringify({ type: 'chatq-listed', entrypoint: 'claude-vscode', sessionId: sid }) + '\n';
 }
@@ -1857,8 +1852,7 @@ function reloadAnyway(shownAt, named, except) {
 // pid>.json for as long as its notice is unanswered, and the overlay shows it
 // as a banner with reload and later (the Rust panel: read_reload_pending in
 // native/overlay/collect/src/reloads.rs reads the file, native/overlay/src/
-// model.rs draws the row; the WPF Add-ChatOverlayReload was removed at C5,
-// 1.6.0). The overlay's answer comes back in data/reload-answer/<pid>
+// model.rs draws the row). The overlay's answer comes back in data/reload-answer/<pid>
 // .json: reload is the notice's own button - the same guard, the same Reload
 // anyway - and later takes it off the overlay alone, the notice still up
 // here. The file goes when the last ask is answered, and with the window: a
@@ -2005,10 +1999,10 @@ function sweepPending() {
 // only by its process, so those showed under Recent at best. So the tabs
 // here are listed in data/open-tabs/<this host's pid>.json, { v, pid,
 // started, window, folders, tabs: [{ sessionId, cwd, label, shared? }] }, and the
-// overlay makes a row of each its registry does not have (Read-ChatOpenTabs,
-// src/overlay-data.ps1). folders: the window's workspace folders, in VS
-// Code's order, so a window with no chat still shows its project's name
-// (Read-ChatOpenWindows). A tab carries no session id, only its label, so
+// overlay makes a row of each its registry does not have. folders: the
+// window's workspace folders, in VS
+// Code's order, so a window with no chat still shows its project's name.
+// A tab carries no session id, only its label, so
 // a label's chats are listed only when as many chats among the workspace
 // folders' newest PICK_CAP give it (claudeTabLabel) as Claude tabs here
 // have it: an untitled tab - "Claude Code" - or a label more or fewer
@@ -2032,7 +2026,7 @@ function tabsDir() { return path.join(reloadIo.dir || dataDir(), 'open-tabs'); }
 function tabsFile() { return path.join(tabsDir(), process.pid + '.json'); }
 
 // VS Code tasks: each one that ends gets a file in data/task-alerts/ that
-// the overlay host turns into a done or failed alert (Update-ChatqTaskAlerts).
+// the overlay host turns into a done or failed alert.
 // A file, not a signal: Try restarts the overlay, and the alert must outlive it.
 function taskAlertDir() { return path.join(reloadIo.dir || dataDir(), 'task-alerts'); }
 
@@ -2976,33 +2970,6 @@ async function perform(how, req) {
     return how;
 }
 
-// Show it's check: the script's Show-ChatFresh, which judges the chat and
-// the folder, printing one line of JSON. o, what it is asked:
-//   judgeOnly      judge, and end nothing (-JudgeOnly): the first check, made
-//                  before the chat's tab is closed. Scripts older than it
-//                  take no such switch - PowerShell drops it unread - and end
-//                  the process anyway; they print no "judged":"only"
-//   grace          the second check, the tab closed: the process ended only
-//                  if it has not left by itself within this many seconds
-//   hostPid        ... and only one of this window's
-//   startedBefore  ... started before this (ISO): a tab the first open made
-//                  has a process of its own, which is never ended
-function verdictCommand(script, req, o) {
-    if (!isGuid(req.sessionId)) throw new Error('not a session id: ' + req.sessionId);
-    const x = o || {};
-    let cmd = "$env:CHATQ_OVERLAY='1'; . " + psQuote(script) + '; $r = @(Show-ChatFresh -Via button -SessionId ' +
-        psQuote(req.sessionId) + ' -Cwd ' + psQuote(req.cwd || '');
-    if (req.home) cmd += ' -ConfigDir ' + psQuote(req.home);
-    if (x.judgeOnly) cmd += ' -JudgeOnly';
-    if (x.grace > 0) cmd += ' -GraceSeconds ' + Math.floor(x.grace);
-    if (Number.isInteger(x.hostPid) && x.hostPid > 0) cmd += ' -HostPid ' + x.hostPid;
-    if (x.startedBefore) cmd += ' -StartedBefore ' + psQuote(x.startedBefore);
-    cmd += ')[-1]; [Console]::Out.WriteLine((ConvertTo-ChatFreshVerdict $r))';
-    const enc = Buffer.from(cmd, 'utf16le').toString('base64');
-    const exe = process.platform === 'win32' ? windowsPowerShell() : 'pwsh';
-    return [exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', enc]];
-}
-
 const OLD = ['none', 'ended', 'live', 'held', 'other', 'kept'];
 // the last line that is JSON, with every field the right type - else null
 function parseVerdict(stdout) {
@@ -3015,19 +2982,19 @@ function parseVerdict(stdout) {
     return o;
 }
 
-// o: as verdictCommand takes it. A check given a grace gets it on top of
-// its own time.
-//
-// On Windows the check is first asked of chatq-overlay.exe --show-it, which
-// prints the same line with no PowerShell started. PowerShell is the fallback
-// and the check goes straight to it where the native one is never tried:
-//   CHATQ_SHOWIT=ps  read from the extension host's environment, so it takes
-//                    effect after VS Code restarts with it set
-//   an exit 101      an exe from before --show-it ("unknown argument"): kept
-//                    for this extension host's life, so no spawn per click
+// The check is chatq-overlay --show-it, which prints one JSON line and starts
+// no PowerShell. o, what it is asked:
+//   judgeOnly      judge, and end nothing (--judge-only): the first check,
+//                  made before the chat's tab is closed
+//   grace          the second check, the tab closed: the process ended only
+//                  if it has not left by itself within this many seconds
+//   hostPid        ... and only one of this window's
+//   startedBefore  ... started before this (ISO): a tab the first open made
+//                  has a process of its own, which is never ended
+// A check given a grace gets it on top of its own time. No answer - no
+// program, a blocked or older one, a failure - is null, and the request's own
+// verdict stands.
 let extensionPath = '';
-let showItExe101 = false;
-
 function showItArgs(req, o) {
     const x = o || {};
     const a = ['--show-it', '--root', toolFolder(), '--sid', req.sessionId];
@@ -3043,56 +3010,35 @@ function showItArgs(req, o) {
 
 function getVerdict(req, file, o) {
     if (!isGuid(req.sessionId)) { log('not a session id: ' + req.sessionId); return Promise.resolve(null); }
+    const platform = process.platform;
+    if (platform !== 'win32' && platform !== 'darwin') { log('Show it check: Windows and Mac only for now'); return Promise.resolve(null); }
+    const unrun = (why, at, code, detail) => {
+        log('Show it check failed: ' + detail);
+        const said = setup.notRun(why, at, platform, code);
+        if (said && setup._firstSaid(why, platform)) vscode.window.showWarningMessage(said);
+    };
     const grace = o && o.grace > 0 ? o.grace * 1000 : 0;
     const ms = grace ? grace + 20000 : timing.verdictTimeout;
-    // PowerShell's own limit: under load its start alone outran native's 20 s
-    const msPs = grace + timing.psVerdictTimeout;
-    const viaPowerShell = (why) => {
-        log('Show it check: PowerShell (' + why + ')');
-        const script = path.join(path.dirname(path.dirname(file)), 'Chat-Session-Agent-Mk5.ps1');
-        let exe, args;
-        try { [exe, args] = verdictCommand(script, req, o); } catch (e) { log(e.message); return Promise.resolve(null); }
-        return new Promise(resolve => {
-            cp.execFile(exe, args, { timeout: msPs, windowsHide: true }, (err, stdout) => {
-                if (err) log('Show it check failed: ' + err.message);
-                resolve(parseVerdict(stdout));
-            });
-        });
-    };
-    let why = '', native = null;
-    if (String(process.env.CHATQ_SHOWIT || '').trim().toLowerCase() === 'ps') why = 'CHATQ_SHOWIT=ps';
-    else if (process.platform !== 'win32') why = 'not win32';
-    else if (showItExe101) why = 'exe exited 101 before';
-    else {
-        native = skins._exeFor(extensionPath, toolFolder());
-        if (!native) why = 'no exe';
-    }
-    if (why) return viaPowerShell(why);
-    const judgeOnly = !!(o && o.judgeOnly);
-    return new Promise(resolve => {
-        cp.execFile(native, showItArgs(req, o), { timeout: ms, windowsHide: true }, (err, stdout) => {
-            // The check's one "Show it check:" line; a failure's detail may follow
-            // it as a line of its own ("Show it check failed:"), never as a second check line.
-            const done = (v, detail) => { log('Show it check: native'); if (detail) log('Show it check failed: ' + detail); resolve(v); };
-            if (!err) {
-                const v = parseVerdict(stdout);
-                // exit 0 with no verdict: a judge-only call ended nothing, so PowerShell may judge
-                return !v && judgeOnly ? resolve(viaPowerShell('no verdict')) : done(v);
-            }
-            if (err.killed) return done(null, 'native timed out');
-            if (err.code === 101) showItExe101 = true;
-            if (err.code === 3) return done(null, 'native exit 3');
-            // Only a real spawn failure proves the exe never ran: a string errno
-            // (ENOENT, EACCES), no signal, and not Node's own ERR_* (a maxBuffer
-            // overrun kills a child that may have ended a process). A signal or a
-            // null code is the child dying, not failing to start.
-            const spawnFailed = typeof err.code === 'string' && !err.signal && !/^ERR_/.test(err.code);
-            const why2 = spawnFailed ? 'spawn ' + err.code : 'exit ' + (typeof err.code === 'number' ? err.code : err.signal || err.code || 'unknown');
-            // a grace call may have ended the process: only these prove it did not
-            if (judgeOnly || spawnFailed || err.code === 2 || err.code === 101) return resolve(viaPowerShell(why2));
-            done(null, 'native ' + why2);
-        });
+    const run = (exe) => new Promise(resolve => {
+        const answered = (err, stdout) => {
+            if (!err) { log('Show it check: native'); return resolve(parseVerdict(stdout)); }
+            // 101: an exe from before --show-it ("unknown argument")
+            const why = err.code === 101 ? 'old' : setup._cliWhy(err);
+            const said = err.killed ? 'timed out' : 'exit ' + (err.code !== undefined && err.code !== null ? err.code : err.signal || 'unknown');
+            unrun(why, exe, err.code, said);
+            resolve(null);
+        };
+        try { cp.execFile(exe, showItArgs(req, o), { timeout: ms, windowsHide: true }, answered); }
+        catch (e) { answered(e, ''); }
     });
+    const none = (why, at, code) => { unrun(why, at, code, 'no program'); return Promise.resolve(null); };
+    // Windows: the extension's own payload's first (skins.exeFor). A Mac's
+    // payload has no exec bit, so the tool folder's alone
+    if (platform === 'win32') {
+        const exe = skins._exeFor(extensionPath, toolFolder());
+        return exe ? run(exe) : none('missing', setup._nativeOf(toolFolder(), 'panel', platform).expected);
+    }
+    return setup._nativeUse(toolFolder(), 'panel', platform).then(use => use.exe ? run(use.exe) : none(use.why, use.expected, use.code));
 }
 
 // The outcomes of a check that judged the chat. Any other - missing, bad -
@@ -3516,7 +3462,7 @@ async function closeTabsHere(req, entries) {
 // A chat's tab that no open-tabs entry names for sure - its label is shared
 // with another chat, so openTabChats left it out or marked it shared - is
 // closed by asking: the script
-// (remove::ask_close, Request-ChatTabClose) writes data/close-request to the
+// (remove::ask_close) writes data/close-request to the
 // windows whose open-tabs labels hold the chat's label, and waits for each
 // window's data/close-ack/<pid>.json. The window reveals the chat's own panel
 // with editor.open(sessionId) - which Claude Code answers by showing the
@@ -3901,8 +3847,8 @@ async function openNew(req) {
 // --- a queued prompt's run, where the chat's tab was -------------------------
 // The watcher says where each of its runs is in the job's own file,
 // data/run-states/<jobId>.json, and in the slot data/run-state, which holds
-// the last write of any job for older windows (Write-ChatRunState,
-// src/chatrm.ps1; one entry a job, readRunStates): 'handover' - it is about to run into
+// the last write of any job for older windows (one entry a job,
+// readRunStates): 'handover' - it is about to run into
 // a chat a window here holds on an idle process, and waits a moment for that
 // window to answer (data/run-ack/<its pid>.json) and close the chat's tab -
 // then 'running', then 'ended', whatever the outcome. A run beside a live
@@ -3914,7 +3860,7 @@ async function openNew(req) {
 
 const HANDOVER_KEY = 'chatManager.handovers';
 const WATCH_TYPE = 'chatManager.watch';
-// a job's id, as New-ChatqJobSlot makes it: the only thing of run-state's or
+// a job's id, as the queue makes it: the only thing of run-state's or
 // a request's that ever becomes part of a path here
 const JOB_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
 function validJobId(id) { return typeof id === 'string' && JOB_ID.test(id); }
@@ -3936,7 +3882,7 @@ function readRunStateFile(file) {
 // A job's own file or the slot, the later by its at: the slot replaces the
 // file only where it is later (a run's end the slot has since lost to another
 // job's write is still the file's; an older watcher writes only the slot).
-// Read-ChatRunState's rule. Either may be null.
+// Either may be null.
 function laterState(own, slot) {
     if (!slot) return own;
     if (!own) return slot;
@@ -3948,8 +3894,8 @@ function laterState(own, slot) {
 function jobKey(id) { return String(id).toLowerCase(); }
 
 // Every job's run-state: data/run-states/*.json by name, then the slot
-// data/run-state, one entry for each job (jobKey) - Read-ChatRunState with
-// no -JobId. A job whose file went (pruned a day after its end) is gone,
+// data/run-state, one entry for each job (jobKey). A job whose file went
+// (pruned a day after its end) is gone,
 // unless the slot still names it. Deferred: DEFERRED.md "The legacy run-state slot".
 function readRunStates() {
     const by = new Map();
@@ -3966,7 +3912,7 @@ function readRunStates() {
 }
 
 // One job's run-state, or null for none: its own file, else the slot if it
-// names the job (Read-ChatRunState -JobId), the later of the two.
+// names the job, the later of the two.
 function readRunState(jobId) {
     if (!validJobId(jobId)) return null;
     const slot = readRunStateFile(runStateFile());
@@ -4052,16 +3998,25 @@ function writeAck(rs, answer, why) {
     catch (e) { log('handover: ' + f + ' could not be written: ' + (e && e.message)); }
 }
 
-// a command of the scripts, run through the tool folder's loader as
-// overlayAutoStart runs one - so the tests stand in for PowerShell. null
-// where there is no loader or no PowerShell.
-async function psRun(cmd) {
-    const io = module.exports._overlayIo;
-    const loader = path.join(toolFolder(), setup.LOADER);
-    if (!io.exists(loader)) { log('no ' + loader + ', so not run: ' + cmd); return null; }
-    const exe = io.powershell(io.platform());
-    if (!exe) { log('no PowerShell found, so not run: ' + cmd); return null; }
-    return setup._runPs(exe, loader, cmd, 60000, log);
+// one word of chatq-cli on the tool folder (setup.askCli)
+function askCli(args, ms) {
+    return setup._askCli(toolFolder(), args, { platform: module.exports._overlayIo.platform(), timeout: ms });
+}
+
+// What a program that cannot do what was asked says of itself - missing,
+// blocked or older - for a call made with no click: once a cause a window
+// (setup.firstSaid). Else nothing, and the caller's own log stands.
+function sayNotRun(r) {
+    const platform = module.exports._overlayIo.platform();
+    const said = setup.notRun(r.why, r.exe, platform, r.code);
+    if (said && setup._firstSaid(r.why, platform)) vscode.window.showWarningMessage(said);
+}
+
+// The same for a click, which is answered each time: '' for no such sentence.
+function clickNotRun(r, platform) {
+    const said = setup.notRun(r.why, r.exe, platform, r.code);
+    if (said) setup._firstSaid(r.why, platform);
+    return said;
 }
 
 function besideColumn() { return vscode.ViewColumn && vscode.ViewColumn.Beside !== undefined ? vscode.ViewColumn.Beside : -2; }
@@ -4086,7 +4041,7 @@ function runOf(rs) { return String((rs && (rs.handoverId || rs.id)) || ''); }
 
 // Is the handover rs still the one the watcher waits on? The job's
 // run-state read again: it moves on once the watcher stops listening - after
-// ChatHandoverAckSeconds (src/core.ps1), 3 s from its write - and runs
+// timing.ackWindow's 3 s from its write - and runs
 // beside the tab or puts the job back. It may stay 'handover' a while after
 // that, while the watcher judges the chat again, so an answer later than
 // timing.ackWindow from the write counts as late too: nobody reads it.
@@ -4186,14 +4141,6 @@ async function handoverAnswer(context, rs) {
 // window's 'in-use' for its tab in front. Both are one wait, the same back-off.
 const TAB_WAITS = ['in-use', 'turn'];
 
-// The command that clears a job's in-use wait and pokes the watcher: what
-// a turn's end (leftTabs) runs.
-function clearWaitPs(jobId) {
-    return '$j = Find-ChatqJob ' + psQuote(jobId) + " -Exact; if ($j -and $j.state -eq 'queued' -and [string](Get-ChatField $j 'deferWhy') -in 'in-use', 'turn') { " +
-        "Set-ChatqProp $j 'deferUntil' $null; Save-ChatqJob $j; Request-ChatqWatcher -Wake poke | Out-Null; [Console]::Out.WriteLine('handover: now') } " +
-        "else { [Console]::Out.WriteLine('handover: not waiting') }";
-}
-
 // One look timing.leftSettle after a wait began or the tabs or the window
 // changed, in place of any asked for before: the watcher has by then written
 // the wait this clears.
@@ -4233,17 +4180,14 @@ function leftTabs() {
     if (again) settleLeft();
 }
 
-// The poke of leftTabs. One that fails - no PowerShell, a timeout, no answer
-// line - is tried again up to timing.pokeRetries times, timing.pokeRetry
-// apart, and only while the job still waits for its tab: else the job waits
-// out its deferUntil.
+// The poke of leftTabs: chatq-cli hand-over, which clears the job's in-use
+// wait and asks the watcher. One that fails - a timeout, no answer - is tried
+// again up to timing.pokeRetries times, timing.pokeRetry apart, and only
+// while the job still waits for its tab: else the job waits out its
+// deferUntil. No program, or one that cannot do it, is not tried again.
 function pokeWatcher(jobId, rs, tried) {
     const say = s => log('handover ' + String(rs.sessionId || '').slice(0, 8) + ' (' + seqOf(rs) + '): ' + s);
-    psRun(clearWaitPs(jobId)).then(r => {
-        if (r && r.ok && lastSaid(r.stdout, /^handover: /)) return;
-        throw new Error('no answer');
-    }).catch(e => {
-        say('the ask failed: ' + (e && e.message));
+    const later = () => {
         if (tried >= timing.pokeRetries) { say('not asked again - the job waits out its deferUntil'); return; }
         const tm = setTimeout(() => {
             const job = readJob(jobId);
@@ -4252,7 +4196,12 @@ function pokeWatcher(jobId, rs, tried) {
             pokeWatcher(jobId, rs, tried + 1);
         }, timing.pokeRetry);
         if (tm.unref) tm.unref();
-    });
+    };
+    askCli(['hand-over', '--job', jobId], 60000).then(r => {
+        if (!r.why) { say(r.json.word === 'now' ? 'its wait is cleared' : 'it was not waiting'); return; }
+        say('the ask failed: ' + r.detail);
+        if (r.why === 'timeout' || r.why === 'failed') later();
+    }).catch(e => { say('the ask failed: ' + (e && e.message)); later(); });
 }
 
 // A run beside the chat's view here: 'background' - no handover, since a
@@ -4316,14 +4265,14 @@ function updateRunItem(runs) {
 
 // --- the queue, in the status bar ---------------------------------------------
 // How many prompts are queued and when the next one sends: the "sends" of
-// chatqlist and the board (Get-ChatqEta, src/alerts.ps1), cut to the first.
+// chatqlist and the board, cut to the first.
 // Looked at on the run-state timer (timing.runCheck), from data/ alone:
 // each job file read again only when it changed, and data/state.json,
 // the watcher's own view of the lanes' limits and overloads.
 
 function stampOf(s) { const t = Date.parse(s || ''); return Number.isFinite(t) ? t : null; }
 
-// Get-ChatqBlocks: each lane's limit or overload, by lane, from the saved
+// Each lane's limit or overload, by lane, from the saved
 // state - only while its watcher runs and is not just listening for phone
 // replies, whose view of the limits is hours stale. Where the watcher does
 // not run nothing sends anyway, and chatqlist's scan of the limits is
@@ -4340,14 +4289,14 @@ function queueBlocks(state, watcherUp, now) {
 }
 
 // The N the watcher runs with: data/state.json's slots, a whole number 1 to 999,
-// which is no limit (board::NO_CAP), else 1 (Get-ChatqSlots, board::slots). The PowerShell watcher writes none.
+// which is no limit (board::NO_CAP), else 1 (board::slots).
 function slotsOf(state) {
     const n = state && state.slots;
     return Number.isInteger(n) ? Math.min(999, Math.max(1, n)) : 1;
 }
 
 // A job's chat: its lane and sessionId, lowercased; null with no session, which
-// shares no chat (Get-ChatqChatKey, board::chat_key).
+// shares no chat (board::chat_key).
 function chatKeyOf(j) {
     const sid = j && j.sessionId ? String(j.sessionId) : '';
     if (!sid) return null;
@@ -4366,7 +4315,7 @@ function queueBehind(chain, slots, chat) {
 // The providers a job can name (provider.rs, $script:ChatProviders), as an outage says each.
 const PROVIDER_NAMES = new Map([['claude', 'Claude'], ['codex', 'Codex'], ['antigravity', 'Antigravity'], ['copilotcli', 'Copilot CLI']]);
 // What a job put off waits for, where its deferUntil is only its next look:
-// Format-ChatqDeferWhy's words (src/alerts.ps1), the "since" left off
+// the board's words for a deferral, the "since" left off
 const DEFER_WORDS = { 'in-use': 'waits for you to leave its tab', turn: "waits for its chat's turn to end", background: 'waits for a background command', 'codex-held': "held by VS Code's Codex extension - reload its window", 'antigravity-held': 'open in another Antigravity session - close it there', 'copilotcli-held': 'the chat is open in Copilot CLI' };
 // Those words for a job's deferWhy: none for busy and auto-continue's vscode
 // hold, whose time says it; a word this version does not know, with the word
@@ -4380,9 +4329,9 @@ function deferWords(why) {
 // time), 'waits' (no time: words, what the first one waits for), or 'back'
 // (every one waits on an overload; who: the provider that is down -
 // 'Claude', 'Codex', 'Antigravity', 'Copilot CLI', or those joined by "and" - as
-// Get-ChatqEta names a Codex lane's outage Codex's). A job's wait is its lane's limit's end
+// the board names a Codex lane's outage Codex's). A job's wait is its lane's limit's end
 // and a minute, its notBefore, and a deferUntil or retryAt still ahead -
-// the latest of them, as Get-ChatqEta has it; and where that latest is a
+// the latest of them; and where that latest is a
 // deferUntil for a tab in use or a background command, the board gives
 // its words instead of a time, so no time is taken from it here. A time
 // beats words: it is a send, and theirs is only a look. `slots`: the N the
@@ -4476,7 +4425,7 @@ function readQueue() {
 }
 
 // Is the watcher running? It holds data/watcher.lock open for its whole
-// life (Test-ChatqWatcherAlive, src/alerts.ps1); a Mac's lock is only
+// life, so that lock is what is tried; a Mac's lock is only
 // advisory, so there the pid it saved in data/state.json answers instead.
 function watcherUp(state) {
     const io = module.exports._overlayIo;
@@ -4987,18 +4936,21 @@ async function onWatchMessage(v, m) {
 }
 
 // Cancel: asked in a modal of VS Code's own - a webview shows no confirm() -
-// then Stop-ChatqJobRun, through the loader, as the console's Stop does: a
-// cancel file the run reads within seconds. The job file says the rest.
+// then chatq-cli job-stop, as the console's Stop does: a cancel file the run
+// reads within seconds. The job file says the rest.
 async function cancelRun(v) {
     const job = readJob(v.jobId) || { seq: '?', title: v.title };
     const go = 'Stop the run';
     const pick = await vscode.window.showWarningMessage(texts.cancelAsk(job), { modal: true }, go);
     if (pick !== go) return 'kept';
-    const r = await psRun('$j = Find-ChatqJob ' + psQuote(v.jobId) + " -Exact; if ($j) { [Console]::Out.WriteLine('stop: ' + (Stop-ChatqJobRun $j)) } else { [Console]::Out.WriteLine('stop: no such job') }");
-    const said = lastSaid(r && r.stdout, /^stop: /);
-    log('watch ' + v.jobId + ': Cancel - ' + (said || 'no answer'));
-    if (!said) { vscode.window.showWarningMessage(texts.cancelFailed(job)); return 'failed'; }
-    return said.slice('stop: '.length);
+    const r = await askCli(['job-stop', '--job', v.jobId], 60000);
+    const said = !r.why && typeof r.json.said === 'string' ? r.json.said : '';
+    log('watch ' + v.jobId + ': Cancel - ' + (said || r.detail || 'no answer'));
+    if (!said) {
+        vscode.window.showWarningMessage(clickNotRun(r, module.exports._overlayIo.platform()) || texts.cancelFailed(job));
+        return 'failed';
+    }
+    return said;
 }
 
 // Open chat, once the run is over: the chat in the view's place, loaded
@@ -5088,7 +5040,7 @@ function claudeHome() {
     return d ? expandHome(d) : path.join(os.homedir(), '.claude');
 }
 
-// Get-ChatSlug (src/core.ps1): the folder's whole path, every character that
+// Claude Code's slug of a folder: the folder's whole path, every character that
 // is not a letter or digit a dash. A drive's root keeps its slash. Pure.
 function chatSlug(p) {
     let s = String(p || '').replace(/[\\/]+$/, '');
@@ -5131,12 +5083,12 @@ async function listChats(home, folders, cap) {
     return out.slice(0, cap === undefined ? PICK_CAP : cap);
 }
 
-// Test-ChatNoise (src/core.ps1): a prompt that is machinery, not typed. Pure.
+// A prompt that is machinery, not typed. Pure.
 function isNoise(t) {
     return t.startsWith('<') || t.startsWith('Caveat') || /system-reminder/i.test(t) || /^\[Request interrupted/i.test(t);
 }
 
-// Format-ChatTitle (src/core.ps1): one line, cut at 60 characters. Pure.
+// A chat's title: one line, cut at 60 characters. Pure.
 function formatTitle(text, width) {
     const w = width || 60;
     if (!text) return '(empty)';
@@ -5168,7 +5120,7 @@ function lastRecord(text, type, field) {
     return '';
 }
 
-// Read-ClaudePrompt (src/providers.ps1): a user record's text, as typed,
+// A user record's text, as typed,
 // one line - else '' for a tool result, a meta record or noise. Pure.
 function readPrompt(line) {
     if (line.includes('"tool_result"') || line.includes('"isMeta":true') || /system-reminder/i.test(line)) return '';
@@ -5214,7 +5166,7 @@ async function readSidecar(dir, sid) {
 // custom-title record, or the sidecar beside it), else its ai-title, else
 // the first prompt typed - '' for none. Each record is looked for in the
 // last 256 KB, newest first, and where the tail has none of that kind, in
-// the first 256 KB - as the index's Describe (src/providers.ps1) does, so a
+// the first 256 KB - as chatq's index does, so a
 // large chat renamed early reads the same here and in chatfind. The prompt
 // is looked for in the first 256 KB; a file of no more is read once, and
 // the head of a larger one only when something is looked for there. { skip }
@@ -5362,56 +5314,36 @@ function readRegistry(home, now) {
 }
 
 // --- a registry entry's process, as the OS has it ----------------------------
-// What node cannot read of another process: when it started, and its
-// parent. On Windows one Windows PowerShell asks CIM (Win32_Process) for
-// every pid at once - about a second, for any number; wmic is gone from
-// Windows 11, and tasklist knows neither - and each answer is kept
-// timing.procFresh by pid, so the picker and the pick after it ask once.
-// Elsewhere nothing is asked and nothing known: the registry is taken as
-// entryLive has it. Replaced by the tests: they never start PowerShell.
+// What node cannot read of another process: when it started, and its parent.
+// On Windows chatq-cli procs takes one process snapshot for every pid at
+// once, and each answer is kept timing.procFresh by pid, so the picker and
+// the pick after it ask once. Elsewhere nothing is asked and nothing known:
+// the registry is taken as entryLive has it. Replaced by the tests.
 const procIo = {
     platform: () => process.platform,
-    // the script's output, '' where it did not run to its end
-    run: (script, ms) => new Promise(resolve => {
-        try {
-            cp.execFile(windowsPowerShell(), ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
-                { timeout: ms, windowsHide: true, maxBuffer: 1 << 20 }, (err, out) => resolve(err ? '' : String(out || '')));
-        } catch (e) { resolve(''); }
+    // the pids' answers, { "<pid>": { start, ppid, ... } }; null where there
+    // is none
+    run: (pids, ms) => setup._askCli(toolFolder(), ['procs', '--pids', pids.join(',')], { platform: 'win32', timeout: ms }).then(r => {
+        if (r.why) { log('processes: ' + r.detail); return null; }
+        return r.json.procs || null;
     })
 };
 
-// One line per process that is there, its fields split by | - which no
-// process name holds, a Windows file name never does: its pid, its start
-// as a FILETIME - the registry's procStart - its parent's pid and start,
-// its name, and its parent's name as Get-Process has it ("Code"). A parent
+// That answer by pid. FILETIMEs stay strings: they are past 2^53. A parent
 // that is gone, or not this user's to read, starts at 0 and has no name.
 // Pure.
-function procScript(pids) {
-    const filter = pids.map(p => 'ProcessId=' + p).join(' OR ');
-    return "$ErrorActionPreference = 'SilentlyContinue'\n" +
-        "foreach ($p in @(Get-CimInstance Win32_Process -Filter '" + filter + "')) {\n" +
-        "  $st = if ($p.CreationDate) { $p.CreationDate.ToFileTimeUtc() } else { 0 }\n" +
-        "  $pp = Get-Process -Id ([int]$p.ParentProcessId)\n" +
-        "  $ps = 0; $pn = ''\n" +
-        "  if ($pp) { $pn = [string]$pp.ProcessName; try { $ps = $pp.StartTime.ToFileTimeUtc() } catch { $ps = 0 } }\n" +
-        "  [Console]::Out.WriteLine(('proc|{0}|{1}|{2}|{3}|{4}|{5}' -f $p.ProcessId, $st, $p.ParentProcessId, $ps, $p.Name, $pn))\n" +
-        "}\n";
-}
-
-// procScript's lines, by pid. FILETIMEs stay strings: they are past 2^53.
-// Pure.
-function parseProcs(text) {
+function parseProcs(procs) {
     const out = new Map();
-    for (const line of String(text || '').split(/\r?\n/)) {
-        const m = /^proc\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([^|]+)\|([^|]*)$/.exec(line.trim());
-        if (m) out.set(Number(m[1]), { start: m[2], ppid: Number(m[3]), parentStart: m[4], name: m[5], parentName: m[6] });
+    for (const [pid, p] of Object.entries(procs || {})) {
+        if (!p || typeof p.name !== 'string' || !p.name || !/^\d+$/.test(p.start)) continue;
+        out.set(Number(pid), { start: p.start, ppid: Number(p.ppid), parentStart: String(p.parentStart), name: p.name, parentName: String(p.parentName || '') });
     }
     return out;
 }
 
 // pid -> { at, f }: f null for a pid asked about that was not there. One
 // look at a time is asked for: a pick while the picker's own look is out
-// waits for that one rather than start a second PowerShell.
+// waits for that one rather than start a second program.
 const procSeen = new Map();
 let procAsking = null;
 // Deferred: DEFERRED.md "The picker's window, off Windows and by label"
@@ -5439,7 +5371,7 @@ async function procFacts(pids, now) {
     if (procAsking && ask.every(p => procAsking.pids.has(p))) { await procAsking.done; return keep(); }
     const asking = { pids: new Set(ask), done: null };
     asking.done = (async () => {
-        const got = parseProcs(await io.run(procScript(ask), timing.procTimeout));
+        const got = parseProcs(await io.run(ask, timing.procTimeout));
         // none at all is a query that failed, or pids all gone since: either
         // way nothing is kept, and entryLive's answer stands
         if (!got.size) { log('processes ' + ask.join(',') + ': their start and parent could not be read'); return; }
@@ -5452,9 +5384,8 @@ async function procFacts(pids, now) {
 
 function ftMs(ft) { return Number(BigInt(ft) / 10000n) - 11644473600000; }
 
-// Is the process an entry's pid names now still that entry's? The rules of
-// Test-ChatqSessionAlive (src/live-chats.ps1) and Test-ChatqClaudeProcess
-// (src/watcher.ps1): a claude or node, started when procStart says - to
+// Is the process an entry's pid names now still that entry's? The rules are:
+// a claude or node, started when procStart says - to
 // 3 s, where it is a FILETIME, as on Windows - and never more than 10 s
 // after startedAt. A start not read (0) says nothing. Pure.
 function startFits(o, f) {
@@ -5473,7 +5404,7 @@ function startFits(o, f) {
 
 // Which window a VS Code panel's process is in: its parent is the
 // extension host of the window that started it, as the script's hostPids
-// has it (S30, Test-ChatVsCodeOwned in src/live-chats.ps1) - 'here' where
+// has it (S30) - 'here' where
 // that is this extension's host, 'window' for another Code that is still
 // there, '' where it cannot be told: not a VS Code panel, a start not read,
 // a parent of another name, or one that started after the process did -
@@ -5525,8 +5456,7 @@ function hostsOf(entries) {
 }
 
 // A chat another window holds, handed to it through data/open-request as
-// the overlay's open chip hands one (Write-ChatOpenRequest,
-// src/chatrm.ps1): the same fields, and hostPids its windows, so only they
+// the overlay's open chip hands one: the same fields, and hostPids its windows, so only they
 // act on it. There it is openTab's: its tab brought forward, or - working
 // outside the tabs - said, and never a second copy. The chip's own file, so
 // a chip's click within the same 2 s poll replaces it, as one click
@@ -5569,7 +5499,7 @@ function chatState(entries) {
     return 'open';
 }
 
-// Get-ChatAge (src/core.ps1). Pure.
+// A chat's age in words, as chatq's lists show it. Pure.
 function ageText(ms) {
     const s = ms / 1000;
     if (s < 60) return 'now';
@@ -5898,12 +5828,12 @@ function runSetup(context, force, onReady) {
     return settingUp;
 }
 
-// Test-ChatqLockHeld (src/alerts.ps1), in node. The overlay holds
+// Whether the overlay's lock is held, tried from node. The overlay holds
 // data/overlay.lock open with no sharing for its whole life, and the OS lets
 // go of it even when the process dies hard, so a lock that cannot be opened
 // is held - EBUSY on Windows, EPERM or the like elsewhere. Missing, or opened
 // and closed again, nobody holds it. On a Mac that lock is only advisory and
-// always opens here; Start-ChatOverlayAuto looks again, and says running.
+// always opens here; chatoverlay's start looks again, and says running.
 function lockHeld(file) {
     let fd;
     try { fd = fs.openSync(file, 'r+'); }
@@ -5913,27 +5843,12 @@ function lockHeld(file) {
 }
 
 // Everything startOverlay reads of the machine, replaced by the tests.
-// powershell: Windows PowerShell's own path on Windows, never setup's
-// hosts(), whose look on PATH for pwsh is a where.exe of up to 5 s, run
-// synchronously, on every activation; elsewhere pwsh, as hosts() finds it -
-// once for the host's life: a reload's wait asks every 25 s, and each look
-// would hold every extension of the window. One installed later is found
-// after the next reload.
-let pwshFound;
 const overlayIo = {
     platform: () => process.platform,
     readFile: (f) => fs.readFileSync(f, 'utf8'),
     exists: (f) => fs.existsSync(f),
     lockHeld,
-    later: (fn, ms) => { const t = setTimeout(fn, ms); if (t && t.unref) t.unref(); },
-    powershell: (platform) => {
-        if (platform !== 'win32') {
-            if (pwshFound === undefined) pwshFound = setup._hosts()[0] || null;
-            return pwshFound;
-        }
-        const ps = windowsPowerShell();
-        return module.exports._overlayIo.exists(ps) ? ps : null;
-    }
+    later: (fn, ms) => { const t = setTimeout(fn, ms); if (t && t.unref) t.unref(); }
 };
 
 // The overlay, started with the window. data/config.json's overlay.autoStart
@@ -5941,12 +5856,11 @@ const overlayIo = {
 // file or key reads as the default: on for Windows, off on a Mac, where the
 // panel is untested. A config.json there that cannot be read, or does not
 // parse, reads as off: it may be the one that turned the overlay off. Once
-// per activation: only a start that ran PowerShell counts, so a look made
-// before the setup had put the loader in place does not use it up. The
-// script's Start-ChatOverlayAuto has the last word, printed as one of
-// started, running, off or failed; the checks here only spare a PowerShell
-// where the answer is known. PowerShell is run through setup's exports, so
-// the tests can stand in for it. Never throws: what went wrong is logged.
+// per activation: only a start that ran the program counts, so a look made
+// before the setup had put the loader in place does not use it up.
+// chatq-cli overlay-auto has the last word, one of started, running, off or
+// failed; the checks here only spare a process where the answer is known.
+// Never throws: what went wrong is logged.
 const overlayStarted = new WeakSet();
 async function startOverlay(context) {
     try {
@@ -5975,15 +5889,14 @@ async function startOverlay(context) {
         const loader = path.join(folder, setup.LOADER);
         if (!io.exists(loader)) { log('overlay: no ' + loader + ', so not started'); return 'no loader'; }
         if (io.lockHeld(path.join(folder, 'data', 'overlay.lock'))) { log('overlay: running'); return 'running'; }
-        const exe = io.powershell(platform);
-        if (!exe) { log('overlay: no PowerShell found'); return 'failed'; }
         // marked before the await: a second call while this one runs finds it
         overlayStarted.add(context);
         const startedAt = Date.now();
-        const r = await setup._runPs(exe, loader, 'Start-ChatOverlayAuto', 60000, log);
-        const said = lastSaid(r && r.stdout, /^(started|running|off|failed)$/) || 'failed';
-        log('overlay: ' + said);
-        if (platform === 'win32' && (said === 'started' || said === 'failed')) watchBlocked(path.join(folder, 'data', 'logs', 'overlay.log'), startedAt);
+        const r = await askCli(['overlay-auto'], 60000);
+        const said = !r.why && /^(started|running|off|failed)$/.test(r.json.result) ? r.json.result : 'failed';
+        log('overlay: ' + said + (r.why ? ' - ' + r.detail : ''));
+        if (r.why) sayNotRun(r);
+        else if (platform === 'win32' && (said === 'started' || said === 'failed')) watchBlocked(path.join(folder, 'data', 'logs', 'overlay.log'), startedAt);
         return said;
     } catch (e) {
         log('starting the overlay failed: ' + ((e && e.message) || e));
@@ -5992,14 +5905,12 @@ async function startOverlay(context) {
 }
 
 // Smart App Control (or another App Control for Business policy) refuses
-// to load the unsigned chatq-overlay.exe, so no Rust code runs to say so:
-// the hidden PowerShell that started it writes Windows' own words into
-// overlay.log ("An Application Control policy has blocked this file") and
-// tries again, and nothing on screen said anything. This side reads that
-// line - it is JavaScript and never blocked - and says it once per window.
-// Windows' message is matched as Windows (English UI) writes it. The exe's
-// own launcher (--launch) is blocked too and writes no line: the shell then
-// takes the hidden PowerShell's way, whose line this reads.
+// to load the unsigned chatq-overlay.exe, so no code of it runs to say so:
+// what started it writes Windows' own words into overlay.log ("An
+// Application Control policy has blocked this file"), and nothing on screen
+// said anything. This side reads that line - it is JavaScript and never
+// blocked - and says it once per window. Windows' message is matched as
+// Windows (English UI) writes it.
 // Deferred: DEFERRED.md "Signing chatq-overlay.exe"
 const BLOCKED = /Application Control policy has blocked/i;
 // the first blocked line of overlay.log stamped at or after sinceMs, or
@@ -6014,7 +5925,7 @@ function blockedSince(text, sinceMs) {
     }
     return null;
 }
-// After a start that ran PowerShell: overlay.log read every 2 s for 30 s
+// After a start that ran: overlay.log read every 2 s for 30 s
 // (the watch writes its line within seconds) for a blocked line from this
 // start on - 2 s of slack for the two clocks' rounding. Never throws.
 let blockedSaid = false;
@@ -6028,6 +5939,8 @@ function watchBlocked(logFile, startedAt, tries = 15) {
         if (!line) { if (tries > 1) watchBlocked(logFile, startedAt, tries - 1); return; }
         blockedSaid = true;
         log('overlay: blocked by Windows - ' + line);
+        // said already, by setup or a call that could not start a program
+        if (!setup._firstSaid('blocked', 'win32')) return;
         try {
             Promise.resolve(vscode.window.showErrorMessage(texts.overlayBlocked, texts.overlayBlockedLog)).then(pick => {
                 if (pick === texts.overlayBlockedLog) return vscode.window.showTextDocument(vscode.Uri.file(logFile));
@@ -6037,10 +5950,10 @@ function watchBlocked(logFile, startedAt, tries = 15) {
 }
 
 // Chat Manager: Overlay: open - the overlay started, or shown when it runs,
-// as cyberdeck in a terminal does it: a close by hand and a hide are lifted,
-// and whether it starts by itself is left as it is. The panel coming up is
-// the answer, so only a failure is said. Run as overlayAutoStart is, so the
-// tests stand in for PowerShell. Never throws.
+// as cyberdeck in a terminal does it (chatq-cli overlay-open): a close by
+// hand and a hide are lifted, and whether it starts by itself is left as it
+// is. The panel coming up is the answer, so only a failure is said. Never
+// throws.
 async function overlayOpen() {
     const io = module.exports._overlayIo;
     const done = (outcome) => { log('overlay open: ' + outcome); return outcome; };
@@ -6056,16 +5969,11 @@ async function overlayOpen() {
             vscode.window.showWarningMessage(texts.overlayNoLoader(folder));
             return done('no loader in ' + folder);
         }
-        const exe = io.powershell(platform);
-        if (!exe) { vscode.window.showWarningMessage(texts.overlayNotOpened('no PowerShell was found.')); return done('no PowerShell found'); }
-        const r = await setup._runPs(exe, loader, 'cyberdeck *>&1 | Out-String -Width 200', 60000, log);
-        const out = String((r && r.stdout) || '');
-        if (r && r.ok && /^\s*overlay started\b/m.test(out)) return done('started');
-        if (r && r.ok && /^\s*the overlay is running - shown/m.test(out)) return done('shown');
-        // the script's own first line says why
-        const said = (out.split(/\r?\n/).map(l => l.trim()).find(Boolean) || '').replace(/\.?$/, '.');
-        vscode.window.showWarningMessage(texts.overlayNotOpened(said === '.' ? '' : said));
-        return done('failed');
+        const r = await askCli(['overlay-open'], 60000);
+        if (!r.why && (r.json.result === 'started' || r.json.result === 'shown')) return done(r.json.result);
+        const said = r.why ? '' : String(r.json.why || '').replace(/\.?$/, '.');
+        vscode.window.showWarningMessage(clickNotRun(r, platform) || texts.overlayNotOpened(said === '.' ? '' : said));
+        return done('failed' + (r.why ? ' - ' + r.detail : ''));
     } catch (e) {
         vscode.window.showWarningMessage(texts.overlayNotOpened(''));
         return done('failed - ' + ((e && e.message) || e));
@@ -6073,12 +5981,11 @@ async function overlayOpen() {
 }
 
 // Chat Manager: Overlay: start by itself... - the one switch, set as
-// cyberdeck -AutoStart on|off|vscode sets it, without a terminal: the owner who
-// never installed the terminal commands has no other way to stop it. Off
-// also closes a running overlay through cyberdeck -Stop, so it is off now
-// and not only at the next start. Run through the tool folder's loader and
-// setup's runPs, as startOverlay is, so the tests stand in for PowerShell;
-// the script's own lines say whether it took. Never throws.
+// cyberdeck -AutoStart on|off|vscode sets it (chatq-cli overlay-autostart),
+// without a terminal: the owner who never installed the terminal commands has
+// no other way to stop it. Off also closes a running overlay as cyberdeck
+// -Stop does (overlay-stop), so it is off now and not only at the next start.
+// Never throws.
 async function overlayAutoStart() {
     const io = module.exports._overlayIo;
     const done = (outcome) => { log('overlay autoStart: ' + outcome); return outcome; };
@@ -6101,22 +6008,15 @@ async function overlayAutoStart() {
             { label: 'Off', description: 'only when cyberdeck starts it; a running one is closed', value: 'off' }
         ], { placeHolder: texts.autoStartAsk });
         if (!pick || !pick.value) return done('nothing picked');
-        const exe = io.powershell(platform);
-        if (!exe) { vscode.window.showWarningMessage(texts.autoStartFailed); return done(pick.value + ' - no PowerShell found'); }
-        // Write-Host is the information stream: *>&1 brings it to stdout
-        const r = await setup._runPs(exe, loader, 'cyberdeck -AutoStart ' + pick.value + ' *>&1 | Out-String -Width 200', 60000, log);
-        // a tool folder from before vscode refuses the word, and says no such line
-        const set = lastSaid(r && r.stdout, /^start with every (?:shell and VS Code window|VS Code window, not a shell): (on|off|vscode)$/);
-        if (!(r && r.ok) || !set.endsWith(': ' + pick.value)) {
-            vscode.window.showWarningMessage(texts.autoStartFailed);
-            return done(pick.value + ' - failed');
+        const r = await askCli(['overlay-autostart', pick.value], 60000);
+        if (r.why || r.json.result !== pick.value) {
+            vscode.window.showWarningMessage(clickNotRun(r, platform) || texts.autoStartFailed);
+            return done(pick.value + ' - failed' + (r.why ? ': ' + r.detail : ''));
         }
         if (pick.value === 'on') { vscode.window.showInformationMessage(texts.autoStartOn); return done('on'); }
         if (pick.value === 'vscode') { vscode.window.showInformationMessage(texts.autoStartVsCode); return done('vscode'); }
-        const s = await setup._runPs(exe, loader, 'cyberdeck -Stop *>&1 | Out-String -Width 200', 60000, log);
-        const out = String((s && s.stdout) || '');
-        const stopped = /overlay closed/.test(out) ? 'closed' : /has not yet/.test(out) ? 'not yet' :
-            /not running/.test(out) ? 'not running' : 'unknown';
+        const s = await askCli(['overlay-stop'], 60000);
+        const stopped = !s.why && ['closed', 'not yet', 'not running'].includes(s.json.result) ? s.json.result : 'unknown';
         vscode.window.showInformationMessage(texts.autoStartOff(stopped));
         return done('off, the overlay ' + stopped);
     } catch (e) {
@@ -6130,10 +6030,8 @@ async function overlayAutoStart() {
 // terminal. That window is the overlay's exe in a process of its own, so
 // Windows only; elsewhere, and with no exe, the same settings are
 // chatnotify's switches, and this says so.
-// Run through the tool folder's loader and setup's runPs, as
-// overlayAutoStart is, so the tests stand in for PowerShell. The script's
-// one "phone setup ..." line says whether the window came; the window itself
-// is the answer when it did. Never throws.
+// chatq-cli phone-setup says whether the window came; the window itself is
+// the answer when it did. Never throws.
 const phoneTexts = {
     windowsOnly: 'The phone alerts window is Windows-only. In a terminal, chatnotify -Setup lists the same settings as chatnotify switches.',
     noLoader: folder => 'The scripts are not in ' + folder + ', so the phone alerts window cannot open. Chat Manager: Install terminal commands puts them there.',
@@ -6155,15 +6053,13 @@ async function phoneAlerts() {
             vscode.window.showWarningMessage(phoneTexts.noLoader(folder));
             return done('no loader in ' + folder);
         }
-        const exe = io.powershell(platform);
-        if (!exe) { vscode.window.showWarningMessage(phoneTexts.failed('')); return done('no PowerShell found'); }
-        // Write-Host is the information stream: *>&1 brings it to stdout
-        const r = await setup._runPs(exe, loader, 'chatnotify -Setup *>&1 | Out-String -Width 200', 60000, log);
-        const said = lastSaid(r && r.stdout, /phone setup/);
-        if (/opens in its own window|is still starting/.test(said)) return done(said);
-        if (/already open/.test(said)) { vscode.window.showInformationMessage(phoneTexts.already); return done('already open'); }
-        vscode.window.showWarningMessage(phoneTexts.failed(said));
-        return done('failed - ' + (said || 'no word from the script'));
+        const r = await askCli(['phone-setup'], 60000);
+        const result = r.why ? '' : r.json.result;
+        if (result === 'opening' || result === 'starting') return done(result);
+        if (result === 'already') { vscode.window.showInformationMessage(phoneTexts.already); return done('already open'); }
+        const said = r.why ? '' : String(r.json.why || '');
+        vscode.window.showWarningMessage(clickNotRun(r, platform) || phoneTexts.failed(said));
+        return done('failed - ' + (said || r.detail || 'no word from the program'));
     } catch (e) {
         vscode.window.showWarningMessage(phoneTexts.failed(''));
         return done('failed - ' + ((e && e.message) || e));
@@ -6173,17 +6069,16 @@ async function phoneAlerts() {
 // Chat Manager: Auto-continue cut-off chats... - the switch chatq
 // -AutoContinue on|ask|off sets, in data/config.json: no VS Code setting,
 // which is per profile and would disagree with the overlay and the
-// terminal. Run through the tool folder's loader and setup's runPs, as
-// overlayAutoStart is, so the tests stand in for PowerShell; the script's
-// own line - "auto-continue: on", "ask" or "off" - says whether it took.
-// Every platform: the watcher scans too. Never throws.
+// terminal. chatq-cli auto-continue answers with the value it set. Windows
+// and Mac only for now. Never throws.
 const autoTexts = {
     ask: 'What should chatq do with chats the usage limit cuts off?',
     on: 'Chats the usage limit cuts off are now continued by chatq, a minute after the reset.',
     asks: 'Once the usage limit is over, the overlay asks before chatq continues the chats it cut off.',
     off: 'chatq no longer continues chats the limit cuts off.',
     noLoader: folder => 'The scripts are not in ' + folder + ', so auto-continue could not be set. Chat Manager: Install terminal commands puts them there.',
-    failed: 'Auto-continue could not be set. Chat Manager: Show log has the details.'
+    failed: 'Auto-continue could not be set. Chat Manager: Show log has the details.',
+    noPanel: 'Auto-continue can be set on Windows and Mac only for now.'
 };
 async function autoContinue() {
     const io = module.exports._overlayIo;
@@ -6202,14 +6097,11 @@ async function autoContinue() {
             { label: 'Leave', description: 'they are only marked red', value: 'off' }
         ], { placeHolder: autoTexts.ask });
         if (!pick || !pick.value) return done('nothing picked');
-        const exe = io.powershell(io.platform());
-        if (!exe) { vscode.window.showWarningMessage(autoTexts.failed); return done(pick.value + ' - no PowerShell found'); }
-        // Write-Host is the information stream: *>&1 brings it to stdout
-        const r = await setup._runPs(exe, loader, 'chatq -AutoContinue ' + pick.value + ' *>&1 | Out-String -Width 200', 60000, log);
-        const set = lastSaid(r && r.stdout, /^auto-continue: (on|ask|off)\b/);
-        if (!(r && r.ok) || !set.startsWith('auto-continue: ' + pick.value)) {
-            vscode.window.showWarningMessage(autoTexts.failed);
-            return done(pick.value + ' - failed');
+        const r = await askCli(['auto-continue', pick.value], 60000);
+        if (r.why || r.json.result !== pick.value) {
+            const why = r.why === 'none' ? autoTexts.noPanel : clickNotRun(r, io.platform());
+            vscode.window.showWarningMessage(why || autoTexts.failed);
+            return done(pick.value + ' - failed' + (r.why ? ': ' + r.detail : ''));
         }
         vscode.window.showInformationMessage(pick.value === 'on' ? autoTexts.on : pick.value === 'ask' ? autoTexts.asks : autoTexts.off);
         return done(pick.value);
@@ -6244,7 +6136,7 @@ const uninstallTexts = {
     failed: 'Uninstall everything failed. Chat Manager: Show log has the details.'
 };
 // chatuninstall -All can wait on Claude Code twice, removing the question
-// hook's plugin (Invoke-ChatqProcess, 120 s each)
+// hook's plugin (120 s each)
 const UNINSTALL_MS = 5 * 60 * 1000;
 const SETUP_WAIT_MS = 20 * 1000;
 async function uninstallAll(context) {
@@ -6470,7 +6362,7 @@ module.exports = {
     _texts: texts, _reloadsItself: reloadsItself, _isExactlyMine: isExactlyMine, _check: check, _checkOpen: checkOpen,
     _plan: plan, _isTarget: isTarget, _alive: alive, _timing: timing, _hasClaude: hasClaude, _showFresh: showFresh,
     _isClaudeTab: isClaudeTab, _claudeTabLabel: claudeTabLabel, _labelIsChat: labelIsChat, _claudeOnly: claudeOnly,
-    _unlockClaudeGroup: unlockClaudeGroup, _windowsPowerShell: windowsPowerShell, _isGuid: isGuid, _psQuote: psQuote, _verdictCommand: verdictCommand,
+    _unlockClaudeGroup: unlockClaudeGroup, _isGuid: isGuid, _psQuote: psQuote,
     _parseVerdict: parseVerdict, _getVerdict: getVerdict, _showTab: showTab, _openTab: openTab,
     _enqueue: enqueue, _perform: perform, _offer: offer, _showIt: showIt, _judged: JUDGED,
     _setting: setting, _toolFolder: toolFolder, _defaultFolder: defaultFolder, _oldExtension: oldExtension, _askToRemoveOld: askToRemoveOld, _runSetup: runSetup, _updateSetupItem: updateSetupItem, _useDefaultOrOpen: useDefaultOrOpen, _setupItem: () => setupItem,
@@ -6488,6 +6380,7 @@ module.exports._autoContinue = autoContinue;
 module.exports._autoTexts = autoTexts;
 module.exports._blockedSince = blockedSince;
 module.exports._forgetBlocked = () => { blockedSaid = false; };
+module.exports._forgetCliSaid = () => setup._forgetSaid();
 // Uninstall everything, and the note uninstall.js reads
 Object.assign(module.exports, { _uninstallAll: uninstallAll, _uninstallTexts: uninstallTexts, _noteForUninstall: noteForUninstall,
     _uninstalling: () => uninstalling, _forgetUninstalling: () => { uninstalling = false; } });
@@ -6521,14 +6414,14 @@ Object.assign(module.exports, { _carryIo: carryIo, _installSpawnHook: installSpa
     _putBackLast: () => putBackLast });
 // the picker's look at each process - _procIo is replaced by the tests, so
 // PowerShell is never started there - and the queue's status bar item
-Object.assign(module.exports, { _procIo: procIo, _procScript: procScript, _parseProcs: parseProcs, _procFacts: procFacts,
+Object.assign(module.exports, { _procIo: procIo, _parseProcs: parseProcs, _procFacts: procFacts,
     _procSeen: procSeen, _startFits: startFits, _whereOf: whereOf, _withFacts: withFacts, _liveRegistry: liveRegistry,
     _placeOf: placeOf, _hostsOf: hostsOf, _handToWindow: handToWindow,
     _queueBlocks: queueBlocks, _queueNext: queueNext, _slotsOf: slotsOf, _queueText: queueText, _readQueue: readQueue, _watcherUp: watcherUp,
     _updateQueueItem: updateQueueItem, _showQueue: showQueue, _queueItem: () => queueItem });
 // what safe-restart.js uses of this file
-Object.assign(module.exports, { _setExtensionPath: (p) => { extensionPath = p || ''; }, _forgetShowIt101: () => { showItExe101 = false; }, _showItArgs: showItArgs });
-Object.assign(module.exports, { _log: log, _command: command, _reloadWindow: reloadWindow, _reloadAnyway: reloadAnyway, _safe: safe, _forgetPwsh: () => { pwshFound = undefined; } });
+Object.assign(module.exports, { _setExtensionPath: (p) => { extensionPath = p || ''; }, _showItArgs: showItArgs });
+Object.assign(module.exports, { _log: log, _command: command, _reloadWindow: reloadWindow, _reloadAnyway: reloadAnyway, _safe: safe });
 // a reload asked for, on the overlay too
 Object.assign(module.exports, { _askReload: askReload, _askSay: askSay, _onReloadAnswer: onReloadAnswer, _sweepPending: sweepPending,
     _pendingAsks: pendingAsks, _pendingFile: pendingFile, _answerFile: answerFile, _writePending: writePending, _reloadIo: reloadIo });

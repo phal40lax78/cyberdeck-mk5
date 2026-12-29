@@ -43,10 +43,49 @@ pub fn confine(what: &str, path: &Path, roots: &[&Path]) {
     );
 }
 
+/// `path` is below one of `roots` once resolved: no folder on the way to it
+/// is a link, but for a root itself, a folder right in one, and a project's
+/// folder in `projects` - the user's own move of a home, of its `projects`,
+/// or of one big project, to another drive.
+pub fn unlinked(path: &Path, roots: &[&Path]) -> bool {
+    roots.iter().any(|r| {
+        if !inside(path, r) {
+            return false;
+        }
+        let Some(own) = key(r).map(|k| k.len()) else {
+            return false;
+        };
+        let project = |a: &Path| {
+            key(a).is_some_and(|k| k.len() == own + 2)
+                && a.parent()
+                    .and_then(Path::file_name)
+                    .is_some_and(|n| n.eq_ignore_ascii_case("projects"))
+        };
+        path.ancestors()
+            .skip(1)
+            .take_while(|a| key(a).is_some_and(|k| k.len() > own + 1))
+            .all(|a| {
+                project(a) || !fs::symlink_metadata(a).is_ok_and(|m| m.file_type().is_symlink())
+            })
+    })
+}
+
+/// [unlinked], as the error of a remove that is refused.
+pub fn refuse_linked(path: &Path, roots: &[&Path]) -> io::Result<()> {
+    if unlinked(path, roots) {
+        return Ok(());
+    }
+    Err(io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        "reached through a link",
+    ))
+}
+
 /// `Remove-Item -LiteralPath -Recurse -Force`: a file, or a folder and what
 /// is in it; a read-only file too. A link is taken away, never followed.
 pub fn remove(path: &Path, roots: &[&Path]) -> io::Result<()> {
     confine("remove", path, roots);
+    refuse_linked(path, roots)?;
     let ft = fs::symlink_metadata(path)?.file_type();
     if ft.is_dir() {
         return fs::remove_dir_all(path);
@@ -67,38 +106,6 @@ pub fn remove(path: &Path, roots: &[&Path]) -> io::Result<()> {
             fs::remove_file(path)
         }
         r => r,
-    }
-}
-
-/// [Move-ChatItem](src/chatrm.ps1): a rename, else a copy and the original
-/// removed - a folder cannot be renamed across drives. False where neither
-/// worked; the copy may be left half done, for the caller's `to` root to
-/// clear.
-pub fn mv(from: &Path, to: &Path, from_roots: &[&Path], to_root: &Path) -> bool {
-    confine("move from", from, from_roots);
-    confine("move to", to, &[to_root]);
-    if let Some(d) = to.parent()
-        && fs::create_dir_all(d).is_err()
-    {
-        return false;
-    }
-    if fs::rename(from, to).is_ok() {
-        return true;
-    }
-    copy_all(from, to).is_ok() && remove(from, from_roots).is_ok()
-}
-
-/// `Copy-Item -Recurse -Force`.
-fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
-    if fs::metadata(from)?.is_dir() {
-        fs::create_dir_all(to)?;
-        for e in fs::read_dir(from)? {
-            let e = e?;
-            copy_all(&e.path(), &to.join(e.file_name()))?;
-        }
-        Ok(())
-    } else {
-        fs::copy(from, to).map(|_| ())
     }
 }
 

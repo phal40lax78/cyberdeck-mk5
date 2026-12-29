@@ -2,9 +2,9 @@
 Headless stand-ins for TESTING.md's by-hand steps that need a real build
 toolchain, VS Code's code CLI, a git remote, GitHub, a Marketplace, a signed-in
 desktop or a real model: the Try/Package/Publish runs (S67, S68), the one-line
-installer (S31), uninstall in one step (S66), the autostart switches (S23.13,
-S33), the skin pack zips, the Brain on its mock and the Gemini eval (S61), the
-no-staged-exe start (S64) and the release pipeline (S32.7).
+installer (S31), uninstall in one step (S66), the skin pack zips, the Brain on
+its mock and the Gemini eval (S61), staging the panel exe and the release
+pipeline (S32.7).
 
     powershell -NoProfile -ExecutionPolicy Bypass -File tests\live\real-build.ps1 [-Only try-package-publish.4] [-List] [-Real]
     pwsh       -NoProfile -File tests/live/real-build.ps1
@@ -30,7 +30,7 @@ or behind a seam:
   $PROFILE is set to a sandbox path for every run that writes or reads it
   (chatinstall, chatuninstall, the extension's uninstall), so the user's real
   profile is never touched; the user's data/, config and ~/.claude never are.
-The extension's uninstall, uninstall hook and autostart commands are the real
+The extension's uninstall and uninstall hook commands are the real
 extension.js (and uninstall.js) loaded in node under a stubbed vscode, running
 the real PowerShell through setup._runPs.
 
@@ -617,9 +617,11 @@ $S['build-pack-publish.1'] = @{ What = 'pack.ps1 Tree, Head and -ChatManager in 
         $r = Invoke-BuildScript $sb 'pack-cm' $pack @('-From', 'Head', '-ChatManager') $repo
         $cm = Join-Path $repo 'data\chat-manager\chat-manager.vsix'
         $cargo = Read-BuildFile (Join-Path $sb.Bin 'cargo-calls.txt')
-        $null = Assert-RealCheck $id ($r.Exit -eq 0 -and (Test-Path -LiteralPath $cm) -and $r.Out -match 'pack: Chat Manager 7\.7\.7 from HEAD' -and $cargo -match '--features panel-only' -and $cargo -match 'panel-only') "ChatManager: chat-manager.vsix written after the panel-only cargo build ($(Get-RunText $r))"
+        $null = Assert-RealCheck $id ($r.Exit -eq 0 -and (Test-Path -LiteralPath $cm) -and $r.Out -match 'pack: Chat Manager 7\.7\.7 from HEAD' -and $cargo -match '--features panel-only,watcher' -and $cargo -match '-p chatq-cli') "ChatManager: chat-manager.vsix written after the cargo builds of the panel-only watcher exe and chatq-cli ($(Get-RunText $r))"
         $st = if (Test-Path -LiteralPath $cm) { (Get-VsixText $cm 'extension/payload/build.json') | ConvertFrom-Json } else { $null }
         $pkg = if (Test-Path -LiteralPath $cm) { (Get-VsixText $cm 'extension/package.json') | ConvertFrom-Json } else { $null }
+        $cmExes = if (Test-Path -LiteralPath $cm) { (Get-VsixText $cm 'extension/payload/bin/7.7.7/x86_64-pc-windows-msvc/chatq-cli.exe') } else { $null }
+        $null = Assert-RealCheck $id ($st -and $st.watcher -eq $true -and $cmExes) "ChatManager: the stamp says its exe is the watcher, and chatq-cli is beside it in the VSIX"
         $null = Assert-RealCheck $id ($st -and $st.commit -eq $sha -and $st.dirty -eq $false -and $pkg -and $pkg.displayName -eq 'Chat Manager' -and (Test-Path -LiteralPath (Join-Path $repo 'data\chat-manager\HOW-TO-INSTALL.md'))) "ChatManager: the stamp names HEAD (CHATQ_COMMIT, the stage dir has no .git), the listing says Chat Manager, HOW-TO-INSTALL.md beside it"
         $bad = Invoke-BuildScript $sb 'pack-cm-tree' $pack @('-From', 'Tree', '-ChatManager') $repo
         $null = Assert-RealCheck $id ($bad.Exit -eq 1 -and $bad.Err -match '-ChatManager packs HEAD only') "ChatManager with -From Tree is refused ($(Get-RunText $bad))"
@@ -1121,7 +1123,6 @@ function Invoke-WebRequest { param([Parameter(Position = 0)][string]`$Uri, [stri
 if (`$env:BUILD_CD) { Set-Location -LiteralPath `$env:BUILD_CD }
 . '$($script:RealRoot -replace "'", "''")\install.ps1'
 'AFTER chatfn=' + [bool](Get-Command chat -CommandType Function -EA SilentlyContinue)
-'ENGINE ' + (Get-ChatqWatcherEngine).Engine
 'LEFT ' + (@('v', 'sums', 'why', 'put', 'hash', 'target' | Where-Object { Test-Path "variable:`$_" }) -join ',') + ' eap=' + `$ErrorActionPreference
 'CHAT ' + ((chat *>&1 | Out-String) -replace '\s+', ' ')
 "@
@@ -1136,7 +1137,7 @@ if (`$env:BUILD_CD) { Set-Location -LiteralPath `$env:BUILD_CD }
             $pt = Read-BuildFile $prof
             $null = Assert-RealCheck $id ($t -match '(?m)^\s+installed' -and $pt.IndexOf((Join-Path $dir 'Chat-Session-Agent-Mk5.ps1'), [StringComparison]::OrdinalIgnoreCase) -ge 0 -and $t -match "version $([regex]::Escape($ver))") "$($ed[2]): chatinstall wrote the dot-source line into the sandbox profile, version $ver"
             $null = Assert-RealCheck $id ($t -match 'AFTER chatfn=True' -and $t -match 'CHAT .*find and delete.*chatinstall.*Cyberdeck Mk\.5 ' -and $t -match [regex]::Escape($dir)) "$($ed[2]): chat is defined in the session and prints its cheat sheet with the folder"
-            $null = Assert-RealCheck $id ($t -match "no overlay on this PC for $([regex]::Escape($ver))" -and $t -match 'native watcher unavailable - the PowerShell watcher runs' -and $t -match 'overlay unavailable' -and $t -match "no release $([regex]::Escape($ver)) to download from: .*404" -and $t -match 'ENGINE ps' -and -not (Test-Path -LiteralPath (Join-Path $dir 'bin'))) "$($ed[2]): no release of the version yet: both exes said unavailable and why, the scripts installed all the same, the PowerShell watcher picked ($(Get-TailText $r 200))"
+            $null = Assert-RealCheck $id ($t -match 'watcher unavailable - nothing queued is sent' -and $t -match 'overlay unavailable' -and $t -match "no release $([regex]::Escape($ver)) to download from: .*404" -and -not (Test-Path -LiteralPath (Join-Path $dir 'bin'))) "$($ed[2]): no release of the version yet: both exes said unavailable and why, the scripts installed all the same ($(Get-TailText $r 200))"
             $null = Assert-RealCheck $id ($t -match '(?m)^LEFT  eap=Continue') "$($ed[2]): the installer leaves none of its variables and the session's `$ErrorActionPreference as it was"
             # the same again: an update over an install. The version's folder is there with no exe in it, so the old one's is not pruned
             $null = New-Item -ItemType Directory -Path (Join-Path $dir "bin\$ver\$tri") -Force
@@ -1156,7 +1157,6 @@ if (`$env:BUILD_CD) { Set-Location -LiteralPath `$env:BUILD_CD }
             $want = (Get-FileHash -LiteralPath $exe).Hash
             $same = @(foreach ($d in $ver, 'current') { foreach ($n in 'chatqd', 'chatq-overlay') { $x = Join-Path $bin "$d\$tri\$n.exe"; if ((Test-Path -LiteralPath $x) -and (Get-FileHash -LiteralPath $x).Hash -eq $want) { "$d/$n" } } })
             $null = Assert-RealCheck $id ($same.Count -eq 4 -and (Test-Path -LiteralPath (Join-Path $bin "$ver\$tri\THIRD-PARTY-NOTICES.html")) -and $r3.Out -match "WEB https://github\.com/phal40lax78/cyberdeck-mk5/releases/download/v$([regex]::Escape($ver))/chatq-overlay-$([regex]::Escape($ver))-$tri\.zip" -and $r3.Out -notmatch 'unavailable|no overlay on this PC|could not') "$($ed[2]): with a release both exes are in bin/$ver with the notices, and in bin/current ($($same -join ', '); $(Get-TailText $r3 200))"
-            $null = Assert-RealCheck $id ($r3.Out -match 'ENGINE native') "$($ed[2]): the watcher picked is chatqd"
             $null = Assert-RealCheck $id (-not (Test-Path -LiteralPath (Join-Path $bin '0.0.1')) -and (Test-Path -LiteralPath (Join-Path $bin "0.0.2\$tri\chatqd.exe")) -and $r3.Out -match 'kept bin\\0\.0\.2, in use' -and (Test-Path -LiteralPath (Join-Path $bin 'mine')) -and -not @(Get-ChildItem -LiteralPath $bin -Recurse -File | Where-Object { $_.Name -match '\.old-\d|\.new$' }).Count) "$($ed[2]): an old version's folder goes, one with an exe in use and one not named a version stay, nothing set aside is left"
             # the version's own exe differs and runs: a real process of it, which Windows lets be renamed and not written over
             $run = Join-Path $bin "$ver\$tri\chatqd.exe"
@@ -1171,13 +1171,13 @@ if (`$env:BUILD_CD) { Set-Location -LiteralPath `$env:BUILD_CD }
             $env1.BUILD_LOCAL_REL = Join-Path $sb.Root 'no-release'
             $r7 = Invoke-BuildScript $sb 'install-kept' $f @() $sb.Root -Env $env1 -Pwsh:$p7 -TimeoutSec 300
             $env1.BUILD_LOCAL_REL = $rel
-            $null = Assert-RealCheck $id (@([regex]::Matches($r7.Out, 'not downloaded again - the one already here stays')).Count -eq 2 -and $r7.Out -notmatch 'unavailable' -and $r7.Out -match 'ENGINE native') "$($ed[2]): a failed download over both exes says they stay, and chatqd is still the watcher ($(Get-TailText $r7 200))"
+            $null = Assert-RealCheck $id (@([regex]::Matches($r7.Out, 'not downloaded again - the one already here stays')).Count -eq 2 -and $r7.Out -notmatch 'unavailable') "$($ed[2]): a failed download over both exes says they stay ($(Get-TailText $r7 200))"
             # the zip is not what SHA256SUMS says: on a fresh folder neither name is put
             $dir2 = Join-Path $sb.Root 'folder-bad'
             $env1.CHAT_MANAGER_DIR = $dir2
             [System.IO.File]::AppendAllText((Join-Path $rel "chatq-overlay-$ver-$tri.zip"), 'x')
             $r5 = Invoke-BuildScript $sb 'install-badhash' $f @() $sb.Root -Env $env1 -Pwsh:$p7 -TimeoutSec 300
-            $null = Assert-RealCheck $id ($r5.Out -match 'native watcher unavailable' -and $r5.Out -match 'overlay unavailable' -and $r5.Out -match 'chatq-overlay-\S+\.zip is not what SHA256SUMS says' -and $r5.Out -match 'ENGINE ps' -and (Test-Path -LiteralPath (Join-Path $dir2 'Chat-Session-Agent-Mk5.ps1')) -and -not @(Get-ChildItem -LiteralPath $dir2 -Recurse -File -Filter *.exe).Count) "$($ed[2]): a zip whose hash is wrong is not installed, the scripts are, and the PowerShell watcher is picked ($(Get-TailText $r5 200))"
+            $null = Assert-RealCheck $id ($r5.Out -match 'watcher unavailable' -and $r5.Out -match 'overlay unavailable' -and $r5.Out -match 'chatq-overlay-\S+\.zip is not what SHA256SUMS says' -and (Test-Path -LiteralPath (Join-Path $dir2 'Chat-Session-Agent-Mk5.ps1')) -and -not @(Get-ChildItem -LiteralPath $dir2 -Recurse -File -Filter *.exe).Count) "$($ed[2]): a zip whose hash is wrong is not installed, the scripts are ($(Get-TailText $r5 200))"
             # a release that has a chatqd zip too, as one a loader not yet released names: its chatq-overlay is the panel alone
             New-BuildRelease $rel $ver $exe
             [System.IO.File]::AppendAllText((Join-Path $rel 'SHA256SUMS'), "$('0' * 64)  chatqd-$ver-$tri.zip`n")
@@ -1185,7 +1185,7 @@ if (`$env:BUILD_CD) { Set-Location -LiteralPath `$env:BUILD_CD }
             $env1.CHAT_MANAGER_DIR = $dir4
             $r8 = Invoke-BuildScript $sb 'install-two' $f @() $sb.Root -Env $env1 -Pwsh:$p7 -TimeoutSec 300
             $put = @(Get-ChildItem -LiteralPath $dir4 -Recurse -File -Filter *.exe | ForEach-Object Name | Sort-Object -Unique) -join ','
-            $null = Assert-RealCheck $id ($put -eq 'chatq-overlay.exe' -and $r8.Out -match 'native watcher unavailable' -and $r8.Out -match 'the panel alone' -and $r8.Out -notmatch 'overlay unavailable' -and $r8.Out -match 'ENGINE ps') "$($ed[2]): a release with a chatqd zip of its own gives the panel and no chatqd.exe ($put; $(Get-TailText $r8 200))"
+            $null = Assert-RealCheck $id ($put -eq 'chatq-overlay.exe' -and $r8.Out -match 'watcher unavailable' -and $r8.Out -match 'the panel alone' -and $r8.Out -notmatch 'overlay unavailable') "$($ed[2]): a release with a chatqd zip of its own gives the panel and no chatqd.exe ($put; $(Get-TailText $r8 200))"
             # a release with no such zip. The folder is named from PowerShell's current one, which is not the process's
             $env1.BUILD_CD = Join-Path $sb.Root 'sub'
             $null = New-Item -ItemType Directory -Path $env1.BUILD_CD -Force
@@ -1193,19 +1193,18 @@ if (`$env:BUILD_CD) { Set-Location -LiteralPath `$env:BUILD_CD }
             $env1.CHAT_MANAGER_DIR = 'folder-none'
             Write-BuildFile (Join-Path $rel 'SHA256SUMS') "$('0' * 64)  Chat-Session-Agent-Mk5-$ver.vsix`n"
             $r6 = Invoke-BuildScript $sb 'install-noasset' $f @() $sb.Root -Env $env1 -Pwsh:$p7 -TimeoutSec 300
-            $null = Assert-RealCheck $id ($r6.Out -match "release $([regex]::Escape($ver)) has no chatq-overlay-" -and $r6.Out -match 'ENGINE ps' -and (Test-Path -LiteralPath (Join-Path $dir3 'Chat-Session-Agent-Mk5.ps1')) -and -not @(Get-ChildItem -LiteralPath $dir3 -Recurse -File -Filter *.exe).Count) "$($ed[2]): a release with no chatq-overlay zip gives the scripts and the PowerShell watcher, in a folder CHAT_MANAGER_DIR names relatively ($(Get-TailText $r6 200))"
+            $null = Assert-RealCheck $id ($r6.Out -match "release $([regex]::Escape($ver)) has no chatq-overlay-" -and (Test-Path -LiteralPath (Join-Path $dir3 'Chat-Session-Agent-Mk5.ps1')) -and -not @(Get-ChildItem -LiteralPath $dir3 -Recurse -File -Filter *.exe).Count) "$($ed[2]): a release with no chatq-overlay zip gives the scripts alone, in a folder CHAT_MANAGER_DIR names relatively ($(Get-TailText $r6 200))"
         }
         $null = Assert-RealCheck $id ((Get-RealProfileStamp $realDocs) -eq $realBefore) "this user's own PowerShell profiles were not written ($realBefore)"
         Write-RealHand $id "whether GitHub's main.zip and raw.githubusercontent.com's install.ps1 serve the new version after a push, and the release's files download: no network call is made by this script"
         if (Assert-RealGate $id 'iex (irm https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/install.ps1) with CHAT_MANAGER_DIR on an empty folder') { Write-RealHand $id 'the real download is not run by this script' }
     } }
 
-# --- the overlay's start by itself (S23.13) and the panel exe's absence (S64) -------------
+# --- staging the panel exe ------------------------------------------------------------------
 
 function Get-AutoPrelude {
-    # child text after the tool loads: Write-Host logged with its colour (and still said), the overlay's launch and
-    # the sign-in time standing in, and W <tag>: what Start-ChatOverlayAuto says
-    param($Sandbox, [switch]$Spawn)
+    # child text after the tool loads: Write-Host logged with its colour (and still said)
+    param($Sandbox)
     $t = @'
 $global:PROFILE = '@PROFILE@'
 function Write-Host {
@@ -1213,92 +1212,12 @@ function Write-Host {
     Add-Content -LiteralPath '@HOSTLOG@' -Value ('[' + $ForegroundColor + '] ' + ($Object -join ' '))
     Microsoft.PowerShell.Utility\Write-Host @PSBoundParameters
 }
-$global:SI = 1700000000000
-$script:ChatqSignInSeam = { [int64]$global:SI }
-function W([string]$Tag) { 'W|' + $Tag + '|' + ((Start-ChatOverlayAuto) -join ',') }
 '@
-    if ($Spawn) { $t += "`r`n" + '$script:ChatOverlaySpawn = { param($Open, $exe, $kind) Add-Content -LiteralPath ''@SPAWNLOG@'' -Value (''spawn '' + $kind + '' '' + $exe); $true }' }
     $prof = (Get-BuildSandboxProfile $Sandbox).Ps51
-    return $t.Replace('@PROFILE@', $prof.Replace("'", "''")).Replace('@HOSTLOG@', (Join-Path $Sandbox.Capture 'host.txt').Replace("'", "''")).Replace('@SPAWNLOG@', (Join-Path $Sandbox.Capture 'spawn.txt').Replace("'", "''"))
+    return $t.Replace('@PROFILE@', $prof.Replace("'", "''")).Replace('@HOSTLOG@', (Join-Path $Sandbox.Capture 'host.txt').Replace("'", "''"))
 }
 
-function Get-AutoWords($r) {
-    # "W|tag|word" lines of a child as an ordered table
-    $o = [ordered]@{}
-    foreach ($l in ($r.Out -split "`r?`n")) { if ($l -match '^W\|([^|]+)\|(.*)$') { $o[$Matches[1]] = $Matches[2].Trim() } }
-    return $o
-}
-
-$S['overlay-autostart.1'] = @{ What = 'cyberdeck -AutoStart on|off|vscode and -Stop with Start-ChatOverlayAuto: its four words, the close kept against this sign-in only, a start by name clearing it, a running overlay told to stop'; Run = {
-        $id = 'overlay-autostart.1'
-        $sb = New-RealSandbox 'autostart'
-        Use-RealStubs $sb
-        Initialize-BuildHome $sb
-        $spawnLog = Join-Path $sb.Capture 'spawn.txt'
-        $hostLog = Join-Path $sb.Capture 'host.txt'
-        $cmdA = @'
-W 'default'
-cyberdeck -AutoStart off | Out-Null
-W 'off'
-cyberdeck -AutoStart on | Out-Null
-W 'on'
-cyberdeck -Stop | Out-Null
-'STATE|closed|' + ((Get-Content -LiteralPath $script:ChatOverlayStatePath -Raw) -replace '\s+', ' ')
-W 'closed'
-$global:SI += 60000
-W 'next-signin'
-cyberdeck -Stop | Out-Null
-W 'closed-again'
-cyberdeck -AutoStart on | Out-Null
-'STATE|cleared|' + ((Get-Content -LiteralPath $script:ChatOverlayStatePath -Raw) -replace '\s+', ' ')
-W 'on-again'
-cyberdeck -AutoStart vscode | Out-Null
-W 'vscode'
-'CFG|' + ((Get-Content -LiteralPath $script:ChatqConfigPath -Raw) -replace '\s+', ' ')
-'@
-        $r = Invoke-RealPs -Sandbox $sb -Name 'auto-a' -Command ((Get-AutoPrelude $sb -Spawn) + "`r`n" + $cmdA) -TimeoutSec 240
-        $w = Get-AutoWords $r
-        $null = Assert-RealCheck $id ($r.Exit -eq 0 -and $w.Count -ge 8) "the child ran to its end and said $($w.Count) words (exit $($r.Exit) $(Get-TailText $r 200))"
-        $null = Assert-RealCheck $id ($w['default'] -eq 'started') "no config.json, on Windows: Start-ChatOverlayAuto says started ($($w['default']))"
-        $null = Assert-RealCheck $id ($w['off'] -eq 'off' -and $w['on'] -eq 'started') "-AutoStart off says off, -AutoStart on says started ($($w['off']) / $($w['on']))"
-        $spawns = @(if (Test-Path -LiteralPath $spawnLog) { Get-Content -LiteralPath $spawnLog })
-        $stateClosed = [regex]::Match($r.Out, 'STATE\|closed\|(.*)').Groups[1].Value
-        $null = Assert-RealCheck $id ($stateClosed -match '"closedSignIn":\s*1700000000000') "cyberdeck -Stop with no overlay running keeps the close against this sign-in: overlay-state.json $(Get-BuildShort $stateClosed 100)"
-        $null = Assert-RealCheck $id ($w['closed'] -eq 'off') "closed by hand this sign-in: the auto start says off and starts nothing ($($w['closed']))"
-        $null = Assert-RealCheck $id ($w['next-signin'] -eq 'started') "a sign-in 60 s later: the close holds nothing and it starts again ($($w['next-signin']))"
-        $stateClear = [regex]::Match($r.Out, 'STATE\|cleared\|(.*)').Groups[1].Value
-        $null = Assert-RealCheck $id ($w['closed-again'] -eq 'off' -and $stateClear -notmatch '"closedSignIn":\s*\d' -and $w['on-again'] -eq 'started') "closed again, then -AutoStart on by name: the mark is cleared and the overlay starts ($($w['closed-again']) / $($w['on-again']); state $(Get-BuildShort $stateClear 80))"
-        $cfg = [regex]::Match($r.Out, 'CFG\|(.*)').Groups[1].Value
-        $null = Assert-RealCheck $id ($w['vscode'] -eq 'started' -and $cfg -match '"autoStart":\s*"vscode"') "-AutoStart vscode is kept as that word in config.json and still starts in a VS Code window ($($w['vscode']); $(Get-BuildShort $cfg 100))"
-        $null = Assert-RealCheck $id ($spawns.Count -eq 5) "the launch was asked for exactly 5 times (default, on, next-signin, on-again, vscode) and nothing real was started ($($spawns.Count))"
-        $said = @(if (Test-Path -LiteralPath $hostLog) { Get-Content -LiteralPath $hostLog })
-        $null = Assert-RealCheck $id (@($said | Where-Object { $_ -match 'it stays closed until you next sign in, or cyberdeck starts it' }).Count -ge 2 -and @($said | Where-Object { $_ -match 'start with every shell and VS Code window: on' }).Count -ge 2) "the words the owner reads: 'it stays closed until you next sign in, or cyberdeck starts it' and 'start with every shell and VS Code window: on'"
-
-        # a running overlay (a lock held by a process of this script): running, and -Stop asks it to close
-        $holder = $null
-        try {
-            $lock = Join-Path $sb.Data 'overlay.lock'
-            $cmdFile = Join-Path $sb.Data 'overlay-cmd'
-            $holder = Start-BuildHolder $sb $lock -Watch $cmdFile -Word 'stop' -Secs 90
-            $cmdB = @'
-W 'alive'
-cyberdeck -Stop | Out-Null
-'ALIVE|' + (Test-ChatOverlayAlive)
-'@
-            $r2 = Invoke-RealPs -Sandbox $sb -Name 'auto-b' -Command ((Get-AutoPrelude $sb -Spawn) + "`r`n" + $cmdB) -TimeoutSec 120
-            $w2 = Get-AutoWords $r2
-            $spawns2 = @(Get-Content -LiteralPath $spawnLog).Count
-            $null = Assert-RealCheck $id ($w2['alive'] -eq 'running' -and $spawns2 -eq 5) "the overlay lock held by another process: it says running and starts no second one ($($w2['alive']); launches $spawns2)"
-            $said2 = @(Get-Content -LiteralPath $hostLog)
-            $null = Assert-RealCheck $id ((Read-BuildFile $cmdFile) -match '(?m)^\S+ stop\s*$' -and $r2.Out -match 'ALIVE\|False' -and @($said2 | Where-Object { $_ -match 'overlay closed' }).Count -ge 1) "cyberdeck -Stop writes 'stop' to data/overlay-cmd, the holder lets go, and it says 'overlay closed' ($(Get-TailText $r2 160))"
-        }
-        finally { Stop-BuildHolder $holder }
-        $null = Assert-RealCheck $id (-not (Test-BuildLockHeld (Join-Path $sb.Data 'overlay.lock'))) 'the holder this scenario started is gone'
-        Write-RealHand $id 'a real sign-out and sign-in: the sihost start time (Get-ChatqSignInAt) is stood in for here, so that a new sign-in is a new time is shown, not that Windows gives one'
-        if (Assert-RealGate $id 'sign out and in, open a shell: the panel is back after -AutoStart on, also after a close by X or -Stop, and stays closed until then') { Write-RealHand $id 'a real sign-out is not driven by this script' }
-    } }
-
-$S['stage-no-exe.1'] = @{ What = 'a checkout with no staged panel exe: the real native\stage.ps1 -NoBuild with stand-in exes, the once-a-version overlay.log line and the yellow console line before, the exe found after'; Run = {
+$S['stage-no-exe.1'] = @{ What = 'the real native\stage.ps1 -NoBuild with stand-in exes: the exe under both names and its notices, then already staged'; Run = {
         $id = 'stage-no-exe.1'
         $sb = New-RealSandbox 'stage-no-exe'
         Use-RealStubs $sb
@@ -1315,37 +1234,12 @@ $S['stage-no-exe.1'] = @{ What = 'a checkout with no staged panel exe: the real 
         Copy-Item -LiteralPath $exe -Destination (Join-Path $older 'chatq-overlay.exe')
         $stage = Join-Path $script:RealRoot 'native\stage.ps1'
         $null = Assert-RealCheck $id ((Test-Path -LiteralPath $stage) -and $ver) "native\stage.ps1 is there and the sandbox tool says version $ver"
-        $before = @'
-W 'unstaged'
-W 'unstaged-again'
-$p = Start-ChatOverlayProcess
-'PROC|' + $p
-'LOG|' + ((Get-Content -LiteralPath (Join-Path $script:ChatqLogDir 'overlay.log') -Raw) -replace '\s+', ' ')
-'@
-        $r = Invoke-RealPs -Sandbox $sb -Name 'before' -Command ((Get-AutoPrelude $sb) + "`r`n" + $before) -TimeoutSec 120
-        $w = Get-AutoWords $r
-        $log = [regex]::Match($r.Out, 'LOG\|(.*)').Groups[1].Value
-        $nSaid = [regex]::Matches($log, [regex]::Escape("no overlay for $ver - ")).Count
-        $null = Assert-RealCheck $id ($w['unstaged'] -eq 'off' -and $w['unstaged-again'] -eq 'off' -and $r.Out -match 'PROC\|False') "no exe staged: Start-ChatOverlayAuto says off both times and the launch itself answers false, nothing started ($(Get-TailText $r 160))"
-        $null = Assert-RealCheck $id ($nSaid -eq 1 -and $log -match [regex]::Escape("no overlay for $ver - ") -and $log -match 'bin has 0\.0\.1' -and $log -match 'native\\stage\.ps1|install the VS Code extension') "overlay.log says 'no overlay for $ver' once for three starts, names the other version in bin and what to do ($nSaid time(s))"
-        $hl = @(Get-Content -LiteralPath (Join-Path $sb.Capture 'host.txt'))
-        $null = Assert-RealCheck $id (@($hl | Where-Object { $_ -match '^\[Yellow\]\s+cannot start the overlay: no chatq-overlay\.exe for ' + [regex]::Escape($ver) }).Count -ge 1) "the console line is yellow: $(Get-BuildShort (($hl | Where-Object { $_ -match 'cannot start' } | Select-Object -First 1)) 140)"
-        $null = Assert-RealCheck $id (Test-Path -LiteralPath (Join-Path $sb.Data 'native\panel-missing.json')) 'data/native/panel-missing.json keeps the version said'
         # stage it, with the real stage.ps1, against the stand-in build
         $rs = Invoke-RealCmd -Sandbox $sb -Name 'stage' -File $script:BuildPs51 -Arguments @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $stage, '-Root', $sb.Tool, '-TargetDir', (Join-Path $sb.Root 'target'), '-NoBuild') -TimeoutSec 120 -WorkDir $sb.Root
         $staged = Join-Path $sb.Tool "bin\$ver\x86_64-pc-windows-msvc\chatq-overlay.exe"
         $null = Assert-RealCheck $id ($rs.Exit -eq 0 -and (Test-Path -LiteralPath $staged) -and (Test-Path -LiteralPath (Join-Path $sb.Tool "bin\$ver\x86_64-pc-windows-msvc\chatqd.exe")) -and (Test-Path -LiteralPath (Join-Path $sb.Tool "bin\$ver\x86_64-pc-windows-msvc\THIRD-PARTY-NOTICES.html")) -and $rs.Out -match 'staged ') "stage.ps1 -NoBuild staged the exe under both names and its notices under bin\$ver ($(Get-RunText $rs))"
         $rs2 = Invoke-RealCmd -Sandbox $sb -Name 'stage-again' -File $script:BuildPs51 -Arguments @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $stage, '-Root', $sb.Tool, '-TargetDir', (Join-Path $sb.Root 'target'), '-NoBuild') -TimeoutSec 120 -WorkDir $sb.Root
         $null = Assert-RealCheck $id ($rs2.Exit -eq 0 -and $rs2.Out -match 'already staged') "the same again says already staged ($(Get-RunText $rs2))"
-        $after = @'
-W 'staged'
-'@
-        $r3 = Invoke-RealPs -Sandbox $sb -Name 'after' -Command ((Get-AutoPrelude $sb -Spawn) + "`r`n" + $after) -TimeoutSec 120
-        $w3 = Get-AutoWords $r3
-        $sp = @(if (Test-Path -LiteralPath (Join-Path $sb.Capture 'spawn.txt')) { Get-Content -LiteralPath (Join-Path $sb.Capture 'spawn.txt') })
-        $null = Assert-RealCheck $id ($w3['staged'] -eq 'started' -and $sp.Count -eq 1 -and $sp[0] -match [regex]::Escape($staged)) "staged: the overlay starts again, and the launch is given the staged exe $(Get-BuildShort ($sp -join ' ') 120)"
-        $null = Assert-RealCheck $id (-not (Get-Process -Name chatq-overlay -EA SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($sb.Root, [StringComparison]::OrdinalIgnoreCase) })) 'no stand-in exe of this scenario is left running'
-        Write-RealHand $id 'Ctrl+Alt+Shift+D through RegisterHotKey, and the real overlay window: not driven (a real desktop key chord)'
         if (Assert-RealGate $id 'native\stage.ps1 on the checkout, then cyberdeck -Stop / cyberdeck, overlay.log path and Ctrl+Alt+Shift+D') { Write-RealHand $id 'a real cargo build and the real panel are not started by this script' }
     } }
 
@@ -1685,110 +1579,6 @@ $S['uninstall.5'] = @{ What = 'chatuninstall run in a terminal while the extensi
         }
         else { Write-RealHand $id 'no pwsh 7 on PATH or at data/pwsh/pwsh.exe: the PowerShell 7 half is not run' }
         if (Assert-RealGate $id 'chatuninstall in a terminal with the real extension installed, then uninstalled in the Extensions view') { Write-RealHand $id 'the real extensions folder is not read by this script' }
-    } }
-
-# --- the extension's start of the overlay and its Overlay: start by itself... switch (S33) -----
-
-function New-BuildAutoWorld {
-    param([string]$Name)
-    $sb = New-RealSandbox $Name
-    Use-RealStubs $sb
-    Initialize-BuildHome $sb
-    $spawn = Join-Path $sb.Capture 'spawn.txt'
-    $prefix = '$script:ChatOverlaySpawn = { param($Open, $exe, $kind) Add-Content -LiteralPath ''' + $spawn.Replace("'", "''") + ''' -Value (''spawn '' + $kind); $true }; '
-    return [pscustomobject]@{ Sb = $sb; Spawn = $spawn; Prefix = $prefix }
-}
-
-function Get-BuildAutoCfg($Sandbox) {
-    $t = Read-BuildFile (Join-Path $Sandbox.Data 'config.json')
-    if (-not $t) { return $null }
-    try { return ($t | ConvertFrom-Json) } catch { return $null }
-}
-
-function Get-BuildLogged($x) { return (@($x.logged) -join "`n") }
-
-$S['autostart-config.1'] = @{ What = "Item 5 of S33: cyberdeck -Stop, -AutoStart on, then a new VS Code window (the real extension.js startOverlay, real PowerShell, the launch stood in for): 'overlay: started', and 'overlay: running' for a second window"; Run = {
-        $id = 'autostart-config.1'
-        if (-not (Get-BuildNode)) { Write-RealHand $id 'node is not on PATH: the extension is not run'; return }
-        $w = New-BuildAutoWorld 'autocfg-on'
-        $sb = $w.Sb
-        $ri = Invoke-RealPs -Sandbox $sb -Name 'set' -Command ((Get-AutoPrelude $sb) + "`r`ncyberdeck -Stop`r`ncyberdeck -AutoStart on") -TimeoutSec 120
-        $cfg = Get-BuildAutoCfg $sb
-        $null = Assert-RealCheck $id ($ri.Exit -eq 0 -and $cfg -and $cfg.overlay.autoStart -eq $true) "cyberdeck -Stop then -AutoStart on: config.json overlay.autoStart is true ($(Get-RunText $ri))"
-        $a = Invoke-BuildExt $sb 'start' @{ ps51Only = $true; prefix = $w.Prefix } -TimeoutSec 120
-        if ($a.Failed) { Write-RealFail $id "the start harness failed: $($a.Why)" }
-        else {
-            $sp = @(if (Test-Path -LiteralPath $w.Spawn) { Get-Content -LiteralPath $w.Spawn })
-            $null = Assert-RealCheck $id ($a.outcome -eq 'started' -and (Get-BuildLogged $a) -match '(?m)^overlay: started$' -and $sp.Count -eq 1 -and $a.again -eq 'already') "a new window: the log says 'overlay: started', the launch was asked for once, and the same window asks no second time ($($a.outcome) / $($a.again); $(Get-BuildShort (Get-BuildLogged $a) 80))"
-        }
-        $hold = $null
-        try {
-            $hold = Start-BuildHolder $sb (Join-Path $sb.Data 'overlay.lock') -Secs 90
-            $b = Invoke-BuildExt $sb 'start' @{ ps51Only = $true; prefix = $w.Prefix } -TimeoutSec 120
-            if ($b.Failed) { Write-RealFail $id "the second start harness failed: $($b.Why)" }
-            else {
-                $sp2 = @(Get-Content -LiteralPath $w.Spawn)
-                $null = Assert-RealCheck $id ($b.outcome -eq 'running' -and (Get-BuildLogged $b) -match '(?m)^overlay: running$' -and $sp2.Count -eq 1 -and (Get-BuildLogged $b) -notmatch 'Start-ChatOverlayAuto') "a second window, the overlay up: the log says 'overlay: running', no PowerShell is asked and no second launch ($($b.outcome); launches $($sp2.Count))"
-            }
-        }
-        finally { Stop-BuildHolder $hold }
-        # the same as a shell's new start says it, for the words the extension takes
-        $rs = Invoke-RealPs -Sandbox $sb -Name 'shell' -Command ((Get-AutoPrelude $sb -Spawn) + "`r`nW 'shell'") -TimeoutSec 120
-        $null = Assert-RealCheck $id ((Get-AutoWords $rs)['shell'] -eq 'started') "a new shell's own start says the same word the extension takes ($((Get-AutoWords $rs)['shell']))"
-        Write-RealHand $id 'a real new VS Code window with the panel up within seconds: the launch of chatq-overlay.exe is stood in for here, the panel itself is not started'
-        if (Assert-RealGate $id 'cyberdeck -Stop, cyberdeck -AutoStart on, open a new VS Code window, then a second') { Write-RealHand $id 'a real VS Code window and the real panel are not started by this script' }
-    } }
-
-$S['autostart-config.2'] = @{ What = "Item 6 of S33: -AutoStart off, stop, a new window and a new shell: no launch, the log says 'overlay: autoStart is off'"; Run = {
-        $id = 'autostart-config.2'
-        if (-not (Get-BuildNode)) { Write-RealHand $id 'node is not on PATH: the extension is not run'; return }
-        $w = New-BuildAutoWorld 'autocfg-off'
-        $sb = $w.Sb
-        $ri = Invoke-RealPs -Sandbox $sb -Name 'set' -Command ((Get-AutoPrelude $sb) + "`r`ncyberdeck -AutoStart off`r`ncyberdeck -Stop") -TimeoutSec 120
-        $cfg = Get-BuildAutoCfg $sb
-        $null = Assert-RealCheck $id ($ri.Exit -eq 0 -and $cfg -and $cfg.overlay.autoStart -eq $false) "cyberdeck -AutoStart off, then -Stop: config.json overlay.autoStart is false ($(Get-RunText $ri))"
-        $a = Invoke-BuildExt $sb 'start' @{ ps51Only = $true; prefix = $w.Prefix } -TimeoutSec 120
-        if ($a.Failed) { Write-RealFail $id "the start harness failed: $($a.Why)" }
-        else {
-            $null = Assert-RealCheck $id ($a.outcome -eq 'off' -and (Get-BuildLogged $a) -match '(?m)^overlay: autoStart is off$' -and -not (Test-Path -LiteralPath $w.Spawn) -and (Get-BuildLogged $a) -notmatch 'Start-ChatOverlayAuto') "a new window: 'overlay: autoStart is off', no PowerShell asked, no launch ($($a.outcome); $(Get-BuildShort (Get-BuildLogged $a) 80))"
-        }
-        $rs = Invoke-RealPs -Sandbox $sb -Name 'shell' -Command ((Get-AutoPrelude $sb -Spawn) + "`r`nW 'shell'") -TimeoutSec 120
-        $null = Assert-RealCheck $id ((Get-AutoWords $rs)['shell'] -eq 'off' -and -not (Test-Path -LiteralPath $w.Spawn)) "a new shell: Start-ChatOverlayAuto says off and nothing is launched ($((Get-AutoWords $rs)['shell']))"
-        # a config.json that does not read counts as off, said so
-        Write-BuildFile (Join-Path $sb.Data 'config.json') '{ not json'
-        $c = Invoke-BuildExt $sb 'start' @{ ps51Only = $true; prefix = $w.Prefix } -TimeoutSec 60
-        $null = Assert-RealCheck $id (-not $c.Failed -and $c.outcome -eq 'off' -and (Get-BuildLogged $c) -match 'does not parse, so taken as off') "a config.json that does not parse is taken as off, and the log says so ($(if ($c.Failed) { $c.Why } else { $c.outcome }))"
-        Write-RealHand $id 'a real new window and a real new shell with no panel appearing'
-        if (Assert-RealGate $id 'cyberdeck -AutoStart off, -Stop, then a new VS Code window and a new shell') { Write-RealHand $id 'a real VS Code window and shell are not opened by this script' }
-    } }
-
-$S['autostart-config.3'] = @{ What = "Item 27 of S33: the palette command Overlay: start by itself... (the real overlayAutoStart in node, real cyberdeck in PowerShell): Off closes a running panel and sets overlay.autoStart false, On and VS Code only set it, nothing picked changes nothing"; Run = {
-        $id = 'autostart-config.3'
-        if (-not (Get-BuildNode)) { Write-RealHand $id 'node is not on PATH: the extension is not run'; return }
-        $w = New-BuildAutoWorld 'autocfg-pick'
-        $sb = $w.Sb
-        $hold = $null
-        try {
-            $hold = Start-BuildHolder $sb (Join-Path $sb.Data 'overlay.lock') -Watch (Join-Path $sb.Data 'overlay-cmd') -Word 'stop' -Secs 150
-            $o = Invoke-BuildExt $sb 'pick' @{ ps51Only = $true; pick = 'off' } -TimeoutSec 180
-            if ($o.Failed) { Write-RealFail $id "the pick harness failed: $($o.Why)" }
-            else {
-                $cfg = Get-BuildAutoCfg $sb
-                $null = Assert-RealCheck $id ($o.outcome -eq 'off, the overlay closed' -and $cfg.overlay.autoStart -eq $false -and $hold.WaitForExit(15000)) "Off: config.json overlay.autoStart is false, the running panel is asked to stop and does ('$($o.outcome)')"
-                $null = Assert-RealCheck $id ((Get-BuildLogged $o) -match 'overlay autoStart: off, the overlay closed' -and [bool](@($o.infos) -match 'closed')) "the log says 'overlay autoStart: off, the overlay closed' and a message tells the owner ($(Get-BuildShort (@($o.infos) -join ' / ') 100))"
-            }
-        }
-        finally { Stop-BuildHolder $hold }
-        $on = Invoke-BuildExt $sb 'pick' @{ ps51Only = $true; pick = 'on' } -TimeoutSec 120
-        $cfgOn = Get-BuildAutoCfg $sb
-        $null = Assert-RealCheck $id (-not $on.Failed -and $on.outcome -eq 'on' -and $cfgOn.overlay.autoStart -eq $true -and (Get-BuildLogged $on) -match 'overlay autoStart: on') "On: config.json overlay.autoStart is true, the log says 'overlay autoStart: on' ($(if ($on.Failed) { $on.Why } else { $on.outcome }))"
-        $vs = Invoke-BuildExt $sb 'pick' @{ ps51Only = $true; pick = 'vscode' } -TimeoutSec 120
-        $cfgVs = Get-BuildAutoCfg $sb
-        $null = Assert-RealCheck $id (-not $vs.Failed -and $vs.outcome -eq 'vscode' -and $cfgVs.overlay.autoStart -eq 'vscode') "VS Code only: overlay.autoStart is the word vscode ($(if ($vs.Failed) { $vs.Why } else { $vs.outcome }))"
-        $none = Invoke-BuildExt $sb 'pick' @{ ps51Only = $true } -TimeoutSec 60
-        $cfgNone = Get-BuildAutoCfg $sb
-        $null = Assert-RealCheck $id (-not $none.Failed -and $none.outcome -eq 'nothing picked' -and $cfgNone.overlay.autoStart -eq 'vscode') "nothing picked: nothing changes ($(if ($none.Failed) { $none.Why } else { $none.outcome }))"
-        if (Assert-RealGate $id 'the palette command Overlay: start by itself... Off then On, with the real panel up') { Write-RealHand $id 'the real palette and the real panel closing are not driven by this script' }
     } }
 
 # --- the Brain on its mock and the Gemini eval (S61) ----------------------------------

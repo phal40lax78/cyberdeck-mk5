@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The phone setup window's read op: Get-ChatqPhoneSetupRead (src/phone-setup.ps1) of data/config.json and data/replies.json at the clock, in the zone and the culture - the whole { form, reply } (docs/phone-setup-slint-spec.md 4.4), reply.status being Get-ChatqPhoneStatusText (src/phone.ps1) with Get-ChatqBoardStatusParts (src/phone-board.ps1). Secrets are made up, {value, protected: false}; no key, token or topic is in an answer.",
   "cases": [
     {

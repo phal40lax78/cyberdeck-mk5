@@ -36,8 +36,9 @@ reset, even with VS Code closed. Your phone gets the questions and the
 results, and you can answer from there. Find or delete any Claude Code,
 Codex, Copilot, Gemini CLI or Antigravity chat from PowerShell.
 
-The overlay needs Windows 10 or 11 on x64, and the commands run under
-PowerShell 5.1 or 7. macOS and Linux are untested so far.
+The overlay needs Windows 10 or 11 on x64, or a Mac with macOS 11 or later.
+The commands run under PowerShell 5.1 or 7 (7 on a Mac). Macs are untested
+by hand, and Linux is not supported yet.
 
 <table>
 <tr>
@@ -134,7 +135,9 @@ it and restore it later.
 - **[A git worktree for a chat](docs/guide-queue.md#a-chat-in-a-worktree)**, on a branch of its own, when two chats work in one repo.
 - **[A desk device](#the-desk-device)** that shows the chats and the usage.
 
-One PowerShell script and the `src/` folder it loads: no modules, nothing to
+One PowerShell script and the `src/` folder it loads give the commands, and
+native programs do the work: `chatq-cli` answers them, `chatqd` runs the queue
+and `chatq-overlay` draws the panel (the last two are one file). Nothing to
 build, and everything it writes stays in one `data/` folder beside it.
 
 ## Quick start
@@ -174,22 +177,30 @@ iex (irm https://raw.githubusercontent.com/phal40lax78/cyberdeck-mk5/main/instal
 Then type `chat`. The commands are live in the shell you ran that in, and the
 line the installer writes into `$PROFILE` brings them back in every new one. It
 downloads the repo as one zip and copies `Chat-Session-Agent-Mk5.ps1` and `src/`
-to `~/Tools/Chat-Session-Agent-Mk5`. On Windows it also downloads one exe from
-the same version's release into `bin/` there, under two names: the on-top panel
-(`chatq-overlay.exe`) and the native watcher (`chatqd.exe`), the same file. Set
-`$env:CHAT_MANAGER_DIR` first to put it somewhere else. The first install builds
-the search index, about 30 seconds.
+to `~/Tools/Chat-Session-Agent-Mk5`. It also downloads the programs from the
+same version's release into `bin/` there: the on-top panel (`chatq-overlay`),
+the watcher (`chatqd`, the same file) and the commands' program (`chatq-cli`),
+on Windows and on a Mac (untested by hand on a Mac). Set
+`$env:CHAT_MANAGER_DIR` first to put it somewhere else, and
+`$env:CHAT_MANAGER_VERSION` (such as `'1.2.3'`) to install that release
+instead of the newest. The first install builds the search index, which takes
+a few seconds.
 
-The exe is checked against the release's `SHA256SUMS`, but is not code-signed
-yet, so an antivirus may stop it. If it cannot be downloaded, the installer says
-so and goes on: the PowerShell watcher runs, and there is no panel, console or
-Settings window. Run the installer again to try again.
+The programs are checked against the release's `SHA256SUMS`, but are not
+signed, so Windows or an antivirus may stop them
+([Windows blocks the program](docs/guide-overlay.md#windows-blocks-the-program)).
+There is no fallback. If one cannot be downloaded or run, the installer says
+so; an update that cannot put or run the new programs leaves the version that
+worked, and on a new install the commands say the program is missing. Run the
+installer again to try again.
 
 ### From files you already have
 
 Load the script and install. It loads its parts from
 `src/` beside it, so copy the two together; without them it says which are
-missing and loads nothing.
+missing and loads nothing. Copies bring no programs: those come from the
+extension, `install.ps1`, or `native\stage.ps1` in a checkout, and without
+them `chatinstall` writes no index.
 
 ```powershell
 . "$HOME\Tools\Chat-Session-Agent-Mk5\Chat-Session-Agent-Mk5.ps1"
@@ -234,7 +245,8 @@ updates by itself: right-click it in the Extensions view and turn on **Auto
 Update**. Without the extension, run the one-liner again. It says `updated 0.2.0 -> 0.3.0` or `unchanged`; an
 `unchanged` right after a push is GitHub serving the old copy for a few
 minutes. Either way a background watcher that is running switches to the new
-copy after its current job, and a running overlay restarts on it at once. The
+copy after its current job, and a running overlay restarts on it at once. Open
+a new terminal after an update. The
 extension never writes into a folder that is a git checkout; it says when the
 scripts there are another version than itself.
 
@@ -245,13 +257,15 @@ chatdoctor
 ```
 
 One line per check, `ok`, `warn` or `fail`: the profile line, the
-watcher, the native watcher, the overlay, the providers' service status,
-the `claude`, `codex` and `agy` CLIs, a saved Claude login, the phone
-channel, `data/`, the chat index, the queue and the VS Code extension.
+watcher, `chatqd`, `chatq-cli`, the overlay, the status words of live chats,
+the providers' service status, the `claude`, `codex` and `agy` CLIs, a saved
+Claude login, the phone channel, `data/`, the chat index, the queue and the
+VS Code extension.
 Under each warn or fail is the command that mends it. It only looks: no
 network, no CLI is run, and no phone topic, key or login is printed, only
 whether it is there
-([Get-ChatDoctorChecks](src/discoverability.ps1)).
+([doctor::run](native/overlay/cli/src/cmd/doctor.rs); the profile line and
+whether `chatq-cli` starts are [Get-ChatDoctorChecks](src/discoverability.ps1)'s).
 
 ## Privacy
 
@@ -319,7 +333,7 @@ what each server sees.
 | `chatcache [-AllProjects]` | which chats' prompt cache is still warm, the time left and the tokens in it ([the prompt cache's clock](docs/guide-queue.md#the-prompt-caches-clock)) |
 | `chatdoctor` | check the install, one line per check, and the command that mends each warn or fail ([checking the install](#checking-the-install)) |
 | `chatprompts [-Save <name> [text]] [-Remove <name>] [<name>]` | keep prompts by name: list them, print one, save one (no text: the editor), drop one ([saved prompts](docs/guide-queue.md#saved-prompts)) |
-| `chatrm <id>` / `chatrm "title"` | delete a chat (on Windows, into the Recycle Bin) |
+| `chatrm <id>` / `chatrm "title"` | delete a chat (into the Recycle Bin, or the Trash on a Mac) |
 | `chatarchive <id>` / `chatarchive "title"` / `chatrestore [<title>]` | put a chat away / list the archive, bring one back |
 | `chatarchive -OlderThan <days> [-WhatIf]` | put away the Claude chats idle that long, before Claude Code's own cleanup deletes them |
 | `chatclean [-Provider claude\|copilot\|codex] [-Force]` | delete ghost chats left behind by the VS Code list (`-Force`: no checkbox list, delete every ghost found); list again chats Claude Code hid |
@@ -752,8 +766,8 @@ first), `queue_list` (open and failed jobs; `all` adds finished ones),
 | Copilot Chat | `<Code user>/workspaceStorage/<hash>/chatSessions/<uuid>.json` |
 | Codex | `~/.codex/sessions/**/rollout-*.jsonl` (`CODEX_HOME` honoured, as it was when the tool loaded: the index, the Codex usage and the archive all read that one home) |
 | Gemini CLI | `~/.gemini/tmp/<project>/chats/session-*.jsonl` (`GEMINI_CLI_HOME` honoured as the folder that holds `.gemini`, as the CLI does); the project's folder is read from `~/.gemini/projects.json`, else the `.project_root` file in its tmp folder. Read-only: found, searched, listed and deleted, not archived or queued ([Gemini CLI chats](docs/guide-find-delete.md#gemini-cli-chats)) |
-| Antigravity CLI | `~/.gemini/antigravity-cli/brain/<uuid>/.system_generated/logs/transcript.jsonl` (`GEMINI_CLI_HOME` honoured by Cyberdeck's reads, as the folder that holds `.gemini`); title and folder from `conversation_summaries.db` (read through `winsqlite3.dll`, from a copy), else the first prompt and `cache/last_conversations.json`. Found, searched and listed, queued into (a run is `agy -p ... --conversation <id>`, held while another agy has the chat open) and deleted by `chatrm` through `agy conversations clean`; never archived ([Antigravity chats](docs/guide-find-delete.md#antigravity-chats)) |
-| Antigravity (VS Code sidebar) | `~/.gemini/antigravity/brain/<uuid>/.system_generated/logs/transcript.jsonl`, the same layout and the same `conversation_summaries.db` reading as the CLI's; read like the CLI's, queued into and deleted through the sidebar's hub while it runs, else through `agy --app_data_dir=antigravity` ([Antigravity chats](docs/guide-find-delete.md#antigravity-chats)) |
+| Antigravity CLI | `~/.gemini/antigravity-cli/brain/<uuid>/.system_generated/logs/transcript.jsonl` (`GEMINI_CLI_HOME` honoured by Cyberdeck's reads, as the folder that holds `.gemini`); title and folder from `conversation_summaries.db` (read through the system's SQLite, from a copy), else the first prompt and `cache/last_conversations.json`. Found, searched and listed, queued into (a run is `agy -p ... --conversation <id>`, held while another agy has the chat open) and deleted by `chatrm` (its files go to the bin, then agy is asked to drop its entry); never archived ([Antigravity chats](docs/guide-find-delete.md#antigravity-chats)) |
+| Antigravity (VS Code sidebar) | `~/.gemini/antigravity/brain/<uuid>/.system_generated/logs/transcript.jsonl`, the same layout and the same `conversation_summaries.db` reading as the CLI's; read like the CLI's, queued into through the sidebar's hub while it runs; deleted like the CLI's, the hub or `agy --app_data_dir=antigravity` asked to drop the entry ([Antigravity chats](docs/guide-find-delete.md#antigravity-chats)) |
 | Copilot CLI | `~/.copilot/session-state/<uuid>/events.jsonl` (`COPILOT_HOME` honoured), with the title and folder from `workspace.yaml` beside it. Read only: found, listed, shown live and queued into (a run is `copilot --resume=<id>`, held while the chat is open in the CLI); not deleted or archived here ([Copilot CLI chats](docs/guide-find-delete.md#copilot-cli-chats)) |
 | the CLIs | `claude` / `codex` on PATH, else the copy bundled in the VS Code extension; `CHATQ_CLAUDE` / `CHATQ_CODEX` override. PATH wins even when the copy there is older than the extension's - an npm install left behind, say - so `chatinstall` and `chatproviders` name the one picked, its version and where it came from, and warn when a PATH one is older than the extension's |
 | running chats (overlay) | `~/.claude/sessions/<pid>.json`, the list Claude Code keeps of what runs; the `<pid>.<hash>.key` beside each is never opened. On Windows also the `inuse.<pid>.lock` in a Copilot CLI chat's folder; `~/.codex/thread-writer-locks/<id>.lock`, for its name, and whether the thread's rollout is held open; `presence/<id>.lock` in each Antigravity store. For the pickup log alone, VS Code's `workspaceStorage/<hash>/GitHub.copilot-chat/transcripts/` and `chatSessions/`. All read only |
@@ -761,10 +775,10 @@ first), `queue_list` (open and failed jobs; `all` adds finished ones),
 | why a VS Code window went (overlay, Windows) | VS Code's own `main.log` in `%APPDATA%/Code/logs/<session>/` and `Code - Insiders`', read only - out of memory, a crash, or neither |
 
 `<Code user>` is `%APPDATA%/Code/User` on Windows, `~/Library/Application
-Support/Code/User` on macOS, `~/.config/Code/User` on Linux.
+Support/Code/User` on macOS.
 
 Everything it writes is in `data/` beside the script — the index
-(`chat-index.csv`: about 30 seconds to build, 1.5 after, a file re-read only
+(`chat-index.csv`: a few seconds to build, a file re-read only
 when its size or date changes; `chatindex -Force` rebuilds), tombstones,
 the archive, the queue (each job a `queue/<id>.json` and its prompt as
 `queue/#<n> <title>.md`) and its logs, the board, `config.json`,
@@ -782,10 +796,8 @@ window asks about in `reload-pending/` and the overlay's answers in
 `reload-answer/`, the Claude tabs each window has open in `open-tabs/`, the VS Code tasks
 each runs or has queued, or that ended and are not read yet, in `tasks/`,
 the chats a window's idle process was ended for in
-`idle-ended.json`, the C# compiler's files in `tmp/` while it builds the
-Windows calls the tool makes, a native watcher's records in `native/` once
-a build of it has run, and the installer's `download/` while it
-unpacks. No scheduled task. Outside the folder it writes the one line in
+`idle-ended.json`, the watcher's records in `native/`, and the installer's
+`download/` while it unpacks. No scheduled task. Outside the folder it writes the one line in
 `$PROFILE` and adds the plugin `chatq-ask` to Claude Code (on by default;
 `chatnotify -Ask off` takes it out), and only what you choose besides:
 **Apply** on the Settings window's **Check** page writes the Windows values you ticked (registry
@@ -826,10 +838,9 @@ As of December 2026 — corrections welcome.
   themselves only.
 - **A shell's start:** the profile line loads only a stand-in for each
   command, the aliases and the keys, and the rest of the tool the first
-  time you run a command or press Tab or Enter on its line - a shell that
-  never uses it stays some 35 MB lighter. A queued job with no watcher,
-  the phone's listening or the overlay to start loads it as the shell
-  opens. Until then `Get-Help` says the tool loads on first
+  time you run a command or press Tab or Enter on its line. A queued job
+  with no watcher, the phone's listening or the overlay to start is left to
+  `chatq-cli`, which the shell starts and does not wait for. Until then `Get-Help` says the tool loads on first
   use, and on a parameter's name Ctrl+Space's menu - and Tab too, with
   `$ChatNoKeyBindings` set - offers only the common parameters.
 - **Files held open:** transcripts are read `FileShare.ReadWrite | Delete`, since
@@ -864,22 +875,21 @@ in the overlay's Settings window, is the way to take the saver out first.
 
 ## Requirements
 
-- Windows PowerShell 5.1 or PowerShell 7. macOS and Linux need PowerShell 7, and
-  are untested so far.
-- The overlay, `chatq-overlay.exe`, needs Windows 10 or 11 on x64. The VS
-  Code extension carries it and the one-line installer downloads it; the same
-  file is the native watcher, `chatqd.exe`. It draws the
-  console and the Settings window itself, and each runs its work in a
-  Windows PowerShell, which every Windows has, even when started from
-  PowerShell 7. Neither has a WPF fallback: without the exe there is no console, and
+- Windows PowerShell 5.1 or PowerShell 7 on Windows, PowerShell 7 on a Mac.
+  Windows and Mac only for now, not Linux; Macs are untested by hand.
+- The commands need `chatq-cli`, the queue `chatqd` and the panel
+  `chatq-overlay`; the VS Code extension carries them and the one-line
+  installer downloads them. The panel needs Windows 10 or 11 on x64, or
+  macOS 11 or later. It draws the console and the Settings window itself (no
+  Settings window on a Mac). Without the exe there is no console, and
   `chatnotify -?` lists the phone settings as switches.
 - Claude Code 2.1.259 or later for the queue (`--permission-prompts none`).
 
 ## Code signing policy
 
-The exe is not signed, so Windows Smart App Control, where it is on, can block
-it. Each release has a `SHA256SUMS` file to check the download against, and
-[the build workflow](.github/workflows/build.yml) builds the exe from this
+The programs are not signed, so Windows Smart App Control, where it is on, can
+block them, and there is no fallback. Each release has a `SHA256SUMS` file to check the download against, and
+[the build workflow](.github/workflows/build.yml) builds the programs from this
 repo's source in public. What the tool sends, and where, is under
 [Privacy](#privacy).
 

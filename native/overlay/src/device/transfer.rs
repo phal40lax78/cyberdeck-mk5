@@ -11,9 +11,16 @@
 // at most BURST frames go in one. A pack goes by itself after a `stat` or on a
 // new skin to wear, once an hour at most; a `sync` request forces it.
 //
+// A forward between the two (another PC's Tailscale, an ssh channel) takes in
+// megabytes at once and hands them on at the device's pace, so a write that
+// goes through says nothing of the device. A `ping` goes after every STRETCH
+// of the file, and no more than AHEAD of them are left unanswered: the
+// `pong`s keep coming, and the silence rule holds as on any other day.
+//
 // A firmware goes only on an `update` request, with no `rm` before it: its
 // `file-go` comes once Install has been tapped on the device.
 
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
@@ -24,10 +31,16 @@ use serde_json::{Value, json};
 use super::frame::{BODY_FILE_MAX, End};
 use super::link::Ctx;
 use super::session::{Wire, time_body};
+use super::update::Ui;
 use super::{pack, req, snap, update};
 
 /// Kind 2 frames in a row before the loop looks at anything else.
 const BURST: usize = 8;
+/// Bytes of a file between two `ping`s. Small enough that the slowest device
+/// link answers well within the 15 s of silence.
+const STRETCH: usize = 64 * 1024;
+/// Those `ping`s on their way before the sending waits for a `pong`.
+const AHEAD: usize = 2;
 /// `file-go`, `file-ok` and the `pong` after an `rm` are waited for this long.
 const WAIT: Duration = Duration::from_secs(90);
 const HOUR: Duration = Duration::from_secs(3600);
@@ -89,6 +102,8 @@ struct Job {
     kind: Kind,
     /// the pack, or the firmware's version
     id: String,
+    /// which firmware
+    ui: Ui,
     /// the request that asked, removed when the job is over
     request: Option<PathBuf>,
     src: String,
@@ -96,6 +111,8 @@ struct Job {
     bytes: Vec<u8>,
     /// bytes sent
     at: usize,
+    /// the `ping`s sent between them and not answered yet, by their numbers
+    marks: VecDeque<u64>,
     /// the `n` of its `file`
     n: u64,
     since: Instant,
@@ -114,8 +131,10 @@ pub struct Transfer {
 }
 
 impl Transfer {
+    /// The next frames of a file are due now: with too much of it on its way
+    /// the `pong` that lets it go on is what the loop waits for.
     pub fn sending(&self) -> bool {
-        matches!(&self.job, Some(j) if matches!(j.step, Step::Sending))
+        matches!(&self.job, Some(j) if matches!(j.step, Step::Sending) && j.marks.len() < AHEAD)
     }
 
     /// The skin to wear changed.
@@ -135,8 +154,14 @@ impl Transfer {
         ctx.note_shown();
     }
 
-    /// A `pong` came: the one behind an `rm` goes on with the room.
+    /// A `pong` came: the one behind an `rm` goes on with the room, one from
+    /// between a file's frames lets more of them go.
     pub(super) fn pong(&mut self, wire: &mut Wire, ctx: &mut Ctx) -> Result<(), End> {
+        if let Some(job) = &mut self.job {
+            while job.marks.front().is_some_and(|n| *n <= wire.pongs()) {
+                job.marks.pop_front();
+            }
+        }
         if matches!(&self.job, Some(j) if matches!(j.step, Step::Room(n) if wire.pongs() >= n)) {
             self.room(wire, ctx)?;
         }
@@ -184,20 +209,23 @@ impl Transfer {
         if !self.up || self.job.is_some() {
             return;
         }
-        let dir = ctx.opts.firmware.clone();
-        let fw = update::shipped(&dir).unwrap_or_default();
+        let (dir, ui) = (ctx.opts.firmware.clone(), req::ui(r));
+        let fw = update::shipped(&dir, ui).unwrap_or_default();
         if ctx.on_ble {
             return wifi_only(ctx, r, Kind::Firmware, &fw);
         }
         ctx.state.work("update", &fw, "");
         self.build(Kind::Firmware, fw, Some(r.path.clone()), move || {
-            let image = update::load(&dir).map_err(|e| (String::new(), e))?;
+            let image = update::load(&dir, ui).map_err(|e| (String::new(), e))?;
             Ok(Some(Ready {
                 src: image.fw,
                 sha256: image.sha256,
                 bytes: image.bytes,
             }))
         });
+        if let Some(job) = &mut self.job {
+            job.ui = ui;
+        }
     }
 
     /// The job begun, `work` its worker's.
@@ -216,11 +244,13 @@ impl Transfer {
             step: Step::Build(rx),
             kind,
             id,
+            ui: Ui::default(),
             request,
             src: String::new(),
             sha256: String::new(),
             bytes: Vec::new(),
             at: 0,
+            marks: VecDeque::new(),
             n: 0,
             since: Instant::now(),
             removed: Vec::new(),
@@ -284,11 +314,12 @@ impl Transfer {
             return Ok(());
         };
         job.id.clone_from(&job.src);
-        if ctx.state.info().fw == job.id {
+        let info = ctx.state.info();
+        if info.fw == job.id && info.ui.unwrap_or_default() == job.ui {
             over(ctx, job, RUNS);
             return Ok(());
         }
-        let body = json!({"name": "firmware", "fw": job.id});
+        let body = json!({"name": "firmware", "fw": job.id, "ui": job.ui.word()});
         self.offer(job, body, wire)
     }
 
@@ -330,7 +361,7 @@ impl Transfer {
             (Kind::Skin, true) => "Sent.".to_string(),
             (Kind::Skin, false) => refusal(why),
             (Kind::Firmware, true) => {
-                ctx.installed = Some(job.id.clone());
+                ctx.installed = Some((job.id.clone(), job.ui));
                 over(ctx, job, "Installed. The device restarts.");
                 return Ok(());
             }
@@ -391,12 +422,17 @@ impl Transfer {
                     }
                 }
             },
+            Step::Sending if job.marks.len() >= AHEAD => {}
             Step::Sending => {
+                let before = job.at / STRETCH;
                 for chunk in job.bytes[job.at..].chunks(BODY_FILE_MAX).take(BURST) {
                     wire.send_file(chunk)?;
                     job.at += chunk.len();
                 }
                 ctx.state.progress(job.at, job.bytes.len());
+                if job.at / STRETCH > before {
+                    job.marks.push_back(wire.ping()?);
+                }
                 if job.at == job.bytes.len() {
                     wire.send(&json!({"t": "file-end", "n": job.n}).to_string())?;
                     job.step = Step::Ended;

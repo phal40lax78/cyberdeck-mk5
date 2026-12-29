@@ -26,7 +26,7 @@ use std::collections::HashMap;
 pub struct Moved {
     pub state: String,
     pub why: String,
-    /// Some for Complete-ChatqJob, None for Set-ChatqJobState
+    /// Some for a completion, None for any other move
     pub result: Option<Value>,
 }
 
@@ -36,7 +36,6 @@ pub struct Kept {
     memo: Memo,
     exes: HashMap<String, ExeFound>,
     ended: Option<RunEnd>,
-    fresh: bool,
     moved: Option<Moved>,
     id: String,
 }
@@ -52,9 +51,6 @@ pub struct RunWorld<'a> {
     /// the CLIs the run was found, one a provider
     exes: HashMap<String, ExeFound>,
     ended: Option<RunEnd>,
-    /// the job was read from its file just now, not held since a write of it
-    /// (`Stamp::read`)
-    pub(super) fresh: bool,
     pub(super) moved: Option<Moved>,
 }
 
@@ -69,7 +65,6 @@ impl<'a> RunWorld<'a> {
             id: String::new(),
             exes: HashMap::new(),
             ended: None,
-            fresh: false,
             moved: None,
         }
     }
@@ -95,7 +90,7 @@ impl<'a> RunWorld<'a> {
         found
     }
 
-    /// [Get-ChatqJobPath](src/queue.ps1): the file the job is in, "" for none.
+    /// The file the job is in, "" for none.
     pub(super) fn job_path(&self, id: &str) -> String {
         let p = &self.ctx.p;
         chatq_core::jobs::files_with_id(&p.queue_dir(), id, self.ctx.fl)
@@ -128,7 +123,6 @@ impl RunIo for RunWorld<'_> {
             memo: std::mem::replace(&mut self.memo, Memo::new(self.ctx)),
             exes: std::mem::take(&mut self.exes),
             ended: self.ended.take(),
-            fresh: std::mem::take(&mut self.fresh),
             moved: self.moved.take(),
             id: std::mem::take(&mut self.id),
         }
@@ -138,7 +132,6 @@ impl RunIo for RunWorld<'_> {
         self.memo = k.memo;
         self.exes = k.exes;
         self.ended = k.ended;
-        self.fresh = k.fresh;
         self.moved = k.moved;
         self.id = k.id;
     }

@@ -1,4 +1,4 @@
-//! native/vectors/reserve.json (tests/vectors/reserve.ps1):
+//! native/vectors/reserve.json:
 //! [reserve::hold] against Get-ChatqReserveHold and [reserve::reserve_of]
 //! (read back from a config.json) against Get-ChatqReserve, and
 //! [blockscan::agy_block] against Get-ChatqAgyBlock.

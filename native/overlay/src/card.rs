@@ -9,6 +9,7 @@
 // in more than one colour is set run by run (line, flow), its runs on one
 // baseline.
 
+pub mod ask;
 pub mod compose;
 pub mod daemons;
 
@@ -239,6 +240,10 @@ pub struct In<'a> {
     pub older: Older,
     /// the message box at an open chat's foot; None for a card with none
     pub compose: Option<&'a compose::Compose>,
+    /// the question the chat waits on, its choices at the card's foot
+    pub ask: Option<&'a ask::AskView>,
+    /// the last one answered from here: your turn holding it keeps its ticks
+    pub answered: Option<&'a ask::AskView>,
 }
 
 /// A chat card's talk (its stream of messages and calls) of more than the
@@ -253,6 +258,8 @@ pub struct Talk {
     top: f64,
     view: f64,
     pub max: f64,
+    /// the scroll that shows a tall choice's top, 0 with none
+    opens: f64,
 }
 // the scroll bar right of the talk, in the body's padding
 const TALK_BAR_X: f64 = 4.0;
@@ -438,9 +445,50 @@ struct Roles {
     ink: Option<usize>,
 }
 
+/// The typing of a card's titles (`hud::typed_at`) over their prims in
+/// order. A line is a run of prims of one text, the copies of its haze and
+/// its ink, each cut to the same letters.
+struct Typing {
+    line: slint::SharedString,
+    /// letters typed of `line`, and of the lines after it
+    now: usize,
+    left: usize,
+}
+
+impl Typing {
+    fn new(prims: &[Prim], step: i64) -> Typing {
+        let mut was = "";
+        let mut total = 0;
+        for p in prims.iter().filter(|p| p.kind == 1) {
+            if p.text != was {
+                was = &p.text;
+                total += was.chars().count();
+            }
+        }
+        Typing {
+            line: Default::default(),
+            now: 0,
+            left: hud::typed_at(step, total),
+        }
+    }
+
+    fn cut(&mut self, p: &mut Prim) {
+        if p.kind != 1 {
+            return;
+        }
+        if p.text != self.line {
+            self.line = p.text.clone();
+            self.now = self.left.min(p.text.chars().count());
+            self.left -= self.now;
+        }
+        p.text = hud::typed_part(&self.line, self.now).into();
+    }
+}
+
 /// How far a card's own appear has come, in steps (`hud::step`): the line's
-/// (`hud::LINE_REST` its rest), which the card's titles - a tracker's caps
-/// and objective, a gauge's badge and label - play as the dialog's line;
+/// (`hud::TYPE_REST` its rest), which the card's titles - a tracker's caps
+/// and objective, a gauge's badge and label - play as the dialog's line, the
+/// objective and the label typed;
 /// and the body's, the picker's entrance (`hud::HUB_REST`), which the open
 /// card's box and what is in it, or a gauge's bars, play - None before it
 /// starts.
@@ -453,7 +501,7 @@ pub struct Appear {
 impl Appear {
     /// Both at rest.
     pub const REST: Appear = Appear {
-        line: hud::LINE_REST,
+        line: hud::TYPE_REST,
         body: Some(hud::HUB_REST),
     };
 }
@@ -463,7 +511,7 @@ impl Appear {
 /// whatever Windows' animations setting says.
 pub fn appear(shown: i64, body: Option<i64>, now: i64) -> Appear {
     Appear {
-        line: hud::step(now - shown).min(hud::LINE_REST),
+        line: hud::step(now - shown).min(hud::TYPE_REST),
         body: body
             .filter(|&at| now >= at)
             .map(|at| hud::step(now - at).min(hud::HUB_REST)),
@@ -473,7 +521,7 @@ pub fn appear(shown: i64, body: Option<i64>, now: i64) -> Appear {
 /// When the appear next changes after `now`, epoch ms: the next step of the
 /// titles', the body's start or its next step; none at rest.
 pub fn appear_wake(shown: i64, body: Option<i64>, now: i64) -> Option<i64> {
-    let titles = hud::next_step(shown, hud::LINE_REST, now);
+    let titles = hud::next_step(shown, hud::TYPE_REST, now);
     let body = body.and_then(|at| {
         if now < at {
             Some(at)
@@ -496,6 +544,12 @@ impl Card {
             }
             (i, p)
         })
+    }
+
+    /// The scroll to open the talk at: a choice taller than the view shows
+    /// its top; 0, the newest, for any other.
+    pub fn talk_opens(&self) -> f64 {
+        self.talk.map_or(0.0, |t| t.opens)
     }
 
     /// Whether the card plays the dialog's appear (`face_hud`'s `Appear`):
@@ -1332,7 +1386,7 @@ fn dialog_frame(d: &mut Draw, look: &Look, card: &Card, dg: &Dialog, left: Optio
 ///
 /// `appear` is how far the card's own appear has come (None, or a card that
 /// plays none: at rest): as the dialog's, the titles play its line (the
-/// name's x offset, strength and bloom, the text's strength; every
+/// name's x offset, strength and bloom, the text typed; every
 /// offset on a whole device pixel at the card's scale), and the body its
 /// picker's entrance - the box wiped in from the left, everything in it
 /// faded in and slid in from the left - nothing before it starts.
@@ -1348,7 +1402,7 @@ pub fn face_hud(
     let ap = appear
         .filter(|_| card.roles.is_some())
         .unwrap_or(Appear::REST);
-    let (nx, na, ta, bloom) = hud::line_at(ap.line);
+    let (nx, na, bloom) = hud::line_at(ap.line);
     // the dialog's name keeps a faint bloom at rest; the card's caps keep
     // their haze alone, the static drawing, so the bloom goes with the
     // line's last step
@@ -1538,6 +1592,10 @@ pub fn face_hud(
             }),
         );
     }
+    let mut typed = card.roles.map(|r| {
+        let texts = &card.prims[r.text.0..r.text.1.max(r.text.0)];
+        Typing::new(texts, ap.line)
+    });
     // the body's corner on a whole device pixel, so its lines keep theirs
     let (px, py) = (
         hud::dev(PAD_X + card.icon_col + card.lead, k) as f32,
@@ -1568,8 +1626,10 @@ pub fn face_hud(
                 }
                 p.opacity *= na as f32;
                 p.x += name_dx;
-            } else if (r.text.0..r.text.1).contains(&i) {
-                p.opacity *= ta as f32;
+            } else if (r.text.0..r.text.1).contains(&i)
+                && let Some(t) = &mut typed
+            {
+                t.cut(&mut p);
             }
         }
         d.prims.push(p);
@@ -2095,6 +2155,12 @@ pub fn exp_line(u: &Value, now: i64) -> Option<(i64, f64)> {
     let wins = model::list(u, "windows");
     let five = window_part(&wins, Part::Health);
     next_reset(five, window_part(&wins, Part::Ram), has_five(u, five), now)
+}
+
+/// Whether a gauge `u` has a 5h window: with none, its EXP line's reset is
+/// the week's, or whatever longer one it has.
+pub fn counts_five(u: &Value) -> bool {
+    has_five(u, window_part(&model::list(u, "windows"), Part::Health))
 }
 
 /// The same line as the reset's time and the length of its window, both ms:
@@ -4969,7 +5035,8 @@ const CALL_GAP: f64 = 3.0;
 const CALL_SIDE_GAP: f64 = 6.0;
 /// The stream's view, whatever it holds: a shorter stream stands at its
 /// top, the room under it empty; a taller one shows its newest and scrolls
-/// back (In::scroll).
+/// back (In::scroll). A chat with nothing running has the DAEMONS panel's
+/// room as well (daemons::folded_h).
 const TALK_VIEW: f64 = 300.0;
 /// What the message box's tray leaves of it at least.
 const TALK_VIEW_MIN: f64 = 80.0;
@@ -5395,12 +5462,12 @@ fn panel_replies(d: &mut Draw, m: &dyn Measure, inp: &In, y: f64) -> f64 {
 }
 
 /// `prims` with the folds', replies', message box's, back-to-newest button's
-/// and branch and context lines' hits moved to the end, over the card's own
+/// choices' and branch and context lines' hits moved to the end, over the card's own
 /// hit, which the click on the chat's chip would otherwise reach first.
 pub fn folds_last(prims: &mut Vec<Prim>) {
     let (folds, mut rest): (Vec<_>, Vec<_>) = std::mem::take(prims).into_iter().partition(|p| {
         p.kind == 3
-            && (["fold:", "reply:", "compose:", "meta:"]
+            && (["fold:", "reply:", "compose:", "meta:", "choice:"]
                 .iter()
                 .any(|k| p.id.starts_with(k))
                 || p.id == "talk:newest")
@@ -5502,6 +5569,18 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
         y += meta_line(d, m, inp, y);
         y = rule(d, look, y);
     }
+    // a question answered or waiting: its words as Claude's messages
+    let mut ticked = None;
+    let mut stream = Cow::Borrowed(md);
+    let answered = |v| ask::with_answered(md, v, &ask::when(v, inp));
+    if let Some((with, at)) = inp.answered.and_then(answered) {
+        stream = Cow::Owned(with);
+        ticked = inp.answered.map(|v| (at, v));
+    }
+    if let Some(v) = inp.ask {
+        stream = Cow::Owned(ask::with_questions(&stream, v, &ask::when(v, inp)));
+    }
+    let md: &Value = &stream;
     // the panel's tasks stay up under the head
     let tasks = s(md, "Tasks");
     if !tasks.is_empty() && !tracker {
@@ -5546,6 +5625,12 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
     let open = inp.open_runs.iter().any(|k| k == daemons::KEY);
     let (panel_h, rows_h) = daemons::draw(d, m, look, hud, md, inp.now_ms, open, y);
     y += panel_h;
+    // with nothing running the talk has the panel's room
+    let spare = if panel_h > 0.0 {
+        0.0
+    } else {
+        daemons::folded_h(m, look, hud)
+    };
     // the stream: yours and Claude's messages and the calls between them,
     // oldest first, then what the chat is doing now at its foot
     let bub = Bubbles::of(look, hud);
@@ -5653,6 +5738,21 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
         };
         let bw = (INNER * MSG_W).min(INNER - wt - MSG_TIME_GAP);
         let bx = if you { INNER - bw } else { 0.0 };
+        if let Some((_, v)) = ticked.filter(|&(at, _)| at + 1 == i) {
+            let bh = ask::choices(d, m, &bub, v, (bx, y, bw), false);
+            if !when.is_empty() {
+                let mb = MsgBox {
+                    x: bx,
+                    y,
+                    w: bw,
+                    h: bh,
+                };
+                bubble_note(d, m, mb, wt, &when, c("faint"), true);
+            }
+            y += bh + MSG_TAIL_H;
+            gap = MSG_GAP;
+            continue;
+        }
         let tw = bw - 2.0 * MSG_PAD_X;
         // the whole message, however many lines: the talk's fixed height and
         // its scroll take any length (the model keeps its blank lines)
@@ -5814,26 +5914,60 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
             y += line(d, m, &runs, f11, 0.0, y, INNER);
         }
     }
-    // a stream taller than TALK_VIEW: the card stays that tall, however
-    // many messages and calls, opens at the foot, and scrolls back, as the
-    // phone's messages do; a bar right of it says where it is
-    let full = y - talk_top;
     // the tray unfolds in the talk's room, so the "+" that opened it stays
     // under the pointer, and so do the daemons' rows
     let tray = inp
         .compose
         .map_or(0.0, |c| compose::tray_h(m, inp.look, bub.hud, c));
-    let room = (TALK_VIEW - tray - rows_h).max(TALK_VIEW_MIN);
+    let room = (TALK_VIEW + spare - tray - rows_h).max(TALK_VIEW_MIN);
+    // a waiting question's choices: under the talk where both fit its room,
+    // else the talk's last, and scrolled with it: under a full talk they
+    // made the card taller than the screen
+    let choosing = inp.ask.filter(|v| ask::has_bubble(v));
+    let ask_h = choosing.map_or(0.0, |v| {
+        ask::block(&mut Draw::new(1.0), m, inp, &bub, v, 0.0).0
+    });
+    let mut tall = None;
+    if let Some(v) = choosing.filter(|_| y - talk_top + ask_h > room) {
+        if y > talk_top {
+            y += MSG_GAP;
+        }
+        let (h, hint) = ask::block(d, m, inp, &bub, v, y);
+        tall = Some((y, hint));
+        y += h;
+    }
+    // a stream taller than TALK_VIEW: the card stays that tall, however
+    // many messages and calls, opens at the foot, and scrolls back, as the
+    // phone's messages do; a bar right of it says where it is
+    let full = y - talk_top;
     let view = full.min(room);
     let mut talk = None;
     if full - view > 0.5 {
         let max = full - view;
         let back = inp.scroll.clamp(0.0, max);
         let off = max - back;
+        let mut cut_to = None;
         for p in &mut d.prims[talk_from..] {
             p.y -= off as f32;
         }
-        let to = d.prims.len();
+        // a tall choice opens at its top; scrolled further into it, its hint
+        // stays at the view's top and the talk is cut under it
+        let (mut opens, mut pinned) = (0.0, 0.0);
+        if let Some((at, hint)) = tall.clone() {
+            opens = (max - (at - talk_top)).clamp(0.0, max);
+            let lift = talk_top - (at - off);
+            if !hint.is_empty() && lift > 1e-6 {
+                let mut held: Vec<Prim> = d.prims.drain(hint).collect();
+                for p in &mut held {
+                    p.y += lift as f32;
+                }
+                pinned = ask::HINT_H;
+                let to = d.prims.len();
+                d.prims.extend(held);
+                cut_to = Some(to);
+            }
+        }
+        let to = cut_to.unwrap_or(d.prims.len());
         let x = INNER + TALK_BAR_X;
         let th = (view * view / full).max(TALK_BAR_MIN);
         let ty = talk_top + (view - th) * off / max;
@@ -5860,8 +5994,12 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
         ));
         // scrolled back, a button floats over the view's foot to go back to
         // the newest: after the talk's prims (`to`), so it neither scrolls
-        // nor is cut with them
-        if back > 0.5 {
+        // nor is cut with them. Not over a waiting question's choices, as on
+        // the desk device: it would take their presses
+        let choices_seen = tall
+            .as_ref()
+            .is_some_and(|(at, _)| at - off < talk_top + view);
+        if back > 0.5 && !choices_seen {
             let (bx, by) = (
                 INNER - JUMP_D - JUMP_GAP_X,
                 talk_top + view - JUMP_GAP_Y - JUMP_D,
@@ -5926,15 +6064,21 @@ fn chat(d: &mut Draw, m: &dyn Measure, inp: &In, md: &Value) -> (f64, Option<Spl
         talk = Some(Talk {
             from: talk_from,
             to,
-            top: talk_top,
-            view,
+            top: talk_top + pinned,
+            view: view - pinned,
             max,
+            opens,
         });
     } else if full > 0.5 && full < room {
         // a shorter one keeps the view's height: the card is the same
         // height for any chat, its stream at the top, the room under it
         // empty
-        y = talk_top + room;
+        // the talk gives up its empty room to the choices under it
+        let under = if tall.is_some() { 0.0 } else { ask_h };
+        y = talk_top + (room - under).max(full);
+    }
+    if let Some(v) = choosing.filter(|_| tall.is_none()) {
+        y += ask::block(d, m, inp, &bub, v, y).0;
     }
     // a cut-off chat's answers, pinned under the view and its state line
     // (outside the talk's prims, so they never scroll)
@@ -6134,6 +6278,8 @@ mod tests {
             reply_sent: None,
             older: Older::More,
             compose: None,
+            ask: None,
+            answered: None,
         }
     }
 
@@ -7685,8 +7831,7 @@ mod tests {
         // the turns with their 30 calls are more than the view
         let (first, last) = (text_of(&c, "Call0"), text_of(&c, "Bash"));
         assert!(f64::from(last.y + last.h - first.y) > TALK_VIEW);
-        assert!(t.view <= TALK_VIEW + 1e-9);
-        assert_eq!(t.view, TALK_VIEW);
+        assert_eq!(t.view, idle_view());
         // opened at the foot: the call at work is in view, the oldest is not
         let seen = |p: &Prim| !p.boxed || (p.bh > 0.0 && p.y < p.by + p.bh && p.y + p.h > p.by);
         let at_foot = face(&c, inp.look, 1.0, false, 30.0).0;
@@ -7984,9 +8129,9 @@ mod tests {
         inp.scroll = t.max + 500.0;
         let past = build(&inp, &Fixed).unwrap();
         assert_eq!(talk_seen(&face(&past, inp.look, 1.0, false, 30.0).0), seen);
-        // the card is no taller for it: the view is TALK_VIEW
+        // the card is no taller for it: the view is a short talk's
         assert_eq!(c.height, back.height);
-        assert_eq!(t.view, TALK_VIEW);
+        assert_eq!(t.view, idle_view());
         inp.scroll = 0.0;
         let short = chat_model();
         let mut few = input(&row, Some(&short), &wall);
@@ -8035,7 +8180,7 @@ mod tests {
         // flat ones fit
         assert_eq!(flat.talk, None);
         let t = spaced.talk.expect("four bubbles of five lines scroll");
-        assert!(t.max > 0.0 && t.view == TALK_VIEW);
+        assert!(t.max > 0.0 && t.view == idle_view());
     }
 
     /// A chat model whose talk has a compaction's note between two messages.
@@ -9734,21 +9879,32 @@ mod tests {
             .unwrap_or_else(|| panic!("no text {starts}"))
     }
 
+    /// The objective's letters in `prims`: the text of each line's ink, the
+    /// last of its run, at `ink`'s left.
+    fn objective(prims: &[Prim], ink: &Prim) -> String {
+        prims
+            .iter()
+            .filter(|p| p.kind == 1 && p.x == ink.x && p.fill == ink.fill)
+            .map(|p| p.text.as_str())
+            .collect()
+    }
+
     fn whole_px(v: f32, k: f64) -> bool {
         (f64::from(v) * k - (f64::from(v) * k).round()).abs() < 1e-3
     }
 
     /// The short card's titles play the dialog's line, a step each 30th of a
     /// second: the caps (the name) its offset, strength and bloom, the
-    /// objective (the text) its strength; at the last step they are the
-    /// static drawing; every origin on a whole device pixel.
+    /// objective (the text) typed, its haze with it; at the last step they
+    /// are the static drawing; every origin on a whole device pixel.
     #[test]
     fn the_short_cards_titles_play_the_dialogs_line() {
         for k in [1.0, 1.25, 1.5] {
             let (c, h) = (chat_card(false, k), quest_head());
             let rest = at_rest(&c, &h);
             let (caps0, obj0) = (ink_of(&rest, "CHATOVERLAY"), ink_of(&rest, "Fix the"));
-            for step in 0..=hud::LINE_REST {
+            let whole = objective(&rest, obj0);
+            for step in 0..=hud::TYPE_REST {
                 let out = face_hud(
                     &c,
                     look("dark"),
@@ -9759,9 +9915,9 @@ mod tests {
                         body: None,
                     }),
                 );
-                let (nx, na, ta, bloom) = hud::line_at(step);
+                let (nx, na, bloom) = hud::line_at(step);
                 let what = format!("step {step} at {k}");
-                let (caps, obj) = (ink_of(&out, "CHATOVERLAY"), ink_of(&out, "Fix the"));
+                let (caps, obj) = (ink_of(&out, "CHATOVERLAY"), ink_of(&out, "Fi"));
                 assert!(
                     (f64::from(caps.x - caps0.x) - hud::dev(nx, k)).abs() < 1e-5,
                     "{what}"
@@ -9769,7 +9925,12 @@ mod tests {
                 assert_eq!(caps.y, caps0.y, "{what}: no vertical motion");
                 assert!((f64::from(caps.opacity) - na).abs() < 1e-6, "{what}");
                 assert_eq!(obj.x, obj0.x, "{what}: the text stays");
-                assert!((f64::from(obj.opacity) - ta).abs() < 1e-6, "{what}");
+                assert_eq!(obj.opacity, obj0.opacity, "{what}");
+                assert_eq!(
+                    objective(&out, obj0),
+                    hud::typed_part(&whole, hud::typed_at(step, whole.chars().count())),
+                    "{what}"
+                );
                 assert!(whole_px(caps.x, k) && whole_px(obj.x, k), "{what}: x");
                 assert!(whole_px(caps.y, k) && whole_px(obj.y, k), "{what}: y");
                 // the bloom: the dialog's 16 copies behind the name, until rest
@@ -9782,15 +9943,15 @@ mod tests {
                         0
                     }
                 );
-                if step == hud::LINE_REST {
+                if step == hud::TYPE_REST {
                     assert_eq!(out.len(), rest.len());
                     for (a, b) in out.iter().zip(&rest) {
                         assert_eq!((a.x, a.y, a.opacity), (b.x, b.y, b.opacity), "{what}");
+                        assert_eq!(a.text, b.text, "{what}");
                     }
                 }
             }
-            // the dialog's own steps: the dip of the text at 3 and 4, the
-            // name in from 11 CARD_K
+            // the dialog's own steps: the name in from 11 CARD_K
             let at = |s: i64| {
                 face_hud(
                     &c,
@@ -9803,7 +9964,6 @@ mod tests {
                     }),
                 )
             };
-            assert!((f64::from(ink_of(&at(3), "Fix the").opacity) - 0.45).abs() < 1e-6);
             assert!((f64::from(ink_of(&at(0), "CHATOVERLAY").opacity) - 0.35).abs() < 1e-6);
             assert_eq!(hud::line_at(0).0, -11.0 * hud::CARD_K);
         }
@@ -9837,7 +9997,7 @@ mod tests {
                     &h,
                     1.0,
                     Some(Appear {
-                        line: hud::LINE_REST,
+                        line: hud::TYPE_REST,
                         body,
                     }),
                 )
@@ -9913,7 +10073,7 @@ mod tests {
                         body: Some(hud::HUB_REST),
                     }),
                 );
-                let (nx, na, _, bloom) = hud::line_at(step);
+                let (nx, na, bloom) = hud::line_at(step);
                 let what = format!("step {step} at {k}");
                 let cl = ink_of(&out, "CL");
                 assert!(
@@ -9941,7 +10101,7 @@ mod tests {
                     &h,
                     1.0,
                     Some(Appear {
-                        line: hud::LINE_REST,
+                        line: hud::TYPE_REST,
                         body: Some(step),
                     }),
                 );
@@ -9967,7 +10127,7 @@ mod tests {
                 &h,
                 1.0,
                 Some(Appear {
-                    line: hud::LINE_REST,
+                    line: hud::TYPE_REST,
                     body: None,
                 }),
             );
@@ -9984,7 +10144,7 @@ mod tests {
         // the line from the start; the body not before its time
         assert_eq!(appear(shown, body, shown).line, 0);
         assert_eq!(appear(shown, body, shown + hud::step_at(3)).line, 3);
-        assert_eq!(appear(shown, body, shown + 5_000).line, hud::LINE_REST);
+        assert_eq!(appear(shown, body, shown + 5_000).line, hud::TYPE_REST);
         assert_eq!(appear(shown, body, shown + wait - 1).body, None);
         assert_eq!(appear(shown, body, shown + wait).body, Some(0));
         assert_eq!(
@@ -10006,13 +10166,13 @@ mod tests {
         // the titles: the next step, one 30th later, until their last
         assert_eq!(
             appear_wake(shown, None, shown),
-            hud::next_step(shown, hud::LINE_REST, shown)
+            hud::next_step(shown, hud::TYPE_REST, shown)
         );
         assert_eq!(
             appear_wake(shown, None, shown),
             Some(shown + hud::step_at(1))
         );
-        let last = shown + hud::step_at(hud::LINE_REST);
+        let last = shown + hud::step_at(hud::TYPE_REST);
         assert_eq!(appear_wake(shown, None, last - 1), Some(last));
         assert_eq!(appear_wake(shown, None, last), None);
         // a body to come: awake for its start, then its steps, then at rest
@@ -10902,6 +11062,374 @@ mod tests {
         }
     }
 
+    fn choice_q(head: &str, text: &str, multi: bool, options: &[(&str, &str)]) -> ask::AskQ {
+        ask::AskQ {
+            head: head.into(),
+            text: text.into(),
+            multi,
+            options: options
+                .iter()
+                .map(|&(l, a)| (l.to_string(), a.to_string()))
+                .collect(),
+        }
+    }
+
+    fn branch_q() -> ask::AskQ {
+        choice_q(
+            "Branch",
+            "Which branch should the fix go to?",
+            false,
+            &[
+                ("main", "Goes out with the next release"),
+                (
+                    "release",
+                    "Goes out today, and is merged back to main after",
+                ),
+                ("A new branch", "You merge it yourself"),
+            ],
+        )
+    }
+
+    fn checks_q() -> ask::AskQ {
+        choice_q(
+            "Checks",
+            "Which checks should run first?",
+            true,
+            &[
+                ("Unit tests", "40 seconds"),
+                ("Lint", "10 seconds"),
+                ("The browser tests", "6 minutes"),
+            ],
+        )
+    }
+
+    fn choice(questions: Vec<ask::AskQ>, picks: Vec<Vec<usize>>) -> ask::AskView {
+        ask::AskView {
+            rid: "r1".into(),
+            questions,
+            picks,
+            ..Default::default()
+        }
+    }
+
+    /// Enough options that the bubble alone is taller than the talk's view.
+    fn tall_choice() -> ask::AskView {
+        let labels: Vec<String> = (1..=14).map(|i| format!("Option {i}")).collect();
+        let options: Vec<(&str, &str)> = labels.iter().map(|l| (l.as_str(), "About it")).collect();
+        let q = choice_q("Files", "Which files should go?", true, &options);
+        choice(vec![q], vec![vec![0]])
+    }
+
+    fn asking_row() -> Value {
+        json!({ "key": "s:1", "kind": "session", "provider": "claude", "status": "waiting",
+            "project": "webshop", "title": "Fix the login redirect", "since": NOW - 95_000 })
+    }
+
+    fn asking_model(answer: Option<&str>) -> Value {
+        let mut turns = vec![
+            json!({ "Who": "YOU", "At": "14:02", "Text": "The login page sends people back to the wrong place. Fix it." }),
+            json!({ "Who": "CALL", "At": "14:03", "Tool": "Read", "What": "src/login.ts" }),
+            json!({ "Who": "CLAUDE", "At": "14:09", "Text": "Found it: the return address is dropped on a second try." }),
+        ];
+        if let Some(a) = answer {
+            turns.push(json!({ "Who": "YOU", "At": "14:10", "Text": a }));
+        }
+        let tool = if answer.is_some() { "" } else { "Asks" };
+        json!({ "Project": "webshop", "Title": "Fix the login redirect",
+            "Label": "WAITS", "Tone": "waiting", "Tool": tool,
+            "What": if answer.is_some() { "" } else { "Which branch should the fix go to?" },
+            "From": null, "At": "", "Tasks": "2 of 5 \u{00B7} Write the fix", "Turns": turns })
+    }
+
+    fn choice_card(v: &ask::AskView, scroll: f64) -> Card {
+        let (row, md) = (asking_row(), asking_model(None));
+        let wall = |ms| utc(ms);
+        let mut inp = input(&row, Some(&md), &wall);
+        inp.ask = Some(v);
+        inp.scroll = scroll;
+        build(&inp, &Fixed).unwrap()
+    }
+
+    fn choice_hits(c: &Card) -> Vec<String> {
+        c.prims
+            .iter()
+            .filter(|p| p.kind == 3 && p.id.starts_with("choice:"))
+            .map(|p| p.id.to_string())
+            .collect()
+    }
+
+    fn said(c: &Card, text: &str) -> usize {
+        texts(c).iter().filter(|t| *t == text).count()
+    }
+
+    #[test]
+    fn a_question_is_said_once_and_its_choices_take_hits_while_answerable() {
+        let v = choice(vec![branch_q()], vec![vec![]]);
+        let c = choice_card(&v, 0.0);
+        assert_eq!(said(&c, "Which branch should the fix go to?"), 1);
+        assert_eq!(said(&c, "Asks"), 0);
+        assert_eq!(said(&c, "Hmm, maybe"), 1);
+        assert_eq!(said(&c, "Hold to send"), 0);
+        assert_eq!(said(&c, "Go ahead with that."), 0);
+        // the bubble first, the rows over it
+        assert_eq!(
+            choice_hits(&c),
+            [
+                "choice:r1:send",
+                "choice:r1:0:0",
+                "choice:r1:0:1",
+                "choice:r1:0:2"
+            ]
+        );
+        let picked = choice(vec![branch_q()], vec![vec![1]]);
+        let p = choice_card(&picked, 0.0);
+        for t in ["I'd go with", "Hold to send", "Go ahead with that."] {
+            assert_eq!(said(&p, t), 1, "{t}");
+        }
+        assert_eq!(p.height, c.height, "the hint's and the end's room is kept");
+        for v in [
+            ask::AskView {
+                sent: ask::Sent::Sending,
+                ..picked.clone()
+            },
+            ask::AskView {
+                rid: String::new(),
+                why: "Answer it in the terminal.".into(),
+                ..picked.clone()
+            },
+        ] {
+            let c = choice_card(&v, 0.0);
+            assert!(choice_hits(&c).is_empty());
+            assert_eq!(said(&c, "Hold to send"), 0);
+        }
+    }
+
+    #[test]
+    fn several_questions_lead_with_their_headers() {
+        let v = choice(vec![branch_q(), checks_q()], vec![vec![1], vec![0, 2]]);
+        let c = choice_card(&v, 0.0);
+        assert_eq!(said(&c, "For Branch, I'd go with"), 1);
+        assert_eq!(said(&c, "And for Checks,"), 1);
+        assert_eq!(said(&c, "Which checks should run first?"), 1);
+    }
+
+    /// A choice's words are drawn whole, however many lines they take.
+    #[test]
+    fn a_long_choice_is_not_cut() {
+        let height = |n: usize| {
+            let about = "and a second reviewer signs it off ".repeat(n);
+            let mut q = branch_q();
+            q.options[0].1 = about.clone();
+            let c = choice_card(&choice(vec![q], vec![vec![]]), 0.0);
+            let p = c.prims.iter().find(|p| p.text.as_str() == about);
+            f64::from(p.expect("the description is drawn").h)
+        };
+        assert!(height(6) > 2.5 * height(1), "{} {}", height(6), height(1));
+    }
+
+    #[test]
+    fn the_answer_is_drawn_ticked_only_where_its_lines_match() {
+        let v = ask::AskView {
+            sent: ask::Sent::Done,
+            turn: Some("14:10".into()),
+            ..choice(vec![branch_q(), checks_q()], vec![vec![1], vec![2, 0]])
+        };
+        let row = asking_row();
+        let wall = |ms| utc(ms);
+        for (text, ticked) in [
+            ("release\nUnit tests, The browser tests", true),
+            ("release\nsomething typed", false),
+        ] {
+            let md = asking_model(Some(text));
+            let mut inp = input(&row, Some(&md), &wall);
+            inp.answered = Some(&v);
+            let c = build(&inp, &Fixed).unwrap();
+            assert_eq!(said(&c, text), usize::from(!ticked), "{text:?}");
+            assert_eq!(said(&c, "And for Checks,"), usize::from(ticked));
+            assert_eq!(
+                said(&c, "Which checks should run first?"),
+                usize::from(ticked)
+            );
+            assert!(choice_hits(&c).is_empty());
+            assert_eq!(said(&c, "Hold to send"), 0);
+        }
+        // the same words said again later are a message, not the answer
+        let text = "release\nUnit tests, The browser tests";
+        let mut md = asking_model(Some(text));
+        let later = json!({ "Who": "YOU", "At": "14:30", "Text": text });
+        md["Turns"].as_array_mut().unwrap().push(later);
+        let mut inp = input(&row, Some(&md), &wall);
+        inp.answered = Some(&v);
+        let c = build(&inp, &Fixed).unwrap();
+        assert_eq!(said(&c, text), 1);
+        let at = |t: &str| f64::from(word(&c, t).y);
+        assert!(at("And for Checks,") < at(text), "the older turn is ticked");
+    }
+
+    #[test]
+    fn copilots_question_is_not_also_a_call_to_allow() {
+        let v = ask::AskView {
+            rid: String::new(),
+            why: "Answer it in the terminal.".into(),
+            at: Some(NOW),
+            ..choice(vec![branch_q()], vec![vec![]])
+        };
+        let row = asking_row();
+        let wall = |ms| utc(ms);
+        let mut md = asking_model(None);
+        md["Tool"] = json!("Allow ask_user");
+        let mut inp = input(&row, Some(&md), &wall);
+        inp.ask = Some(&v);
+        let c = build(&inp, &Fixed).unwrap();
+        assert_eq!(said(&c, "Allow ask_user"), 0);
+        assert_eq!(said(&c, "Which branch should the fix go to?"), 1);
+        // and its bubble has the time it was asked
+        let now = utc(NOW).format("%H:%M").to_string();
+        assert_eq!(said(&c, &now), 1);
+    }
+
+    #[test]
+    fn a_tall_choice_scrolls_with_the_talk_and_keeps_its_hint_in_view() {
+        let v = tall_choice();
+        let foot = choice_card(&v, 0.0);
+        let opens = foot.talk_opens();
+        assert!(opens > 0.0);
+        let top_of = |c: &Card| f64::from(word(c, "Hold to send").y);
+        let pinned = foot.talk.as_ref().unwrap();
+        // scrolled to the foot, the hint is over the view, which starts under it
+        assert!(top_of(&foot) < pinned.top);
+        let open = choice_card(&v, opens);
+        let t = open.talk.as_ref().unwrap();
+        assert!((t.top + ask::HINT_H - pinned.top).abs() < 1e-6);
+        assert!((top_of(&open) - top_of(&foot)).abs() < 1.0);
+        assert_eq!(open.height, foot.height);
+    }
+
+    /// Choices of any height leave the card as tall as a long talk does.
+    #[test]
+    fn choices_never_make_the_card_taller() {
+        let row = asking_row();
+        let wall = |ms| utc(ms);
+        let mut md = asking_model(None);
+        for i in 0..20 {
+            let said =
+                json!({ "Who": "CLAUDE", "At": "14:09", "Text": format!("Step {i} is done.") });
+            md["Turns"].as_array_mut().unwrap().push(said);
+        }
+        let card = |v: Option<&ask::AskView>, scroll: f64| {
+            let mut inp = input(&row, Some(&md), &wall);
+            inp.ask = v;
+            inp.scroll = scroll;
+            build(&inp, &Fixed).unwrap()
+        };
+        let newest = |c: &Card| c.prims.iter().any(|p| p.id.as_str() == "talk:newest");
+        let bare = card(None, 0.0).height;
+        let one = choice(vec![branch_q()], vec![vec![1]]);
+        let two = choice(vec![branch_q(), checks_q()], vec![vec![1], vec![0, 2]]);
+        for v in [one, two, tall_choice()] {
+            let c = card(Some(&v), 0.0);
+            assert!(c.height <= bare + 0.5, "{} over {bare}", c.height);
+            let max = c.talk.as_ref().expect("the talk scrolls to them").max;
+            // the button to the newest is not over the choices, only where
+            // they are scrolled out of view
+            assert!(!newest(&card(Some(&v), 5.0)));
+            assert!(newest(&card(Some(&v), max)));
+        }
+    }
+
+    /// The choices in both views, in each of their states.
+    #[test]
+    fn golden_card_choice() {
+        let two = choice(vec![branch_q(), checks_q()], vec![vec![1], vec![0, 2]]);
+        let states = [
+            ("rest", choice(vec![branch_q()], vec![vec![]])),
+            ("picked", choice(vec![branch_q()], vec![vec![1]])),
+            (
+                "hold",
+                ask::AskView {
+                    held: 0.6,
+                    ..two.clone()
+                },
+            ),
+            (
+                "sent",
+                ask::AskView {
+                    sent: ask::Sent::Sending,
+                    ..two.clone()
+                },
+            ),
+            ("several", two),
+            (
+                "show",
+                ask::AskView {
+                    rid: String::new(),
+                    why: "Answer it in the terminal.".into(),
+                    ..choice(vec![branch_q()], vec![vec![]])
+                },
+            ),
+            ("tall", tall_choice()),
+        ];
+        let asked = utc(NOW).date().and_hms_opt(14, 9, 0).unwrap();
+        for (name, v) in &states {
+            let v = &ask::AskView {
+                at: Some(asked.and_utc().timestamp_millis()),
+                ..v.clone()
+            };
+            // as App::compose_view words it: only one that can be answered
+            // asks for another answer
+            let open = !v.rid.is_empty() && v.sent == ask::Sent::No;
+            let b = compose::Compose {
+                to: if open {
+                    "Or type another answer".into()
+                } else {
+                    "Message Claude".into()
+                },
+                queued: String::new(),
+                ..boxes()[0].1.clone()
+            };
+            for hud in [false, true] {
+                let (scene_, win) = scene::golden::scene();
+                let m = scene::Measurer::new(&scene_);
+                let (row, md) = (asking_row(), asking_model(None));
+                let wall = |ms| utc(ms);
+                let mut inp = input(&row, Some(&md), &wall);
+                inp.ask = Some(v);
+                inp.compose = Some(&b);
+                let (prims, w, h) = if hud {
+                    let colours = crate::hud::Colours::of(look("dark"), &Default::default());
+                    inp.look = crate::look::hud_card();
+                    inp.head = Some(crate::hud::hover_head(
+                        &colours,
+                        &row,
+                        &Value::Null,
+                        NOW,
+                        None,
+                    ));
+                    // a tall one is pictured as it opens, at its top
+                    inp.scroll = build(&inp, &m).unwrap().talk_opens();
+                    let c = build(&inp, &m).unwrap();
+                    let p = face_hud(&c, inp.look, inp.head.as_ref().unwrap(), 1.0, None);
+                    (p, c.hud_width() as u32, c.height.ceil() as u32)
+                } else {
+                    inp.scroll = build(&inp, &m).unwrap().talk_opens();
+                    let c = build(&inp, &m).unwrap();
+                    let p = face(&c, inp.look, 1.0, false, 30.0).0;
+                    (p, WIDTH as u32, c.height.ceil() as u32)
+                };
+                box_words(&scene_, &prims, &b, inp.look);
+                scene::show(&scene_, prims);
+                let rgb = scene::golden::render(&scene_, &win, w, h);
+                let view = if hud { "card-hud-" } else { "card-" };
+                scene::golden::check(&format!("{view}choice-{name}"), w, h, &rgb);
+            }
+        }
+    }
+
+    /// The talk's view in Panel view's card of a chat with nothing running.
+    fn idle_view() -> f64 {
+        TALK_VIEW + daemons::folded_h(&Fixed, look("dark"), false)
+    }
+
     /// `md` with `n` of a chat's agents and commands running.
     fn daemons_model(mut md: Value, n: usize) -> Value {
         let list = [
@@ -10938,8 +11466,13 @@ mod tests {
                 }
                 build(&inp, &Fixed).unwrap()
             };
-            assert!(folds(&made(&none, false, &open)).is_empty(), "none out");
+            let idle = made(&none, false, &open);
+            assert!(folds(&idle).is_empty(), "none out");
             let (shut, out) = (made(&md, false, &open), made(&md, true, &open));
+            assert!(
+                (idle.height - shut.height).abs() < 0.01,
+                "as tall with none"
+            );
             let hit = |c: &Card| {
                 let f = folds(c);
                 assert_eq!(f.len(), 1);

@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "SPEC 2.11 in en-US, ko-KR, de-DE, fi-FI, hi-IN and tr-TR, and nl-NL, whose IJ at a word's start only pwsh 7 title-cases as one letter. launch: the --culture argument Get-ChatqWatcherLaunch -Native builds (src/watcher.ps1), and the CurrentCulture fields it must carry. clock: DateTime.ToString('HH:mm') and ('HH:mm:ss'). N0: '{0:N0}' -f an Int32, as Write-ChatqBoard counts a prompt's chars (src/alerts.ps1); the last is the largest a .NET string's Length can be. lanes: Format-ChatqLane and Format-ChatqProvider (src/watcher.ps1), TextInfo.ToTitleCase on the part before the first |.",
   "cases": [
     {

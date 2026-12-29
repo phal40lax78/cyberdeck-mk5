@@ -1,4 +1,4 @@
-//! native/vectors/index-sync.json (tests/vectors/index-sync.ps1):
+//! native/vectors/index-sync.json:
 //! [index::sync_ask], the Rust writer of data/chat-index.csv, against
 //! Sync-ChatIndex under both flavours. Each case's transcripts, thread names,
 //! index seed and tombstones are written again here, as the generator wrote
@@ -16,6 +16,9 @@
 //! A `read` case is Get-ChatIndex over a file as written.
 
 mod common;
+
+#[path = "../../../crates/chatq-core/tests/common/agydb.rs"]
+mod agydb;
 
 use chatq_core::culture::Culture;
 use chatq_core::live::index::{IndexRow, read_index};
@@ -262,6 +265,7 @@ fn ask_of(st: &Value) -> Ask {
         ask.names = names
             .iter()
             .map(|n| match s(n) {
+                "antigravity" => Provider::Antigravity,
                 "claude" => Provider::Claude,
                 "codex" => Provider::Codex,
                 "copilotcli" => Provider::CopilotCli,
@@ -271,6 +275,25 @@ fn ask_of(st: &Value) -> Ask {
             .collect();
     }
     ask
+}
+
+/// Write-NvIddDb: `n` names the folder the database is built in.
+fn write_db(w: &World, d: &Value, n: usize) {
+    let store = w.data.join("gemini").join(s(&d["store"]));
+    fs::create_dir_all(&store).expect("a store");
+    let db = store.join("conversation_summaries.db");
+    if let Some(text) = d.get("text").and_then(Value::as_str) {
+        fs::write(&db, text).expect("a file");
+    } else {
+        let built = w.data.join(format!("db-{n}"));
+        let _ = fs::remove_dir_all(&built);
+        agydb::make_db(&built, &store, d);
+    }
+    set_mtime(&db, s(&d["mtime"]));
+    let wal = store.join("conversation_summaries.db-wal");
+    if wal.exists() {
+        set_mtime(&wal, s(d.get("walMtime").unwrap_or(&d["mtime"])));
+    }
 }
 
 /// One step: its files and seeds written, one sync, what it left read back.
@@ -294,6 +317,9 @@ fn step(
     for f in st["files"].as_array().into_iter().flatten() {
         write_file(w, f);
     }
+    for (n, d) in st["dbs"].as_array().into_iter().flatten().enumerate() {
+        write_db(w, d, n);
+    }
     if let Some(n) = st.get("names") {
         write_text(&w.data.join("codex").join("session_index.jsonl"), n, w);
     }
@@ -309,12 +335,20 @@ fn step(
         codex: w.data.join("codex"),
         gemini: w.data.join("gemini"),
         copilot: w.data.join("copilot"),
+        code_user: w.data.join("code-user"),
     };
     let out = sync_ask(&w.data, &homes, env, now, &ask_of(st));
     if let Some(e) = &out.save_error {
         fail.push(format!("the save failed: {e}"));
     }
     let rows = read_rows(&index, fl);
+    let left = fs::read_dir(&w.data)
+        .expect("the case's folder")
+        .flatten()
+        .any(|e| e.file_name().to_string_lossy().starts_with("agy-"));
+    if left {
+        fail.push("a data/agy-* folder is left".to_string());
+    }
     // a file this run wrote carries the mark Windows PowerShell 5.1's writes
     w.ours |= out.wrote;
     let strip = fl == Flavour::Core && w.ours;

@@ -1,109 +1,21 @@
-// The Windows side of open.rs: the hidden PowerShell child by CreateProcessW,
-// VS Code's processes and windows by Win32, and the raise of one of them.
+// The Windows side of open.rs: VS Code's processes and windows by Win32, and
+// the raise of one of them.
 // A Mac has mac/open.rs in its place.
 
 use std::path::Path;
 
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
-use windows::Win32::System::Threading::{
-    CREATE_NEW_CONSOLE, CreateProcessW, GetCurrentThreadId, GetExitCodeProcess,
-    PROCESS_INFORMATION, STARTF_USESHOWWINDOW, STARTUPINFOW, WaitForSingleObject,
-};
+use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsHungAppWindow,
-    IsIconic, IsWindowVisible, SW_HIDE, SW_RESTORE, ShowWindow,
+    IsIconic, IsWindowVisible, SW_RESTORE, ShowWindow,
 };
-use windows::core::{BOOL, PCWSTR, PWSTR};
+use windows::core::BOOL;
 
-use super::{Raised, encoded, nofront};
-
-/// The child: its process and thread handles, closed when dropped.
-pub struct Child {
-    process: HANDLE,
-    thread: HANDLE,
-    /// the tests' alone: an open is logged by its chat, never its process
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub pid: u32,
-}
-
-impl Child {
-    /// Its exit code once it has ended, -1 if that cannot be read.
-    pub fn exited(&self) -> Option<i64> {
-        if unsafe { WaitForSingleObject(self.process, 0) } != WAIT_OBJECT_0 {
-            return None;
-        }
-        let mut code = 0u32;
-        Some(
-            match unsafe { GetExitCodeProcess(self.process, &mut code) } {
-                Ok(()) => i64::from(code as i32),
-                Err(_) => -1,
-            },
-        )
-    }
-}
-
-impl Drop for Child {
-    fn drop(&mut self) {
-        unsafe {
-            let _ = CloseHandle(self.thread);
-            let _ = CloseHandle(self.process);
-        }
-    }
-}
-
-/// `cmd` run by Windows PowerShell 5.1, hidden: Start-Process -WindowStyle
-/// Hidden's. A console of its own, hidden, so the code -n it starts finds
-/// one and makes none; nothing of ours inherited. None if it did not start
-/// or the script is not there.
-pub fn spawn(script: &str, cmd: &str) -> Option<Child> {
-    if script.is_empty() || !Path::new(script).exists() {
-        return None;
-    }
-    let root = std::env::var("SystemRoot")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "C:\\Windows".into());
-    let exe = format!(
-        "{}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-        root.trim_end_matches('\\')
-    );
-    let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
-    let app = wide(&exe);
-    let mut line = wide(&format!(
-        "\"{exe}\" -NoProfile -NonInteractive -EncodedCommand {}",
-        encoded(cmd)
-    ));
-    let si = STARTUPINFOW {
-        cb: size_of::<STARTUPINFOW>() as u32,
-        dwFlags: STARTF_USESHOWWINDOW,
-        wShowWindow: SW_HIDE.0 as u16,
-        ..Default::default()
-    };
-    let mut pi = PROCESS_INFORMATION::default();
-    unsafe {
-        CreateProcessW(
-            PCWSTR(app.as_ptr()),
-            Some(PWSTR(line.as_mut_ptr())),
-            None,
-            None,
-            false,
-            CREATE_NEW_CONSOLE,
-            None,
-            PCWSTR::null(),
-            &si,
-            &mut pi,
-        )
-    }
-    .ok()?;
-    Some(Child {
-        process: pi.hProcess,
-        thread: pi.hThread,
-        pid: pi.dwProcessId,
-    })
-}
+use super::{Raised, nofront};
 
 /// VS Code's processes, Insiders' too (Get-ChatCodePids).
 pub fn code_pids() -> Vec<u32> {

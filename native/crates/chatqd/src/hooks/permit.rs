@@ -1,4 +1,4 @@
-//! `chatqd permit` (native/SPEC.md 5.5.2): [Start-ChatqPermitBridge](src/permit.ps1)
+//! `chatqd permit` (native/SPEC.md 5.5.2): the permit bridge
 //! over the pure core in `chatq_core::permitbridge`, with the files, the
 //! clock and the phone's key. claude's stdio MCP server for one run: a reader
 //! thread sends the lines, the loop waits up to 250 ms on them and then looks
@@ -54,7 +54,7 @@ struct Files {
 }
 
 impl Bridge {
-    /// What [New-ChatqPermitBridgeState](src/permit.ps1) reads at start:
+    /// What the bridge reads at start:
     /// config.json once, `wait` seconds in place of the minutes when above 0.
     fn new(root: &str, job: &str, run: &str, wait: u32) -> Bridge {
         let paths = Paths::new(root);
@@ -173,7 +173,7 @@ impl Files {
     }
 }
 
-/// [Update-ChatqPermitRequestFile](src/permit.ps1): a few fields added to the
+/// A few fields added to the
 /// request as the file holds it, nothing where it does not read.
 fn update_request(path: &Path, fields: &[(String, Value)]) {
     let Some(mut o) = fsx::read_json(path, FL).filter(|o| truthy(Some(o))) else {
@@ -279,13 +279,16 @@ pub fn run(root: &str, job: &str, run_id: &str, wait: u32) -> ExitCode {
         }
     });
     log_line(&format!(
-        "bridge: up for job {job} run {run_id} in {} ms since the call - chatqd {}, SystemRoot {}, wait {} s",
+        "bridge: up for job {job} run {run_id} in {} ms since the call - chatqd {}{}, wait {} s",
         t0.elapsed().as_millis(),
         crate::VERSION,
-        if std::env::var_os("SystemRoot").is_some_and(|v| !v.is_empty()) {
-            "set"
+        // what a Windows server needs of the env claude hands it
+        if !cfg!(windows) {
+            ""
+        } else if std::env::var_os("SystemRoot").is_some_and(|v| !v.is_empty()) {
+            ", SystemRoot set"
         } else {
-            "missing"
+            ", SystemRoot missing"
         },
         b.st.wait_seconds
     ));

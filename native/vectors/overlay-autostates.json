@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Auto-continue's states for the overlay rows: Get-ChatqAutoRowStates over scripted cut-offs, jobs, live entries, config and markers; Get-ChatqAutoConfig, Test-ChatqAutoHeldElsewhere, Format-ChatqAutoTime, Update-ChatOverlayAutoMarkers and Update-ChatOverlayAuto's cadence; times are UTC, the zone Korea Standard Time unless a case says",
   "cases": [
     {

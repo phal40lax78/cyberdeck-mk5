@@ -222,10 +222,15 @@ impl<'a> RunLive<'a> {
     /// where PowerShell throws.
     pub fn registry(&self, config_dir: &str) -> Result<Vec<Entry>, String> {
         read_registry(
-            &registry_dir(config_dir, &self.user_home),
+            &self.sessions_dir(config_dir),
             &mut RegistryCache::default(),
             self.fl,
         )
+    }
+
+    /// `<home>/sessions`, the registry's folder ([registry_dir])
+    pub fn sessions_dir(&self, config_dir: &str) -> PathBuf {
+        registry_dir(config_dir, &self.user_home)
     }
 
     /// Get-ChatqLiveSessions `-RegistryOnly`: the registry's entries whose

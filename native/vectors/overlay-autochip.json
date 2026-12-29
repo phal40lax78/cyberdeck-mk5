@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the auto-chip step the Rust host would run itself (native/overlay/collect/src/host/act.rs): Invoke-ChatOverlayActStep's auto-chip op, so Invoke-ChatOverlayAutoChip - don't continue (Find-ChatqJob -Exact, Get-ChatqAutoJobs, Get-ChatqAutoWhen, Remove-ChatqJob) and continue (Invoke-ChatqContinueChats, Request-ChatqWatcher), each said in a balloon with Format-ChatqAutoTitle's title - as the step's {done, say, request}, the overlay log lines, the watcher's calls, and the jobs, prompts, jobs.log lines and data/auto markers they leave; the input is one call over a data folder, {D}, {d} and {G} standing for it and the slug of its proj folder",
   "cases": [
     {

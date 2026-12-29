@@ -1,4 +1,4 @@
-//! native/vectors/overlay-usage-fetch.json (tests/vectors/overlay-usage-fetch.ps1):
+//! native/vectors/overlay-usage-fetch.json:
 //! what each provider's recorded raw reply becomes in the answer the host
 //! takes in (src/usage_fetch/), against PowerShell's own fetch reading the
 //! same reply, under both flavours. Only the reading of a reply is pinned:

@@ -1,8 +1,8 @@
 // Makes tests/fixtures/reply-vector.json: one phone reply sealed with fixed
 // inputs, computed by Node's own crypto module (createHmac, createCipheriv).
 // It is the reference both sides are held to - docs/reply.html's WebCrypto
-// code (tests/reply-page-check.js) and the watcher's PowerShell code
-// (tests/sections/phone.ps1) must each reproduce the message exactly, and
+// code (tests/reply-page-check.js) and the watcher's (chatq-send's
+// answer.rs tests) must each reproduce the message exactly, and
 // neither of them is used here, so a mistake shared by the two cannot hide.
 // Since pairing, "master" is the phone's key D (reply.key on the PC, and a
 // CryptoKey that will not export in the phone's IndexedDB); nothing else

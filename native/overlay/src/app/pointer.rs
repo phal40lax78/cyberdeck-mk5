@@ -79,8 +79,7 @@ use slint::{ComponentHandle, TimerMode};
 
 use super::{
     ASIDE, App, BAR, CARD, CHIP, EDGES, FLAT, GAUGE, HOVER_FAST, HOVER_SLOW, Hold, LOG, MENU,
-    NOTES, OLDER_GAP, PANEL, PANEL_ONLY, QUESTS, REST, SAY, SaidSlot, card_verb, demo_files,
-    older_of, rect_of,
+    NOTES, OLDER_GAP, PANEL, PANEL_ONLY, QUESTS, REST, SAY, SaidSlot, card_verb, older_of, rect_of,
 };
 use serde_json::Value;
 
@@ -1297,6 +1296,11 @@ impl App {
     /// card is its OPEN key's, opening its row's chat; on a key does the
     /// key's (App::key_click)
     pub(super) fn card_hit(&mut self, id: &str, kind: &str) {
+        // a question's choices are ticked and held (app/choice.rs); a right
+        // click on them is the menu's, as anywhere on the card
+        if id.starts_with("choice:") && kind != "right" {
+            return self.choice_hit(id, kind);
+        }
         match kind {
             "right" => self.open_menu(false),
             "down" => {
@@ -2126,9 +2130,10 @@ impl App {
             return;
         };
         // as their items were not there, or greyed: a panel-only build has
-        // no skin to ask for, and Demo mode needs a checkout
+        // no skin to ask for, and a drive starts Demo mode in a checkout
+        // alone: elsewhere it could ask to install Python
         if (PANEL_ONLY && matches!(pick, Pick::Demo | Pick::Refresh))
-            || (pick == Pick::Demo && demo_files(&self.data).is_none())
+            || (pick == Pick::Demo && super::demorun::checkout_tool(&self.data).is_none())
         {
             return;
         }
@@ -2856,11 +2861,24 @@ impl App {
         self.send_away_from(key, verb, pull);
     }
 
+    /// The desk device's banner for a chat deleted or archived here: from
+    /// either view, though only Character view plays its own (App::gone_start).
+    fn tell_device(&self, key: &str, verb: &str) {
+        let delete = verb.starts_with("delete ");
+        if (delete || verb.starts_with("archive "))
+            && let Some(row) = self.row_of(key)
+        {
+            let title = model::quest_title(row);
+            crate::device::ev::tell(&self.data, delete, key, &title, ui::epoch_ms());
+        }
+    }
+
     /// send_away from `pull` units, the row's pull as it stands.
     fn send_away_from(&mut self, key: &str, verb: &str, pull: f64) {
         if self.swipe_open.as_ref().is_some_and(|o| eq(&o.key, key)) {
             self.swipe_open = None;
         }
+        self.tell_device(key, verb);
         self.cmd(verb);
         if self.motion && pull != 0.0 {
             // a spring back under way is a hair short of the open pull: the
@@ -3244,7 +3262,7 @@ impl App {
 
     /// The left button down now: under the drive it is the drive's
     /// (row-press), down only between its row-press and row-release.
-    fn button_down(&self) -> bool {
+    pub(super) fn button_down(&self) -> bool {
         if self.drive.is_some() {
             self.drive_down
         } else {
@@ -3481,6 +3499,10 @@ impl App {
                 };
             }
             "type" => self.compose_type(rest),
+            // a file in data/ answers no question
+            "click" if rest == "compose:send" && self.send_answers() => {
+                selflog::line("ui drive: compose:send: a question's answer is the user's alone");
+            }
             "click" if rest.starts_with("compose:") => self.compose_click(rest),
             "click" if rest == "open" => {
                 let now = self.ms();
@@ -5474,9 +5496,15 @@ mod tests {
             let mut a = swipe_app("swipe-away");
             Rc::make_mut(&mut a.snap)["recent"] = serde_json::json!([line.clone()]);
             a.motion = motion;
+            let _ = std::fs::remove_file(a.data.join(crate::device::ev::FILE));
+            std::fs::write(a.data.join("device.json"), "{}").unwrap();
             open_row(&mut a, key, -far);
             a.send_away(key, verb);
             assert_eq!(sent(&a), [verb.to_string()], "{what}");
+            // the desk device hears of a delete and an archive, whatever the view
+            let told = std::fs::read_to_string(a.data.join(crate::device::ev::FILE));
+            let named = told.is_ok_and(|t| t.contains(&format!("\"key\":\"{key}\"")));
+            assert_eq!(named, !verb.starts_with("snooze"), "{what}");
             assert!(a.swipe_open.is_none(), "{what}");
             if motion {
                 assert!(has_row(&a, key), "{what}: sliding out");
@@ -5738,10 +5766,11 @@ mod tests {
         }
         let mut a = menu_app("rowmenu-open-pick", ROWS[0], true);
         a.drive_line("menu open s:1");
+        a.native_poll();
         assert_eq!(
             sent(&a),
             ["opened s:1 nostart"],
-            "no script: its child never starts"
+            "a test's open falls back at once"
         );
         assert!(a.popup.is_none() && a.swipe_open.is_none());
         assert!(has_row(&a, ROWS[0]));

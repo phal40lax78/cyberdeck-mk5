@@ -1,4 +1,4 @@
-//! native/vectors/overlay-autochat.json (tests/vectors/overlay-autochat.ps1):
+//! native/vectors/overlay-autochat.json:
 //! the console-auto step as the console runs it itself
 //! ([chatq_overlay_collect::autochat::console_auto]) against
 //! Invoke-ChatOverlayConsoleAuto, under both flavours: a chat's always, never
@@ -8,7 +8,7 @@
 //! `lock` is data/auto-continue.lock held by the host with no sharing, `hold`
 //! a file of data/ it holds open, read-shared and not delete-shared, as the
 //! generator opens them. A case with `step` is the step's, by
-//! [chatq_overlay_collect::autochat::needs_step]: it is checked to be sent
+//! [chatq_overlay_collect::autochat::refusal]: it is checked to be sent
 //! there, not run; every other is checked not to be.
 
 mod common;
@@ -16,7 +16,7 @@ mod common;
 use chatq_core::paths::Paths;
 use chatq_core::time::{Flavour, Zone};
 use chatq_overlay_collect::actions::ActEnv;
-use chatq_overlay_collect::autochat::{console_auto, needs_step};
+use chatq_overlay_collect::autochat::{console_auto, refusal};
 use chrono::{DateTime, FixedOffset};
 use common::{Report, load};
 use serde_json::{Map, Value, json};
@@ -173,13 +173,13 @@ fn run(case: &common::Case, i: usize, fl: Flavour, rep: &mut Report) {
     let args = inp["args"].clone();
 
     // the host's choice, for the case that is the step's and for the rest
-    let wants_step = needs_step(&act, s(&args["value"]));
+    let wants_step = refusal(&act, s(&args["value"])).is_some();
     if inp["step"].as_bool().unwrap_or(false) != wants_step {
         rep.fail(
             case,
             fl,
             format!(
-                "needs_step says {wants_step}, the case is {}",
+                "refusal says {wants_step}, the case is {}",
                 if wants_step { "native" } else { "the step's" }
             ),
         );

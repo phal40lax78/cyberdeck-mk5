@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The down topic and the whole answer: Send-ChatqDown (op down) over a seam that records each request in place of the network - method, url, headers in order and the message opened as the page does (a deflated text differs by encoder) - with the rows it halves and the parts it cuts, and its answer (ok, error, attached, cut; the sealed length is bytesMatch, whether it is the last request's body length); Add-ChatqDownCount (op count) over replies.json; Send-ChatqReplyText (op text) over a transcript or a job's own log, its Why and the replies.json and replies.log it leaves; Update-ChatqReplyFull (op update), the link made again. refuse {PUT|POST|KEEP: text} makes that verb fail with that text, KEEP being the POST to a relay's keep route (config reply.relay); again is minutes later, when the same send is made once more; op down's count and noFallback are Send-ChatqDown's -Count and -NoFallback, which mean something with a relay only, and its answer says kept and spent where true. ts and o= are the real clock's and are written now; the sealed length in an error's text is N. Each case is KST at now.",
   "cases": [
     {

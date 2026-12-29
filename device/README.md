@@ -15,8 +15,9 @@ card (spec 8.2). All of it was seen there with the overlay's own link and
 made-up chats (spec 10.9). Speech, answers and demo mode came after it. From
 0.2.0 a new firmware comes over WiFi (below), 0.2.1 draws Korean, 0.3.0 has the
 Settings page in the game's style, with power off, restart and a chime, and
-0.3.1 says resets, clocks and the ask to continue as the panel does, and 0.4.0
-keeps the last four WiFi networks and joins the one it finds. How to use it is
+0.3.1 says resets, clocks and the ask to continue as the panel does, 0.4.0
+keeps the last four WiFi networks and joins the one it finds, and 0.5.0 takes a
+new one from a phone too (spec 10.4). How to use it is
 in [docs/guide-overlay.md](../docs/guide-overlay.md).
 
 The M0 bring-up checks are still in it, on the serial commands below: the
@@ -96,18 +97,35 @@ The test image is `test/assets/frame.jpg`, made by `test/assets/make_frame.ps1`,
 and turned into `src/m0/frame_jpg.h` by `tools/jpg_to_header.py`. You only need
 them again to change the image (see the headers of both).
 
+## The Panel firmware
+
+`src/ui/panel/` is the PC's Panel view on the round screen, in place of
+Character view. It is a firmware of its own, with the same board, link and
+pairing, so one device shows one or the other. **Firmware** on the PC's Desk
+device page changes it, where the VSIX carries both and the device has 0.5.0 or
+newer:
+
+    pio run -e esp32s3-175c-panel
+
+`esp32s3-175c-panel-dev` adds the commands of `-dev` below. **Update firmware**
+keeps the one the device has. A Panel firmware older than 0.5.0 does not say
+that it is one, and an update makes it a Character one. Its lists and pages have
+run on the board; its colours by the PC's theme and its screens for an update,
+charging, the clock and a reboot have not yet.
+
 ## An update over WiFi
 
 A device with firmware 0.2.0 or newer takes the next one from the PC: **Update
 firmware** on the Desk device page, then Install on its screen. For a build to
-carry one, commit `device/`, raise `CHATQ_FW` in `src/link/cable.h`, build the
-plain environment and run, from the repo's root:
+carry both, commit `device/`, raise `CHATQ_FW` in `src/link/cable.h`, build
+`esp32s3-175c` and `esp32s3-175c-panel` and run, from the repo's root:
 
     python device/tools/image.py device/.pio/build/esp32s3-175c/firmware.bin
+    python device/tools/image.py device/.pio/build/esp32s3-175c-panel/firmware.bin
 
-It leaves `chatq-device.bin` and `chatq-device.json` in `data/device-image`,
-which `tools/pack.ps1` puts into the VSIX while HEAD's `device/` is the one it
-was built from. A change to anything in `device/` needs the image again.
+They leave `chatq-device.bin` and `chatq-device.json`, and the same two of
+`chatq-device-panel`, in `data/device-image`, which `tools/pack.ps1` puts into
+the VSIX while HEAD's `device/` is the one they were built from. A change to anything in `device/` needs the image again.
 
 A new firmware is on probation for its first minute. If it crashes four times
 before that, the device goes back to the one before by itself. To see that
@@ -130,6 +148,9 @@ the letters U+3131 to U+3163. A Latin font names the Korean one it falls back
 to with `--lv-fallback`. A font that shows a chat's words needs one; those for
 figures and headings have none.
 
+The page of the hotspot has a font of its own, `src/sys/hotspot_font.h`, made by
+`tools/font_to_page.py`, which says how to run it.
+
 ## Seeing the screen from the PC
 
 `pio run -e esp32s3-175c-dev` is the same firmware with more commands: `shot`
@@ -139,9 +160,13 @@ was read as, `tap X Y` touches it, `hold X Y` for 1.5 s, `drag X Y X2 Y2` pulls 
 presses BOOT, and `demo N` shows a sample list and plays one event of it (`demo 0`
 loads it, `demo 13` opens a sample permission and `demo 14` a sample question,
 `demo 15` a sample line of two boxes, `demo 16` to `18` sample question
-menus, which send nothing, `demo 23` the charging ring, `demo 24` the clock and
-`demo 25` the dial of a coming reset, `demo 26` to `28` pretend the cable out, in and as it is,
-`demo 34` blinks OPEN or ASK and sends nothing, `demo 29` is PWR, `demo 30` only tells how the screen stands, and `demo 31` to `33`
+menus, which send nothing, `demo 23` the charging ring, `demo 24` the clock,
+`demo 26` to `28` pretend the cable out, in and as it is,
+`demo 34` blinks OPEN and sends nothing, `demo 40` to `47` show a question in
+its chat's card (at rest, picked, held, sending, show-only, four long ones at
+their top and scrolled, answered), `demo 48` takes the first alert away,
+`demo 49` fills the usage ring, `demo 50` to `53` show the Panel firmware in the PC's
+colours, dark, light and high contrast, `demo 29` is PWR, `demo 30` only tells how the screen stands, and `demo 31` to `33`
 stand for **Always on** at Off, Plugged in and Always until a restart; `hud::demo` has the rest).
 `tools/shot.py` sends commands, then saves the screen as a PNG, the part
 outside the round glass in grey (it needs pyserial, which PlatformIO's own

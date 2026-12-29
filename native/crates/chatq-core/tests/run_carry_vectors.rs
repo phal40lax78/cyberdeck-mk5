@@ -1,7 +1,7 @@
 //! native/vectors/run-carry.json: what a queued Claude run carries of its
 //! chat's session-only settings, and what it took,
-//! as PowerShell answers it: the transcript reader of
-//! src/chatrm.ps1 and the carry of src/queue.ps1, read by [runcarry].
+//! as PowerShell answered it: the transcript reader and the carry, read by
+//! [runcarry].
 //! A transcript is `lines` (or a case of tests/fixtures/session-vector.json,
 //! `fixture`), each `@PAD@` filled with `pad` x's, a newline after each line
 //! and `tail` after the last, written one byte a char; the kinds that read

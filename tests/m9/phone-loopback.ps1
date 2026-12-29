@@ -9,8 +9,8 @@ Slint's own dispatch_event and callbacks, never a real key or mouse), and read
 back through `text <id>` files in data/drive-text. Every flow that would send
 runs on CHATQ_PHONE_OPS_FAKE (a folder of canned answers and a calls.jsonl of
 what was asked, secrets masked); `read` and `save` of the first-run and
-no-secret checks run on the real PowerShell helper, over a sandbox root (the
-loader and src/ copied in, since data/ is beside the script) and a config with
+no-secret checks run on the real backend (the exe's own phone verbs), over a
+sandbox root (the loader and src/ copied in beside data/) and a config with
 no channel, so nothing is sent. The window is only ever sent WM_CLOSE (a
 message) and asked questions (its place, its styles, whether it is cloaked or
 in front). A scenario is one window, started and ended in turn. -Data is a
@@ -45,8 +45,7 @@ if (Test-Path -LiteralPath $Root) {
 }
 New-Item -ItemType Directory -Force $Data | Out-Null
 New-Item -ItemType File -Force (Join-Path $Root $marker) | Out-Null
-# the sandbox root: the loader and src/ beside data/, which is where the real
-# helper finds them and the data it works on
+# the sandbox root: the loader and src/ beside data/, as an install has them
 Copy-Item -LiteralPath (Join-Path $Repo 'Chat-Session-Agent-Mk5.ps1') $Root
 Copy-Item -LiteralPath (Join-Path $Repo 'src') (Join-Path $Root 'src') -Recurse
 $drive = Join-Path $Data 'drive'
@@ -188,7 +187,7 @@ function Get-Log([string]$File = $logFile) {
 }
 
 # --- the window
-# $Fake: the folder of answers (CHATQ_PHONE_OPS_FAKE), or none for the real helper
+# $Fake: the folder of answers (CHATQ_PHONE_OPS_FAKE), or none for the real backend
 function Start-Phone([switch]$Real, [hashtable]$Extra = @{}) {
     $psi = [Diagnostics.ProcessStartInfo]::new($Exe, ('--settings phone --root "{0}"' -f $Root))
     $psi.UseShellExecute = $false
@@ -272,7 +271,7 @@ function Read-SecretBoxes { Send-Drive 'click TabConnections'; foreach ($b in $s
 
 try {
     # ------------------------------------------------------------------
-    # the real helper: first start on a sandbox with no config at all
+    # the real backend: first start on a sandbox with no config at all
     Clear-Run
     $p = Start-Phone -Real
     $up = Wait-Ready $p 60000
@@ -791,7 +790,7 @@ try {
         $gone -and $p.ExitCode -eq 0 -and (Get-Log) -match 'closed while saving - it goes on') "exited $gone log $(Get-Log)"
 
     # ------------------------------------------------------------------
-    # no secret in the log, the readback or the call log: four strings typed, saved on the fake and on the real helper
+    # no secret in the log, the readback or the call log: four strings typed, saved on the fake and on the real backend
     $secrets = @('key-secret-0042', 'topic-secret-0042-abcdefgh', 'token-secret-0042', 'cmd-secret-0042')
     Clear-Run; Reset-Fake
     Set-FakeRead (New-Form) (New-Reply)
@@ -812,7 +811,7 @@ try {
     $leak = @($secrets | Where-Object { $calls.Contains($_) -or $texts.Contains($_) -or (Get-Log).Contains($_) -or (Get-Log $setupLog).Contains($_) })
     Check 'L-no-secret-in-log: on the fake, the four strings are in none of the call log, the readback and the log' ($leak.Count -eq 0 -and $calls -match '"<filled>"' -and -not ($before | Where-Object { $_ -ne 'filled' })) "leaked $($leak -join ',') before $($before -join ',')"
 
-    # the real helper saves the four strings. The reply box is unticked first:
+    # the real backend saves the four strings. The reply box is unticked first:
     # a first setup has it ticked, and a saved key or topic is a way to the
     # phone, so the save would chain a real pairing alert to Join and ntfy.sh.
     # With it off the save is all that runs: nothing is sent.
@@ -835,7 +834,7 @@ try {
     $cfgFile = Join-Path $Data 'config.json'
     $cfgText = if (Test-Path -LiteralPath $cfgFile) { [IO.File]::ReadAllText($cfgFile) } else { '' }
     $cfg = try { $cfgText | ConvertFrom-Json } catch { $null }
-    Check 'L-no-secret-in-log: on the real helper, the four boxes read back filled before the save, and the four strings are in neither the log nor the readback' (
+    Check 'L-no-secret-in-log: on the real backend, the four boxes read back filled before the save, and the four strings are in neither the log nor the readback' (
         $up -and -not ($before | Where-Object { $_ -ne 'filled' }) -and $leak.Count -eq 0) "before $($before -join ',') leaked $($leak -join ',')"
     Check 'L-no-secret-in-log: the real save said saved, sent no pairing alert, and wrote the key and the topic into the config sealed (protected, never as typed)' (
         $st.Text -match '^saved' -and $pairNote -eq '' -and $cfg -and $cfg.join.apiKey.protected -eq $true -and $cfg.join.apiKey.value -and $cfg.ntfy.topic.protected -eq $true -and $cfg.ntfy.topic.value -and
@@ -859,30 +858,8 @@ try {
     Stop-Phone $p
 
     # ------------------------------------------------------------------
-    # a package that left the helper script out (1.5.3): the real helper over
-    # a root with no src/phone-setup-ops.ps1. The window says so in its own
-    # words, with no path, and the log gets the line with the op, what
-    # happened and the script's path (C2). The sandbox's copy is put back.
-    Clear-Run
-    $opsScript = Join-Path $Root 'src\phone-setup-ops.ps1'
-    Move-Item -LiteralPath $opsScript "$opsScript.away"
-    try {
-        $p = Start-Phone -Real
-        $null = Wait-Ready $p
-        $st = Get-Note 'Status'
-        $null = Wait-For { (Get-Log) -match 'no-script' } 8000
-        $lines = @((Get-Log) -split "`r?`n" | Where-Object { $_ -match 'no-script' })
-        Stop-Phone $p
-    }
-    finally { Move-Item -LiteralPath "$opsScript.away" $opsScript -Force }
-    $logPath = ([regex]::Escape($opsScript))
-    Check 'L-no-helper-script: the window says the helper script is not there, with no path, and the log has a line for it: the op, no-script, the script''s path' (
-        $st.Tone -eq 'warn' -and $st.Text -like 'the helper script src/phone-setup-ops.ps1 is not there*' -and $st.Text -notmatch 'Users|:\\' -and
-        $lines.Count -ge 1 -and @($lines | Where-Object { $_ -match "  read: no-script - the helper script is not there - $logPath$" }).Count -eq $lines.Count) "status $($st.Tone) $($st.Text) / log $($lines -join ' | ')"
-
-    # ------------------------------------------------------------------
     # no window can be made: exit 69, and the lock never taken (D16), so the
-    # caller (Start-ChatqPhoneSetup, the host's thread) does not take it for "it is open"
+    # caller (the host's thread) does not take it for "it is open"
     Clear-Run; Reset-Fake
     $p = Start-Phone -Extra @{ CHATQ_SETTINGS_NO_WINDOW = '1' }
     $ended = $p.WaitForExit(20000)

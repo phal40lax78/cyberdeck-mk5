@@ -771,7 +771,7 @@ sc('phone-limited-alert.1', [338], 'a limited alert from the reset ask is about 
     const es = await pc.after(m, (x) => x.kind === 'alert');
     t.ok(es.act === 'skip', 'Don\'t continue: picked, then Send - act skip');
     t.noErrors();
-    t.hand('the one real `limited` push to a real phone at a real limit, and the watcher\'s alert count (tests/sections/status-alerts.ps1 holds that)');
+    t.hand('the one real `limited` push to a real phone at a real limit, and the watcher\'s alert count');
 });
 
 // --- phone-reply-auto-showit.1: S40's item 5 -----------------------------------------------------------

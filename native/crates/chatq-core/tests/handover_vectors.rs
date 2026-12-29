@@ -1,7 +1,6 @@
-//! native/vectors/handover.json: [handover] against src/watcher.ps1's
-//! Test-ChatqHandoverOn and Invoke-ChatqHandover (with src/chatrm.ps1's
-//! Read-ChatRunAck run for real over the case's data/run-ack), under both
-//! PowerShells.
+//! native/vectors/handover.json: [handover] against the frozen answers of both
+//! PowerShells, the reading of the windows' acks run for real over the case's
+//! data/run-ack.
 //!
 //! The PowerShell side stands in for everything the handover calls and the
 //! answer is those calls in order, each with the clock's milliseconds since

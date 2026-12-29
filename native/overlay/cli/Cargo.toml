@@ -1,0 +1,65 @@
+# chatq-cli.exe, the console program the chat* commands of src/thin.ps1 run.
+# A member of the overlay's workspace; it never links the panel or Slint.
+# The version is the loader's, as the panel's is (build.rs).
+[package]
+name = "chatq-cli"
+version = "1.6.49"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22.1"
+chatq-core = { path = "../../crates/chatq-core" }
+# the watch loop `chatqrun -Foreground` runs in its own process
+chatqd = { path = "../../crates/chatqd" }
+# chatqlist's usage line, over the alert footer's readers
+chatq-send = { path = "../../crates/chatq-send" }
+# the one delete of a chat, the launcher's detached start, which hands a child
+# no handle, and what the extension's words reuse of the panel's collector
+chatq-overlay-collect = { path = "../collect" }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+# NFC, as a title typed on a Mac arrives decomposed
+icu_normalizer = { version = "2.3.0", default-features = false, features = ["compiled_data"] }
+regex = "1.13.1"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    # src/clip.rs and src/cmd/chatq.rs: the clipboard read for -Paste, and a
+    # prompt file in the system's code page
+    "Win32_Globalization",
+    "Win32_System_Console",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(unix)'.dependencies]
+# src/ask.rs and its test's pseudo-terminal: the terminal's settings, its
+# bytes, the signals; and Ctrl+C during a delete (src/cmd/chats.rs)
+libc = "0.2.191"
+
+# src/clip.rs: the general pasteboard. The overlay's own versions
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "NSBitmapImageRep",
+    "NSImageRep",
+    "NSPasteboard",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "NSArray",
+    "NSData",
+    "NSDictionary",
+    "NSString",
+    "NSURL",
+] }
+
+[build-dependencies]
+embed-resource = "3.0.12"

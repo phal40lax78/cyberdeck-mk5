@@ -33,7 +33,7 @@ const DOWN: &str =
 const NOT_TAKEN: &str = "Not taken - the overlay did not answer in 10 s.";
 const OTHER: &str = "The overlay running is another version. Restart it.";
 const NO_PACK: &str = "Start the overlay to wear a pack";
-const NO_DEMO: &str = "Needs a checkout: tools/overlay_scene.py and design/skippy/demo/promo.json";
+const NO_DEMO: &str = "Windows only";
 const VS_UNSENT: &str =
     "VS Code has not sent its colours yet. In VS Code, run Developer: Reload Window.";
 
@@ -63,7 +63,7 @@ pub(crate) struct Seen {
     /// menu's does
     pub disguised: bool,
     pub packs: Vec<skin::Pack>,
-    /// Demo mode's files are here: a checkout
+    /// Demo mode can run here: its console is Windows' own
     pub demo: bool,
     /// no data/vscode-theme.json: VS Code has sent no colours, and the theme
     /// vscode draws the stock dark look
@@ -246,7 +246,7 @@ impl Prefs {
             let tip = if why.is_some() {
                 "Export pack: not while it does not load".to_string()
             } else if p.id == skin::DEFAULT {
-                "Export pack: Default as a new pack, its id and name the file name you give, to start your own".to_string()
+                "Export pack: Sparky as a new pack, its id and name the file name you give, to start your own".to_string()
             } else {
                 format!("Export pack: {} as a .zip to share or keep", p.name)
             };
@@ -549,7 +549,7 @@ pub(crate) fn read(data: &Path) -> Seen {
         skin: crate::app::worn_skin(&state, &packs),
         disguised: crate::app::disguised(&state),
         packs,
-        demo: crate::app::demo_files(data).is_some(),
+        demo: cfg!(windows),
         vs_unsent: !data.join("vscode-theme.json").exists(),
     }
 }
@@ -970,7 +970,7 @@ mod tests {
     }
 
     #[test]
-    fn demo_needs_the_checkouts_files() {
+    fn demo_is_windows_only() {
         let mut s = seen(Overlay::On, cfg());
         s.demo = false;
         let mut p = Prefs::new(false);
@@ -1329,7 +1329,7 @@ mod tests {
         assert_eq!(s.skin, if panel_only { "gone" } else { "default" });
         assert_eq!(s.disguised, panel_only);
         assert_eq!(s.packs.len(), 1);
-        assert!(!s.demo);
+        assert_eq!(s.demo, cfg!(windows));
         assert!(s.vs_unsent);
         fs::write(d.join("vscode-theme.json"), "{}").unwrap();
         assert!(!read(&d).vs_unsent);

@@ -1988,3 +1988,150 @@ fn with_the_crash_continue_on_powershells_restart_ask_is_taken() {
     // its keys match PowerShell's, whose ask has no deadline: none
     assert!(a.get("deadline").is_none(), "{a}");
 }
+
+// ------------------------------------------------- tabs, unread and Recent
+
+/// A window's tab on a chat no process runs is a row, titled from its
+/// transcript and out of Recent; the tab closed, the row goes and the chat
+/// is back in Recent.
+#[test]
+fn a_vscode_tab_with_no_process_is_a_row_and_back_in_recent_once_closed() {
+    let fx = Fixture::new("tab-no-process");
+    let id = sid(1);
+    fx.recent_chat(&id);
+    let dir = fx.data().join("open-tabs");
+    fs::create_dir_all(&dir).expect("data/open-tabs");
+    let window = |tabs: Value| {
+        let f = json!({ "window": "w", "tabs": tabs });
+        fs::write(dir.join("4242.json"), f.to_string()).expect("an open-tabs file");
+    };
+    window(json!([{ "sessionId": id, "cwd": CWD, "label": "the label" }]));
+    let with = Seams {
+        procs: Box::new(|| {
+            Some(vec![chatq_overlay_collect::types::Proc {
+                pid: 4242,
+                ..Default::default()
+            }])
+        }),
+        ..seams()
+    };
+    let ps = json!({ "config": { "recent": 5 } });
+    let listed = |s: &Value| -> Vec<String> {
+        ids(&s["recent"])
+            .into_iter()
+            .chain(ids(&s["recentMore"]))
+            .collect()
+    };
+    let mut ctx = Ctx::default();
+    let s = run_at(&mut ctx, &fx, &ps, instant(NOW), &with).snap;
+    let r = row(&s, &id);
+    assert_eq!(r["pids"], json!([]));
+    assert_eq!(r["tab"], json!(true));
+    assert_eq!(r["where"], "vscode");
+    assert_eq!(r["title"], "hello");
+    assert!(listed(&s).is_empty(), "{}", s["recent"]);
+
+    window(json!([]));
+    let s = run_at(
+        &mut ctx,
+        &fx,
+        &ps,
+        instant(NOW) + TimeDelta::seconds(3),
+        &with,
+    )
+    .snap;
+    assert!(ids(&s["rows"]).is_empty(), "{}", s["rows"]);
+    assert_eq!(listed(&s), [id]);
+}
+
+#[test]
+fn recent_more_entries_are_aged_as_recents_are() {
+    let fx = Fixture::new("recent-more-aged");
+    for n in 1..=3 {
+        fx.recent_chat(&sid(n));
+        touched(&fx.transcript_path(&sid(n)));
+    }
+    let ps = json!({ "config": { "recent": 1 } });
+    let s = run(&mut Ctx::default(), &fx, &ps).snap;
+    let more = s["recentMore"].as_array().expect("recentMore");
+    assert_eq!(more.len(), 2, "{}", s["recentMore"]);
+    for r in s["recent"].as_array().expect("recent").iter().chain(more) {
+        let since = r["since"].as_i64().expect("since");
+        let secs = (instant(NOW).timestamp_millis() - since) / 1000;
+        assert!((3600..86_400).contains(&secs), "{r}");
+        assert_eq!(r["stateText"], format!("{}h", secs / 3600), "{r}");
+    }
+}
+
+#[test]
+fn no_chat_is_marked_unread_off_windows() {
+    let fx = Fixture::new("unread-off-windows");
+    let id = sid(1);
+    fx.transcript(&id, &[user_line(&id, "go")], 0);
+    let ps = json!({ "config": { "recent": 0 } });
+    let mut ctx = Ctx::default();
+    session_as(&fx, 321, &id, "busy");
+    run_at(&mut ctx, &fx, &ps, instant(NOW), &seams());
+    session_as(&fx, 321, &id, "idle");
+    let s = run_at(
+        &mut ctx,
+        &fx,
+        &ps,
+        instant(NOW) + TimeDelta::seconds(30),
+        &seams(),
+    )
+    .snap;
+    assert_eq!(row(&s, &id)["unread"], json!(false));
+    assert_eq!(s["counts"]["unread"], json!(0));
+}
+
+/// A look made for no host (a print or a peek: no worker) reads the cut-offs
+/// and queues no continue, with auto-continue and the crash continue both on.
+#[test]
+fn a_look_that_is_no_hosts_queues_no_continue() {
+    let (fx, _) = auto_fixture("no-host-no-queue", "on");
+    gone_host(&fx, &sid(2), json!({ "cause": "oom" }));
+    let mut ctx = ctx_hosts_gone();
+    let mut ps = native_config(true, "on");
+    ps["config"]["autoContinueCrash"] = json!(true);
+    let out = run_native(&mut ctx, &fx, &ps, instant(NOW));
+    assert!(!out.cutoff.is_empty(), "the look ran");
+    assert!(out.look_queue.is_none());
+    let queued = fs::read_dir(fx.data().join("queue")).map_or(0, |d| d.count());
+    assert_eq!(queued, 0);
+}
+
+/// Live alerts are the Windows host's alone: a context no host made (a
+/// print) wants none, and off Windows (the Mac collector) none are made.
+#[test]
+fn only_the_windows_hosts_pass_makes_live_alerts() {
+    let alerts = |name: &str, want: bool, is_windows: bool| {
+        let fx = Fixture::new(name);
+        let id = sid(1);
+        fx.transcript(&id, &[user_line(&id, "go")], 0);
+        write_config(
+            &fx.data(),
+            json!({ "ntfy": "made-up", "phoneWhilePresent": true }),
+        );
+        let ps = json!({ "config": { "recent": 0 } });
+        let mut ctx = Ctx::default();
+        if want {
+            ctx.alerts.want = true;
+        }
+        let mut found = 0;
+        for (sec, status) in [(0, "busy"), (1, "idle"), (8, "idle")] {
+            session_as(&fx, 321, &id, status);
+            let with = Seams {
+                is_windows,
+                clock: Box::new(move || instant(NOW) + TimeDelta::seconds(sec)),
+                ..seams()
+            };
+            let at = instant(NOW) + TimeDelta::seconds(sec);
+            found += run_at(&mut ctx, &fx, &ps, at, &with).alerts.len();
+        }
+        found
+    };
+    assert_eq!(alerts("alerts-host", true, true), 1);
+    assert_eq!(alerts("alerts-no-host", false, true), 0);
+    assert_eq!(alerts("alerts-mac", true, false), 0);
+}

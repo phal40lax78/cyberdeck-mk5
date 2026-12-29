@@ -1,9 +1,8 @@
-//! Windows' memory running short: ports [Update-ChatOverlayMemory](src/overlay-data.ps1),
-//! [Get-ChatOverlayProcessSums](src/overlay-data.ps1), the reduce of
-//! [Get-ChatMemorySums](src/overlay-data.ps1) and [Get-ChatMemoryTop](src/overlay-data.ps1).
-//! The walk and the commit figures are [crate::sys::mem]'s; the leak look
-//! that shares the walk is [crate::leaks]. Vector:
-//! native/vectors/overlay-memory.json (kinds `memory` and `reduce`).
+//! Windows' memory running short: the pass's memory state, the processes'
+//! sums, their reduce and the top programs. The walk and the commit figures
+//! are [crate::sys::mem]'s; the leak look that shares the walk is
+//! [crate::leaks]. Vector: native/vectors/overlay-memory.json (kinds `memory`
+//! and `reduce`).
 //!
 //! Every gate subtracts `pass.wall`s, as PowerShell subtracts local
 //! `[datetime]`s: across a DST change the ages are an hour off.
@@ -37,7 +36,7 @@ pub struct ProcSum {
     pub procs: Vec<(i32, f64)>,
 }
 
-/// Get-ChatMemorySums' answer: by name, case-blind, the first spelling kept.
+/// The sums' answer: by name, case-blind, the first spelling kept.
 pub type Sums = CiMap<ProcSum>;
 
 /// The walk, as the seam stands for it: None off Windows.
@@ -46,7 +45,7 @@ pub type Walk<'a> = &'a dyn Fn() -> Result<Option<Vec<ProcBytes>>, String>;
 /// The commit figures, `(Limit, Free)`: None where Windows would not say.
 pub type Commit<'a> = &'a dyn Fn() -> Option<(f64, f64)>;
 
-/// Get-ChatMemorySums' loop: each process's bytes added to its name's, and
+/// The sums' loop: each process's bytes added to its name's, and
 /// kept by its pid, a pid seen twice holding the last.
 pub fn reduce(procs: &[ProcBytes]) -> Sums {
     let mut sum = Sums::new();
@@ -87,7 +86,7 @@ pub struct SumsState {
     pub sums: Option<Sums>,
 }
 
-/// Get-ChatOverlayProcessSums: the walk at most once a minute. The listing
+/// The process sums: the walk at most once a minute. The listing
 /// is emptied before it, so a walk that fails leaves none under this
 /// minute's time; its error is the caller's.
 pub fn process_sums<'a>(
@@ -103,8 +102,8 @@ pub fn process_sums<'a>(
     Ok(st.sums.as_ref())
 }
 
-/// Get-ChatMemoryTop: the `count` programs holding the most, the most
-/// first (a tie in the listing's order), as `"Code 9.8 GB"`.
+/// The `count` programs holding the most, the most first (a tie in the
+/// listing's order), as `"Code 9.8 GB"`.
 pub fn top(sums: &Sums, count: usize) -> Vec<String> {
     let mut v: Vec<(&str, f64)> = sums.iter().map(|(k, s)| (k, s.bytes)).collect();
     v.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
@@ -114,7 +113,7 @@ pub fn top(sums: &Sums, count: usize) -> Vec<String> {
         .collect()
 }
 
-/// Update-ChatOverlayMemory's answer while memory is low.
+/// The memory pass's answer while memory is low.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MemLow {
     /// `percent`: of the commit limit in use
@@ -176,7 +175,7 @@ fn floor_pct(limit: f64, free: f64) -> Result<i32, String> {
     }
 }
 
-/// Update-ChatOverlayMemory at `now`, `warn` being `[int]` of config
+/// The memory pass at `now`, `warn` being `[int]` of config
 /// overlay.memoryWarn: the figures `commit` gives looked at 10 s apart at
 /// most, low from `warn` percent until under `warn - 3`, the top programs
 /// named a minute apart from the listing `sums` shares with the leak look.

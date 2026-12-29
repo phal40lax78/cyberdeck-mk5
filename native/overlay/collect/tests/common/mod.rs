@@ -17,6 +17,30 @@ use std::fmt::Display;
 use std::fs;
 use std::path::PathBuf;
 
+/// A loader that says 9.9.9 under `root` and a chatqd of it that needs no
+/// preflight, so that a sender or a watcher has a binary to be started from
+/// (the env's seam takes the start: nothing runs).
+pub fn chatqd(root: &std::path::Path, now: chatq_core::time::Instant) {
+    use chatq_core::launch::{Identity, add_verified, binary_path};
+    let p = chatq_core::paths::Paths::new(&root.to_string_lossy());
+    fs::create_dir_all(root).unwrap();
+    fs::write(
+        root.join(chatq_core::paths::LOADER),
+        "$script:ChatVersion = '9.9.9'\n",
+    )
+    .unwrap();
+    let bin = binary_path(&p, "9.9.9", None);
+    fs::create_dir_all(bin.parent().unwrap()).unwrap();
+    fs::write(&bin, "not run").unwrap();
+    // off Windows a file with no exec bit is not run
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    add_verified(&p, &Identity::of(&bin).unwrap(), "9.9.9", now).unwrap();
+}
+
 /// The vectors hold Windows paths. Off Windows a harness makes its files,
 /// and reads the answers back, with the separator the product itself joins
 /// with: a `\` there is part of a file's name.
@@ -128,6 +152,28 @@ impl Case {
                     "pwsh 7"
                 }
             ),
+        }
+    }
+
+    /// The case with `edit` made to each answer it holds, for what Rust does
+    /// differently on purpose.
+    #[allow(dead_code)]
+    pub fn edited(&self, edit: &dyn Fn(&mut Value)) -> Case {
+        let mut raw = self.raw.clone();
+        if let Some(e) = raw.get_mut("expect") {
+            edit(e);
+        }
+        if let Some(m) = raw
+            .get_mut("expectByEdition")
+            .and_then(Value::as_object_mut)
+        {
+            m.values_mut().for_each(edit);
+        }
+        Case {
+            name: self.name.clone(),
+            by: self.by.clone(),
+            input: self.input.clone(),
+            raw,
         }
     }
 

@@ -1,4 +1,4 @@
-//! native/vectors/overlay-rows.json (tests/vectors/overlay-rows.ps1)
+//! native/vectors/overlay-rows.json
 //! against src/rows.rs, words.rs and notes.rs, every case under both
 //! flavours. The vector's zones are the few it uses, as fixed offsets or one
 //! DST change (Pacific's 2026 fall back, right from Mar 2026 to Mar 2027).
@@ -10,8 +10,8 @@ use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_overlay_collect::notes::notes;
 use chatq_overlay_collect::rows::{RowsIn, counts, rows};
 use chatq_overlay_collect::types::{
-    AutoState, BgInfo, CiMap, CiSet, CutOff, Entry, Env, JobView, OpenTab, PromptKind, Row,
-    TextEntry, TextState,
+    AutoState, BgInfo, CiMap, CiSet, CutOff, Entry, Env, JobView, OpenTab, PENDING_TEXT,
+    PromptKind, Row, TextEntry, TextState,
 };
 use chatq_overlay_collect::words::{
     background_words, chat_age, cut_off_reset, cut_off_words, deferral, row_clock, state_text,
@@ -343,4 +343,165 @@ fn overlay_rows_vectors() {
         }
     }
     rep.finish();
+}
+
+#[test]
+fn an_idle_chat_keeps_its_prompt_and_a_busy_one_says_a_command_runs() {
+    let now = instant("2026-10-15T09:00:00Z");
+    let e = env(Flavour::Core, zone("UTC"));
+    for (status, prompt, kind) in [
+        ("idle", "continue", "user"),
+        ("busy", PENDING_TEXT, "pending"),
+    ] {
+        let entry = Entry {
+            pid: 1,
+            session_id: "p".into(),
+            status: status.into(),
+            cwd: "C:\\x".into(),
+            name: "n".into(),
+            ..Entry::default()
+        };
+        let mut texts = TextState::default();
+        texts.text.insert(
+            "p",
+            TextEntry {
+                path: Some(PathBuf::from("p.jsonl")),
+                prompt: Some("continue".into()),
+                prompt_kind: Some(PromptKind::User),
+                pending: Some(now.timestamp_millis() - 30_000),
+                ..TextEntry::default()
+            },
+        );
+        let r = one_row(entry, texts, now, &e);
+        assert_eq!(r["prompt"], prompt, "{status}");
+        assert_eq!(r["promptKind"], kind, "{status}");
+    }
+}
+
+#[test]
+fn a_tabs_row_takes_its_chats_cut_off_and_queued_prompt() {
+    let now = instant("2026-10-15T09:00:00Z");
+    let e = env(Flavour::Core, zone("UTC"));
+    let tabs: Vec<OpenTab> = ["t-3", "closed-1"]
+        .iter()
+        .map(|id| OpenTab {
+            session_id: (*id).into(),
+            cwd: "C:\\x".into(),
+            label: "tab".into(),
+            ..OpenTab::default()
+        })
+        .collect();
+    let mut texts = TextState::default();
+    for tab in &tabs {
+        texts.text.insert(
+            tab.session_id.clone(),
+            TextEntry {
+                path: Some(PathBuf::from("t.jsonl")),
+                ..TextEntry::default()
+            },
+        );
+    }
+    let cut: Vec<CutOff> = vec![de(&json!({
+        "Id": "t-3", "Title": "cut", "Why": "limit", "Cwd": "C:\\x",
+        "At": now.timestamp_millis() - 60_000,
+        "ResetsAt": now.timestamp_millis() + 3_600_000,
+    }))];
+    let jobs = [JobView {
+        job: json!({"id": "j1", "seq": 2, "state": "queued", "provider": "claude",
+                    "sessionId": "closed-1", "cwd": "C:\\x", "title": "q"}),
+        first: "do it".into(),
+    }];
+    let i = RowsIn {
+        sessions: &[],
+        texts: &texts,
+        jobs: &jobs,
+        eta: &CiMap::new(),
+        now,
+        cutoff: &cut,
+        unread: &CiSet::new(),
+        auto: &CiMap::new(),
+        background: &CiMap::new(),
+        tabs: &tabs,
+        send_at: &CiMap::new(),
+    };
+    let rs = rows(&i, now, &e);
+    let keys: Vec<&str> = rs.iter().filter_map(|r| r["key"].as_str()).collect();
+    assert_eq!(keys, ["s:t-3", "s:closed-1"]);
+    let (off, queued) = (&rs[0], &rs[1]);
+    assert_eq!(off["status"], "cutoff");
+    assert_eq!(off["rank"], 0.5);
+    assert_eq!(off["tab"], true);
+    let said = off["stateText"].as_str().unwrap_or("");
+    assert!(said.starts_with("cut off - resets"), "{said}");
+    assert_eq!(queued["status"], "idle");
+    assert_eq!(queued["job"]["seq"], 2);
+    assert_eq!(queued["tab"], true);
+}
+
+/// Both passes of every overlay-events.json case: events.rs reads the rows
+/// there, this makes them.
+#[test]
+fn the_rows_of_every_overlay_events_pass() {
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../vectors/overlay-events.json"
+    );
+    let file: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    let e = env(Flavour::Core, zone("UTC"));
+    let mut passes = 0;
+    for case in list(&file["cases"]) {
+        for pass in ["before", "after"] {
+            let input = &case["input"][pass];
+            let sessions: Vec<Entry> = list(&input["sessions"]).iter().map(de).collect();
+            let cut: Vec<CutOff> = list(&input["cutOff"]).iter().map(cut_off).collect();
+            let jobs: Vec<JobView> = list(&input["jobs"])
+                .iter()
+                .map(|j| {
+                    let mut job = j["Job"].clone();
+                    // a job file holds its times as text
+                    for k in ["createdAt", "startedAt"] {
+                        if let Some(at) = job[k].as_i64() {
+                            job[k] = json!(instant_ms(at).to_rfc3339());
+                        }
+                    }
+                    JobView {
+                        job,
+                        first: j["First"].as_str().unwrap_or("").to_string(),
+                    }
+                })
+                .collect();
+            let now = instant_ms(input["now"].as_i64().expect("ms"));
+            let i = RowsIn {
+                sessions: &sessions,
+                texts: &TextState::default(),
+                jobs: &jobs,
+                eta: &CiMap::new(),
+                now,
+                cutoff: &cut,
+                unread: &CiSet::new(),
+                auto: &CiMap::new(),
+                background: &CiMap::new(),
+                tabs: &[],
+                send_at: &CiMap::new(),
+            };
+            let got = rows(&i, now, &e);
+            let want = list(&case["expect"][pass]);
+            let at = format!("{} {pass}", case["name"]);
+            assert_eq!(got.len(), want.len(), "{at}: {got:?}");
+            for (r, w) in got.iter().zip(&want) {
+                let have = |k: &str| r.get(k).cloned().unwrap_or(Value::Null);
+                for k in ["key", "status", "since", "stop"] {
+                    assert_eq!(have(k), w[k], "{at} {k}");
+                }
+                assert_eq!(have("job")["seq"], w["seq"], "{at} seq");
+                for k in ["detail", "resetsAt"] {
+                    if let Some(want) = w.get(k) {
+                        assert_eq!(&have(k), want, "{at} {k}");
+                    }
+                }
+            }
+            passes += 1;
+        }
+    }
+    assert!(passes >= 20, "{passes}");
 }

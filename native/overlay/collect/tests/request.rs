@@ -1,4 +1,4 @@
-//! native/vectors/overlay-request.json (tests/vectors/overlay-request.ps1):
+//! native/vectors/overlay-request.json:
 //! the open and watch requests the chip's native open writes, Read-ChatRunState,
 //! the hostPids Show-ChatFresh takes of a run state, and the running job of a
 //! chat ([chatq_overlay_collect::request]).

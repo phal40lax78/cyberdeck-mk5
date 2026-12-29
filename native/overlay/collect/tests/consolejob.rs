@@ -1,4 +1,4 @@
-//! native/vectors/overlay-consolejob.json (tests/vectors/overlay-consolejob.ps1):
+//! native/vectors/overlay-consolejob.json:
 //! a job button of the Slint console's details pane answered by the console
 //! itself ([chatq_overlay_collect::consolejob::answer]) against
 //! Invoke-ChatOverlayConsoleJob, under both flavours: the words, tone, done

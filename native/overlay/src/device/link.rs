@@ -55,7 +55,9 @@ use super::snap::Fresh;
 use super::state::{LinkState, State};
 use super::talk::Lines;
 use super::tcp::Keys;
+use super::update::Ui;
 use super::{Stop, ble, config, req, session, tcp, transfer, update};
+use crate::look::Look;
 use crate::{mood, skin};
 
 /// A session that ended after this long was a connection that was up and was
@@ -81,7 +83,10 @@ pub struct Timing {
     pub pace: Pace,
     /// a dial gives up after this
     pub connect: Duration,
-    /// the name's lookup gives up after this
+    /// the name's lookup gives up after this. Windows takes 2.7 s to answer a
+    /// `.local` name it does not hold, found or not, and forgets the answer
+    /// within 16 s, so most rounds wait all of that (measured 2026-12-28): a
+    /// limit under it never finds a device whose address changed
     pub resolve: Duration,
     /// `ready` is due this long after the connect
     pub deadline: Duration,
@@ -123,7 +128,7 @@ impl Timing {
     pub const REAL: Timing = Timing {
         pace: Pace::REAL,
         connect: Duration::from_secs(2),
-        resolve: Duration::from_secs(2),
+        resolve: Duration::from_secs(5),
         deadline: Duration::from_secs(3),
         forwarded_deadline: Duration::from_secs(8),
         ssh_deadline: Duration::from_secs(10),
@@ -192,6 +197,8 @@ pub struct Ctx<'a> {
     pub skin: String,
     /// the packs `cfg` lists, `(id, name)` ([config::choices])
     pub skins: Vec<(String, String)>,
+    /// the panel's own ([config::look]); None until config.json was read
+    pub look: Option<&'static Look>,
     /// the last one it was told to wear that it had: never removed for room
     pub shown: String,
     /// `(id, src)` of each pack sent or given up on, and when
@@ -207,7 +214,7 @@ pub struct Ctx<'a> {
     pub opening: Arc<AtomicBool>,
     pub forgotten: bool,
     /// the firmware the device last took, which it restarts into
-    pub installed: Option<String>,
+    pub installed: Option<(String, Ui)>,
     /// the session is over Bluetooth
     pub on_ble: bool,
     pub seek: Seek,
@@ -226,6 +233,39 @@ pub struct Seek {
     found: Option<Proven>,
 }
 
+/// The colours `cfg` names (spec 6.4), look.rs's own names.
+const LOOK: [&str; 18] = [
+    "text",
+    "dim",
+    "faint",
+    "accent",
+    "frame",
+    "edge",
+    "track",
+    "ghost",
+    "input",
+    "inputEdge",
+    "waiting",
+    "warning",
+    "warn",
+    "busy",
+    "running",
+    "idle",
+    "queued",
+    "cutoff",
+];
+
+/// Each colour as AARRGGBB, and how strongly a chat's state tints its box.
+fn look_body(look: &Look) -> serde_json::Value {
+    let mut body: serde_json::Map<_, _> = LOOK
+        .iter()
+        .map(|n| (n.to_string(), format!("{:08x}", look.argb(n)).into()))
+        .collect();
+    body.insert("washNeed".into(), (look.tile_wash("waiting") >> 24).into());
+    body.insert("washWork".into(), (look.tile_wash("busy") >> 24).into());
+    body.into()
+}
+
 impl Ctx<'_> {
     /// The `cfg` body as things stand.
     pub fn cfg_body(&mut self) -> String {
@@ -241,6 +281,7 @@ impl Ctx<'_> {
             "skin": self.skin,
             "host": self.opts.host,
             "skins": skins,
+            "look": self.look.map(look_body),
         })
         .to_string()
     }
@@ -248,20 +289,30 @@ impl Ctx<'_> {
     /// A session began: whether the firmware last sent is the one that runs. It
     /// may run at first and be gone back from later, so it is kept until then.
     pub fn installed(&mut self) {
-        let Some(fw) = self.installed.take() else {
+        let Some((fw, ui)) = self.installed.take() else {
             return;
         };
-        let runs = self.state.info().fw.clone();
-        let say = if runs == fw {
+        let info = self.state.info();
+        let runs = info.fw.clone();
+        // one that does not say which it is counts as the one sent
+        let same = info.ui.is_none_or(|u| u == ui);
+        let it = runs == fw && same;
+        let say = if it {
             transfer::RUNS.to_string()
-        } else if update::newer(&fw, &runs) {
-            format!("It did not run well, and the device went back to firmware {runs}.")
+        } else if update::newer(&fw, &runs) || (runs == fw && !same) {
+            // the number alone would not tell the two apart
+            let kind = info.ui.filter(|_| !same).map_or("", Ui::name);
+            let to = format!("{kind} firmware {runs}");
+            format!(
+                "It did not run well, and the device went back to {}.",
+                to.trim_start()
+            )
         } else {
             return;
         };
         crate::selflog::line(&format!("device: firmware {fw}: {say}"));
         self.state.work("update", &fw, &say);
-        self.installed = (runs == fw).then_some(fw);
+        self.installed = it.then_some((fw, ui));
     }
 
     /// The device wears the skin to wear once it has it.
@@ -277,6 +328,17 @@ impl Ctx<'_> {
         match config::worn(&self.setting, &self.opts.paths, self.opts.fl) {
             Some(skin) if skin != self.skin => {
                 self.skin = skin;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The panel's look looked at again: true when it changed.
+    pub fn relook(&mut self) -> bool {
+        match config::look(&self.opts.paths, self.opts.fl) {
+            Some(look) if !self.look.is_some_and(|l| std::ptr::eq(l, look)) => {
+                self.look = Some(look);
                 true
             }
             _ => false,
@@ -428,6 +490,7 @@ pub fn run(opts: Opts, stop: &Stop) -> State {
         left: HashMap::new(),
         skin: skin::DEFAULT.to_string(),
         skins: Vec::new(),
+        look: None,
         shown: String::new(),
         sent: HashMap::new(),
         mood: mood::State::default(),
@@ -917,6 +980,11 @@ mod tests {
             got("192.168.0.31", Some(far), vec![ip(33)]),
             ["192.168.0.31", "100.64.0.7", "192.168.0.33"]
         );
+    }
+
+    #[test]
+    fn a_name_is_waited_for_longer_than_windows_takes() {
+        assert!(Timing::REAL.resolve > Duration::from_millis(2700 + 1000));
     }
 
     #[test]

@@ -1,10 +1,10 @@
-//! The usage reserve (src/queue.ps1): part of the 5 h and weekly windows kept
+//! The usage reserve: part of the 5 h and weekly windows kept
 //! free for the user's own work, a queued job waiting while a window is that
 //! much used. A held window stays held until it resets, so the hold is one
 //! more time in [gates::due_time], as a lane's limit is, and its words
 //! (`keeps 20% of 5h`) are the board's ([board::eta](crate::board::eta)). The
 //! figure is the overlay's (data/overlay.json `header.usage`): none usable,
-//! no hold. Vectors: native/vectors/reserve.json (tests/vectors/reserve.ps1).
+//! no hold. Vectors: native/vectors/reserve.json.
 
 use crate::config::read_config;
 use crate::gates::{self, AFTER_RESET_SECONDS};
@@ -17,16 +17,14 @@ use serde_json::Value;
 /// A figure older than this holds nothing (`TotalMinutes -gt 30`).
 pub(crate) const FIGURE_MINUTES: i64 = 30;
 
-/// [Get-ChatqReserve](src/queue.ps1)'s answer: the percent kept free of each
-/// window, None for a window with no reserve.
+/// The percent kept free of each window, None for a window with no reserve.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Reserve {
     pub five_hour: Option<i64>,
     pub week: Option<i64>,
 }
 
-/// What a lane waits for: [Get-ChatqReserveHold](src/queue.ps1)'s
-/// `@{ Until; Why }`.
+/// What a lane waits for: `@{ Until; Why }`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Hold {
     /// a held window's reset plus [AFTER_RESET_SECONDS]
@@ -35,8 +33,8 @@ pub struct Hold {
     pub why: String,
 }
 
-/// [Get-ChatqReserve](src/queue.ps1): `usage.reserve` of config.json, the
-/// windows named with a whole number 1 to 99; None when none is.
+/// `usage.reserve` of config.json, the windows named with a whole number 1 to
+/// 99; None when none is.
 pub fn reserve_of(cfg: &Value) -> Option<Reserve> {
     let r = json::get(json::get(Some(cfg), "usage"), "reserve");
     let pick = |k: &str| {
@@ -71,11 +69,10 @@ pub(crate) fn at_of(v: Option<&Value>) -> Option<Instant> {
         .flatten()
 }
 
-/// [Get-ChatqUsageFigure](src/queue.ps1): the entry of `header.usage[]` for
-/// `provider` that can be relied on, shared by the reserve and by a job for
-/// spare quota. None for one that is stale or over 30 minutes old, one for
-/// no such provider, or one asked under another home than the lane's
-/// (`home`, empty for the default one).
+/// The entry of `header.usage[]` for `provider` that can be relied on, shared
+/// by the reserve and by a job for spare quota. None for one that is stale or
+/// over 30 minutes old, one for no such provider, or one asked under another
+/// home than the lane's (`home`, empty for the default one).
 pub(crate) fn figure<'a>(
     usage: &'a [Value],
     provider: &str,
@@ -105,7 +102,7 @@ pub(crate) fn figure<'a>(
     Some(e)
 }
 
-/// A figure's `windows`, one or a list, as `@(Get-ChatField $e 'windows')`.
+/// A figure's `windows`, one or a list.
 pub(crate) fn windows(e: &Value) -> &[Value] {
     match json::get(Some(e), "windows") {
         Some(Value::Array(a)) => a.as_slice(),
@@ -114,14 +111,13 @@ pub(crate) fn windows(e: &Value) -> &[Value] {
     }
 }
 
-/// [Get-ChatqReserveHold](src/queue.ps1): whether the reserve holds a job of
-/// `provider` (and `home`, when its lane names one) back. `usage` is
-/// `header.usage[]`. A window holds when its percent is at or past 100 minus
-/// its reserve, until its reset and a minute; the latest of those, the first
-/// of two alike. Only the `5h` and `week` windows count. No hold on a figure
-/// that is stale or over 30 minutes old, one for no such provider, one asked
-/// under another home than the lane's, or a window whose reset plus a
-/// minute is not ahead.
+/// Whether the reserve holds a job of `provider` (and `home`, when its lane
+/// names one) back. `usage` is `header.usage[]`. A window holds when its
+/// percent is at or past 100 minus its reserve, until its reset and a minute;
+/// the latest of those, the first of two alike. Only the `5h` and `week`
+/// windows count. No hold on a figure that is stale or over 30 minutes old, one
+/// for no such provider, one asked under another home than the lane's, or a
+/// window whose reset plus a minute is not ahead.
 pub fn hold(
     usage: &[Value],
     reserve: &Reserve,
@@ -166,8 +162,7 @@ pub fn hold(
 }
 
 /// `header.usage[]` of data/overlay.json as the overlay wrote it, empty when
-/// the file is missing or unreadable
-/// ([Read-ChatqOverlayUsage](src/queue.ps1)).
+/// the file is missing or unreadable.
 pub fn overlay_usage(p: &Paths, fl: Flavour) -> Vec<Value> {
     let s = json::ps_return(crate::fsx::read_json(&p.overlay(), fl), fl);
     let usage = json::get(json::get(s.as_ref(), "header"), "usage");
@@ -179,10 +174,9 @@ pub fn overlay_usage(p: &Paths, fl: Flavour) -> Vec<Value> {
     all.into_iter().filter(|e| json::truthy(Some(e))).collect()
 }
 
-/// [Get-ChatqReserveHolds](src/queue.ps1): the hold of each lane of `jobs`,
-/// lane first, none for a lane it does not hold. Empty with no reserve set,
-/// before overlay.json is read. A lane is a case-blind key: the first job of
-/// a lane speaks for it.
+/// The hold of each lane of `jobs`, lane first, none for a lane it does not
+/// hold. Empty with no reserve set, before overlay.json is read. A lane is a
+/// case-blind key: the first job of a lane speaks for it.
 pub fn holds(p: &Paths, jobs: &[Value], now: Instant, fl: Flavour) -> Vec<(String, Hold)> {
     let mut out: Vec<(String, Hold)> = Vec::new();
     let Some(r) = reserve_of(&read_config(&p.config(), fl)) else {

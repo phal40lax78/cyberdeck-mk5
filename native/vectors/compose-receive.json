@@ -1,5 +1,6 @@
 {
-  "about": "Receive-ChatqCompose and Invoke-ChatqCompose (src/phone-board.ps1) for the board's send, continue, new, status, answer, now, skip, stop, retry and allow, already opened, at 2026-10-15T12:00:00Z in Korea Standard Time: on (reply.compose), keep (the relay's), downPerDay, maxMode, newMode (new cases), the act, handle and short id the page names, nonce, tsAge (seconds since sealed, taken off the real clock), pick (the handle's record in data/replies.json; null: none), the payload's other fields, hour (compose acts already counted: [minutes ago, act, how many]), down (the day's count), seen (its nonce is in the file), jobs, chat (the transcript's lines, written as chatFile; %ROOT% is the data folder), marks (files put in data/auto first), files (others beside it), index, sessions (what runs), twin (the queued job's prompt), configDir (CLAUDE_CONFIG_DIR), lenOfChat (the pick's len is the written transcript's), report (what a status says, stubbed), ask (the request the hook holds), config, hookAlive and pending (an answer's) and handed (chatqd leaves it to the reply step). The answer: result, the pushes, the down topic's messages without ts, the toasts, the saved state, whether the board kept for a resend was dropped, replies.log without stamps, the job made and for a new chat the marks of data/held-titles.json (held). A new chat's session id is <sid>. The seconds since sealed are #. For a continue, marks is data/auto after it: name to body, at checked as a stamp and written <at> (one the case put there and left is its text). For an answer, ans is the file left for the hook without its at (null: none), state the request's after it and askSent what is looked at later. For a job button, queue is each job file after it, wake the text of data/wake and cancel the cancel files. Rust: replystate, phonejob, chatq-send",
+  "frozen": "1.6.48",
+  "about": "Receive-ChatqCompose and Invoke-ChatqCompose (src/phone-board.ps1) for the board's send, continue, new, status, list, open, answer, now, skip, stop, retry and allow, already opened, at 2026-10-15T12:00:00Z in Korea Standard Time: on (reply.compose), keep (the relay's), downPerDay, maxMode, newMode (new cases), the act, handle and short id the page names, nonce, tsAge (seconds since sealed, taken off the real clock), pick (the handle's record in data/replies.json; null: none), the payload's other fields, hour (compose acts already counted: [minutes ago, act, how many]), down (the day's count), seen (its nonce is in the file), jobs, chat (the transcript's lines, written as chatFile; %ROOT% is the data folder), marks (files put in data/auto first), files (others beside it), index, sessions (what runs), twin (the queued job's prompt), configDir (CLAUDE_CONFIG_DIR), lenOfChat (the pick's len is the written transcript's), report (what a status says, stubbed), listError (the list is not built; else it is a stub), exit (what Show-ChatFresh gives an open; null: it threw), ask (the request the hook holds), config, hookAlive and pending (an answer's). The answer: result, the pushes, the down topic's messages without ts, the toasts, the saved state, whether the board kept for a resend was dropped, replies.log without stamps, the job made and for a new chat the marks of data/held-titles.json (held). An open's opened is what Show-ChatFresh was asked for. A new chat's session id is <sid>. The seconds since sealed are #. For a continue, marks is data/auto after it: name to body, at checked as a stamp and written <at> (one the case put there and left is its text). For an answer, ans is the file left for the hook without its at (null: none), state the request's after it and askSent what is looked at later. For a job button, queue is each job file after it, wake the text of data/wake and cancel the cancel files. Rust: replystate, phonejob, chatq-send",
   "cases": [
     {
       "name": "send",
@@ -2991,7 +2992,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "handed": true,
         "hour": [[10, "send", 19], [20, "STOP", 1]]
       },
       "expect": {
@@ -3081,8 +3081,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"typed at the PC\"},\"uuid\":\"u-11:30\",\"timestamp\":\"2026-10-15T11:30:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "send", "ok": false},
@@ -3153,8 +3152,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "send", "ok": false},
@@ -3217,7 +3215,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "handed": true,
         "jobs": [
           {
             "id": "20261015-100004-ab12",
@@ -3306,8 +3303,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "send", "ok": false},
@@ -3369,8 +3365,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "send", "ok": true},
@@ -3462,7 +3457,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "handed": true,
         "seen": true
       },
       "expect": {
@@ -3511,8 +3505,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -3580,8 +3573,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -3649,8 +3641,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -3718,8 +3709,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -3787,8 +3777,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -3856,8 +3845,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -3919,8 +3907,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -3982,8 +3969,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -4045,8 +4031,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -4108,8 +4093,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -4171,8 +4155,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -6761,7 +6744,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
         ],
-        "handed": true,
         "jobs": [
           {
             "id": "20261015-100004-ab12",
@@ -6847,7 +6829,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
         ],
-        "handed": true,
         "jobs": [
           {
             "id": "20261015-100004-ab12",
@@ -6936,7 +6917,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
         ],
-        "handed": true,
         "jobs": [
           {
             "id": "20261015-100004-ab12",
@@ -7023,7 +7003,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
         ],
-        "handed": true,
         "jobs": [
           {
             "id": "20261015-100004-ab12",
@@ -7109,8 +7088,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"typed at the PC\"},\"uuid\":\"u-11:30\",\"timestamp\":\"2026-10-15T11:30:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "continue", "ok": false},
@@ -7182,8 +7160,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "continue", "ok": false},
@@ -7247,7 +7224,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
         ],
-        "handed": true,
         "hour": [[10, "continue", 19], [20, "send", 1]]
       },
       "expect": {
@@ -7338,8 +7314,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7408,8 +7383,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7478,8 +7452,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7548,8 +7521,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7619,7 +7591,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
         ],
-        "handed": true,
         "seen": true
       },
       "expect": {
@@ -7669,8 +7640,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7733,8 +7703,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7797,8 +7766,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7861,8 +7829,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -7921,8 +7888,7 @@
         "chat": [
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"type\":\"assistant\",\"isSidechain\":false,\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"sessionId\":\"s-1\",\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"resetsAt\":1792069200},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your limit\"}]}}"
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -9920,7 +9886,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
         "newMode": null,
-        "handed": true,
         "hour": [[10, "new", 5]]
       },
       "expect": {
@@ -9988,7 +9953,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
         "newMode": null,
-        "handed": true,
         "hour": [[10, "NEW", 5]]
       },
       "expect": {
@@ -10056,7 +10020,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
         "newMode": null,
-        "handed": true,
         "hour": [[10, "send", 20]]
       },
       "expect": {
@@ -10144,8 +10107,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": {"act": "new", "ok": false},
@@ -10205,8 +10167,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": {"act": "new", "ok": false},
@@ -10266,8 +10227,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": null,
@@ -10331,8 +10291,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": null,
@@ -10392,8 +10351,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": null,
@@ -10453,8 +10411,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": {"act": "new", "ok": false},
@@ -10514,8 +10471,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": {"act": "new", "ok": true},
@@ -10608,8 +10564,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": {"act": "new", "ok": true},
@@ -10699,8 +10654,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": null,
@@ -10766,8 +10720,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "newMode": null,
-        "handed": true
+        "newMode": null
       },
       "expect": {
         "result": null,
@@ -10803,6 +10756,2280 @@
         "log": ["compose MsG1 refused - new - compose off"],
         "made": null,
         "held": null
+      }
+    },
+    {
+      "name": "open",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "opened at the PC"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": ["compose MsG1 - open abcdef", "-> opened at the PC"],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open in another case",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "Open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": {"act": "Open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "Open",
+              "ok": true,
+              "say": "opened at the PC"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["Open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": ["compose MsG1 - Open abcdef", "-> opened at the PC"],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 7",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 7
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "Not opened - the open ended with code 7; see data/logs/watcher.log."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Not opened - the open ended with code 7; see data/logs/watcher.log."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 10",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 10
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Asked its window to open it - the chat is at work, so VS Code may hold it until the turn ends."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 15",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 15
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "A queued prompt is running in that chat - open it once it finishes."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> A queued prompt is running in that chat - open it once it finishes."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 16",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 16
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "A queued prompt is running in that chat - its live view opens in VS Code."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> A queued prompt is running in that chat - its live view opens in VS Code."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 20",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 20
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "That chat is open in a terminal - not opened in VS Code as well."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> That chat is open in a terminal - not opened in VS Code as well."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 21",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 21
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Claude Code does not list that chat, so its window offers to open it in a terminal instead of a tab."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 25",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 25
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "Shown in its window, which also has other folders open - bring it forward yourself."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Shown in its window, which also has other folders open - bring it forward yourself."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 26",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 26
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "Claude Code does not list that chat, so its window offers to open it in a terminal - that window also has other folders open, so bring it forward yourself."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Claude Code does not list that chat, so its window offers to open it in a terminal - that window also has other folders open, so bring it forward yourself."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 30",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 30
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "That chat has not started yet."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 - open abcdef", "-> That chat has not started yet."],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 40",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 40
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "Asked its window to show it, but VS Code's code command was not found, so the window was not brought forward."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Asked its window to show it, but VS Code's code command was not found, so the window was not brought forward."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 41",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 41
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "code failed - see data/logs/watcher.log."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 - open abcdef", "-> code failed - see data/logs/watcher.log."],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 42",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 42
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "Claude Code does not list that chat, so its window offers to open it in a terminal - but VS Code's code command was not found, so the window was not brought forward."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Claude Code does not list that chat, so its window offers to open it in a terminal - but VS Code's code command was not found, so the window was not brought forward."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 43",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 43
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "Claude Code does not list that chat, so its window offers to open it in a terminal - but code failed, so the window was not brought forward; see data/logs/watcher.log."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Claude Code does not list that chat, so its window offers to open it in a terminal - but code failed, so the window was not brought forward; see data/logs/watcher.log."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open ending 50",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 50
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "Not opened - its id or its folder is not right any more."
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> Not opened - its id or its folder is not right any more."
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open that would not start",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": null
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "could not open it - data/logs/watcher.log at the PC may say why"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "-> could not open it - data/logs/watcher.log at the PC may say why"
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open of a chat in another config dir",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": "C:/cfg/pick",
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "opened at the PC"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": ["compose MsG1 - open abcdef", "-> opened at the PC"],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "C:/cfg/pick",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open with no config dir on the pick",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": true,
+              "say": "opened at the PC"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": ["compose MsG1 - open abcdef", "-> opened at the PC"],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open of a codex chat",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "codex",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "open is for Claude chats only"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 - open abcdef", "-> open is for Claude chats only"],
+        "made": null,
+        "opened": []
+      }
+    },
+    {
+      "name": "open of a codex chat, in another case",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "OPEN",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "codex",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": {"act": "OPEN", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "OPEN",
+              "ok": false,
+              "say": "OPEN is for Claude chats only"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["OPEN"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 - OPEN abcdef", "-> OPEN is for Claude chats only"],
+        "made": null,
+        "opened": []
+      }
+    },
+    {
+      "name": "open of a chat that is gone",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/gone.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": {"act": "open", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "that chat is gone"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 - open abcdef", "-> that chat is gone"],
+        "made": null,
+        "opened": []
+      }
+    },
+    {
+      "name": "open, the day's down messages used",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0,
+        "down": {"day": "2026-10-15", "full": 150, "other": 50}
+      },
+      "expect": {
+        "result": {"act": "open", "ok": true},
+        "sent": [],
+        "down": [],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["open"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 150, "other": 50},
+        "boardDropped": true,
+        "log": [
+          "compose MsG1 - open abcdef",
+          "compose MsG1 - no answer: the day's down messages are used (reply.downPerDay)",
+          "-> opened at the PC"
+        ],
+        "made": null,
+        "opened": [
+          {
+            "sid": "s-1",
+            "cwd": "%ROOT%/work",
+            "title": "start the build",
+            "home": "%ROOT%\\claude",
+            "transcript": "%ROOT%\\s-1.jsonl"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open, the 31st mark this hour",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0,
+        "hour": [[5, "open", 30]]
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "too many from the phone this hour - nothing done"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": [
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open",
+          "open"
+        ],
+        "hot": false,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 refused - open - too many (mark)"],
+        "made": null,
+        "opened": []
+      }
+    },
+    {
+      "name": "open by an expired handle",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T11:59:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "that list is out of date - refresh it"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": [],
+        "hot": false,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": ["compose MsG1 refused - open - handle abcdef unknown, expired or not a chat"],
+        "made": null,
+        "opened": []
+      }
+    },
+    {
+      "name": "open by a handle unknown",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "zzzzzz",
+        "shortId": "s-1",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "that list is out of date - refresh it"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": [],
+        "hot": false,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": ["compose MsG1 refused - open - handle zzzzzz unknown, expired or not a chat"],
+        "made": null,
+        "opened": []
+      }
+    },
+    {
+      "name": "open naming another chat",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "open",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "abcdef",
+        "shortId": "s-2",
+        "pick": {
+          "kind": "chat",
+          "sessionId": "s-1",
+          "provider": "claude",
+          "path": "%ROOT%/s-1.jsonl",
+          "cwd": "%ROOT%/work",
+          "home": null,
+          "title": "start the build",
+          "at": "2026-10-15T11:00:00.0000000Z",
+          "expires": "2026-10-15T22:00:00.0000000Z"
+        },
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "exit": 0
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "open",
+              "ok": false,
+              "say": "that list is out of date - refresh it"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": [],
+        "hot": false,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": true,
+        "log": ["compose MsG1 refused - open - handle abcdef unknown, expired or not a chat"],
+        "made": null,
+        "opened": []
+      }
+    },
+    {
+      "name": "list",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "list",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "",
+        "shortId": "",
+        "pick": null,
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ]
+      },
+      "expect": {
+        "result": {"act": "list", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {"v": 3, "kind": "list", "ref": "klmnopqrst"}
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["list"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 - list"],
+        "made": null
+      }
+    },
+    {
+      "name": "list in another case",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "List",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "",
+        "shortId": "",
+        "pick": null,
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ]
+      },
+      "expect": {
+        "result": {"act": "List", "ok": true},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {"v": 3, "kind": "list", "ref": "klmnopqrst"}
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["List"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 - List"],
+        "made": null
+      }
+    },
+    {
+      "name": "list that cannot be built",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "list",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "",
+        "shortId": "",
+        "pick": null,
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "listError": "the index would not read"
+      },
+      "expect": {
+        "result": {"act": "list", "ok": false},
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "list",
+              "ok": false,
+              "say": "the PC could not list its chats"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["list"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - list",
+          "list not built: the index would not read",
+          "-> the PC could not list its chats"
+        ],
+        "made": null
+      }
+    },
+    {
+      "name": "list, the day's down messages used",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "list",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "",
+        "shortId": "",
+        "pick": null,
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "down": {"day": "2026-10-15", "full": 150, "other": 50}
+      },
+      "expect": {
+        "result": {"act": "list", "ok": false},
+        "sent": [],
+        "down": [],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": ["list"],
+        "hot": true,
+        "budget": {"day": "2026-10-15", "full": 150, "other": 50},
+        "boardDropped": false,
+        "log": [
+          "compose MsG1 - list",
+          "compose MsG1 - no answer: the day's down messages are used (reply.downPerDay)"
+        ],
+        "made": null
+      }
+    },
+    {
+      "name": "list, the 31st this ten minutes",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": true,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "list",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "",
+        "shortId": "",
+        "pick": null,
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ],
+        "hour": [[5, "list", 30]]
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "list",
+              "ok": false,
+              "say": "too many from the phone this hour - nothing done"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": [
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list",
+          "list"
+        ],
+        "hot": false,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 refused - list - too many (look)"],
+        "made": null
+      }
+    },
+    {
+      "name": "list with compose off",
+      "input": {
+        "id": "MsG1",
+        "cid": "klmnopqrst",
+        "hours": 12,
+        "on": false,
+        "keep": null,
+        "downPerDay": 150,
+        "maxMode": null,
+        "act": "list",
+        "tsAge": 30,
+        "nonce": "n-1",
+        "handle": "",
+        "shortId": "",
+        "pick": null,
+        "fields": {},
+        "chatFile": "s-1.jsonl",
+        "chat": [
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
+          "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
+        ]
+      },
+      "expect": {
+        "result": null,
+        "sent": [],
+        "down": [
+          {
+            "did": "klmnopqrst",
+            "count": "other",
+            "timed": true,
+            "body": {
+              "v": 3,
+              "kind": "ack",
+              "ref": "klmnopqrst",
+              "act": "list",
+              "ok": false,
+              "say": "the PC does not take chats from the phone - chatnotify -Compose on"
+            }
+          }
+        ],
+        "toasts": [],
+        "lastId": "MsG1",
+        "seen": ["n-1"],
+        "compose": [],
+        "hot": false,
+        "budget": {"day": "2026-10-15", "full": 0, "other": 1},
+        "boardDropped": false,
+        "log": ["compose MsG1 refused - list - compose off"],
+        "made": null
       }
     },
     {
@@ -11283,8 +13510,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "report": "chatq 1 queued\n#4 Fix the build",
-        "handed": true
+        "report": "chatq 1 queued\n#4 Fix the build"
       },
       "expect": {
         "result": null,
@@ -11338,7 +13564,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
         "report": "chatq 1 queued\n#4 Fix the build",
-        "handed": true,
         "hour": [[10, "status", 20], [10, "LIST", 10]]
       },
       "expect": {
@@ -11424,7 +13649,6 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
         "report": "chatq 1 queued\n#4 Fix the build",
-        "handed": true,
         "seen": true
       },
       "expect": {
@@ -11464,8 +13688,7 @@
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"start the build\"},\"uuid\":\"u-10:00\",\"timestamp\":\"2026-10-15T10:00:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\",\"permissionMode\":\"default\"}",
           "{\"parentUuid\":null,\"isSidechain\":false,\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"built\"}]},\"uuid\":\"u-10:29\",\"timestamp\":\"2026-10-15T10:29:00.000Z\",\"cwd\":\"%ROOT%/work\",\"sessionId\":\"s-1\"}"
         ],
-        "report": "chatq 1 queued\n#4 Fix the build",
-        "handed": true
+        "report": "chatq 1 queued\n#4 Fix the build"
       },
       "expect": {
         "result": null,
@@ -12379,8 +14602,7 @@
         "pending": {
           "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
           "toolUseId": "tu-1"
-        },
-        "handed": true
+        }
       },
       "expect": {
         "result": null,
@@ -12466,7 +14688,6 @@
           "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
           "toolUseId": "tu-1"
         },
-        "handed": true,
         "hour": [[10, "send", 20]]
       },
       "expect": {
@@ -12573,8 +14794,7 @@
         "pending": {
           "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
           "toolUseId": "tu-1"
-        },
-        "handed": true
+        }
       },
       "expect": {
         "result": null,
@@ -12653,8 +14873,7 @@
         "pending": {
           "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
           "toolUseId": "tu-1"
-        },
-        "handed": true
+        }
       },
       "expect": {
         "result": null,
@@ -12733,8 +14952,7 @@
         "pending": {
           "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
           "toolUseId": "tu-1"
-        },
-        "handed": true
+        }
       },
       "expect": {
         "result": null,
@@ -12813,8 +15031,7 @@
         "pending": {
           "raw": "[{\"question\":\"Which colour?\",\"header\":\"Colour\",\"multiSelect\":false,\"options\":[{\"label\":\"Red\",\"description\":\"warm\"},{\"label\":\"Blue\",\"description\":\"cool\"}]}]",
           "toolUseId": "tu-1"
-        },
-        "handed": true
+        }
       },
       "expect": {
         "result": null,
@@ -17318,8 +19535,7 @@
             "history": [],
             "path": "%ROOT%/s-1.jsonl"
           }
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -17408,8 +19624,7 @@
             "history": [],
             "path": "%ROOT%/s-1.jsonl"
           }
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "skip", "ok": true},
@@ -17512,8 +19727,7 @@
             "history": [],
             "path": "%ROOT%/s-1.jsonl"
           }
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": {"act": "skip", "ok": true},
@@ -17616,8 +19830,7 @@
             "history": [],
             "path": "%ROOT%/s-1.jsonl"
           }
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -17709,8 +19922,7 @@
             "history": [],
             "path": "%ROOT%/s-1.jsonl"
           }
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -17799,8 +20011,7 @@
             "history": [],
             "path": "%ROOT%/s-1.jsonl"
           }
-        ],
-        "handed": true
+        ]
       },
       "expect": {
         "result": null,
@@ -17898,7 +20109,6 @@
             "promptFile": "twin.md"
           }
         ],
-        "handed": true,
         "twin": "fix it",
         "hour": [[10, "skip", 20]]
       },

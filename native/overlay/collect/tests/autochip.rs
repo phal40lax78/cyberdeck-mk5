@@ -1,4 +1,4 @@
-//! native/vectors/overlay-autochip.json (tests/vectors/overlay-autochip.ps1):
+//! native/vectors/overlay-autochip.json:
 //! the auto-chip step as the host runs it itself
 //! ([chatq_overlay_collect::autochip::chip]) against
 //! Invoke-ChatOverlayAutoChip, under both flavours: don't continue and

@@ -22,6 +22,10 @@ windows = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_Fil
 # the process table (live/procs.rs)
 [target.'cfg(target_os = "macos")'.dependencies]
 libc.workspace = true
+# rsa.rs: Security.framework's RSA; all three are in the lock file already
+security-framework = "3.7.0"
+security-framework-sys = "2.17.0"
+core-foundation = "0.10.1"
 
 # tests/reply_config_vectors.rs seals its throwaway secrets by DPAPI
 [target.'cfg(windows)'.dev-dependencies]

@@ -1,7 +1,6 @@
 //! The request file the hook writes to `data/ask/<rid>.req.json`: the
-//! ordered object [Start-ChatqAskHook](src/ask.ps1) builds, the rewrites of
-//! [Set-ChatqAskState](src/ask.ps1) and the text
-//! [Save-ChatqJson](src/queue.ps1) makes of either. Both hooks run under
+//! ordered object the hook builds, the rewrites of its state and the text
+//! either is saved as. Both hooks run under
 //! Windows PowerShell on Windows, so the text is 5.1's
 //! ([permitrun::json_text] as `Desktop`, native/SPEC.md 5.5.6 Q10). The watcher,
 //! the board and the overlay read the file back. Vector:
@@ -78,7 +77,7 @@ pub fn build(f: &Fields) -> Value {
     Value::Object(m)
 }
 
-/// [Set-ChatqAskState](src/ask.ps1) on the request as the file holds it: its
+/// A new state on the request as the file holds it: its
 /// `state` and `changedAt` set and each of `more` put in, a key that is
 /// there where it was and a new one at the end. None where nothing is
 /// written: `from` is set and the file says another state (the watcher moves

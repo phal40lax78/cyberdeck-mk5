@@ -793,3 +793,290 @@ fn the_watchers_alerts_leave_their_result_on_outbox_log() {
     f.send(&about("done"));
     assert!(read(&f).is_empty());
 }
+
+/// The test alert's link says `e=test` and names no job, and it takes no
+/// notification's place.
+#[test]
+fn a_test_alert_links_to_no_job_and_replaces_nothing() {
+    let mut f = Fix::new(
+        "test-alert",
+        json!({ "join": join_on(), "reply": reply_on(json!({})) }),
+    );
+    let mut a = Alert::new("test", "chatq reaches this device", 1);
+    a.loud = true;
+    assert!(f.send(&a).sent);
+    let url = f.tr.to(JOIN)[0].url.clone();
+    assert!(
+        url.contains("%26e%3Dtest%26n%3D%26"),
+        "no e=test link about no job"
+    );
+    assert!(url.contains("%26x%3D1"), "no link to answer");
+    assert!(
+        !url.contains("notificationId"),
+        "it replaces a notification"
+    );
+}
+
+fn env_of<'a>(p: &'a command::CommandPlan, name: &str) -> Option<&'a str> {
+    p.env
+        .iter()
+        .find(|(k, _)| k == name)
+        .and_then(|(_, v)| v.as_deref())
+}
+
+fn ntfy_body(f: &Fix) -> Value {
+    serde_json::from_str(&f.tr.to("n.example")[0].text()).unwrap()
+}
+
+#[test]
+fn join_and_ntfy_carry_the_one_link() {
+    let mut f = Fix::new(
+        "onelink",
+        json!({
+            "join": join_on(), "ntfy": ntfy_on("https://n.example"),
+            "reply": reply_on(json!({})),
+        }),
+    );
+    assert!(
+        f.send(&Alert {
+            job: Some(job()),
+            ..done("t")
+        })
+        .sent
+    );
+    let click = ntfy_body(&f)["click"].as_str().unwrap().to_string();
+    assert!(click.contains('#'), "{click}");
+    let url = f.tr.to(JOIN)[0].url.clone();
+    let want = format!("&url={}", crate::join::uri_part(&click));
+    assert!(url.contains(&want), "{url}");
+}
+
+#[test]
+fn ntfy_has_no_buttons_without_a_link_and_none_with_buttons_off() {
+    let cfg = |more: Value| {
+        let mut c = json!({ "ntfy": ntfy_on("https://n.example"), "reply": reply_on(json!({})) });
+        for (k, v) in more.as_object().unwrap() {
+            c[k] = v.clone();
+        }
+        c
+    };
+    let failed = || {
+        let mut j = job();
+        j["state"] = json!("failed");
+        Alert {
+            job: Some(j),
+            ..Alert::new("failed", "t", 1)
+        }
+    };
+    let mut f = Fix::new("btn-noreply", cfg(json!({})));
+    assert!(
+        f.send(&Alert {
+            no_reply: true,
+            ..failed()
+        })
+        .sent
+    );
+    let body = ntfy_body(&f);
+    assert!(body.get("click").is_none(), "{body}");
+    assert!(body.get("actions").is_none(), "{body}");
+
+    let mut f = Fix::new("btn-off", cfg(json!({ "phoneButtons": false })));
+    assert!(f.send(&failed()).sent);
+    let body = ntfy_body(&f);
+    assert!(body["click"].is_string(), "{body}");
+    assert!(body.get("actions").is_none(), "{body}");
+}
+
+#[test]
+fn at_the_pc_a_linked_command_gets_no_link_and_nothing_is_registered() {
+    let mut f = Fix::new(
+        "atpc-link",
+        json!({ "command": "x", "commandLinks": true, "reply": reply_on(json!({})) }),
+    );
+    f.env.idle.set(Some(10.0));
+    f.send(&Alert {
+        job: Some(job()),
+        ..done("t")
+    });
+    let plans = f.env.commands.borrow();
+    assert_eq!(plans.len(), 1);
+    assert_eq!(env_of(&plans[0], "CHATQ_LINK"), None);
+    assert!(!f.paths.replies().exists());
+}
+
+#[test]
+fn a_push_alone_that_fails_is_one_line_and_not_sent() {
+    let mut f = Fix::new(
+        "push-fails",
+        json!({ "toast": false, "push": {
+            "on": true,
+            "key": { "value": "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw", "protected": false },
+            "subs": [{
+                "endpoint": "https://fcm.googleapis.com/fcm/send/one",
+                "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                "auth": { "value": "BTBZMqHH6r4Tts7J_aSIgg", "protected": false },
+                "name": "phone"
+            }]
+        } }),
+    );
+    for _ in 0..3 {
+        f.tr.fail(Some("fcm"), "the request timed out");
+    }
+    let o = f.send(&done("t"));
+    assert!(!o.sent);
+    assert_eq!(
+        lines(&o),
+        ["push: fcm.googleapis.com: the request timed out"]
+    );
+}
+
+#[test]
+fn a_held_alert_registers_nothing_and_makes_no_link() {
+    let mut f = Fix::new(
+        "held-link",
+        json!({ "join": join_on(), "reply": reply_on(json!({})), "quietHours": quiet() }),
+    );
+    let o = f.send(&Alert {
+        job: Some(job()),
+        ..done("t")
+    });
+    assert!(!o.sent);
+    assert!(o.last_aid.is_none());
+    assert!(!f.paths.replies().exists());
+    assert!(f.tr.calls().is_empty());
+}
+
+#[test]
+fn what_never_reaches_the_phone_is_not_held() {
+    let mut f = Fix::new(
+        "nohold-pc",
+        json!({ "join": join_on(), "quietHours": quiet() }),
+    );
+    f.env.idle.set(Some(10.0));
+    f.send(&done("t"));
+    assert!(!f.paths.held().exists());
+
+    let mut f = Fix::new(
+        "nohold-event",
+        json!({ "join": join_on(), "quietHours": quiet(), "phoneEvents": ["failed"] }),
+    );
+    f.send(&done("t"));
+    assert!(!f.paths.held().exists());
+}
+
+#[test]
+fn the_command_runs_in_quiet_hours_and_is_told_so() {
+    let mut f = Fix::new(
+        "quiet-cmd",
+        json!({ "command": "x", "join": join_on(), "quietHours": quiet() }),
+    );
+    f.send(&done("t"));
+    // 08:00 in Seoul
+    f.env.now.set(utc("2026-10-15T23:00:00Z"));
+    f.send(&Alert {
+        quick: false,
+        ..done("t")
+    });
+    let plans = f.env.commands.borrow();
+    let quiet: Vec<Option<&str>> = plans.iter().map(|p| env_of(p, "CHATQ_QUIET")).collect();
+    assert_eq!(quiet.first(), Some(&Some("1")));
+    assert_eq!(quiet.last(), Some(&Some("0")));
+}
+
+#[test]
+fn an_urgent_alert_in_quiet_hours_is_not_read_aloud() {
+    let mut j = job();
+    j["state"] = json!("failed");
+    let mut join = join_on();
+    join["say"] = json!(["failed"]);
+    let mut f = Fix::new("quiet-say", json!({ "join": join, "quietHours": quiet() }));
+    let failed = Alert {
+        job: Some(j),
+        ..Alert::new("failed", "t", 1)
+    };
+    assert!(f.send(&failed).sent);
+    let url = f.tr.to(JOIN)[0].url.clone();
+    assert!(!url.contains("&say="), "{url}");
+    // and it is read aloud once they are over
+    f.env.now.set(utc("2026-10-15T23:00:00Z"));
+    f.send(&failed);
+    let url = f.tr.to(JOIN).last().unwrap().url.clone();
+    assert!(url.contains("&say="), "{url}");
+}
+
+#[test]
+fn the_whole_answer_goes_down_first_and_the_link_says_so() {
+    for down_fails in [false, true] {
+        let mut f = Fix::new(
+            "full-first",
+            json!({
+                "join": join_on(),
+                "reply": reply_on(json!({ "server": "https://down.example" })),
+            }),
+        );
+        let chat = f.root.join("chat.jsonl");
+        fs::write(
+            &chat,
+            concat!(
+                r#"{"type":"user","message":{"role":"user","content":"do it"}}"#,
+                "\n",
+                r#"{"type":"assistant","message":{"model":"m","content":[{"type":"text","text":"All done."}]}}"#,
+                "\n",
+            ),
+        )
+        .unwrap();
+        if down_fails {
+            for _ in 0..6 {
+                f.tr.fail(Some("https://down.example/"), "the request timed out");
+            }
+        }
+        let mut j = job();
+        j["path"] = json!(chat.to_str().unwrap());
+        let o = f.send(&Alert {
+            job: Some(j),
+            ..done("t")
+        });
+        assert!(o.sent, "{o:?}");
+        let calls = f.tr.calls();
+        assert!(
+            calls[0].url.starts_with("https://down.example/"),
+            "{calls:?}"
+        );
+        let push = calls.last().unwrap();
+        assert!(push.url.contains(JOIN), "{calls:?}");
+        assert_eq!(push.url.contains("%26f%3D1"), !down_fails, "{}", push.url);
+        assert_eq!(push.url.contains("%26o%3D"), !down_fails, "{}", push.url);
+    }
+}
+
+#[test]
+fn a_full_hangul_card_goes_whole_in_a_join_url_that_fits() {
+    let mut f = Fix::new(
+        "bigcard",
+        json!({ "join": join_on(), "reply": reply_on(json!({})) }),
+    );
+    // a card at its 600 bytes of UTF-8, Hangul all through
+    let room = 600 - r#"{"v":1,"w":""}"#.len();
+    let card = format!(
+        r#"{{"v":1,"w":"{}{}"}}"#,
+        "\u{D55C}".repeat(room / 3),
+        "x".repeat(room % 3)
+    );
+    assert_eq!(card.len(), 600);
+    let mut j = job();
+    j["state"] = json!("running");
+    let o = f.send(&Alert {
+        permit: Some(Default::default()),
+        card: Some(card.clone()),
+        job: Some(j),
+        ..Alert::new("permission", &"\u{D55C}\u{AE00} ".repeat(300), 2)
+    });
+    assert!(o.sent, "{o:?}");
+    let url = f.tr.to(JOIN)[0].url.clone();
+    assert!(url.len() <= 1900, "{}", url.len());
+    let rest = url.split_once("%26r%3D").expect("no card in the link").1;
+    let sealed = rest.split(['%', '&']).next().unwrap();
+    assert!(sealed.len() <= 950, "{}", sealed.len());
+    let master: Vec<u8> = (0..32).collect();
+    assert_eq!(crate::seal::open_card(sealed, &master), Some(card));
+}

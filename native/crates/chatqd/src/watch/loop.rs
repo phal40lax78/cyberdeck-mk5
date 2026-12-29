@@ -1,12 +1,10 @@
-//! [Invoke-ChatqWatchLoop](src/watcher.ps1) as chatqd runs it (SPEC 7): the
-//! control flow, the gates, the board and the reply poll native, each piece
-//! of PowerShell work a helper step (SPEC 3.6). An open reply window is
-//! listened to here; only a panic, or the system refusing chatqd its
-//! connect, hands over to the PS watcher. Every input
-//! from outside and every effect goes through [Host], so a replay can stand
-//! in for the files, the clock and the steps.
+//! The watch loop as chatqd runs it (SPEC 7): the control flow, the gates, the
+//! board and the reply poll. An open reply window is listened to here. Every
+//! input from outside and every effect goes through [Host], so a replay can
+//! stand in for the files and the clock.
 
 use super::lane::LiveLane;
+use super::panelexe;
 use super::permittick::{Asks, PermitAsk};
 use super::probe::{self, Memo};
 use super::repair::repair;
@@ -14,13 +12,12 @@ use super::replyact::Phone;
 use super::resume::resume_disk;
 use super::run::{self, Pick, RunLook, RunSeams, Shared, Started, ask_landed};
 use super::runio::RunWorld;
-use super::spawn::home;
+use super::spawn::{self, home};
 use super::wait::{mtime, wait_until};
 use super::{Ctx, KeepAwake, reply, save_state};
 use crate::VERSION;
 use crate::cli::run::{CHECK, Ev, Events, Line, RunKey};
 use crate::cli::version::Versions;
-use crate::http::Fail;
 use crate::send::{ChatqdEnv, ChatqdTransport};
 use crate::settled::Tell;
 use chatq_core::asklanded;
@@ -41,6 +38,7 @@ use chatq_core::paths::Paths;
 use chatq_core::permittick::{self, Held, TickEnv};
 use chatq_core::repeat;
 use chatq_core::reping;
+use chatq_core::replyconfig;
 use chatq_core::replystate;
 use chatq_core::reserve::{self, Hold};
 use chatq_core::runlaunch::ExeFound;
@@ -69,9 +67,6 @@ pub enum Exit {
     Stopped,
     Empty,
     Restart,
-    /// a panic, or the system refusing chatqd a poll's connect: the PS
-    /// watcher takes over
-    Handoff(String),
 }
 
 /// A `-Now` is a request of the moment: older than this it is ignored.
@@ -85,14 +80,14 @@ const REPING_EVERY: TimeDelta = TimeDelta::minutes(1);
 /// The wait before a job whose file could not be written is tried again.
 const UNWRITTEN_WAIT: TimeDelta = TimeDelta::minutes(1);
 
-/// `$script:ChatqDot`
+/// The middle dot
 pub(super) const DOT: char = '\u{00B7}';
 
 /// Everything the loop reads from outside it and everything it does there.
 pub trait Host {
     /// `Get-Date`
     fn now(&mut self) -> Instant;
-    /// how the PowerShell chatqd stands in for reads a stamp
+    /// how a zoneless stamp is read ([Ctx::fl](super::Ctx))
     fn flavour(&self) -> Flavour;
     /// the `panic` seam (SPEC 6.5): the first pass panics
     fn panic_seam(&self) -> bool {
@@ -121,18 +116,18 @@ pub trait Host {
     fn wake_mtime(&mut self) -> Option<SystemTime>;
     /// data/wake's word, trimmed; "" when it does not read
     fn wake_word(&mut self) -> String;
-    /// `Send-ChatqWake 'seen'`
+    /// Answers the wake with `seen`
     fn wake_seen(&mut self);
-    /// [Get-ChatqJobs](src/queue.ps1), every job in the queue's order
+    /// Every job in the queue's order
     fn jobs(&mut self) -> Vec<Value>;
-    /// [Confirm-ChatqAllowed](src/watcher.ps1), native: what the lane
+    /// What the lane
     /// gate decided for `job`, and the alerts for the caller to send. Every
     /// write it makes is to `w`, before they go.
     fn confirm(&mut self, w: &mut WatchState, job: &Value) -> Verdict;
     /// [jobs::files_with_id]
     fn job_files(&mut self, id: &str) -> Vec<String>;
-    /// [gates::usage_soon] on [Get-ChatqConfig](src/queue.ps1) as it is: the
-    /// one place a replay stands in for Send-ChatqUsageSoon's answer
+    /// [gates::usage_soon] on the config as it is: the
+    /// one place a replay stands in for the soon alert's answer
     fn usage_soon(
         &mut self,
         blocked: &[BlockedLane],
@@ -141,37 +136,39 @@ pub trait Host {
         tried_at: Option<Instant>,
         now: Instant,
     ) -> UsageSoon;
-    /// [Get-ChatqReserveHolds](src/queue.ps1) of the queued jobs, once a
+    /// The queued jobs' reserve holds, once a
     /// pass: the usage reserve's hold on each lane. None where there is no
     /// reserve, no usable figure, or a replay that has none.
     fn reserve(&mut self, _queued: &[Value], _now: Instant) -> Vec<(String, Hold)> {
         Vec::new()
     }
-    /// [Get-ChatqSpareHolds](src/queue.ps1) of the queued jobs, once a pass:
+    /// The queued jobs' spare-quota holds, once a pass:
     /// what each job for spare quota (`-WhenSpare`) waits for, by job id.
     /// None where no job is for spare quota or a replay that has none.
     fn spare(&mut self, _queued: &[Value], _now: Instant) -> Vec<(String, Spare)> {
         Vec::new()
     }
-    /// [Test-ChatqReplyOpen](src/phone.ps1)
+    /// Whether a reply window is open
     fn reply_open(&mut self) -> bool;
-    /// [Get-ChatqReplyPollSeconds](src/phone-down.ps1)
+    /// How many seconds between reply polls
     fn poll_seconds(&mut self) -> u32;
-    /// [Get-ChatqReplyPollSeconds](src/phone-down.ps1) `-InRun`: a run's
+    /// The poll's seconds inside a run: a run's
     /// tick asks it after each poll
     fn run_poll_seconds(&mut self) -> u32 {
         self.poll_seconds()
     }
-    /// [Invoke-ChatqReplyPoll](src/phone.ps1) `-MinSeconds <min_seconds>`,
+    /// The reply poll, no sooner than `min_seconds` after the last,
     /// as [reply::Poller::poll] runs it, asked for what `args` says (the
     /// loop's own poll: [reply::PollArgs::loop_poll]): how many messages
     /// were acted on
     fn poll(&mut self, w: &mut WatchState, min_seconds: u32, args: &reply::PollArgs) -> u32;
-    /// the system refused a poll its connect ([reply::Poller::forbidden])
-    fn poll_forbidden(&mut self) -> bool {
+    /// Did the relay take something from the phone since the last poll
+    /// ([reply::Poller::peek])? Asked between polls while they are hot; the
+    /// next poll then runs at once.
+    fn peek(&mut self) -> bool {
         false
     }
-    /// [Get-ChatqReplyListenText](src/phone-down.ps1)
+    /// The listening line's words
     fn listen_text(&mut self) -> String;
     /// [gates::held_summary_due], the summary's last failed try `tried_at`
     fn held_due(&mut self, tried_at: Option<Instant>) -> bool;
@@ -191,15 +188,15 @@ pub trait Host {
     fn ask_landed(&mut self, w: &mut WatchState, quick: bool, tag: Option<&str>);
     /// [gates::auto_wanted]
     fn auto_wanted(&mut self) -> bool;
-    /// [Invoke-ChatqWatchAutoScan](src/auto-continue.ps1), native
+    /// The auto scan, native
     /// (docs/m7-spec.md 5.4): the scan for the chats a limit cut off, which
     /// queues a continue for each that passes its checks. Never fails: it
-    /// logs. No step, and so no W.
+    /// logs. It takes no W.
     fn auto_scan(&mut self);
-    /// [Clear-ChatqStrayFiles](src/queue.ps1), native (docs/m7-spec.md
+    /// The stray sweep, native (docs/m7-spec.md
     /// 3.3), and the log line the loop writes after it. Never fails.
     fn stray_sweep(&mut self);
-    /// [Update-ChatqBlock](src/watcher.ps1) for `job`'s lane, native
+    /// The block of `job`'s lane updated, native
     /// (docs/m7-spec.md 4.2): its limits read from the files and taken into
     /// `w`, the lane stamped scanned. Err is the read that threw, logged by
     /// the host, with `scannedAt` left as it was.
@@ -208,7 +205,7 @@ pub trait Host {
     fn usage_alerts(&mut self) -> Option<Value>;
     /// [jobs::clear_defer]
     fn clear_defer(&mut self, id: &str) -> io::Result<Written>;
-    /// [Find-ChatqJob](src/queue.ps1) `-Exact`: the job as its file holds it
+    /// The job of exactly this id as its file holds it
     /// now. None when no job, or more than one, has the id.
     fn job(&mut self, id: &str) -> Option<Value> {
         jobs::find_exact(&self.jobs(), id).cloned()
@@ -224,7 +221,7 @@ pub trait Host {
     /// the spawn, a job the lane let through. Some is the key of its cell,
     /// which the host holds and the loop drives;
     /// None where the run ended inside, its W saved and the board
-    /// written. No step runs a job.
+    /// written.
     fn start_run(&mut self, w: &mut WatchState, pick: &Pick) -> Option<RunKey>;
     /// The next event of any run's reader, waiting up to `wait`
     fn event(&mut self, wait: Duration) -> Option<Ev>;
@@ -259,7 +256,7 @@ pub trait Host {
     /// as the loop starts
     fn repair(&mut self) {}
     /// [probe::find_cli]: the CLI a run of `provider` starts, its version
-    /// read into `versions`. No step, and so no W.
+    /// read into `versions`. It takes no W.
     fn find_cli(&mut self, provider: &str, versions: &mut Versions) -> ExeFound;
     /// [permittick::tick] of a run whose gate opened: whether a request of
     /// it is open. Without the job's file nothing is looked at.
@@ -268,21 +265,21 @@ pub trait Host {
     /// alert's page, and the browser's notification where one went. Never
     /// fails: it logs.
     fn permit_ended(&mut self, _rid: &str, _state: &str) {}
-    /// [Send-ChatqAlert](src/phone-extras.ps1) for each of `alerts`, in
+    /// Each of `alerts` sent, in
     /// order, as chatq-send ports it: `job` is
     /// the job as the caller read it from disk, `tag` its `#<seq>` (the
-    /// `$script:ChatqAlertJob` of the alerts' log lines). True when it ran;
+    /// job named in the alerts' log lines). True when it ran;
     /// a panic in the crate is caught, logged `#<seq>: the alerts did not
-    /// go: <why>` and false. No step, and so no W.
+    /// go: <why>` and false. It takes no W.
     fn send_alerts(&mut self, alerts: &[PreAlert], job: Option<&Value>, tag: &str) -> bool;
-    /// [Send-ChatqHeldSummary](src/phone-extras.ps1) with no `-Force`, the
-    /// carry (`ChatqSummaryTriedAt`) taken from `w` and given back to it.
+    /// The held summary, not forced, the
+    /// carry (when it was last tried) taken from `w` and given back to it.
     /// True when it ran: false only for a panic caught in the crate.
     fn held_summary(&mut self, w: &mut WatchState) -> bool;
-    /// The send half of [Send-ChatqUsageSoon](src/phone-extras.ps1) for one
+    /// The send half of the soon alert for one
     /// `lane` [gates::usage_soon] found due, `queued` the pass's list, the
     /// carry taken from `w` and given back to it. Err is the claim that
-    /// threw, or a panic caught in the crate, with `ChatqSoonTriedAt` set
+    /// threw, or a panic caught in the crate, with the carry's tried-at set
     /// to now: the caller stops for the pass and waits out the retry.
     fn soon_send(
         &mut self,
@@ -290,35 +287,34 @@ pub trait Host {
         lane: &BlockedLane,
         queued: &[Value],
     ) -> Result<bool, String>;
-    /// [Send-ChatqUsageReset](src/phone-extras.ps1) of `job`, the lane's
+    /// The usage reset alert of `job`, the lane's
     /// block `was`, on the jobs file as it is read now. True when it went.
     fn usage_reset(&mut self, job: &Value, was: &Blocked, tag: &str) -> bool;
-    /// [Set-ChatqKeepAwake](src/watcher.ps1)
+    /// Keeps the PC awake, or lets it sleep
     fn awake(&mut self, on: bool);
-    /// [Save-ChatqWatchState](src/watcher.ps1)
+    /// Saves the watcher's state
     fn save_state(&mut self, w: &WatchState);
-    /// [Write-ChatqBoard](src/alerts.ps1), from the state just saved
+    /// Writes the board, from the state just saved
     fn board(&mut self);
-    /// [Wait-ChatqUntil](src/watcher.ps1)
+    /// Waits
     fn wait(&mut self, until: Instant);
-    /// [Write-ChatqWatchLog](src/watcher.ps1)
+    /// A line for watcher.log
     fn wlog(&mut self, text: &str);
     /// chatqd.log
     fn dlog(&mut self, text: &str);
 }
 
-/// The host of a real run: the files under the tool's root, the clock and
-/// real steps.
+/// The host of a real run: the files under the tool's root and the clock.
 pub struct Live<'a> {
     pub(super) ctx: &'a Ctx,
     awake: KeepAwake,
     poller: reply::Poller,
     /// what the probe keeps from one confirm to the next
     pub(super) memo: Memo,
-    /// the loop's passes begun, which a step's record names
+    /// the loop's passes begun
     pass: u32,
     /// The ids of the runs going, in start order, for state.json's `runs`.
-    /// Not in W: every step's answer replaces W whole
+    /// Not in W
     /// Empty whenever no run is.
     pub(super) runs: Vec<String>,
     /// The N in force, for state.json's `slots`
@@ -329,34 +325,40 @@ pub struct Live<'a> {
     /// Held here, not by the loop, so that [Live::drop_runs] can kill them
     /// where a panic has unwound the loop.
     cells: Vec<(RunKey, Box<run::Cell>)>,
-    /// `Write-ChatqDownError`'s once in ten minutes: the one carry of
+    /// A failed down send logged once in ten minutes: the one carry of
     /// chatq-send's that W has no place for
     down_error_at: Option<Instant>,
     /// `parallel` in config.json was not a whole number, and chatqd.log said so
     parallel_said: bool,
+    handover: spawn::Handover,
+    /// run in a console (`chatqrun -Foreground`): no handover
+    pub(super) foreground: bool,
     /// `$W.CutCache`: what the auto scan has read of each transcript, kept
-    /// for chatqd's life (docs/m7-spec.md 5.4; a handoff starts the PS
-    /// watcher's empty). Not in W, which no step carries it in any more.
+    /// for chatqd's life (docs/m7-spec.md 5.4). Not in W, so a handoff starts
+    /// the next watcher's empty.
     cut_cache: CiMap<CutEntry>,
-    /// `$script:ChatqAutoSaid`: the `not queued` lines the scan has said
+    /// The `not queued` lines the scan has said
     auto_said: Said,
-    /// `$script:ChatqPermitAsked`: the permission pushes of the last hour,
+    /// The permission pushes of the last hour,
     /// every run's
     permits_asked: Vec<Instant>,
     /// the requests whose alert went by Web Push, till they end
     pub(super) permits_pushed: HashSet<String>,
-    /// `$script:ChatqWakeAsked`: the last wake the phone asked for
+    /// The last wake the phone asked for
     pub(super) wake_asked: Option<Instant>,
-    /// chatqd queued something from the phone since the last `reply` step:
-    /// the board that step kept for a resend is out of date
-    pub(super) board_stale: bool,
     /// the `board` answer last sent and when it was built, sent again within
     /// 10 s ([super::boardlist])
     pub(super) board_cache: Option<(Instant, Value)>,
+    /// the exe's scan a board was built of with no overlay running, and when
+    /// it was made, built on again within 40 s; dropped where the board is
+    pub(super) board_scan: Option<(Instant, Value)>,
     /// `data/ask/` last tidied for a board
     pub(super) ask_tidied_at: Option<Instant>,
-    /// `$script:ChatqPhoneLimitedAt`: the last toast of the phone's rate
-    /// limit report, chatqd's or a `reply` step's
+    /// what the board's `list` and `open` are planned and run by, the
+    /// poller's too
+    pub(super) panel: Rc<panelexe::Panel>,
+    /// The last toast of the phone's rate
+    /// limit report
     pub(super) limited_toasted: Option<Instant>,
 }
 
@@ -392,10 +394,11 @@ pub(super) fn n_in_force(ctx: &Ctx) -> u32 {
 
 impl<'a> Live<'a> {
     pub fn new(ctx: &'a Ctx) -> Live<'a> {
+        let panel = Rc::new(panelexe::Panel::default());
         Live {
             ctx,
             awake: KeepAwake::default(),
-            poller: reply::Poller::new(&ctx.seams),
+            poller: reply::Poller::new(&ctx.seams, panel.clone()),
             memo: Memo::new(ctx),
             pass: 0,
             runs: Vec::new(),
@@ -404,14 +407,17 @@ impl<'a> Live<'a> {
             cells: Vec::new(),
             down_error_at: None,
             parallel_said: false,
+            handover: Default::default(),
+            foreground: false,
             cut_cache: CiMap::new(),
             auto_said: Said::default(),
             permits_asked: Vec::new(),
             permits_pushed: HashSet::new(),
             wake_asked: None,
-            board_stale: false,
             board_cache: None,
+            board_scan: None,
             ask_tidied_at: None,
+            panel,
             limited_toasted: None,
         }
     }
@@ -454,7 +460,7 @@ impl<'a> Live<'a> {
         read_config(&self.ctx.p.config(), self.ctx.fl)
     }
 
-    /// data/replies.json as [Read-ChatqBoardState](src/phone-down.ps1)
+    /// data/replies.json as the board's state reader
     /// reads it, for the poll's cadence and the listening line.
     fn replies_now(&self) -> Option<Value> {
         read_json(&self.ctx.p.replies(), self.ctx.fl)
@@ -490,7 +496,7 @@ impl Live<'_> {
         match self.sending(tag, Some(w), |sender, carry| {
             sender.send(carry, alert).reply_skipped
         }) {
-            // PowerShell logs no reason for a missing link
+            // chatqd.log alone says why a link is missing
             Ok(Some(why)) => self.ctx.dlog(&format!("{who}no reply link - {why}")),
             Ok(None) => {}
             Err(why) => self.ctx.dlog(&format!("{who}the alert did not go: {why}")),
@@ -499,8 +505,8 @@ impl Live<'_> {
 
     /// chatq-send's Sender for one call,
     /// built here from what the seams hold, so that no step and no `Ctx`
-    /// field is needed. The [Carry] is `w`'s three (`ChatqSummaryTriedAt`,
-    /// `ChatqSoonTriedAt`, `ChatqUsageSent`) when `w` is given, and the down
+    /// field is needed. The [Carry] is `w`'s three (summary and soon
+    /// tried-at, usage sent) when `w` is given, and the down
     /// topic's mark always; all are given back after the call, a panic's
     /// too. A panic in the crate is caught and its text is the Err.
     pub(super) fn sending<R>(
@@ -606,7 +612,7 @@ fn take(path: PathBuf) -> bool {
 }
 
 /// What the auto scan reads and writes (docs/m7-spec.md 5.4): this watcher's
-/// files, `$script:ChatClaudeHome` as chatqd's own `CLAUDE_CONFIG_DIR` else
+/// files, Claude's home as chatqd's own `CLAUDE_CONFIG_DIR` else
 /// `{home}/.claude`, the `alive` seam where a test sets it, and
 /// watcher.log for the log lines.
 fn auto_env(ctx: &Ctx) -> AutoEnv {
@@ -631,9 +637,9 @@ fn auto_env_in(ctx: &Ctx, claude_home: PathBuf, home: PathBuf) -> AutoEnv {
     env
 }
 
-/// The stray sweep's lines: `Write-ChatqWatchLog` of what
-/// [Clear-ChatqStrayFiles](src/queue.ps1) took, and chatqd.log's
-/// `stray sweep stopped: <why>`, which PowerShell has no word for.
+/// The stray sweep's lines: watcher.log's line of what
+/// the sweep took, and chatqd.log's
+/// `stray sweep stopped: <why>`.
 fn stray_lines(ctx: &Ctx, s: &stray::Sweep) {
     if !s.removed.is_empty() {
         let n = s.removed.len();
@@ -646,7 +652,7 @@ fn stray_lines(ctx: &Ctx, s: &stray::Sweep) {
     }
 }
 
-/// [Update-ChatqBlock](src/watcher.ps1) for `job`'s lane at `now`: the
+/// The block of `job`'s lane at `now`: the
 /// limits its provider's files give, by the job's `home`, taken into `w`
 /// ([gates::scan_block]).
 /// For an Antigravity job the block is the overlay's figure.
@@ -684,10 +690,9 @@ pub(super) fn holds_of(p: &Paths, jobs: &[Value], now: Instant, fl: Flavour) -> 
     )
 }
 
-/// [Get-ChatqBlocks](src/alerts.ps1) for the board and the phone's Status: the saved state's lanes,
+/// The lanes' blocks for the board and the phone's Status: the saved state's lanes,
 /// or a scan while that state is only listening, which learns nothing about
-/// limits. None where the scan fails, which PowerShell's board answers by
-/// writing none.
+/// limits. None where the scan fails, and the board then writes none.
 pub(super) fn lanes_of(
     ctx: &Ctx,
     jobs: &[Value],
@@ -729,10 +734,20 @@ impl Host for Live<'_> {
         self.ctx.p.stop().exists()
     }
     fn take_restart(&mut self) -> bool {
-        take(self.ctx.p.restart())
+        if self.foreground {
+            return false;
+        }
+        let ctx = self.ctx;
+        let asked = take(ctx.p.restart());
+        self.handover.due(
+            asked,
+            std::time::Instant::now(),
+            || spawn::ready(ctx),
+            |t| ctx.wlog(t),
+        )
     }
     fn restart_waiting(&mut self) -> bool {
-        self.ctx.p.restart().exists()
+        !self.foreground && self.ctx.p.restart().exists()
     }
     fn parallel(&mut self) -> u32 {
         let (n, bad) = parallel_in_force(self.ctx);
@@ -794,8 +809,13 @@ impl Host for Live<'_> {
         spare::holds(&self.ctx.p, queued, now, self.ctx.fl)
     }
     fn reply_open(&mut self) -> bool {
-        let p = &self.ctx.p;
-        gates::reply_open(&self.cfg_now(), &p.replies(), Utc::now(), self.ctx.fl)
+        let (cfg, fl, now) = (self.cfg_now(), self.ctx.fl, Utc::now());
+        let replies = self.ctx.p.replies();
+        // a state that does not read is polled too, so that it is said
+        gates::reply_open(&cfg, &replies, now, fl)
+            || (replies.exists()
+                && read_json(&replies, fl).is_none()
+                && replyconfig::read(&cfg, now, fl).on)
     }
     fn poll_seconds(&mut self) -> u32 {
         let st = self.replies_now();
@@ -806,12 +826,11 @@ impl Host for Live<'_> {
         gates::reply_poll_seconds(st.as_ref(), true, Utc::now(), self.ctx.fl, Zone::Local)
     }
     fn poll(&mut self, w: &mut WatchState, min_seconds: u32, args: &reply::PollArgs) -> u32 {
-        let (ctx, pass) = (self.ctx, self.pass);
+        let ctx = self.ctx;
         // the poller is out while it runs, so that its acts have the host
         let mut poller = std::mem::take(&mut self.poller);
         let mut phone = Phone {
             live: self,
-            pass,
             quick: args.quick,
             job: args.alert_job.clone(),
         };
@@ -819,8 +838,10 @@ impl Host for Live<'_> {
         self.poller = poller;
         acted
     }
-    fn poll_forbidden(&mut self) -> bool {
-        self.poller.forbidden()
+    fn peek(&mut self) -> bool {
+        self.poll_seconds() == gates::POLL_HOT_SECONDS
+            && self.reply_open()
+            && self.poller.peek(self.ctx, Utc::now())
     }
     fn listen_text(&mut self) -> String {
         let st = self.replies_now();
@@ -830,7 +851,7 @@ impl Host for Live<'_> {
     fn held_due(&mut self, tried_at: Option<Instant>) -> bool {
         let cfg = self.cfg_now();
         let now = Utc::now();
-        // the clock seam moves quiet hours only, as Get-ChatqNow does
+        // the clock seam moves quiet hours only, not the run's own time
         let quiet_at = self.ctx.seams.clock.unwrap_or(now);
         let (p, sys_now) = (&self.ctx.p, SystemTime::now());
         gates::held_summary_due_quiet(p, &cfg, tried_at, sys_now, now, quiet_at, Zone::Local)
@@ -846,7 +867,7 @@ impl Host for Live<'_> {
         if mins == 0 {
             return None;
         }
-        // Get-ChatqNow: the clock seam, else now
+        // The clock seam, else now
         let now = ctx.seams.clock.unwrap_or_else(Utc::now);
         let mut io = Reminders { live: self, w };
         reping::run(&ctx.p, mins, now, ctx.fl, Zone::Local, &mut io)
@@ -887,7 +908,7 @@ impl Host for Live<'_> {
         })
     }
     fn usage_alerts(&mut self) -> Option<Value> {
-        // Get-ChatqUsageAlertState reads it once: no retry, as fsx's has
+        // Read once: no retry, as fsx's has
         let bytes = fs::read(self.ctx.p.usage_alerts()).ok()?;
         parse_tolerant_in(&bytes, self.ctx.fl).value
     }
@@ -1081,7 +1102,7 @@ impl Host for Live<'_> {
                     loud: a.loud,
                     ..SendAlert::new(a.event, &a.text, a.priority)
                 };
-                // PowerShell logs no reason for a missing link
+                // chatqd.log alone says why a link is missing
                 if let Some(why) = sender.send(carry, &alert).reply_skipped {
                     ctx.dlog(&format!("{tag}: no reply link - {why}"));
                 }
@@ -1137,7 +1158,7 @@ impl Host for Live<'_> {
         save_state(self.ctx, w, &self.runs, self.slots);
     }
     fn board(&mut self) {
-        // Write-ChatqBoard's catch writes no board where its text throws
+        // No board is written where its text fails
         let (p, fl, now) = (&self.ctx.p, self.ctx.fl, Utc::now());
         let jobs = get_jobs(&p.queue_dir(), fl, Zone::Local);
         let Some(blocks) = lanes_of(self.ctx, &jobs, now) else {
@@ -1161,7 +1182,9 @@ impl Host for Live<'_> {
         }
     }
     fn wait(&mut self, until: Instant) {
-        wait_until(&self.ctx.p, until);
+        // cut short by what the relay has for the poll
+        let ctx = self.ctx;
+        wait_until(&ctx.p, until, || self.peek());
     }
     fn wlog(&mut self, text: &str) {
         self.ctx.wlog(text);
@@ -1293,7 +1316,7 @@ impl Duties {
 
     fn held(&mut self, h: &mut dyn Host, w: &mut WatchState) {
         if h.held_due(w.summary_tried_at()) {
-            // a panic waits as Send-ChatqHeldSummary's own failed try does
+            // a panic waits as the held summary's own failed try does
             if !h.held_summary(w) && h.held_due(w.summary_tried_at()) {
                 let at = h.now();
                 w.set_summary_tried_at(at);
@@ -1318,8 +1341,8 @@ impl Duties {
         }
     }
 
-    /// Both timers move whether the duty runs or not. Neither is a step
-    /// (docs/m7-spec.md 3.3, 5.4): the host does the scan and the sweep.
+    /// Both timers move whether the duty runs or not (docs/m7-spec.md 3.3,
+    /// 5.4): the host does the scan and the sweep.
     fn auto_stray(&mut self, h: &mut dyn Host, now: Instant) {
         if self.t.auto_due(now) && h.auto_wanted() {
             h.auto_scan();
@@ -1336,8 +1359,8 @@ pub fn run(h: &mut dyn Host, w: &mut WatchState) -> Exit {
     h.repair();
     let mut first = true;
     let mut d = Duties::new();
-    // PowerShell's $replyWasOpen and $listening: the loop's own, so false
-    // after a restore too
+    // `$replyWasOpen` and `$listening`: the loop's own, so false after a
+    // restore too
     let mut reply_was_open = false;
     let mut listening = false;
     loop {
@@ -1377,13 +1400,6 @@ pub fn run(h: &mut dyn Host, w: &mut WatchState) -> Exit {
         } else {
             0
         };
-        // the system lets PowerShell out but not chatqd (a firewall): the
-        // PS watcher listens, W and the caches with it, as up to 0.10.20;
-        // the next chatqd to start tries again
-        if h.poll_forbidden() {
-            w.handoff = true;
-            return Exit::Handoff(Fail::Forbidden.text());
-        }
         let at = h.now();
         ask_landed(h, w, at, false, None);
         d.auto_stray(h, now);
@@ -1946,8 +1962,7 @@ fn pick_one(
             return walked;
         }
         // the flags the gate set for the alerts are already in W, so a send
-        // that does not run leaves them set, as a failed send does in
-        // PowerShell
+        // that does not run leaves them set, as a failed send does
         Gate::Held => {
             if !v.alerts.is_empty() {
                 send_about(h, &id, &seq, &sendable(&v.alerts));
@@ -1983,7 +1998,7 @@ fn start_run(h: &mut dyn Host, w: &mut WatchState, job: &Value, pick: &Pick) -> 
 }
 
 /// A queued job its own id does not find ([found_by_id]), passed over
-/// without a step, as the PS loop passes it over: watcher.log names its
+/// without a run: watcher.log names its
 /// file(s) the first time its id is met. Nothing is written to them: with
 /// the id shared, a write by id could land in its twin's file.
 fn lost(h: &mut dyn Host, said: &mut HashSet<String>, j: &Value) {
@@ -2008,7 +2023,7 @@ fn wake(h: &mut dyn Host, w: &mut WatchState, d: &mut Duties, now: Instant) -> b
         return false;
     }
     d.wake_seen = Some(m);
-    // a wake dated in the future counts as fresh, as in PS
+    // a wake dated in the future counts as fresh
     let fresh = now - DateTime::<Utc>::from(m) < NOW_FRESH;
     if !(ieq(&h.wake_word(), "now") && fresh) {
         return true;
@@ -2037,7 +2052,7 @@ fn wake(h: &mut dyn Host, w: &mut WatchState, d: &mut Duties, now: Instant) -> b
 }
 
 /// `{Until, Type, Source, At}` of the block a lane had, as
-/// Send-ChatqUsageReset reads `was`: `At` is left
+/// the reset alert reads `was`: `At` is left
 /// out when it is None.
 pub(super) fn was_json(b: &Blocked) -> Value {
     let mut was = json!({"Until": stamp_utc(b.until), "Type": b.kind, "Source": b.source});
@@ -2053,7 +2068,7 @@ pub(super) fn sendable(alerts: &[Alert]) -> Vec<PreAlert> {
 }
 
 /// [Host::send_alerts] of the alerts about job `id`, as the job's file holds
-/// it now (the `alert` step's `jobId` lookup), under its `#<seq>`.
+/// it now, under its `#<seq>`.
 pub(super) fn send_about(h: &mut dyn Host, id: &str, seq: &str, alerts: &[PreAlert]) -> bool {
     let job = h.job(id);
     h.send_alerts(alerts, job.as_ref(), &format!("#{seq}"))
@@ -2081,7 +2096,7 @@ fn refuse(h: &mut dyn Host, job: &Value, seq: &str, reason: &str, alerts: &[Aler
     }
 }
 
-/// A job's end, as [Complete-ChatqJob](src/watcher.ps1) `-Existing` makes it:
+/// A job's end, as a job already there is completed:
 /// `done` is `{state, why, result}` ([jobs::fail_complete] for a failure),
 /// written only while the job is `queued` or `running`, and a repeating job's
 /// next copy made ([Host::repeat]). The job as written, None when nothing
@@ -2103,8 +2118,7 @@ pub fn complete(h: &mut dyn Host, id: &str, seq: &str, done: &Value) -> Option<V
     }
 }
 
-/// SPEC 2.4: a pass that did not end well. PS's own catch did not run, so
-/// its nearest: the line, the job failed while still open, and only then its
+/// SPEC 2.4: a pass that did not end well: the line, the job failed while still open, and only then its
 /// `failed` alert, behind the lane's own (`alerts`, which the pass would have
 /// sent). `why` is the whole reason, the probe's own text for a probe that
 /// threw.
@@ -2136,7 +2150,7 @@ pub(super) fn pick_failed(
     send_about(h, id, seq, &all);
 }
 
-/// [Send-ChatqUsageSoon](src/phone-extras.ps1)'s pre-gate (SPEC 3.6): the
+/// The soon alert's pre-gate (SPEC 3.6): the
 /// soonest time an alert is still to come, which the loop waits for, a due
 /// key data/usage-alerts.json already has recorded, and [Host::soon_send]
 /// for any other.
@@ -2177,7 +2191,7 @@ fn soon(h: &mut dyn Host, w: &mut WatchState, queued: &[Value], now: Instant) ->
             .find(|b| gates::soon_key(b.lane, b.until) == *key);
         let Some(lane) = due else { continue };
         if h.soon_send(w, lane, queued).is_err() {
-            // a claim that threw waits as Send-ChatqUsageSoon's own failed
+            // a claim that threw waits as the soon alert's own failed
             // try does, for the rest of the pass too (its one catch is round
             // the whole lane loop): the gate holds the lane for the retry
             // wait, and the loop wakes for the end of it

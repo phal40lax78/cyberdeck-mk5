@@ -244,16 +244,12 @@ impl Phone {
         let p = h.ui().global::<PhoneUi>();
         match e {
             Effect::RunOp { op, input, gen_ } => {
-                let script = self.backend.script();
                 let data = self.data.clone();
                 let back = self.back;
                 let handle = ops::start(&self.backend, op, &input, move |answer| {
-                    // a helper that never started, or said nothing, wrote
+                    // a chatqd that never started, or said nothing, wrote
                     // no line of its own (3.4): the window says why
-                    if let Some(line) = script
-                        .as_deref()
-                        .and_then(|s| ops::unanswered_line(op, s, &answer))
-                    {
+                    if let Some(line) = ops::unanswered_line(op, &answer) {
                         log(&data, &line);
                     }
                     back(Box::new(move |h| h.phone().answered(h, op, gen_, answer)));

@@ -131,7 +131,13 @@ pub(super) fn copy_keeping_time(src: &Path, dst: &Path) -> io::Result<()> {
     if let Some(dir) = dst.parent() {
         fs::create_dir_all(dir)?;
     }
-    fs::copy(src, dst)?;
+    // off Windows config.json holds the keys as they are: its copy, and what
+    // an undo puts back, are the owner's alone
+    if cfg!(unix) && [src, dst].iter().any(|p| p.ends_with("config.json")) {
+        chatq_core::fsx::save_private_bytes(dst, &fs::read(src)?)?;
+    } else {
+        fs::copy(src, dst)?;
+    }
     if let Some(t) = fs::metadata(src).ok().as_ref().and_then(unix_of) {
         let _ = set_mtime(dst, t);
     }

@@ -1,4 +1,4 @@
-//! native/vectors/ask-landed.json (tests/vectors/ask-landed.ps1): what each
+//! native/vectors/ask-landed.json: what each
 //! answer the phone sent came to ([chatq_core::asklanded::look]) against
 //! Test-ChatqAskLanded, under both flavours: over a data folder the case's
 //! input makes (the transcript, the hook's request files), the clock pinned

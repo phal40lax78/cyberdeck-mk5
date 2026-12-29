@@ -1,10 +1,10 @@
 // What Continue queues, for the console's Continue and Continue all tooltips:
-// [Format-ChatqContinueTip](src/queue.ps1) ported. The words say what the
+// The words say what the
 // click will really send, so a chat a VS Code restart cut off is told apart
 // from one the limit did: it gets a prompt that first says what the restart
-// ended (Get-ChatqRestartPrompt), not Claude Code's own continue line alone.
+// ended (the restart prompt), not Claude Code's own continue line alone.
 
-/// $script:ChatqContinueText.
+/// The prompt of a plain continue.
 const CONTINUE_TEXT: &str = "Continue from where you left off.";
 
 /// `count` chats, `restart` of them cut off by a restart.

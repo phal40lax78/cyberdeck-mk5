@@ -20,7 +20,7 @@ Then type chat for the cheat sheet. Everything else is in README.md.
 # handing back what you already had. extension/package.json carries the same
 # version: the extension installs this copy by it, and extension/build.js
 # refuses to pack the two apart.
-$script:ChatVersion = '1.6.48'
+$script:ChatVersion = '1.6.49'
 
 # The tool's folder and this file, read here once and never inside a function:
 # data/ sits in that folder, and the profile line, the watcher and the overlay
@@ -39,7 +39,11 @@ if (-not $PSScriptRoot) {
     Write-Host '  be loaded from its file:  . "C:\path\to\Chat-Session-Agent-Mk5.ps1"' -ForegroundColor DarkGray
     return
 }
-$chatParts = 'core', 'shell', 'providers', 'agyhub', 'chatrm', 'discoverability', 'queue', 'codex-appserver', 'live-chats', 'alerts', 'phone', 'phone-extras', 'permit', 'ask', 'phone-down', 'phone-board', 'watcher', 'commands', 'phone-setup', 'overlay-data', 'overlay-mac', 'overlay', 'overlay-host', 'auto-continue', 'host-work'
+# Said, and the load goes on: the commands are there to say it too
+if ($ExecutionContext.SessionState.PSVariable.GetValue('IsLinux')) {
+    Write-Host '  Cyberdeck Mk.5 runs on Windows and Mac only for now - not on Linux.' -ForegroundColor Yellow
+}
+$chatParts = 'shell', 'discoverability', 'thin'
 # .NET's own file test, not Test-Path: the cmdlet loads a module of its
 # own, a few MB a profile's load (below) would not otherwise spend
 $chatMissing = @($chatParts | Where-Object { -not [System.IO.File]::Exists([System.IO.Path]::Combine($PSScriptRoot, 'src', "$_.ps1")) })
@@ -47,7 +51,7 @@ if ($chatMissing) {
     # before any part loads: half the commands would fail in ways that
     # point nowhere near a missing file
     Write-Host "  Cyberdeck Mk.5: missing from $(Join-Path $PSScriptRoot 'src'): $(@($chatMissing | ForEach-Object { "$_.ps1" }) -join ', ')" -ForegroundColor Yellow
-    Write-Host '  the script is this file and the src folder beside it - copy both, or run the installer again' -ForegroundColor DarkGray
+    Write-Host '  the script is this file and the src folder beside it - copy both, or run the installer again, then open a new terminal' -ForegroundColor DarkGray
     Remove-Variable chatParts, chatMissing -EA SilentlyContinue
     return
 }
@@ -56,13 +60,13 @@ if ($chatMissing) {
 # command, the aliases, the key handlers and the checks a shell makes as it
 # opens - and the rest loads the first time one is used (Enter-ChatShell,
 # Import-ChatTool). The same tests as the shell-start duties below, and the
-# processes that set CHATQ_ROLE or CHATQ_ALLPARTS load as before. A profile's
+# processes that set CHATQ_ALLPARTS load as before. A profile's
 # dot-source only: one at the prompt asks for the tool now, and a profile
 # dot-sourcing it into a shell that has it already reloads it whole.
-if ($MyInvocation.InvocationName -eq '.' -and -not $env:CHATQ_WATCHER -and -not $env:CHATQ_OVERLAY -and -not $env:CHATQ_ROLE -and
+if ($MyInvocation.InvocationName -eq '.' -and -not $env:CHATQ_WATCHER -and -not $env:CHATQ_OVERLAY -and
     -not $env:CHATQ_ALLPARTS -and -not $env:CLAUDECODE -and [Environment]::UserInteractive -and
     $Host.Name -in 'ConsoleHost', 'Visual Studio Code Host' -and
-    -not $ExecutionContext.SessionState.InvokeProvider.Item.Exists('function:\Get-ChatqJobs')) {
+    -not $ExecutionContext.SessionState.InvokeProvider.Item.Exists('function:\Invoke-ChatCli')) {
     # Asked of the session itself, here and below, not through Test-Path and
     # Get-Variable: each cmdlet loads its module, MBs a start like this does
     # not otherwise spend. $PROFILE and its four names read in a try: under
@@ -80,83 +84,52 @@ if ($MyInvocation.InvocationName -eq '.' -and -not $env:CHATQ_WATCHER -and -not 
     }
     Remove-Variable chatLazy -EA SilentlyContinue
 }
-# A shell never draws the Mac's panel, and nothing it runs calls into its
-# part: it loads only where CHATQ_ALLPARTS is set - the Mac host's launch sets
-# it and drops it once loaded, and the tests set it for the whole run. Not
-# where CHATQ_OVERLAY is: that says only no key bindings and no watches, for the
-# processes the overlay starts, the question hook, the permission bridge,
-# the phone's sender and the extension's runs, none of which draws either.
-# Each is lighter for it, a shell and the watcher too (measured when the
-# panel's and the console's parts were there as well: 8 MB less .NET heap,
-# 10 to 44 MB less memory by how much the PC has free, and 0.1 to 0.2 s less
-# to load). All 24 are looked for above, so a broken copy still shows.
-# The Rust host's start (Watch-ChatOverlayRustStart) runs without
-# CHATQ_ALLPARTS: it draws nothing of its own. Its console is the exe's own
-# --console mode, not a PowerShell process, since the WPF console went (C5,
-# docs/console-slint-spec.md 9).
-# A process that runs one thing loads only the parts that thing reaches:
-# the permission bridge, alive as long as a queued run, and the question
-# hook, one for each question held. CHATQ_ROLE names it, ahead of
-# CHATQ_ALLPARTS, which the tests set for the whole run, so the bridge and
-# the hook they start load as they do for real. It is dropped once read, so
-# nothing they start inherits it. Each list is what its entry reaches, by
-# the functions it calls and the top-level variables of every part; the
-# self-test works that out again and fails on a list that misses a part
-# (tests/sections/find-delete.ps1). A fresh load, after a full collection,
-# median of 5, when the roles were made (its edition and date not kept):
-# 88 MB private for the bridge's 10 parts (12 now) and 94 for the hook's 16
-# (18 now), against 104 for all 23 (25 now); 317 and 387 ms to load against
-# 518. Those are not to be set beside the figures below, taken on another day.
-# The overlay's peek step (src/overlay-step.ps1, SPEC 3.9) is a third, its 9
-# parts measured the same way on 2026-10-28, with the bridge and all 23
-# measured again beside it on the same PC that hour, so these alone compare:
-# under 5.1, 120 MB against 123 and 125, 184 ms against 251 and 444; under
-# pwsh 7, 46 MB against 49 and 75, 210 ms against 244 and 431. 5.1's own
-# floor is most of its figure. Since 1.6.9 it also takes phone and
-# phone-extras: Get-ChatOverlayConfig reads the usage alert thresholds
-# (Get-ChatqUsageAlertConfig), so it is 11 parts, not measured again.
-# The Rust host's acting steps (ostep-act, SPEC 3.10) reach the headless
-# host's panel verbs (Invoke-ChatOverlayPanelVerb), whose auto-chip alone
-# brings in most of the rest: all but the phone's setup, the
-# overlay's launch and the Mac's part.
-$chatRoles = @{
-    permit      = 'core', 'shell', 'providers', 'agyhub', 'queue', 'live-chats', 'alerts', 'phone', 'phone-extras', 'permit', 'phone-down', 'overlay-data'
-    ask         = 'core', 'shell', 'providers', 'agyhub', 'chatrm', 'discoverability', 'queue', 'live-chats', 'alerts', 'phone', 'phone-extras', 'permit', 'ask', 'phone-down', 'phone-board', 'watcher', 'commands', 'overlay-data'
-    ostep       = 'core', 'providers', 'agyhub', 'chatrm', 'queue', 'live-chats', 'alerts', 'phone', 'phone-extras', 'watcher', 'overlay-data', 'host-work'
-    'ostep-act' = 'core', 'shell', 'providers', 'agyhub', 'chatrm', 'discoverability', 'queue', 'codex-appserver', 'live-chats', 'alerts', 'phone', 'phone-extras', 'permit', 'ask', 'phone-down', 'phone-board', 'watcher', 'commands', 'overlay-data', 'overlay-host', 'auto-continue', 'host-work'
-}
-$chatRole = [string]$env:CHATQ_ROLE
-Remove-Item -LiteralPath 'env:CHATQ_ROLE' -EA SilentlyContinue
-if (-not $chatRoles.ContainsKey($chatRole)) { $chatRole = '' }
-if ($chatRole) { $chatParts = @($chatParts | Where-Object { $_ -in $chatRoles[$chatRole] }) }
-elseif (-not $env:CHATQ_ALLPARTS) { $chatParts = @($chatParts | Where-Object { $_ -ne 'overlay-mac' }) }
+# Every part is looked for above, so a broken copy still shows.
 foreach ($chatPart in $chatParts) { . (Join-Path (Join-Path $PSScriptRoot 'src') "$chatPart.ps1") }
-Remove-Variable chatParts, chatMissing, chatPart, chatRoles -EA SilentlyContinue
-# A copy from before that - an overlay restarting itself onto this one, a
-# terminal opened before it - starts the overlay with CHATQ_OVERLAY alone
-# and calls its host by name: Start-ChatOverlayHost (src/overlay.ps1) starts
-# the Rust host, and the Mac's name, which this load leaves out, is it too.
-# A second load in that terminal's 10 s wait, which on a PC short of memory
-# may say the overlay did not start just before it does.
-if ($env:CHATQ_OVERLAY -and -not $env:CHATQ_ALLPARTS) {
-    function Start-ChatOverlayMacHost { Start-ChatOverlayHost }
+Remove-Variable chatParts, chatMissing, chatPart -EA SilentlyContinue
+# A copy from before - an overlay restarting itself onto these scripts, a
+# terminal opened before an update - starts the overlay with CHATQ_OVERLAY set
+# and calls it by name (native/SPEC.md, "Old copies' launch text"). One
+# function under each of those names: cyberdeck, which starts the overlay
+# whatever auto-start says and only shows a running one, with the console where
+# the launch asked for it. Its other words are ignored. Where it fails, what it
+# said is thrown, for the launch's catch to put in overlay.log.
+if ($env:CHATQ_OVERLAY) {
+    function Start-ChatOverlayHost {
+        $bound = @{}
+        for ($i = 0; $i + 1 -lt $args.Count; $i++) {
+            if ("$($args[$i])" -eq '-Open' -and "$($args[$i + 1])" -eq 'console') { $bound.Console = $true }
+        }
+        # chatq-cli starts nothing further for a process marked as the overlay's
+        Remove-Item -LiteralPath 'env:CHATQ_OVERLAY', 'env:CHATQ_ALLPARTS' -EA SilentlyContinue
+        $said = (Invoke-ChatCli 'cyberdeck' $bound 6>&1 | Out-String).Trim()
+        if ($LASTEXITCODE) { throw $(if ($said) { $said } else { 'the overlay did not start' }) }
+    }
+    foreach ($chatOld in 'Start-ChatOverlayProcess', 'Watch-ChatOverlayRustStart', 'Start-ChatOverlayHeadlessHost', 'Start-ChatOverlayMacHost') {
+        Set-Alias -Name $chatOld -Value Start-ChatOverlayHost
+    }
+    Remove-Variable chatOld -EA SilentlyContinue
+}
+# A PowerShell watcher from before, restarting itself onto these scripts,
+# calls its loop by name. There is none: chatq-cli is run as a shell's start
+# runs it, which starts chatqd where there is work and no watcher holds the
+# lock, and this process ends.
+if ($env:CHATQ_WATCHER) {
+    function Invoke-ChatqWatchLoop {
+        Remove-Item -LiteralPath 'env:CHATQ_WATCHER' -EA SilentlyContinue
+        Start-ChatShellDuties
+    }
 }
 
 $script:ChatqJobCompleter = {
     param($cmd, $param, $word)
-    Set-StrictMode -Off
-    @(Get-ChatqJobs) | Where-Object { "$($_.seq)" -like "$word*" } | ForEach-Object {
-        [System.Management.Automation.CompletionResult]::new("$($_.seq)", "#$($_.seq) $($_.title) [$($_.state)]", 'ParameterValue', "$($_.title)`n$($_.state)")
-    }
+    Get-ChatCliCompletion jobs $word
 }
 Register-ArgumentCompleter -CommandName chatqrm, chatqrun, chatqlog -ParameterName Ref -ScriptBlock $script:ChatqJobCompleter
 
 
-# a shell opened after the delete picks the watch back up - not a role's
-# process: it sets CHATQ_OVERLAY, so Start-ChatGhostWatch would return at
-# once, and the bridge loads no chatrm.ps1 to define it
-if (-not $chatRole -and (Test-Path -LiteralPath $script:ChatTombPath)) { Start-ChatGhostWatch }
-Remove-Variable chatRole -EA SilentlyContinue
+# a shell opened after the delete picks the watch back up
+if (Test-Path -LiteralPath $script:ChatTombPath) { Start-ChatGhostWatch }
 
 # Run instead of dot-sourced - & file.ps1, powershell -File, a double-click.
 # Everything above was defined in a scope about to be thrown away, leaving a
@@ -183,5 +156,5 @@ elseif (-not $env:CHATQ_WATCHER -and -not $env:CHATQ_OVERLAY -and -not $env:CLAU
     # it opened (Enter-ChatShell), and this is its first use loading the tool.
     # Asked of the session, not Get-Variable, which files a miss in $Error.
     # Not in a shell started to run a command (Test-ChatShellScripted).
-    Start-ChatShellDuties
+    if (Test-ChatShellDuty) { Start-ChatShellDuties }
 }

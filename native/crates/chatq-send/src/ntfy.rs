@@ -1,4 +1,4 @@
-//! Send-ChatqNtfy's payload (spec 4.4): the server, the JSON body and the
+//! The ntfy push's payload (spec 4.4): the server, the JSON body and the
 //! bearer token. The POST, its retries and the 8 s or 20 s timeout are
 //! [post_ntfy]'s, over the Transport.
 
@@ -10,12 +10,12 @@ use serde_json::{Map, Value, json};
 use std::time::Duration;
 use zeroize::Zeroizing;
 
-/// `$script:ChatqNtfyMaxBytes`: the most an ntfy publish may be. Its JSON
+/// The most an ntfy publish may be. Its JSON
 /// body is read up to twice the server's message limit (4096 by default), so
 /// a push past this goes without its buttons.
 pub const MAX_BYTES: usize = 8000;
 
-/// What [Send-ChatqNtfy](src/alerts.ps1) publishes.
+/// What an ntfy push publishes.
 pub struct NtfyPush {
     /// `cfg.ntfy.server` without its final slashes, else `https://ntfy.sh`;
     /// the POST goes to it.
@@ -37,7 +37,7 @@ pub fn is_https(server: &str) -> bool {
         .is_some_and(|p| p.eq_ignore_ascii_case("https://"))
 }
 
-/// [Send-ChatqNtfy](src/alerts.ps1) up to its request: `Err("no topic set")`
+/// An ntfy push up to its request: `Err("no topic set")`
 /// without a topic. The push is published as JSON to the server root, not
 /// with Title and Priority headers (.NET Framework will not put Hangul into
 /// a header). `click` is the reply link a tap opens, kept only over https
@@ -109,7 +109,7 @@ pub fn ntfy_push(
     })
 }
 
-/// The request of [Send-ChatqNtfy](src/alerts.ps1) for a push [ntfy_push] made:
+/// The request for a push [ntfy_push] made:
 /// the POST of its body to the server root, `application/json;
 /// charset=utf-8`, a bearer token when one opens, 3 tries (once with `quick`,
 /// 8 s instead of 20), `sleep` between, the last failure returned. None when
@@ -290,6 +290,8 @@ mod tests {
 
     #[test]
     fn a_push_past_8000_bytes_goes_without_its_buttons() {
+        // ntfy refuses a JSON publish past twice its 4096-byte message limit
+        assert_eq!(MAX_BYTES, 8000);
         let b = failed_buttons();
         let link = "https://r.example/reply.html#a=1";
         let c = open(json!({}));

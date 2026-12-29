@@ -1,9 +1,11 @@
-//! native/vectors/overlay-says.json (tests/vectors/overlay-says.ps1): an
+//! native/vectors/overlay-says.json: an
 //! open's end in words ([says::open_balloon], [says::raise_words],
 //! [says::open_say]), the row a key names ([says::find_row]), and the
 //! panel's `opened` verbs carried out as the host loop carries them out
 //! ([says::opened], then its events, unread dot and log line), against the
-//! PowerShell host's answers under both flavours.
+//! PowerShell host's answers under both flavours. One text differs on
+//! purpose: PowerShell's `nostart` says its helper did not start, and there
+//! is no helper here.
 
 mod common;
 
@@ -26,6 +28,21 @@ fn opt(v: &Value) -> Option<&Value> {
 }
 
 fn none(_: String) {}
+
+/// The `nostart` text with PowerShell's words about its helper put back.
+fn as_powershell(v: &mut Value) {
+    match v {
+        Value::String(s) if s.starts_with("new chat - could not open it;") => {
+            *s = "new chat - its helper did not start; see data/logs/overlay.log".into();
+        }
+        Value::String(s) if s.starts_with("could not open ") => {
+            *s = s.replace(" - see data/", " - its helper did not start; see data/");
+        }
+        Value::Array(a) => a.iter_mut().for_each(as_powershell),
+        Value::Object(m) => m.values_mut().for_each(as_powershell),
+        _ => {}
+    }
+}
 
 /// As the host loop's -OnCycle share takes each verb.
 fn opened(input: &Value, path: PathBuf) -> Value {
@@ -100,6 +117,8 @@ fn overlay_says_vectors() {
                 }
                 k => panic!("no kind '{k}'"),
             };
+            let mut got = got;
+            as_powershell(&mut got);
             r.check_ordered(case, fl, &got);
         }
     }

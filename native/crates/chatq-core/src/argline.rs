@@ -1,5 +1,4 @@
-//! [ConvertTo-ChatqArgLine](src/queue.ps1) and
-//! [Get-ChatqCmdArgRefusal](src/queue.ps1): the Windows command-line rules,
+//! The Windows command-line rules,
 //! backslashes special only before a quote, and for a `.cmd` or `.bat`, which
 //! cmd.exe reads first, `& | < > ^ ( )` quoted as well and what cmd cannot
 //! carry refused. chatqd builds its own launches with [arg_line]; a run's CLI
@@ -49,7 +48,7 @@ fn wrap(a: &str) -> String {
     s
 }
 
-/// [Test-ChatqCmdExe](src/queue.ps1): an executable Windows runs through
+/// An executable Windows runs through
 /// cmd.exe, a `.cmd` or `.bat` in any case. It is `-match '\.(cmd|bat)$'`,
 /// whose `$` also matches before a final `\n`, so `claude.cmd` and a newline
 /// is one too.
@@ -61,7 +60,7 @@ pub fn is_cmd_exe(exe: &str) -> bool {
     }
 }
 
-/// [Get-ChatqCmdArgRefusal](src/queue.ps1): why `args` cannot go to `exe`,
+/// Why `args` cannot go to `exe`,
 /// or None. Only a `.cmd` or `.bat` refuses anything: the first argument
 /// holding a quote, a `%name%` (two `%` with something between) or a line
 /// break, named with its first 60 UTF-16 code units and an ellipsis, each run
@@ -124,8 +123,8 @@ fn leaf(exe: &str) -> &str {
     }
 }
 
-/// [ConvertTo-ChatqArgLine](src/queue.ps1): `args` as one line for `exe`,
-/// or the refusal it throws ([cmd_arg_refusal]). For a `.cmd` or `.bat` an
+/// `args` as one line for `exe`,
+/// or the refusal ([cmd_arg_refusal]). For a `.cmd` or `.bat` an
 /// argument holding `& | < > ^ ( )` is quoted too. An argument PowerShell's
 /// `-eq ''` takes for empty goes as `""`, its text lost: a culture compare,
 /// so one made only of characters that compare ignores, a soft hyphen say,
@@ -155,7 +154,7 @@ pub fn arg_line_for(args: &[String], exe: &str, fl: Flavour) -> Result<String, V
         .join(" "))
 }
 
-/// The `--name` [Invoke-ChatqRun](src/queue.ps1) gives a fresh chat whose
+/// The `--name` a run gives a fresh chat whose
 /// CLI is a `.cmd` or `.bat`, from its title: each of `" % ! & | < > ^` a
 /// space, each run of white space one space, the ends trimmed.
 pub fn cmd_title(title: &str) -> String {

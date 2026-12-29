@@ -25,8 +25,7 @@ the real exports against what the PowerShell side really wrote:
        (_updateQueueItem, _showQueue): the clock and "1", the time, "watcher
        stopped" with the lock down, the click's Markdown preview, hidden once
        nothing is queued.
-  .13/.14  chatrm and the overlay's delete (Remove-ChatSessionById) run in a
-       sandbox with an open-tabs file for the child's own pid, labelled as the
+  .13/.14  chatrm runs in a sandbox with an open-tabs file for the child's own pid, labelled as the
        extension labels it (_claudeTabLabel); the request they write has
        closeTabs the extension's closeTabsOf takes for that host, and the
        chat's project folder holds nothing of it a moment later.
@@ -376,18 +375,18 @@ $script:ExtSpecs["$G.12"] = @{ Steps = '317'; What = 'the queue in the status ba
         $null = Set-RealSeams $sb
         $chat = New-RealChat $sb -Title 'Queued for later'
         $cmd = @"
-`$null = New-Item -ItemType Directory -Path `$script:ChatqData -Force
-`$lk = [System.IO.File]::Open(`$script:ChatqLockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+`$d = Join-Path `$script:ChatRoot 'data'
+`$null = New-Item -ItemType Directory -Path `$d -Force
+`$lk = [System.IO.File]::Open((Join-Path `$d 'watcher.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try { chatq '$($chat.Id)' -Prompt 'run this later' -At 16:05 *> `$null } finally { `$lk.Dispose() }
-Write-ChatqBoard
-`$jobs = @(Get-ChatqJobs)
-'RESULT ' + (@{ jobs = `$jobs.Count; state = [string]`$jobs[0].state; notBefore = [string]`$jobs[0].notBefore; data = [string]`$script:ChatqData; board = (Test-Path -LiteralPath `$script:ChatqBoardPath) } | ConvertTo-Json -Compress)
+`$jobs = @(Get-ChildItem -LiteralPath (Join-Path `$d 'queue') -Filter '*.json' -File | ForEach-Object { [IO.File]::ReadAllText(`$_.FullName) | ConvertFrom-Json })
+'RESULT ' + (@{ jobs = `$jobs.Count; state = [string]`$jobs[0].state; notBefore = [string]`$jobs[0].notBefore; data = [string]`$d; board = (Test-Path -LiteralPath (Join-Path `$d 'queue.md')) } | ConvertTo-Json -Compress)
 "@
         $r = Invoke-RealPs $sb 'queue-at' $cmd -TimeoutSec 180
         $m = [regex]::Match($r.Out, 'RESULT (\{.*\})')
         if (-not $m.Success) { Write-RealFail $Id "chatq -At produced no RESULT: exit $($r.Exit) err: $(Get-ExtShort (($r.Err + ' ' + $r.Out) -replace '\s+', ' ') 300)"; return }
         $q = $m.Groups[1].Value | ConvertFrom-Json
-        $null = Assert-RealCheck $Id ($q.jobs -eq 1 -and $q.state -eq 'queued' -and $q.notBefore -and $q.board) "chatq -At 16:05 queued one job with a notBefore ($($q.notBefore)) and Write-ChatqBoard wrote data/queue.md"
+        $null = Assert-RealCheck $Id ($q.jobs -eq 1 -and $q.state -eq 'queued' -and $q.notBefore -and $q.board) "chatq -At 16:05 queued one job with a notBefore ($($q.notBefore)) and data/queue.md was written"
         $h = Invoke-ExtHarness $sb 'queue' @{ tool = $sb.Tool }
         if ($h.Failed) { Write-RealFail $Id $h.Why; return }
         $null = Assert-RealCheck $Id ($h.up -match '^\$\(clock\) 1 \S+ ((Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?16:05$' -and $h.shown -and $h.command -eq 'chatManager.showQueue') "the status bar item reads the real job file: '$($h.up -replace '[^ -~]', '.')', shown, a click runs chatManager.showQueue"
@@ -399,7 +398,7 @@ Write-ChatqBoard
     }
     Hand = 'every real VS Code window showing the item within 5 s, a click on the real status bar, a real chatqrun -Stop and its "after #n, waits for you to leave its tab" wording on the item' }
 
-$script:ExtSpecs["$G.13"] = @{ Steps = '319'; What = 'a deleted chat''s tab: chatrm and the overlay delete write a closeTabs the window takes as its own; nothing is left behind in the project folder'
+$script:ExtSpecs["$G.13"] = @{ Steps = '319'; What = 'a deleted chat''s tab: chatrm writes a closeTabs the window takes as its own; nothing is left behind in the project folder'
     Checks = @('deleted chat.s tab: its one Claude tab here closed, in front too, and then the reload ask, saying so', 'deleted chat.s tab: a twin label here - left, said in one notice', 'deleted chat.s tab: several deleted at once',
         'deleted chat.s tab: another window.s entry does nothing here', 'deleted chat.s tab: the chat working - left, and said')
     Src = @("its tab ' + JSON.stringify(label)", 'closeTabs')
@@ -407,9 +406,9 @@ $script:ExtSpecs["$G.13"] = @{ Steps = '319'; What = 'a deleted chat''s tab: cha
         param($Id, $Spec)
         Invoke-ExtCloseTabs $Id '319' 'real-ext-throwaway' 'Throwaway chat in a titled tab' $false
     }
-    Hand = 'the tab closing in about 4 s and a real Claude Code writing the deleted chat back from it (watch the real project folder for 20 s); the overlay row itself and its done line dim; the window asking Reload; two real windows each closing their own' }
+    Hand = 'the overlay''s delete (native) asking the same; the tab closing in about 4 s and a real Claude Code writing the deleted chat back from it (watch the real project folder for 20 s); the overlay row itself and its done line dim; the window asking Reload; two real windows each closing their own' }
 
-$script:ExtSpecs["$G.14"] = @{ Steps = '320'; What = 'a chat with a title over 25 characters deleted from the overlay: its entry carries the 24-character label, another open chat is left (no fork relationship is modelled)'
+$script:ExtSpecs["$G.14"] = @{ Steps = '320'; What = 'a chat with a title over 25 characters deleted: its entry carries the 24-character label, another open chat is left (no fork relationship is modelled)'
     Checks = @('close request: twin labels - the fork.s own panel revealed and closed, the original.s tab left, answered closed', 'close request: the fork.s tab already in front - stepped off, revealed, closed; the original.s left',
         'close request: no panel here - the open makes a new tab, closed again; unsure, said, answered', 'an archived chat.s tab: closed as a deleted one.s, logged')
     Src = @("its tab ' + JSON.stringify(req.label)")
@@ -515,7 +514,7 @@ $script:ExtSpecs["$G.31"] = @{ Steps = '367'; What = 'stale Ultracode is not car
     Src = @("'effort ' + got.effort")
     Hand = 'the real effort chip showing Max alone' }
 
-# --- chatrm / the overlay's delete against the extension's closeTabsOf ----------------
+# --- chatrm against the extension's closeTabsOf ----------------------------------------
 
 function Invoke-ExtCloseTabs([string]$Id, [string]$Steps, [string]$BoxName, [string]$Title, [bool]$Fork) {
     $sb = New-RealSandbox $BoxName
@@ -525,47 +524,39 @@ function Invoke-ExtCloseTabs([string]$Id, [string]$Steps, [string]$BoxName, [str
     if ($lab.Failed) { Write-RealFail $Id $lab.Why; return }
     if ($Fork) { $null = Assert-RealCheck $Id ($lab.len -eq 25 -and $lab.last -eq 8230) "[step $Steps] the label the extension gives a title over 25 characters is 24 of them and an ellipsis" }
     $chat = New-RealChat $sb -Title $Title -Prompts @('first', 'second')
-    $chat2 = New-RealChat $sb -Title ($Title + ' again') -Prompts @('one more')
     $other = New-RealChat $sb -Title 'The original that stays open' -Prompts @('keep me')
-    $lab2 = Invoke-ExtHarness $sb 'label' @{ title = ($Title + ' again') }
     $cwd = $chat.Cwd.Replace("'", "''")
     $out = $sb.Out.Replace("'", "''")
     $cmd = @"
-`$dir = `$script:ChatOverlayOpenTabsDir
+`$dir = Join-Path `$script:ChatRoot 'data\open-tabs'
+`$reload = Join-Path `$script:ChatRoot 'data\reload-request'
 `$null = New-Item -ItemType Directory -Path `$dir -Force
 `$start = [DateTimeOffset]::new((Get-Process -Id `$PID).StartTime).ToUnixTimeMilliseconds()
 `$tabs = @(
     [ordered]@{ sessionId = '$($chat.Id)'; cwd = '$cwd'; label = '$($lab.label)' },
-    [ordered]@{ sessionId = '$($chat2.Id)'; cwd = '$cwd'; label = '$($lab2.label)' },
     [ordered]@{ sessionId = '$($other.Id)'; cwd = '$cwd'; label = 'The original that stays open' })
 `$o = [ordered]@{ v = 1; pid = `$PID; started = `$start; window = 'winSandbox'; tabs = `$tabs }
 [System.IO.File]::WriteAllText((Join-Path `$dir "`$PID.json"), (`$o | ConvertTo-Json -Compress -Depth 5), (New-Object System.Text.UTF8Encoding `$false))
 `$cnt = { param(`$id) @(Get-ChildItem -LiteralPath (Join-Path `$env:CLAUDE_CONFIG_DIR 'projects') -Recurse -Force -EA SilentlyContinue | Where-Object { `$_.Name -like "*`$id*" }).Count }
 `$before1 = & `$cnt '$($chat.Id)'
-`$before2 = & `$cnt '$($chat2.Id)'
 chatrm '$($chat.Id)' -Force -NoWait *> `$null
-Copy-Item -LiteralPath `$script:ChatReloadPath -Destination '$out\req-chatrm.json' -Force
-Remove-Item -LiteralPath `$script:ChatReloadPath -Force
-`$del = Remove-ChatSessionById '$($chat2.Id)' '$cwd' '$(($Title + ' again').Replace("'", "''"))' `$env:CLAUDE_CONFIG_DIR @()
-Copy-Item -LiteralPath `$script:ChatReloadPath -Destination '$out\req-overlay.json' -Force
+Copy-Item -LiteralPath `$reload -Destination '$out\req-chatrm.json' -Force
+Remove-Item -LiteralPath `$reload -Force
 `$dl = (Get-Date).AddSeconds(30)
-do { `$left = (& `$cnt '$($chat.Id)') + (& `$cnt '$($chat2.Id)'); if (`$left -eq 0) { break }; Start-Sleep -Milliseconds 300 } while ((Get-Date) -lt `$dl)
+do { `$left = & `$cnt '$($chat.Id)'; if (`$left -eq 0) { break }; Start-Sleep -Milliseconds 300 } while ((Get-Date) -lt `$dl)
 Start-Sleep -Seconds 2
-`$left = (& `$cnt '$($chat.Id)') + (& `$cnt '$($chat2.Id)')
+`$left = & `$cnt '$($chat.Id)'
 `$keep = Test-Path -LiteralPath '$($other.Path.Replace("'", "''"))'
-'RESULT ' + (@{ hostPid = `$PID; done2 = [bool]`$del.Done; before1 = `$before1; before2 = `$before2; left = `$left; keep = `$keep } | ConvertTo-Json -Compress)
+'RESULT ' + (@{ hostPid = `$PID; before1 = `$before1; left = `$left; keep = `$keep } | ConvertTo-Json -Compress)
 "@
     $r = Invoke-RealPs $sb 'chatrm-tabs' $cmd -TimeoutSec 240
     $m = [regex]::Match($r.Out, 'RESULT (\{.*\})')
     if (-not $m.Success) { Write-RealFail $Id "[step $Steps] chatrm in the sandbox produced no RESULT: exit $($r.Exit) err: $(Get-ExtShort (($r.Err + ' ' + $r.Out) -replace '\s+', ' ') 400)"; return }
     $q = $m.Groups[1].Value | ConvertFrom-Json
-    $null = Assert-RealCheck $Id ($q.before1 -ge 1 -and $q.before2 -ge 1 -and $q.done2 -and $q.left -eq 0 -and $q.keep) "[step $Steps] chatrm and Remove-ChatSessionById (the function the overlay's delete calls) removed both chats: each had files before ($($q.before1) and $($q.before2)), none is left once they settle (no real Claude Code writes back here), the original is untouched"
+    $null = Assert-RealCheck $Id ($q.before1 -ge 1 -and $q.left -eq 0 -and $q.keep) "[step $Steps] chatrm removed the chat: it had files before ($($q.before1)), none is left once they settle (no real Claude Code writes back here), the original is untouched"
     $a = Invoke-ExtHarness $sb 'closetabs' @{ request = (Join-Path $sb.Out 'req-chatrm.json'); hostPid = $q.hostPid; title = $Title }
     if ($a.Failed) { Write-RealFail $Id $a.Why; return }
     $null = Assert-RealCheck $Id ($a.kind -eq 'deleted' -and $a.all -eq 1 -and $a.mine -eq 1 -and $a.entry.sessionId -eq $chat.Id -and $a.entry.label -eq $a.wantLabel -and $a.entry.title -eq $Title -and -not $a.hasSession) "[step $Steps] chatrm's request: one closeTabs entry for the window that held the chat as a tab, its label the extension's own ($($a.wantLabel.Length) chars), taken by the extension's closeTabsOf for that host; the original's tab is not in it"
-    $b = Invoke-ExtHarness $sb 'closetabs' @{ request = (Join-Path $sb.Out 'req-overlay.json'); hostPid = $q.hostPid; title = ($Title + ' again') }
-    if ($b.Failed) { Write-RealFail $Id $b.Why; return }
-    $null = Assert-RealCheck $Id ($b.kind -eq 'deleted' -and $b.all -eq 1 -and $b.mine -eq 1 -and $b.entry.sessionId -eq $chat2.Id -and $b.entry.label -eq $b.wantLabel) "[step $Steps] Remove-ChatSessionById (the overlay's delete) asks the same: one closeTabs entry, the chat's own label, this host's"
 }
 
 # --- the scenarios ---------------------------------------------------------------

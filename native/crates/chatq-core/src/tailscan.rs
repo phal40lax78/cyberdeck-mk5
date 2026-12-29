@@ -1,12 +1,10 @@
-//! What a transcript's end says, read backwards: [Find-ChatTailRecords](src/overlay-data.ps1)
-//! with [Find-ChatRecordBack](src/overlay-data.ps1), [Get-ChatLineStamp](src/overlay-data.ps1),
-//! [Test-ChatPromptAfter](src/overlay-data.ps1), [Get-ChatTypedAt](src/overlay-data.ps1),
-//! [Get-ChatLastStamp](src/core.ps1), [Get-ChatLastMode](src/core.ps1) and
-//! [Read-ClaudeSlashCommand](src/providers.ps1). Moved out of the overlay
-//! collector, which re-exports it, so chatqd can tell a chat typed into
-//! ([crate::reping]).
-//! Indices are byte offsets into a block's decoded text; they order as
-//! PowerShell's UTF-16 ones do. Vector: native/vectors/overlay-text.json.
+//! What a transcript's end says, read backwards: the tail records, found by
+//! looking back for markers, with a line's stamp, the prompt after it, when the
+//! chat was last typed into, its last stamp and mode, and a command line read.
+//! Moved out of the overlay collector, which re-exports it, so chatqd can tell
+//! a chat typed into ([crate::reping]). Indices are byte offsets into a block's
+//! decoded text; they order as PowerShell's UTF-16 ones do. Vector:
+//! native/vectors/overlay-text.json.
 
 use crate::autoscan::read::{is_noise_in, ne_word, read_claude_prompt_in};
 use crate::json::truthy;
@@ -46,8 +44,8 @@ impl PromptKind {
     }
 }
 
-/// What [Find-ChatTailRecords](src/overlay-data.ps1) found reading a
-/// transcript backwards. Times are epoch ms.
+/// What [find_tail_records] found reading a transcript backwards. Times are
+/// epoch ms.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TailRecords {
@@ -91,7 +89,7 @@ fn net_ws(c: char) -> bool {
 
 // ---------------------------------------------------------------- readers
 
-/// Read-ClaudeSlashCommand: `/name args` of a command line, or None.
+/// `/name args` of a command line, or None.
 pub fn read_slash_command(line: &str, fl: Flavour) -> Option<String> {
     read_slash_command_in(line, fl, Zone::Local)
 }
@@ -205,8 +203,8 @@ fn take_user(line: &str, fl: Flavour, zone: Zone) -> Option<String> {
 
 // ---------------------------------------------------------------- search
 
-/// Find-ChatRecordBack: the newest line holding `marker` that `take` makes
-/// a value of, looking at most `tries` lines back: (value, line start).
+/// The newest line holding `marker` that `take` makes a value of, looking at
+/// most `tries` lines back: (value, line start).
 pub fn record_back(
     text: &str,
     marker: &str,
@@ -235,8 +233,7 @@ pub fn record_back(
     None
 }
 
-/// Test-ChatPromptAfter: a `"type":"user"` line after the one at `at` that
-/// `take` accepts.
+/// A `"type":"user"` line after the one at `at` that `take` accepts.
 pub fn prompt_after(text: &str, at: usize, take: &dyn Fn(&str) -> Option<String>) -> bool {
     let mut i = match text[at.min(text.len())..].find('\n') {
         Some(n) => at + n,
@@ -296,8 +293,7 @@ fn quoted_after(rest: &str, colon: bool) -> Option<&str> {
     (n > 0).then(|| &t[..n])
 }
 
-/// Get-ChatLineStamp: the `"timestamp"` of the line holding `at`, through
-/// ConvertTo-ChatqDate, as epoch ms.
+/// The `"timestamp"` of the line holding `at`, read as a stamp, as epoch ms.
 /// Deferred: DEFERRED.md "The transcript readers' copies kept apart"
 pub fn line_stamp(text: &str, at: usize) -> Option<i64> {
     let s = lf_back(text, at).map_or(0, |n| n + 1);
@@ -324,15 +320,14 @@ fn last_value<'t>(text: &'t str, name: &str, ok: impl Fn(&str) -> bool) -> Optio
     None
 }
 
-/// Get-ChatLastStamp then ConvertTo-ChatOverlayMs: the last `"timestamp"`
-/// by `DateTimeOffset.TryParse(AssumeUniversal)`.
+/// The last `"timestamp"` by `DateTimeOffset.TryParse(AssumeUniversal)`.
 pub fn last_stamp(text: &str, zone: Zone) -> Option<i64> {
     let _ = zone; // the local round trip keeps the instant
     let v = last_value(text, "\"timestamp\"", |_| true)?;
     parse_net(v).map(|t| t.timestamp_millis())
 }
 
-/// Get-ChatLastMode: the last `"permissionMode":"<letters>"`.
+/// The last `"permissionMode":"<letters>"`.
 pub fn last_mode(text: &str) -> Option<String> {
     last_value(text, "\"permissionMode\"", |v| {
         v.bytes().all(|b| b.is_ascii_alphabetic())
@@ -340,7 +335,7 @@ pub fn last_mode(text: &str) -> Option<String> {
     .map(str::to_string)
 }
 
-/// Get-ChatTypedAt: the later of UserAt and CommandAt (0 counts as none).
+/// The later of UserAt and CommandAt (0 counts as none).
 pub fn typed_at(r: &TailRecords) -> Option<i64> {
     let mut at: Option<i64> = None;
     for v in [r.user_at, r.command_at].into_iter().flatten() {
@@ -353,9 +348,9 @@ pub fn typed_at(r: &TailRecords) -> Option<i64> {
 
 // ---------------------------------------------------------------- files
 
-/// Find-ChatTailRecords: backwards from the end, 256 KB then 1 MB blocks,
-/// down to `from`, at most `budget` bytes. A file that will not open gives
-/// the empty record (Length 0); a read error is Err (`transcript: ...`).
+/// Backwards from the end, 256 KB then 1 MB blocks, down to `from`, at most
+/// `budget` bytes. A file that will not open gives the empty record (Length 0);
+/// a read error is Err (`transcript: ...`).
 pub fn find_tail_records(
     path: &Path,
     from: u64,

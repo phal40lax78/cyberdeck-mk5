@@ -1,9 +1,7 @@
 //! The phone's gates on config.json, as the live alerts ask them:
-//! [Test-ChatqPhoneChannel](src/phone.ps1), [Test-ChatqLiveAlertsOn](src/phone.ps1),
-//! [Test-ChatqPhoneEvent](src/phone.ps1), [Get-ChatqQuietMinutes](src/alerts.ps1),
-//! [Test-ChatqPhoneAway](src/alerts.ps1) and [Test-ChatqUserAway](src/alerts.ps1),
-//! and the pass's config.json, read as [Get-ChatqLiveAlertConfig](src/phone.ps1)
-//! reads it. Nothing here sends, and no value of the config is logged.
+//! whether there is a channel, live alerts are on, an event is wanted, the
+//! quiet minutes, away from the PC and the pass's config.json.
+//! Nothing here sends, and no value of the config is logged.
 //!
 //! The 10 s the config stands are on the monotonic clock, where
 //! PowerShell's are on the wall clock (`[Math]::Abs($Now - $pc.At)`): a
@@ -32,7 +30,7 @@ pub struct CfgCache {
 }
 
 impl CfgCache {
-    /// Get-ChatqLiveAlertConfig: the parse, looked at every 10 s at most
+    /// The live alerts' config cache: the parse, looked at every 10 s at most
     /// and read again only once the file's write time moved.
     pub fn get(&mut self, path: &Path, mono: Instant, fl: Flavour) -> &Value {
         let fresh = self.at.is_some_and(|at| {
@@ -56,17 +54,17 @@ impl CfgCache {
     }
 }
 
-/// Get-ChatqConfig: config.json, `{}` where it reads as nothing.
+/// config.json, `{}` where it reads as nothing.
 pub fn config(path: &Path, fl: Flavour) -> Value {
     read_json(path, fl)
         .filter(|v| truthy(Some(v)))
         .unwrap_or_else(|| json!({}))
 }
 
-/// [Test-ChatqPhoneEvent](src/phone.ps1), chatq-core's.
+/// Whether an event is wanted on the phone, chatq-core's.
 pub use chatq_core::gates::phone_event as event_on;
 
-/// Get-ChatqQuietMinutes: `[double]` of quietMinutes, 5 when unset; Err
+/// The quiet minutes: `[double]` of quietMinutes, 5 when unset; Err
 /// with the cast's first sentence where it cannot take it.
 pub fn quiet_minutes(cfg: &Value, fl: Flavour) -> Result<f64, String> {
     match get(Some(cfg), "quietMinutes") {
@@ -80,8 +78,8 @@ pub fn quiet_minutes(cfg: &Value, fl: Flavour) -> Result<f64, String> {
     }
 }
 
-/// Test-ChatqUserAway: idle for quietMinutes, known; 0 minutes or an idle
-/// clock that cannot be read is never away. `idle` is Get-ChatqIdleSeconds.
+/// Away from the PC: idle for quietMinutes, known; 0 minutes or an idle
+/// clock that cannot be read is never away. `idle` is the PC's idle seconds.
 pub fn user_away(cfg: &Value, fl: Flavour, idle: &dyn Fn() -> Option<f64>) -> Result<bool, String> {
     let m = quiet_minutes(cfg, fl)?;
     if m <= 0.0 {
@@ -90,7 +88,7 @@ pub fn user_away(cfg: &Value, fl: Flavour, idle: &dyn Fn() -> Option<f64>) -> Re
     Ok(idle().is_some_and(|s| s >= m * 60.0))
 }
 
-/// Test-ChatqPhoneAway: away, or phoneWhilePresent on.
+/// Away for the phone: away, or phoneWhilePresent on.
 pub fn phone_away(
     cfg: &Value,
     fl: Flavour,
@@ -179,5 +177,17 @@ mod tests {
             ),
             Ok(true)
         );
+    }
+
+    /// phoneWhilePresent opens the phone's gate at the PC, never the one a
+    /// window's reload and a run's end wait on.
+    #[test]
+    fn phone_while_present_sends_at_the_pc_but_nobody_is_away() {
+        let cfg = json!({ "quietMinutes": 1, "phoneWhilePresent": true });
+        let at_the_pc = || Some(30.0);
+        assert_eq!(user_away(&cfg, FL, &at_the_pc), Ok(false));
+        assert_eq!(phone_away(&cfg, FL, &at_the_pc), Ok(true));
+        let off = json!({ "quietMinutes": 1 });
+        assert_eq!(phone_away(&off, FL, &at_the_pc), Ok(false));
     }
 }

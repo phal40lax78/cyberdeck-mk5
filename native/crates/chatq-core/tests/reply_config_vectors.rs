@@ -1,4 +1,4 @@
-//! native/vectors/reply-config.json (tests/vectors/reply-config.ps1): the
+//! native/vectors/reply-config.json: the
 //! reply block through [chatq_core::replyconfig] as the poll reads it, from
 //! a config.json in a data/ of the case's own, at the case's clock, in a
 //! zone of a fixed offset. A `{seal: <text>}` secret is sealed here before

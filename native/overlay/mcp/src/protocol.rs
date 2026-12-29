@@ -1,8 +1,7 @@
 //! The MCP server's side of JSON-RPC 2.0 on stdio: one
 //! message a line, one answer a line, UTF-8 with no byte-order mark, flushed
 //! after each. The method set and the protocol versions are the permit
-//! bridge's ([Invoke-ChatqMcpRequest](src/permit.ps1),
-//! `$script:ChatqPermitProtocols`).
+//! bridge's.
 
 use crate::VERSION;
 use crate::tools::{self, Ctx};

@@ -1,27 +1,26 @@
 // The chip's open (Invoke-ChatOverlayOpen, Update-ChatOverlayOpen,
 // Start-ChatOverlayRaise and Update-ChatOverlayRaise of the WPF overlay):
-// the child started at the user's click, after
-// VS Code's own processes are let take the front (open::grant); its end
-// waited for 60 s at most, looked at every POLL;
+// a thread (open_native.rs) started at the user's click, after VS Code's own
+// processes are let take the front (open::grant); its end waited for 60 s at
+// most, looked at every POLL;
 // the chat's VS Code window brought to the front as its end asks
 // (open.rs), looked for every POLL too. How it went goes to the
 // host as `opened <key> <code> <look>` (or late, nostart), which
 // says it - a balloon and the panel's line (Get-ChatOverlayOpenSay) - and
 // takes the chat's unread dot. Logged as the WPF overlay logs it: in ASCII,
 // never a window's title.
-// Unless CHATQ_OPEN=ps the child is a thread (open_native.rs) that runs the
-// open in-process and sends Judged (the request is written: the window is
-// looked for from now, while `code -n` still runs), then Done; a Fallback,
-// sent only before anything is written, starts the PowerShell child after all.
+// The thread runs the open in-process and sends Judged (the request is
+// written: the window is looked for from now, while `code -n` still runs),
+// then Done; a Fallback, sent only before anything is written, ends the open
+// as `nostart`, and the log says why.
 // The row's wheel (App::wheel) turns until the window is found and raised
 // (look front or behind), not until `code -n` returns 2 to 4 s later; the
 // open itself still waits for its Done, whose code is the final one, and a
 // click in that tail is let go by open_row, which says "a moment - an open
 // is running" on the chip (an answer wait makes the tail up to 10 s). With no window
-// found the wheel turns until Done, as the PowerShell child's does.
+// found the wheel turns until Done.
 // A new, empty chat tab (App::new_chat) is the same thread with `Opening.new`:
-// always native, its window raised by `code -n` alone (look none, no
-// start_raise), and a Fallback ends it as `nostart` (no PowerShell twin).
+// its window raised by `code -n` alone (look none, no start_raise).
 // Deferred: DEFERRED.md "The unread dot lives in the overlay's memory"
 
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -38,35 +37,25 @@ use crate::{open, open_native, selflog};
 
 /// How long an open's child is waited for.
 const WAIT: Duration = Duration::from_secs(60);
-/// An open's child, then its window, looked at this often: the tick's
-/// second left the window up to a second behind the child's end, and a
+/// An open's thread, then its window, looked at this often: the tick's
+/// second left the window up to a second behind the open's end, and a
 /// new window a second behind each look.
 const POLL: Duration = Duration::from_millis(100);
 
-/// What an open waits on: the PowerShell child, or the native worker's steps.
-enum Kid {
-    Ps(open::Child),
-    Native(Receiver<Step>),
-}
-
 pub(super) struct Opening {
-    kid: Kid,
+    steps: Receiver<Step>,
     at: Instant,
     pub(super) key: String,
     sid: String,
     sid8: String,
     /// the chat's folder; the pull's tests read it (pointer.rs)
     pub(super) cwd: String,
-    title: String,
     front: isize,
     /// the window's look so far, once the native open has said `Judged`
     look: Option<&'static str>,
     /// a new chat's open (`new_chat`): `sid` is empty, and `sid8` says `new`
     /// in the log in its place
     new: bool,
-    /// a terminal's open (another provider's chat), which like a new chat's
-    /// has no PowerShell twin
-    terminal: bool,
 }
 
 impl Opening {
@@ -106,31 +95,18 @@ impl App {
         open::grant(&open::code_pids());
         let sid8: String = sid.chars().take(8).collect();
         let at = Instant::now();
-        // a Codex chat's watch row: its job's watch tab, native whatever
-        // CHATQ_OPEN says (open_native::wanted_for)
-        let watch_job = model::row_watch_job(row);
-        let pids = model::row_terminal_pids(row);
-        let terminal = !pids.is_empty();
-        let kid = if open_native::wanted_for(&watch_job, &pids) {
-            selflog::line(&format!("open: {sid8} native"));
-            Kid::Native(open_native::start(ChipIn {
-                sid: sid.clone(),
-                cwd: cwd.clone(),
-                title: title.clone(),
-                config_dir: self.host.claude_home.clone(),
-                data: self.data.clone(),
-                watch_job,
-                pids,
-            }))
-        } else {
-            let Some(child) = self.ps_child(&sid, &cwd, &title) else {
-                selflog::line("open: its child did not start");
-                self.cmd(&format!("opened {key} nostart"));
-                return;
-            };
-            selflog::line(&format!("open: {sid8}"));
-            Kid::Ps(child)
-        };
+        selflog::line(&format!("open: {sid8}"));
+        // a Codex chat's watch row opens its job's watch tab
+        let steps = open_native::start(ChipIn {
+            sid: sid.clone(),
+            cwd: cwd.clone(),
+            title,
+            config_dir: self.host.claude_home.clone(),
+            data: self.data.clone(),
+            watch_job: model::row_watch_job(row),
+            pids: model::row_terminal_pids(row),
+            transcript: None,
+        });
         // no "opening 'title'" said line: Skippy already says it; and no
         // word on the chip: the row's own mark turns into a wheel until the
         // open ends or its window is raised, hovered or not (panel::Input's
@@ -138,17 +114,15 @@ impl App {
         // a `click again` said before the click goes
         self.chip.say("", "dim");
         self.opening = Some(Opening {
-            kid,
+            steps,
             at,
             key,
             sid,
             sid8,
             cwd,
-            title,
             front,
             look: None,
             new: false,
-            terminal,
         });
         self.open_timer
             .start(TimerMode::Repeated, POLL, || with_app(|a| a.open_poll()));
@@ -158,8 +132,7 @@ impl App {
 
     /// A new, empty chat tab in the window on `cwd` (`key` is the "+" or the
     /// "(new chat)" row's synthetic one, `hud::new_key`): one open at a time,
-    /// as `open_row`. Always native, even with `CHATQ_OPEN=ps`, because
-    /// PowerShell has no twin of it (open_native::start_new).
+    /// as `open_row`.
     pub(super) fn new_chat(&mut self, cwd: &str, key: &str) {
         if self.opening.is_some() {
             self.chip.say("a moment - an open is running", "dim");
@@ -168,7 +141,7 @@ impl App {
         self.raise = None;
         open::grant(&open::code_pids());
         selflog::line("open: new native");
-        let kid = Kid::Native(open_native::start_new(ChipIn {
+        let steps = open_native::start_new(ChipIn {
             sid: String::new(),
             cwd: cwd.to_string(),
             title: String::new(),
@@ -176,20 +149,19 @@ impl App {
             data: self.data.clone(),
             watch_job: String::new(),
             pids: Vec::new(),
-        }));
+            transcript: None,
+        });
         self.chip.say("", "dim");
         self.opening = Some(Opening {
-            kid,
+            steps,
             at: Instant::now(),
             key: key.to_string(),
             sid: String::new(),
             sid8: "new".into(),
             cwd: cwd.to_string(),
-            title: String::new(),
             front: 0,
             look: None,
             new: true,
-            terminal: false,
         });
         self.open_timer
             .start(TimerMode::Repeated, POLL, || with_app(|a| a.open_poll()));
@@ -235,28 +207,14 @@ impl App {
             .map(|o| o.key.as_str())
     }
 
-    /// The hidden PowerShell child that runs Show-ChatFresh for a chat.
-    fn ps_child(&self, sid: &str, cwd: &str, title: &str) -> Option<open::Child> {
-        let cmd = open::command(
-            &self.host.script,
-            sid,
-            cwd,
-            title,
-            &self.host.claude_home,
-            &open::env_now(),
-        );
-        open::spawn(&self.host.script, &cmd)
-    }
-
-    /// Every POLL while an open's child runs or its window is looked for:
-    /// the child's end taken at once (open_tick), else one more look for
-    /// the window (raise_tick). Stops itself with neither left.
+    /// Every POLL while an open runs or its window is looked for: what the
+    /// open's thread has sent (native_poll), else one more look for the window
+    /// (raise_tick). Stops itself with neither left.
     fn open_poll(&mut self) {
-        match self.opening.as_ref().map(|o| &o.kid) {
-            Some(Kid::Ps(c)) if c.exited().is_some() => self.open_tick(),
-            Some(Kid::Ps(_)) => {}
-            Some(Kid::Native(_)) => self.native_poll(),
-            None => self.raise_tick(),
+        if self.opening.is_some() {
+            self.native_poll();
+        } else {
+            self.raise_tick();
         }
         if self.opening.is_none() && self.raise.is_none() {
             self.open_timer.stop();
@@ -269,44 +227,25 @@ impl App {
             self.raise_tick();
             return;
         };
-        // a native open's end comes as a step (native_poll); here it only
-        // waits, and is let go of at WAIT
-        let code = match &o.kid {
-            Kid::Ps(c) => c.exited(),
-            Kid::Native(_) => None,
-        };
-        if code.is_none() && o.at.elapsed() < WAIT {
+        // the open's end comes as a step (native_poll); here it only waits,
+        // and is let go of at WAIT
+        if o.at.elapsed() < WAIT {
             return;
         }
         let Some(o) = self.opening.take() else { return };
-        match code {
-            Some(code) => {
-                // the child's ms: its PowerShell's start and Show-ChatFresh's
-                // steps, which watcher.log's `show (chip)` line splits
-                selflog::line(&format!(
-                    "open: {} ended {code} after {} ms",
-                    o.sid8,
-                    o.at.elapsed().as_millis()
-                ));
-                let look = self.start_raise(&o, code);
-                self.cmd(&format!("opened {} {code} {look}", o.key));
-            }
-            None => {
-                selflog::line(&format!(
-                    "open: {} no answer after 60 s - stopped waiting",
-                    o.sid8
-                ));
-                self.cmd(&format!("opened {} late", o.key));
-            }
-        }
+        selflog::line(&format!(
+            "open: {} no answer after 60 s - stopped waiting",
+            o.sid8
+        ));
+        self.cmd(&format!("opened {} late", o.key));
         self.chip.say("", "dim");
         self.hide_chip();
         self.redraw();
     }
 
-    /// What the native open has sent since the last POLL: the window looked
-    /// for as `Judged` says, its end as `Done`, or the PowerShell child after
-    /// a `Fallback`. A worker that went without a `Done` ended with 1.
+    /// What the open has sent since the last POLL: the window looked for as
+    /// `Judged` says, its end as `Done`, or `nostart` after a `Fallback`. A
+    /// worker that went without a `Done` ended with 1.
     pub(super) fn native_poll(&mut self) {
         // not raise_tick: until `opened`, the look found is the open's own
         if let Some(r) = self.raise.as_mut() {
@@ -324,9 +263,8 @@ impl App {
             }
         }
         loop {
-            let step = match self.opening.as_ref().map(|o| &o.kid) {
-                Some(Kid::Native(rx)) => rx.try_recv(),
-                _ => return,
+            let Some(step) = self.opening.as_ref().map(|o| o.steps.try_recv()) else {
+                return;
             };
             match step {
                 Ok(Step::Judged(c)) => self.native_judged(c),
@@ -384,30 +322,14 @@ impl App {
         self.open_end();
     }
 
-    /// Native cannot answer, and wrote nothing: the PowerShell child opens it.
+    /// The open cannot be answered, and nothing was written.
     fn native_fallback(&mut self, why: &str) {
-        let Some(mut o) = self.opening.take() else {
+        let Some(o) = self.opening.take() else {
             return;
         };
-        selflog::line(&format!("open: {} native fell back - {why}", o.sid8));
-        if o.new || o.terminal {
-            // no PowerShell twin: Show-ChatFresh with an empty session id
-            // would be a different open, and it has no Copilot CLI chat
-            self.cmd(&format!("opened {} nostart", o.key));
-            self.open_end();
-            return;
-        }
-        match self.ps_child(&o.sid, &o.cwd, &o.title) {
-            Some(child) => {
-                o.kid = Kid::Ps(child);
-                self.opening = Some(o);
-            }
-            None => {
-                selflog::line("open: its child did not start");
-                self.cmd(&format!("opened {} nostart", o.key));
-                self.open_end();
-            }
-        }
+        selflog::line(&format!("open: {} not opened - {why}", o.sid8));
+        self.cmd(&format!("opened {} nostart", o.key));
+        self.open_end();
     }
 
     /// An open's end: its line cleared, the chip put away.
@@ -522,17 +444,15 @@ mod tests {
     fn native(a: &mut App) -> Sender<Step> {
         let (tx, rx) = channel();
         a.opening = Some(Opening {
-            kid: Kid::Native(rx),
+            steps: rx,
             at: Instant::now(),
             key: "s:one".into(),
             sid: "aaaaaaaa-0000-4000-8000-000000000001".into(),
             sid8: "aaaaaaaa".into(),
             cwd: r"C:\no\such\folder-open-native".into(),
-            title: "a chat".into(),
             front: 0,
             look: None,
             new: false,
-            terminal: false,
         });
         tx
     }
@@ -545,7 +465,6 @@ mod tests {
         o.key = "new:abc123def456".into();
         o.sid = String::new();
         o.sid8 = "new".into();
-        o.title = String::new();
         o.new = true;
         tx
     }
@@ -692,28 +611,10 @@ mod tests {
     }
 
     #[test]
-    fn a_fallback_whose_child_does_not_start_says_nostart() {
+    fn a_fallback_says_nostart() {
         let mut a = test_app("open-native-nostart");
         let tx = native(&mut a);
         tx.send(Step::Fallback("no transcript".into())).unwrap();
-        a.native_poll();
-        assert!(a.opening.is_none());
-        assert_eq!(opened(&a), ["opened s:one nostart"]);
-    }
-
-    /// A terminal's open (a Copilot CLI chat) has no PowerShell twin: a
-    /// fallback says `nostart`, though a script is there to start.
-    #[test]
-    fn a_terminals_fallback_starts_no_powershell() {
-        let mut a = test_app("open-native-terminal-fallback");
-        let script = a.data.join("chatq.ps1");
-        std::fs::write(&script, "").unwrap();
-        a.host.script = script.to_string_lossy().into_owned();
-        let tx = native(&mut a);
-        if let Some(o) = a.opening.as_mut() {
-            o.terminal = true;
-        }
-        tx.send(Step::Fallback("thread".into())).unwrap();
         a.native_poll();
         assert!(a.opening.is_none());
         assert_eq!(opened(&a), ["opened s:one nostart"]);
@@ -756,21 +657,6 @@ mod tests {
         }
     }
 
-    /// A fallback of a new open says `nostart` and starts no child, though a
-    /// script is there that a chat's fallback would start.
-    #[test]
-    fn a_new_opens_fallback_says_nostart_and_starts_no_powershell() {
-        let mut a = test_app("open-native-new-fallback");
-        let script = a.data.join("chatq.ps1");
-        std::fs::write(&script, "").unwrap();
-        a.host.script = script.to_string_lossy().into_owned();
-        let tx = native_new(&mut a);
-        tx.send(Step::Fallback("panic".into())).unwrap();
-        a.native_poll();
-        assert!(a.opening.is_none());
-        assert_eq!(opened(&a), ["opened new:abc123def456 nostart"]);
-    }
-
     #[test]
     fn a_new_chat_click_in_the_tail_of_an_open_is_let_go_of() {
         let mut a = test_app("open-native-new-busy");
@@ -781,21 +667,5 @@ mod tests {
             a.chip.hint,
             ("a moment - an open is running".to_string(), "dim")
         );
-    }
-
-    #[test]
-    fn a_fallback_starts_the_powershell_child_and_says_nothing_yet() {
-        let mut a = test_app("open-native-fallback");
-        // a script that is there, so the child starts (and ends at once,
-        // Show-ChatFresh being unknown to it)
-        let script = a.data.join("chatq.ps1");
-        std::fs::write(&script, "").unwrap();
-        a.host.script = script.to_string_lossy().into_owned();
-        let tx = native(&mut a);
-        tx.send(Step::Fallback("no transcript".into())).unwrap();
-        a.native_poll();
-        let o = a.opening.as_ref().expect("the open goes on");
-        assert!(matches!(o.kid, Kid::Ps(_)));
-        assert!(opened(&a).is_empty());
     }
 }

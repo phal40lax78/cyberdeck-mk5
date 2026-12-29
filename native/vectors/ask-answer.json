@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Test-ChatqAskAnswer (src/ask.ps1) over input.ans.raw, a sealed chatq1 or chatq3c, opened with input.master (the phone's key D, hex; null is no phone paired), against input.req {rid, digest, atMs, untilMs, questions}, with the nonces in input.used taken already. -> {ok, why (cut at 'could not be read' where .NET's exception text follows), answers: [{k, v}], taken: the nonce this call took}. Rust: chatq_send::answer::ask",
   "cases": [
     {

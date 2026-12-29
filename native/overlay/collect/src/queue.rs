@@ -1,15 +1,11 @@
-//! The queue: ports the JobsSig block of [Invoke-ChatOverlayCycle](src/overlay-data.ps1),
-//! [Get-ChatqJobs](src/queue.ps1)'s view and `First`, [Read-ChatqPrompt](src/queue.ps1),
-//! [Test-ChatqJobAnswered](src/overlay-data.ps1), [Close-ChatqAnsweredJobs](src/overlay-data.ps1)
-//! (read-only: it reports what it would close), [Get-ChatqBlocks](src/alerts.ps1)
-//! with its scan ([Get-ChatqClaudeBlock](src/queue.ps1), [Read-ChatqUsageCache](src/queue.ps1),
-//! [Get-ChatqCodexBlock](src/queue.ps1)), and [Get-ChatqEta](src/alerts.ps1)
-//! with `SendAt`, and the header's `next` and counts. Pinned by
-//! native/vectors/overlay-jobs.json (tests/vectors/overlay-jobs.ps1).
+//! The queue: the jobs' signature, the jobs' view and `First`, a job's
+//! prompt, the answered jobs (read-only: it reports what it would close),
+//! the blocks with their scan of Claude, the usage cache and Codex, and the
+//! ETA with `SendAt`, and the header's `next` and counts. Pinned by
+//! native/vectors/overlay-jobs.json.
 //!
-//! The watcher's liveness is asked fresh at the blocks' look alone, as
-//! Get-ChatqBlocks calls Test-ChatqWatcherAlive itself (`watcher_alive`,
-//! [crate::watch::alive] in the pass).
+//! The watcher's liveness is asked fresh at the blocks' look alone
+//! (`watcher_alive`, [crate::watch::alive] in the pass).
 
 use crate::paths::OverlayPaths;
 use crate::types::{CiMap, Env, JobView, Pass, SCAN_BUDGET, TextState, ms_of_wall};
@@ -40,7 +36,7 @@ pub struct Seen {
 pub struct QueueCache {
     pub views: Vec<JobView>,
     pub sig: Option<String>,
-    /// by lane, in Get-ChatqBlocks order
+    /// by lane, in [get_blocks] order
     pub blocks: Vec<(String, Block)>,
     /// None for `[datetime]::MinValue`
     pub blocks_at: Option<NaiveDateTime>,
@@ -59,11 +55,11 @@ pub struct QueueOut {
     /// the queued jobs (`$queued`), counted by session id; its length is
     /// not `$queued.Count` - [QueueOut::queued_count] is
     pub queued: CiMap<i32>,
-    /// Get-ChatqEta's words, by job id
+    /// the ETA's words, by job id
     pub eta: CiMap<String>,
-    /// Get-ChatqEta's `SendAt`, by job id
+    /// the ETA's `SendAt`, by job id
     pub send_at: CiMap<Instant>,
-    /// the ids Close-ChatqAnsweredJobs would close
+    /// the ids [answered_ids] would close
     pub would_close: Vec<String>,
     /// header `next`
     pub next: Option<String>,
@@ -75,8 +71,7 @@ pub struct QueueOut {
     pub error: Option<String>,
 }
 
-/// What [Find-ChatTailRecords](src/overlay-data.ps1) then
-/// [Get-ChatTypedAt](src/overlay-data.ps1) make of a transcript: the newest
+/// What the tail readers make of a transcript: the newest
 /// typed prompt or command, epoch ms; Err where the read throws.
 pub type TailTyped<'a> = &'a dyn Fn(&Path) -> Result<Option<i64>, String>;
 
@@ -109,8 +104,8 @@ pub(crate) fn ticks_of(t: SystemTime) -> i128 {
     since + EPOCH_TICKS
 }
 
-/// Get-ChatqJobs, queued, running and needing input, each as
-/// `@{ Job; First }`: `continue` for a continue, else the prompt file's
+/// The jobs queued, running and needing input, each with its `First`:
+/// `continue` for a continue, else the prompt file's
 /// first line (`''` for none, no `promptFile` or a folder included). Err
 /// where a prompt file that is there does not read: the cycle then keeps
 /// its old views.
@@ -154,7 +149,7 @@ fn some_ms(v: Option<i64>) -> Option<i64> {
 
 // ---------------------------------------------------------------- answered
 
-/// Test-ChatqJobAnswered: a job on needs-input whose chat was typed into
+/// A job on needs-input whose chat was typed into
 /// (`typed_at`, epoch ms) strictly after it stopped (`endedAt`).
 pub fn job_answered(job: &Value, typed_at: Option<i64>, env: &Env) -> bool {
     if job.is_null() || !is(job, "needs-input") {
@@ -166,11 +161,11 @@ pub fn job_answered(job: &Value, typed_at: Option<i64>, env: &Env) -> bool {
     let Some(end) = date_of_in(prop(job, "endedAt"), env.fl, env.zone) else {
         return false;
     };
-    // ConvertTo-ChatOverlayMs of the local DateTime ConvertTo-ChatqDate made
+    // the local wall clock of `endedAt`, as epoch ms
     typed > ms_of_wall(&env.zone.wall(end), env.zone)
 }
 
-/// Close-ChatqAnsweredJobs, read-only: the ids it would close. The
+/// The ids of the answered jobs; read-only, it closes none. The
 /// transcript of a chat not open is read through
 /// [crate::tail::find_tail_records] and [crate::tail::typed_at].
 pub fn answered_ids(
@@ -263,7 +258,7 @@ pub fn answered_ids_with(
         if !job_answered(j, typed, env) {
             continue;
         }
-        // Find-ChatqJob -Exact: a fresh read of the whole queue
+        // by the exact id: a fresh read of the whole queue
         let all = get_jobs(queue_dir, env.fl, env.zone);
         match find_exact(&all, &id) {
             Some(cur) if is(cur, "needs-input") => {}
@@ -281,10 +276,10 @@ fn instant_of(t: SystemTime) -> Instant {
 
 // ---------------------------------------------------------------- blocks
 
-/// Get-ChatqBlocks. A watcher that is not listening and runs
-/// (`watcher_alive`, asked only then, as PowerShell's `-and`): its state.json's
+/// The blocks. A watcher that is not listening and runs
+/// (`watcher_alive`, asked only then): its state.json's
 /// view ([board::blocks]). Otherwise the scan ([blockscan::lanes]). Empty
-/// where PowerShell throws (the cycle's catch).
+/// where a read fails.
 pub fn get_blocks(
     paths: &OverlayPaths,
     watcher_alive: &dyn Fn() -> bool,
@@ -301,13 +296,13 @@ pub fn get_blocks(
 
 // ---------------------------------------------------------------- eta
 
-/// Get-ChatqSlots: state.json's `slots`, the N the watcher runs with ([board::slots]):
-/// 1 where it has none, as the PowerShell watcher's and an older chatqd's do not.
+/// state.json's `slots`, the N the watcher runs with ([board::slots]):
+/// 1 where it has none, as an older watcher's does not.
 pub fn slots(paths: &OverlayPaths, env: &Env) -> u32 {
     board::slots(read_json(&paths.core.state(), env.fl).as_ref())
 }
 
-/// Get-ChatqEta: the words and `SendAt` by job id. `SendAt` holds the
+/// The ETA: the words and `SendAt` by job id. `SendAt` holds the
 /// time of each job whose words are a clock time of its own: none tied
 /// after another, none of a deferral's words, an overload, `after #n` or
 /// `next`. Port of [board::eta], which has no `SendAt`, and its `slots`: the
@@ -436,12 +431,12 @@ pub fn eta_held(
     (eta, send_at)
 }
 
-/// Format-ChatqDeferWhy
+/// Why a job is deferred, in words; none when it is not.
 fn defer_why(j: &Value, now: Instant, env: &Env) -> Option<String> {
     WhyHeld::of_defer(j, now, env.fl, env.zone).shown()
 }
 
-/// Format-ChatqClockTime: `13:00` on the day of `now`, `Tue 13:00` on any
+/// `13:00` on the day of `now`, `Tue 13:00` on any
 /// other, invariant.
 fn clock_time(at: Instant, now: Instant, env: &Env) -> String {
     let (a, n) = (env.zone.wall(at), env.zone.wall(now));

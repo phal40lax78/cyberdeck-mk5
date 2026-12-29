@@ -1,5 +1,5 @@
-//! native/vectors/providers.json: the data of [$script:ChatProviders]
-//! (src/providers.ps1) as [chatq_core::provider::PROVIDERS] holds it: the
+//! native/vectors/providers.json: the data of the providers, as PowerShell
+//! froze it, as [chatq_core::provider::PROVIDERS] holds it: the
 //! keys in order, and for each key its gauge letters, its CLI's name, the variables that name
 //! the CLI and move its home, the mode words with the CLI's argument for
 //! each, and the words of a chat held open elsewhere.

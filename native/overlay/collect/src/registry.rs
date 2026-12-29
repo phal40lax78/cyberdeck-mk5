@@ -1,9 +1,7 @@
-//! What runs: ports the "what runs" block of
-//! [Invoke-ChatOverlayCycle](src/overlay-data.ps1) (the registry read, the
+//! What runs: ports the pass's "what runs" block (the registry read, the
 //! 10 s liveness refresh, `$alive`, `$live`, `$order`, `$held`). The
-//! registry's reader and the liveness test ([Read-ChatqSessionRegistry](src/live-chats.ps1),
-//! [Test-ChatqSessionAlive](src/live-chats.ps1), [Test-ChatqClaudeProcess](src/watcher.ps1))
-//! moved to [chatq_core::live::registry], so chatqd can use them; each is
+//! registry's reader and the liveness test moved to
+//! [chatq_core::live::registry], so chatqd can use them; each is
 //! re-exported here at its old path. Pinned by native/vectors/overlay-registry.json.
 
 use crate::sys::procs::is_claude_or_node;
@@ -17,9 +15,9 @@ use std::collections::HashMap;
 
 pub use chatq_core::live::registry::{RegistryCache, core_date, is_claude_process, read_registry};
 
-/// Test-ChatqSessionAlive over the pass's `claude*`/`node*` processes: the
+/// Whether a session is alive, over the pass's `claude*`/`node*` processes: the
 /// core's, with the seam and the machine's name taken from [Seams]
-/// (`seams.alive` replaces the whole check, as `$script:ChatqAliveSeam` does).
+/// (`seams.alive` replaces the whole check, in tests).
 pub fn is_session_alive(
     e: &Entry,
     procs: &HashMap<u32, Proc>,

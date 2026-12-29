@@ -1,13 +1,12 @@
 // Makes tests/fixtures/session-vector.json: transcripts, and the session-only
 // settings a chat left in them - { ultracode, effort } - as both readers must
-// find them: Get-ChatSessionSettings in src/chatrm.ps1 and sessionSettingsIn
-// in extension/extension.js. tests/sections/ultracode.ps1 and
-// tests/extension-check.js run every case, each at the full read size and
+// find them: chatq-core's and sessionSettingsIn in extension/extension.js.
+// chatq-core's run_carry_vectors test and tests/extension-check.js run every case, each at the full read size and
 // again in small chunks, so the two readers cannot drift apart. The answers
 // are written here by hand from the rules, never by either reader.
 //
 //   says   one /effort answer each: { text, version, ultracode, level,
-//          effort } - Read-ChatEffortSay's Ultracode, Level and Effort;
+//          effort };
 //          effortSaid's ultracode, 'set' in it, and set
 //   cases  { name, lines, expect: { ultracode, effort } }, and where a case
 //          needs them: pad - every "@PAD@" in a line becomes that many "x";

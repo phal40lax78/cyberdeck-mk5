@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The card the Rust host answers itself: Hide-ChatqSecrets, the card's pure words (excerpt, limit, JSON text, tool arg, card arg, card time, stamp, prompt), Read-ChatOverlayCardTail over transcript recipes (every field), Get-ChatOverlayCardSource, and the whole arm - source, tail, Get-ChatOverlayCardModel - as data/card.json holds the model",
   "cases": [
     {

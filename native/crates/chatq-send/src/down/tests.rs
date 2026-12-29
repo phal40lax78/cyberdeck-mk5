@@ -1,4 +1,4 @@
-//! down.rs's unit tests, written from src/phone-down.ps1: what a person
+//! down.rs's unit tests: what a person
 //! reads (the `Why` texts, the lines in replies.log), the rounds of a cut on
 //! Rust's own sizes, and the branches the vector cannot reach (D9's `ask`).
 //! The counts, the replies.log lines and the sealed body are the vector's
@@ -98,6 +98,12 @@ struct Fix {
     logged: Rc<RefCell<Vec<String>>>,
     ask: Rc<RefCell<Option<Value>>>,
     err_at: Option<Instant>,
+}
+
+impl Drop for Fix {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.paths.root);
+    }
 }
 
 impl Fix {
@@ -208,7 +214,7 @@ fn body_with(parts: &[Part]) -> Value {
     })
 }
 
-// --- Select-ChatqPartsTail ---
+// --- the tail of the parts ---
 
 #[test]
 fn a_turn_within_max_is_kept_whole() {
@@ -255,7 +261,7 @@ fn a_room_of_nothing_keeps_nothing() {
     );
 }
 
-// --- Get-ChatqToolLine ---
+// --- a tool's line ---
 
 #[test]
 fn a_tool_line_is_its_name_and_the_first_line_of_what_it_ran() {
@@ -271,7 +277,7 @@ fn a_tool_line_is_its_name_and_the_first_line_of_what_it_ran() {
     assert_eq!(tool_line(&json!({"name": "Task"})), "Task");
 }
 
-// --- Get-ChatqTurnText ---
+// --- a turn's text ---
 
 fn write_transcript(fix: &Fix, name: &str, lines: &[&str]) -> std::path::PathBuf {
     let p = fix.paths.data.clone();
@@ -394,7 +400,7 @@ fn no_file_no_turn() {
     assert!(turn_text(&empty, 100, Flavour::Core, zone()).is_none());
 }
 
-// --- Get-ChatqJobTurnText ---
+// --- a job's turn from its log ---
 
 fn write_job_log(fix: &Fix, id: &str, lines: &[&str]) {
     fs::create_dir_all(fix.paths.log_dir()).unwrap();
@@ -753,7 +759,7 @@ fn a_log_with_only_an_init_is_no_turn() {
     assert!(fix.run(|cx, _| job_turn_text(cx, &job, 30000)).is_none());
 }
 
-// --- Send-ChatqDown ---
+// --- one down message ---
 
 fn header<'a>(c: &'a Call, name: &str) -> Option<&'a str> {
     c.headers
@@ -999,7 +1005,7 @@ fn a_bad_message_id_is_the_seals_throw_and_never_reaches_the_net() {
     );
 }
 
-// --- Add-ChatqDownCount ---
+// --- the day's count ---
 
 fn counts(fix: &Fix) -> (i64, i64) {
     let d = &fix.saved()["down"];
@@ -1051,7 +1057,7 @@ fn a_registry_that_cannot_be_saved_counts_as_none_left() {
     assert!(!fix.run(|cx, _| add_down_count(cx, DownKind::Full)));
 }
 
-// --- Send-ChatqReplyText ---
+// --- the whole answer ---
 
 fn chat(fix: &Fix) -> Value {
     let path = write_transcript(fix, "chat.jsonl", &[PROMPT, WORKING, DONE]);
@@ -1371,7 +1377,7 @@ fn asked_again_an_attachment_goes_again_at_once() {
     );
 }
 
-// --- Update-ChatqReplyFull ---
+// --- reply.full ---
 
 fn registered() -> Registered {
     Registered {
@@ -1547,4 +1553,46 @@ fn an_answer_the_relay_keeps_is_noted_as_an_attachment_is() {
     assert!(fix.calls().iter().all(|c| c.url.contains("/keep?title=")));
     let saved = fix.saved();
     assert!(saved.get("down").is_none_or(|d| d["full"] != 1), "{saved}");
+}
+
+#[test]
+fn a_long_runs_turn_is_read_from_its_start() {
+    let mut fix = Fix::new("jobturn-big", json!({}));
+    let big = format!(
+        r#"{{"type":"user","message":{{"role":"user","content":[{{"type":"tool_result","content":"{}"}}]}}}}"#,
+        "x".repeat(1_100_000)
+    );
+    let reply = "y".repeat(45_000);
+    let last = format!(
+        r#"{{"type":"assistant","message":{{"model":"m","content":[{{"type":"text","text":"{reply}"}}]}}}}"#
+    );
+    let mut lines = vec![INIT, WORKING];
+    lines.extend(std::iter::repeat_n(big.as_str(), 8));
+    lines.push(&last);
+    write_job_log(&fix, "j1", &lines);
+    let job = json!({"id": "j1"});
+    let t = fix.run(|cx, _| job_turn_text(cx, &job, 100_000)).unwrap();
+    assert_eq!(
+        t.parts,
+        vec![
+            part("text", "working"),
+            part("tool", "Bash ls"),
+            part("text", &reply),
+        ]
+    );
+    assert_eq!(t.cut, 0);
+}
+
+#[test]
+fn a_compact_boundary_shows_only_what_it_says() {
+    let say = |line: &str| claude_earlier_parts(line, Flavour::Core, zone());
+    assert_eq!(
+        say(r#"{"type":"system","subtype":"compact_boundary","content":"Compacted"}"#),
+        vec![part("cmp", "Compacted")]
+    );
+    assert!(say(r#"{"type":"system","subtype":"compact_boundary"}"#).is_empty());
+    assert!(
+        say(r#"{"type":"system","subtype":"compact_boundary","content":"Compacted","isSidechain":true}"#)
+            .is_empty()
+    );
 }

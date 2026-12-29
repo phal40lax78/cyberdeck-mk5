@@ -2,16 +2,14 @@
 // place while it is open: its folder and name, the prompt and its draft, the
 // When, Mode and Model drop-downs and their hint, the sentence that says what
 // Send will do, and the folder dialog. A chat there already is written to on
-// its card on the panel, never here. The WPF console's `Select-ChatConsoleNew`
-// and `Update-ChatConsoleOptions` are what it mirrors; the words each decides
-// are the model's ([when], [preview], [block]), ported and held to vectors, so
-// this file only gathers what they are given from the window and from what the
-// shell holds, and shows what they say.
+// its card on the panel, never here. The words each control decides are the
+// model's ([when], [preview], [block]), held to vectors, so this file only
+// gathers what they are given from the window and from what the shell holds,
+// and shows what they say.
 //
-// The draft (`Save-ChatConsoleDraft`) is console-state.json's
+// The draft is console-state.json's
 // `draft`, put into the state when [Shell::save_state] writes it: a second
-// after the last change (the timer in `start`), and on every way out. It is
-// the WPF console's own shape, so either console opens the other's.
+// after the last change (the timer in `start`), and on every way out.
 //
 // The folder dialog (K52, 4.6) is the one thing here that waits on the user
 // for as long as they like. Its answer comes back through
@@ -42,9 +40,7 @@ use crate::hud::folder_key;
 use crate::model::{eq, get, s};
 use crate::{clock, kit, selflog, ui};
 
-/// `$script:ChatConsoleModes`, `$script:ChatConsoleModels` and
-/// `$script:ChatqCodexSandboxes`: the words each chip row offers after its
-/// "the chat's own".
+/// The words each chip row offers after its "the chat's own".
 pub const MODES: [&str; 5] = [
     "default",
     "acceptEdits",
@@ -55,13 +51,11 @@ pub const MODES: [&str; 5] = [
 pub const MODELS: [&str; 3] = ["opus", "sonnet", "haiku"];
 pub const SANDBOXES: [&str; 3] = ["read-only", "workspace-write", "danger-full-access"];
 
-/// How long a change waits before the draft is written: the WPF console's
-/// pass saved it once it was this old.
+/// How long a change waits before the draft is written.
 const DRAFT_WAIT: Duration = Duration::from_secs(1);
 
-/// The When chips' tooltips (`Update-ChatConsoleOptions`'s
-/// `$whenTips`, less At's: D27). The field's is a fixed one: the only box
-/// there is is In's.
+/// The When chips' tooltips (less At's: D27). The field's is a fixed one: the
+/// only box there is is In's.
 const WHEN_TIPS: [&str; 3] = [
     "At the front of the queue: it goes next - within seconds, or once the job running now ends",
     "Behind what is queued - the continues, then the prompts waiting",
@@ -203,8 +197,7 @@ fn opts(items: &[(&str, &str, &str)], now: &str) -> Vec<Opt> {
 }
 
 /// What the mode means for a run with nobody there to answer
-/// (`Update-ChatConsoleOptions`'s `switch ($m)`: PowerShell's
-/// `switch` and `-in` ignore case).
+/// (case is ignored).
 pub fn mode_hint(mode: &str) -> Option<&'static str> {
     mode_hint_with(mode, false)
 }
@@ -227,7 +220,7 @@ pub fn mode_hint_with(mode: &str, permit_on: bool) -> Option<&'static str> {
     }
 }
 
-/// config.json's `permit.on` ([Get-ChatqPermitConfig](src/permit.ps1): on
+/// config.json's `permit.on` (on
 /// only where it is true). The snapshot's config does not carry it, so it
 /// is read from the data folder as the hint is drawn.
 pub(crate) fn permit_on(data: &std::path::Path) -> bool {
@@ -319,7 +312,7 @@ impl Shell {
             .on_same_folder(|a, b| folder_key(&a) == folder_key(&b));
     }
 
-    /// The draft `Restore-ChatConsoleDraft` reads out of the
+    /// The draft read out of the
     /// state: the words, the choices, and the form open where it was. One an
     /// older console kept for a chat opens nothing; + brings its words back.
     pub(super) fn compose_restore(&self) {
@@ -345,7 +338,7 @@ impl Shell {
         self.compose_now();
     }
 
-    /// What the draft is now, as `Save-ChatConsoleDraft` takes it.
+    /// What the draft is now.
     fn draft_now(&self) -> Draft {
         let cwd = self.ui.get_folder().to_string();
         let target = self.ui.get_is_new().then(|| DraftTarget {
@@ -553,9 +546,9 @@ impl Shell {
     }
 
     /// The folder a new chat was queued in, first of the ten kept
-    /// (`Invoke-ChatConsoleSend`: `State.folders`), the
-    /// others as they were, a repeat of it dropped (PowerShell's `-ne` is
-    /// case-blind). The state is written with the next save.
+    /// (the state's `folders`), the
+    /// others as they were, a repeat of it dropped (case-blind). The state is
+    /// written with the next save.
     pub(super) fn keep_folder(&self, cwd: &str) {
         if cwd.is_empty() {
             return;
@@ -574,7 +567,7 @@ impl Shell {
         self.compose.borrow().dialog.is_some()
     }
 
-    /// Browse (`Invoke-ChatConsoleBrowse`): the folder
+    /// Browse: the folder
     /// dialog, over the console, for a new chat's folder.
     fn browse(&self) -> Answered {
         if self.dialog_up() {
@@ -614,7 +607,7 @@ impl Shell {
                 worker::then(
                     "console-dialog",
                     move || {
-                        // `Invoke-ChatConsoleBrowse`'s dialog (K52)
+                        // the Browse dialog (K52)
                         kit::sys::pick_folder(owner, "The folder the new chat works in", &start)
                     },
                     |s, r| s.dialog_done(r.unwrap_or_else(|f| Err(f.why().into()))),
@@ -656,7 +649,7 @@ impl Shell {
         self.run_waiting();
     }
 
-    /// The lines that came while the dialog was up, a Send step ran or a
+    /// The lines that came while the dialog was up, a Send ran or a
     /// native write was on its thread, run in order once none is.
     pub(super) fn run_waiting(&self) {
         if self.dialog_up() || self.send.borrow().holds_back() {
@@ -703,8 +696,8 @@ impl Shell {
     }
 
     /// Back (a `back` line, or Alt+F4 with nobody to ask): at once, or
-    /// once the dialog is closed (4.6). A Send step that runs holds it too:
-    /// WPF's Send ends inside the click, and a console gone before the step's
+    /// once the dialog is closed (4.6). A Send that runs holds it too:
+    /// WPF's Send ends inside the click, and a console gone before this one's
     /// answer would leave the prompt in the draft of a job already made. So
     /// does a job button's native write, which the end would cut off on its
     /// thread.
@@ -760,7 +753,7 @@ impl Shell {
     // ---- what the pane shows --------------------------------------------
 
     /// The form drawn from what is held: the choices, the hint, and the
-    /// sentence that says what Send will do (`Update-ChatConsolePreview`).
+    /// sentence that says what Send will do.
     pub(super) fn compose_now(&self) {
         let is_new = self.ui.get_is_new();
         let (when, mode, model) = {
@@ -813,8 +806,7 @@ impl Shell {
         c.warn = warn;
     }
 
-    /// What Send will do, and whether it is a warning
-    /// (`Update-ChatConsolePreview`).
+    /// What Send will do, and whether it is a warning.
     fn preview_now(&self, when: &str) -> (String, bool) {
         let plan = convert_from_when(when, &self.ui.get_when(), Local::now().naive_local());
         let provider = "claude";
@@ -958,7 +950,7 @@ mod tests {
                 .unwrap()
                 .contains("without asking")
         );
-        // PowerShell's switch and -in ignore case
+        // the mode's case is ignored
         assert_eq!(mode_hint("DEFAULT"), mode_hint("manual"));
         assert!(mode_hint("default").unwrap().contains("denied unattended"));
         assert_eq!(mode_hint("acceptEdits"), None);

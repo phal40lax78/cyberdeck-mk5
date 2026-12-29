@@ -1,0 +1,1902 @@
+{
+  "frozen": "1.6.48",
+  "about": "a typed target's chat: Resolve-ChatqTarget: native/overlay/cli/src/cmd/resolve.rs (tests/vectors/cli-resolve.ps1)",
+  "cases": [
+    {
+      "name": "target 1",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "facade11",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "facade11-0000"
+    },
+    {
+      "name": "target 2",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "facade",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "'facade' starts 2 chat ids - type more of it"
+    },
+    {
+      "name": "target 3",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "fac",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "aaaa0002"
+    },
+    {
+      "name": "target 4",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "beef0001",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "beef0001"
+    },
+    {
+      "name": "target 5",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "Fix the brownout",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "facade11-0000"
+    },
+    {
+      "name": "target 6",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "\"brownout\"",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "facade22-0000"
+    },
+    {
+      "name": "target 7",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "boot brownout",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "facade22-0000"
+    },
+    {
+      "name": "target 8",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "A very long title the index has clipped to sixty",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "beef0001"
+    },
+    {
+      "name": "target 9",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "radar",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "aaaa0001"
+    },
+    {
+      "name": "target 10",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "\u110f\u1161\u1103\u1173 \u1105\u1175\u1103\u1165\u1105\u1173\u11af \u1100\u1169\u110e\u1167",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "cafe0001"
+    },
+    {
+      "name": "target 11",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "copilot only",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "'copilot only words' is a Copilot Chat session of VS Code - only a chat started in Copilot CLI can be resumed, so nothing can deliver a prompt to it. Type more of the title to pick a Claude, Codex, Antigravity or Copilot CLI chat."
+    },
+    {
+      "name": "target 12",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "gemini only",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "dddd0001"
+    },
+    {
+      "name": "target 13",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "deploy script",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "eeee0001"
+    },
+    {
+      "name": "target 14",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "nothing at all like it",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "aaaa0001"
+    },
+    {
+      "name": "target 15",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": " ",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "no target given"
+    },
+    {
+      "name": "target 16",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "target": "the page",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "aaaa0002"
+    },
+    {
+      "name": "no project: a miss is refused",
+      "input": {
+        "cwd": "D:\\nowhere",
+        "target": "zzz",
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "no chat title matches 'zzz', and this folder is not a project - cd into the project, type more of the title, or add -AllProjects to guess across all of them"
+    },
+    {
+      "name": "no project, -AllProjects guesses",
+      "input": {
+        "cwd": "D:\\nowhere",
+        "target": "zzz",
+        "allProjects": true,
+        "chats": [
+          {
+            "at": "r/old.jsonl",
+            "provider": "claude",
+            "id": "facade11-0000",
+            "group": "D--work-app",
+            "title": "Fix the brownout",
+            "ago": 500000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/new.jsonl",
+            "provider": "claude",
+            "id": "facade22-0000",
+            "group": "D--work-app",
+            "title": "Brownout on boot, again",
+            "ago": 100000,
+            "mtimeAgo": 3600,
+            "first": ["the board resets"]
+          },
+          {
+            "at": "r/long.jsonl",
+            "provider": "claude",
+            "id": "beef0001",
+            "group": "D--work-app",
+            "title": "A very long title the index has clipped...",
+            "ago": 200000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/near1.jsonl",
+            "provider": "claude",
+            "id": "aaaa0001",
+            "group": "D--work-app",
+            "title": "radar range test",
+            "ago": 1000,
+            "mtimeAgo": 3600,
+            "first": ["measure the distance"],
+            "last": ["log the echo"]
+          },
+          {
+            "at": "r/near2.jsonl",
+            "provider": "claude",
+            "id": "aaaa0002",
+            "group": "D--work-app",
+            "title": "radar page layout",
+            "ago": 2000,
+            "mtimeAgo": 3600,
+            "first": ["css for the page"],
+            "last": ["move the header"]
+          },
+          {
+            "at": "r/hangul.jsonl",
+            "provider": "claude",
+            "id": "cafe0001",
+            "group": "D--work-app",
+            "title": "\uce74\ub4dc \ub9ac\ub354\ub97c \uace0\uccd0",
+            "ago": 300000,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/copilot.jsonl",
+            "provider": "copilot",
+            "id": "c0c00001",
+            "group": "app",
+            "title": "copilot only words",
+            "ago": 50,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/gemini.jsonl",
+            "provider": "gemini",
+            "id": "dddd0001",
+            "group": "app",
+            "title": "gemini only words",
+            "ago": 60,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/other.jsonl",
+            "provider": "claude",
+            "id": "eeee0001",
+            "group": "D--other",
+            "title": "Elsewhere: the deploy script",
+            "ago": 70,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "r/empty.jsonl",
+            "provider": "claude",
+            "id": "eeee0002",
+            "group": "D--work-app",
+            "title": "(empty)",
+            "ago": 1,
+            "mtimeAgo": 3600
+          }
+        ]
+      },
+      "expect": "eeee0001"
+    },
+    {
+      "name": "no chats",
+      "input": {"cwd": "D:\\work\\app", "target": "x", "chats": []},
+      "expect": "no chats found on this machine"
+    }
+  ]
+}

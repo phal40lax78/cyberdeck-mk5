@@ -1,7 +1,5 @@
-//! What each chat said last: ports [Update-ChatOverlayText](src/overlay-data.ps1),
-//! [Find-ChatOverlayTranscript](src/overlay-data.ps1),
-//! [Find-ChatTranscriptPath](src/live-chats.ps1), [Get-ChatSlug](src/core.ps1)
-//! and the text part of [Invoke-ChatOverlayCycle](src/overlay-data.ps1)
+//! What each chat said last: the chat's text, its transcript found by path
+//! and slug, and the text part of the cycle
 //! (the read order, the 250 ms slice, the tabs' texts, the prune).
 //! Vector: native/vectors/overlay-text.json.
 
@@ -23,8 +21,8 @@ pub use chatq_core::live::transcript::{
     find_chat_transcript_path, find_transcript, find_transcript_in, slug, slug_in,
 };
 
-/// The first real prompt of a chat nothing has titled: Read-ChatChunk
-/// 262144, Get-ChatJsonLines 4, Read-ClaudePrompt.
+/// The first real prompt of a chat nothing has titled: a 262144 chunk, 4
+/// user lines of it, the first that is a typed prompt.
 pub fn first_prompt(path: &Path, fl: Flavour) -> Option<String> {
     first_prompt_in(path, fl, Zone::Local)
 }
@@ -37,7 +35,7 @@ pub fn first_prompt_in(path: &Path, fl: Flavour, zone: Zone) -> Option<String> {
         .find_map(|l| tail::read_claude_prompt_in(l, fl, zone).filter(|t| !t.is_empty()))
 }
 
-/// The chat Update-ChatOverlayText is given: a registry entry's
+/// The chat [update_text] is given: a registry entry's
 /// SessionId, Cwd and Status, or a tab's (no Status).
 #[derive(Clone, Copy, Debug)]
 pub struct Open<'a> {
@@ -67,7 +65,7 @@ fn truthy_str(s: &Option<String>) -> bool {
     s.as_deref().is_some_and(|x| !x.is_empty())
 }
 
-/// Update-ChatOverlayText for one chat. Err is the message of a read that
+/// The text of one chat brought up to date. Err is the message of a read that
 /// failed; the cycle says it as `transcript: <msg>`.
 pub fn update_text(
     st: &mut TextState,

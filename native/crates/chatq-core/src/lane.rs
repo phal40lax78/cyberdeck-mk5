@@ -1,14 +1,12 @@
-//! The lane's gate, before a job runs: Confirm-ChatqAllowed and the outage,
-//! login and reminder code it calls ([src/watcher.ps1](src/watcher.ps1)),
-//! with the status-page read of Get-ChatqClaudeStatus
-//! ([src/queue.ps1](src/queue.ps1)). Pure: no I/O and no step. What starts a
-//! process, reads a file or the page, or writes watcher.log is a [LaneIo];
-//! the alerts the gate meets are returned in the [Verdict], for the caller
-//! to send.
+//! The lane's gate, before a job runs: whether it may run now, with the
+//! outage, login and reminder code that decides it and the status-page read.
+//! Pure: no I/O and no step. What starts a process, reads a file or the page,
+//! or writes watcher.log is a [LaneIo]; the alerts the gate meets are returned
+//! in the [Verdict], for the caller to send.
 //! Vector: native/vectors/lane.json.
 //!
-//! Where PowerShell's gate throws (a probe or a block reader that cannot
-//! run), `gate` says [Gate::Failed], and the loop fails the job through
+//! Where the gate cannot go on (a probe or a block reader that cannot run),
+//! `gate` says [Gate::Failed], and the loop fails the job through
 //! `pick_failed`.
 
 use crate::culture::Culture;
@@ -23,39 +21,36 @@ use serde_json::Value;
 /// `$script:ChatqDot`
 const DOT: &str = "\u{00B7}";
 
-/// Confirm-ChatqAllowed: a probe is reused for 3 minutes, compared as
-/// `TotalMinutes -lt 3`.
+/// A probe is reused for 3 minutes, compared as minutes `< 3`.
 pub const REUSE: Duration = Duration::minutes(3);
-/// Confirm-ChatqAllowed: a limit with no end anywhere is waited 15 minutes.
+/// A limit with no end anywhere is waited 15 minutes.
 pub const LIMIT_FALLBACK: Duration = Duration::minutes(15);
-/// Confirm-ChatqAllowed: a failed probe blocks the lane 5 minutes times
-/// `min(n, FAIL_CAP)`.
+/// A failed probe blocks the lane 5 minutes times `min(n, FAIL_CAP)`.
 pub const FAIL_STEP: Duration = Duration::minutes(5);
-/// Confirm-ChatqAllowed: the cap of that count.
+/// The cap of that count.
 pub const FAIL_CAP: i64 = 6;
-/// Confirm-ChatqAllowed: the failed probe that sends the alert.
+/// The failed probe that sends the alert.
 pub const FAIL_ALERT_AT: i64 = 3;
-/// Enter-ChatqOutage: the minutes to the next probe, by the attempt (the
-/// last one repeats).
+/// The outage: the minutes to the next probe, by the attempt (the last one
+/// repeats).
 pub const OUTAGE_STEPS: [i64; 5] = [1, 2, 5, 10, 15];
-/// Test-ChatqOutageOver: the page is read again after 60 s.
+/// Is the outage over: the page is read again after 60 s.
 pub const STATUS_EVERY: Duration = Duration::seconds(60);
-/// Test-ChatqOutageOver: a probe is due 15 minutes after the last one, in
-/// case the page lags (`>=`).
+/// Is the outage over: a probe is due 15 minutes after the last one, in case
+/// the page lags (`>=`).
 pub const PAGE_LAG: Duration = Duration::minutes(15);
-/// Send-ChatqOutageReminder: one more word after 6 hours (`TotalHours -lt 6`
-/// is not yet).
+/// The outage's reminder: one more word after 6 hours (under 6 is not yet).
 pub const REMIND_AFTER: Duration = Duration::hours(6);
-/// Block-ChatqLogin: the account is looked at again after 15 minutes.
+/// A login block: the account is looked at again after 15 minutes.
 pub const LOGIN_WAIT: Duration = Duration::minutes(15);
-/// Get-ChatqClaudeStatus: `-TimeoutSec 15`
+/// The status page's read: a 15 s timeout
 pub const STATUS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
-/// `$script:ChatqStatusUrl`
+/// The status page read.
 pub const STATUS_URL: &str = "https://status.claude.com/api/v2/components.json";
-/// `$script:ChatqStatusComponent`: else the first `Claude API*`.
+/// The component read: else the first `Claude API*`.
 pub const STATUS_COMPONENT: &str = "Claude Code";
 
-/// An alert the caller sends, as Send-ChatqAlert takes it.
+/// An alert the caller sends, as the alert sender takes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Alert {
     pub event: &'static str,
@@ -90,7 +85,7 @@ pub enum Page {
     /// The component's status, `""` for a component with none.
     Status(String),
     /// No page, no component, or no answer, a connect the system refused
-    /// chatqd too: PowerShell's `$null`.
+    /// chatqd too.
     NoAnswer,
 }
 
@@ -100,19 +95,19 @@ pub trait LaneIo {
     fn culture(&self) -> &Culture;
     fn zone(&self) -> Zone;
     fn flavour(&self) -> Flavour;
-    /// Invoke-ChatqProbe, native. Err: where PowerShell's probe throws.
+    /// The probe. Err: where it cannot run.
     fn probe(&mut self, job: &Value) -> Result<Probe, String>;
-    /// Get-ChatqCodexBlock or Get-ChatqClaudeBlock of the job's home: its
-    /// `Until`. Err: where the PowerShell reader throws.
+    /// The Codex or Claude block reader over the job's home: its `Until`. Err:
+    /// where the reader fails.
     fn block(&mut self, job: &Value) -> Result<Option<Instant>, String>;
-    /// Get-ChatqClaudeStatus.
+    /// The status page's answer.
     fn status(&mut self) -> Page;
     /// One line for watcher.log.
     fn log(&mut self, line: &str);
     /// Whether runs may overlap in this world, which is when a run's end
     /// meets the lane rule ([put_block], [enter_outage]).
-    /// PowerShell's watcher runs one at a time and has no such rule,
-    /// so the worlds of its vectors say no: only chatqd's says yes.
+    /// The frozen vectors' watcher ran one at a time and had no such rule, so
+    /// their worlds say no: only chatqd's says yes.
     fn runs_overlap(&self) -> bool {
         false
     }
@@ -211,10 +206,9 @@ fn held(alerts: Vec<Alert>) -> Verdict {
 
 // --- the gate ---------------------------------------------------------------
 
-/// Confirm-ChatqAllowed after its auto-outage calls
-/// ([crate::autooutage::check]): the lane's verdict for `job`, and the
-/// alerts the caller sends. The reuse window, the outage, the probe and
-/// what it found.
+/// The lane's verdict for `job`, after the auto-outage calls
+/// ([crate::autooutage::check]), and the alerts the caller sends. The reuse
+/// window, the outage, the probe and what it found.
 pub fn gate(io: &mut dyn LaneIo, w: &mut WatchState, job: &Value) -> Verdict {
     let lane = gates::lane(job);
     let key = format!("{lane}|{}", probe::run_model(job));
@@ -373,15 +367,15 @@ pub fn gate(io: &mut dyn LaneIo, w: &mut WatchState, job: &Value) -> Verdict {
 
 // --- the outage -------------------------------------------------------------
 
-/// Enter-ChatqOutage: a 529 or another 5xx, the
-/// server's trouble. A page that cannot be read reads as no answer. Public for the post-run's `overloaded` row,
-/// which enters it with the run's reason.
+/// Into an outage: a 529 or another 5xx, the server's trouble. A page that
+/// cannot be read reads as no answer. Public for the post-run's `overloaded`
+/// row, which enters it with the run's reason.
 ///
 /// `run_start` is the start of the run whose end this is, None for a probe.
 /// Where runs overlap, an outage the lane already holds that a probe or a
 /// run's end stepped since then is the same fact this run met: it is left as
-/// it is, no second step of the backoff. An
-/// outage only an auto job guessed is not that fact, and goes on as always.
+/// it is, no second step of the backoff. An outage only an auto job guessed
+/// is not that fact, and goes on as always.
 pub fn enter_outage(
     io: &mut dyn LaneIo,
     w: &mut WatchState,
@@ -460,7 +454,7 @@ pub fn enter_outage(
     remind(io, w, &lane, job, alerts);
 }
 
-/// Send-ChatqOutageReminder: one more word after six hours.
+/// The outage's reminder: one more word after six hours.
 fn remind(
     io: &mut dyn LaneIo,
     w: &mut WatchState,
@@ -494,7 +488,7 @@ fn remind(
     });
 }
 
-/// Test-ChatqOutageOver: worth a probe yet?
+/// Is the outage over, or worth a probe yet?
 fn outage_over(
     io: &mut dyn LaneIo,
     w: &mut WatchState,
@@ -578,10 +572,10 @@ pub fn put_block(
     held
 }
 
-/// Block-ChatqLogin: the account waits, not each job: one alert, and it is
+/// A login block: the account waits, not each job: one alert, and it is
 /// looked at again after 15 minutes. Public for the post-run's `auth` row.
-/// A block the lane holds that lasts longer stays
-/// ([put_block]); the one login alert still goes.
+/// A block the lane holds that lasts longer stays ([put_block]); the one
+/// login alert still goes.
 pub fn block_login(
     io: &mut dyn LaneIo,
     w: &mut WatchState,
@@ -632,11 +626,10 @@ pub fn block_login(
 
 // --- the status page --------------------------------------------------------
 
-/// Get-ChatqClaudeStatus on the page's bytes, a file or a body, read as
-/// `fl`'s ConvertFrom-Json reads it: the status of the first component
-/// named `Claude Code`, else of the first named `Claude API*` (both
-/// case-blind), as a string. No parse, no components or no such component
-/// is [Page::NoAnswer].
+/// The status page's bytes, a file or a body, read as `fl`'s ConvertFrom-Json
+/// reads them: the status of the first component named `Claude Code`, else of
+/// the first named `Claude API*` (both case-blind), as a string. No parse, no
+/// components or no such component is [Page::NoAnswer].
 pub fn parse_status(bytes: &[u8], fl: Flavour) -> Page {
     let read = json::parse_tolerant_in(bytes, fl);
     let Some(doc) = read.value else {
@@ -956,6 +949,19 @@ mod tests {
     }
 
     #[test]
+    fn a_signed_out_antigravity_job_is_told_to_sign_in_to_agy() {
+        let mut io = side_by_side();
+        let mut w = WatchState::default();
+        let job = json!({"id": "j8", "seq": 8, "title": "chat 8", "provider": "antigravity"});
+        let mut alerts = Vec::new();
+        block_login(&mut io, &mut w, &job, None, None, &mut alerts);
+        assert_eq!(alerts.len(), 1);
+        let text = &alerts[0].text;
+        assert!(text.contains("run sign in to Antigravity (agy),"), "{text}");
+        assert!(!text.contains("/login"), "{text}");
+    }
+
+    #[test]
     fn a_login_failure_replaces_a_block_that_ends_sooner_or_has_passed() {
         for held in [5, -5] {
             let mut io = side_by_side();
@@ -1081,5 +1087,26 @@ mod tests {
         assert_eq!(o.attempts, 2);
         assert!(o.auto_job.is_none(), "now a probe's fact");
         assert_eq!(alerts.len(), 1, "its alert goes once");
+    }
+
+    /// The status page as captured: the incident, all well, and only
+    /// claude.ai down.
+    #[test]
+    fn the_captured_status_pages_read_as_claude_codes_status() {
+        for (name, want) in [
+            ("claude-summary-incident", "partial_outage"),
+            ("claude-summary-ok", "operational"),
+            ("claude-summary-claudeai-only", "operational"),
+        ] {
+            let bytes = std::fs::read(format!(
+                "{}/../../../tests/fixtures/status/{name}.json",
+                env!("CARGO_MANIFEST_DIR")
+            ))
+            .unwrap();
+            match parse_status(&bytes, Flavour::Desktop) {
+                Page::Status(s) => assert_eq!(s, want, "{name}"),
+                Page::NoAnswer => panic!("{name}: no answer"),
+            }
+        }
     }
 }

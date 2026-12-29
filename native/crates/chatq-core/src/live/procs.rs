@@ -1,10 +1,7 @@
-//! The process table: ports `ChatProcTable` / [Get-ChatProcessTable](src/overlay-data.ps1)
-//! (Toolhelp32 plus `GetProcessTimes`), and what `Get-Process -Name
-//! claude*,node*` and `Get-Process -Id` answer in
-//! [Invoke-ChatOverlayCycle](src/overlay-data.ps1), [Read-ChatHostFiles](src/chatrm.ps1)
-//! and [Get-ChatqEntryStart](src/live-chats.ps1); plus [alive] and
-//! [kill_tree], which [Stop-ChatIdleProcess](src/live-chats.ps1) and
-//! [Stop-ChatqTree](src/queue.ps1) are. Moved from the overlay collector's
+//! The process table (Toolhelp32 plus `GetProcessTimes`), with what the
+//! overlay's cycle, the host files' read and an entry's start ask of it; plus
+//! [alive] and [kill_tree], which end a chat's idle process or a run's tree.
+//! Moved from the overlay collector's
 //! `sys::procs`, which re-exports it.
 //!
 //! A process is opened for `PROCESS_QUERY_LIMITED_INFORMATION` alone, and
@@ -18,8 +15,7 @@
 use super::types::Proc;
 
 /// How far up from a claude or node process [table] reads starts: one more
-/// than the five hops [Get-ChatOverlayProcessChain](src/overlay-data.ps1)
-/// walks.
+/// than the five hops the overlay's process chain walks.
 pub const ANCESTORS: usize = 6;
 
 /// Every process: pid, parent, image name with `.exe` cut (case-blind) and
@@ -83,7 +79,7 @@ pub fn strip_exe(name: &str) -> &str {
     }
 }
 
-/// [Test-ChatCodexSidebarProc](src/codex-appserver.ps1): an extension's
+/// Codex's side bar test: an extension's
 /// app-server runs - a process named `codex` whose parent is `Code` or
 /// `Code - Insiders`, names case-blind. No command line is read.
 pub fn codex_sidebar_of(list: &[Proc]) -> bool {
@@ -327,11 +323,11 @@ pub fn alive(pid: u32) -> bool {
     snapshot().is_some_and(|list| list.iter().any(|p| p.pid == pid))
 }
 
-/// [Stop-ChatqTree](src/queue.ps1) on Windows: `taskkill.exe /PID n /T /F`,
+/// Windows' tree kill: `taskkill.exe /PID n /T /F`,
 /// the CLI's own children (shells, MCP servers) taken with it. By absolute
 /// path under `%SystemRoot%`, since the exe may run from an extension's
 /// payload folder and PATH is not searched; no console window. True when it
-/// exited 0. PowerShell ignores taskkill's result; a caller here that must
+/// exited 0. A caller here that must
 /// not say "ended" for a live process checks [alive] after a false.
 #[cfg(windows)]
 pub fn kill_tree(pid: u32) -> bool {

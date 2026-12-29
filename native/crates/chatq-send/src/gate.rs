@@ -1,5 +1,5 @@
-//! Test-ChatqPhoneEvent, Test-ChatqUserPresent and the other gates in front
-//! of the channels (spec 4.3).
+//! Which events reach the phone, whether the user is at the PC and the other
+//! gates in front of the channels (spec 4.3).
 
 use chatq_core::fsx::read_json;
 use chatq_core::json::{eq_true, get, ieq, ps_return, truthy};
@@ -8,18 +8,17 @@ use chatq_core::time::Flavour;
 use serde_json::Value;
 use std::path::Path;
 
-/// [Test-ChatqPhoneEvent](src/phone.ps1), chatq-core's.
+/// Whether an event reaches the phone, chatq-core's.
 pub use chatq_core::gates::phone_event;
 
-/// [Test-ChatqPhoneWhilePresent](src/alerts.ps1).
+/// Whether the phone is alerted while the user is present.
 pub use chatq_core::phonesetup::while_present as phone_while_present;
 
-/// [Test-ChatqUserPresent](src/alerts.ps1): at the PC now. `phoneWhilePresent`
+/// At the PC now. `phoneWhilePresent`
 /// is never present; `quietMinutes` (5 unset) of 0 or less turns the check
 /// off; else present when `idle`, the seconds since the last input, is known
-/// and below `quietMinutes * 60`. A `quietMinutes` that is no number makes
-/// PowerShell's `[double]` cast throw out of Send-ChatqAlert; the port, which
-/// never throws, reads it as not present, so the alert reaches the phone.
+/// and below `quietMinutes * 60`. A `quietMinutes` that is no number reads
+/// as not present, so the alert reaches the phone.
 pub fn user_present(cfg: &Value, idle: Option<f64>) -> bool {
     if phone_while_present(cfg) {
         return false;
@@ -33,13 +32,13 @@ pub fn user_present(cfg: &Value, idle: Option<f64>) -> bool {
     idle.is_some_and(|s| s < m * 60.0)
 }
 
-/// [Test-ChatqCommandLinks](src/alerts.ps1): `command` is set and
+/// `command` is set and
 /// `commandLinks` is `$true`, so the command is a phone channel.
 pub fn command_links(cfg: &Value) -> bool {
     truthy(get(Some(cfg), "command")) && eq_true(get(Some(cfg), "commandLinks"))
 }
 
-/// [Test-ChatqPhoneButtons](src/alerts.ps1): on unless `phoneButtons` is
+/// On unless `phoneButtons` is
 /// `false` (`-eq $false`: the value converts to a bool).
 pub fn phone_buttons(cfg: &Value) -> bool {
     not_false(get(Some(cfg), "phoneButtons"))
@@ -68,7 +67,7 @@ const CHARACTER_VIEW_MS: i64 = 10_000;
 /// `[int64]` of the `at` a JSON read holds; 0 for a missing one (PowerShell's
 /// `[int64]$null`) and for one that is no number, where PowerShell would
 /// throw. A value outside the `i64` range (or NaN) is the same case:
-/// PowerShell's `[int64]` throws out of `Send-ChatqAlert`; here it reads as 0,
+/// it reads as 0,
 /// "long ago", so the toast shows instead of a saturated `i64::MAX` reading
 /// as a future write that suppresses it.
 fn at_ms(v: Option<&Value>) -> i64 {
@@ -84,7 +83,7 @@ fn at_ms(v: Option<&Value>) -> i64 {
         .map_or(0, |f| f as i64)
 }
 
-/// [Test-ChatqCharacterView](src/alerts.ps1) over what `overlay-ui.json`
+/// Whether the character view is up, by what `overlay-ui.json`
 /// held: `hud` is `$true` and `at` is within 10 s of `now_ms`. That view
 /// shows no Windows popups.
 pub fn character_view(ui: Option<&Value>, now_ms: i64) -> bool {
@@ -98,7 +97,7 @@ pub fn character_view(ui: Option<&Value>, now_ms: i64) -> bool {
 }
 
 /// [character_view] over the overlay-ui.json at `file`, read as
-/// `Read-ChatqJson` does; a missing file is no view.
+/// the data files are read; a missing file is no view.
 pub fn character_view_file(file: &Path, now_ms: i64, fl: Flavour) -> bool {
     let ui = ps_return(read_json(file, fl), fl);
     character_view(ui.as_ref(), now_ms)
@@ -221,11 +220,18 @@ mod tests {
     fn the_character_view_file_is_read_from_data() {
         let dir = std::env::temp_dir().join(format!("chatq-send-gate-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
+        // removed however the test ends
+        struct Gone<'a>(&'a std::path::Path);
+        impl Drop for Gone<'_> {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(self.0);
+            }
+        }
+        let _gone = Gone(&dir);
         let ui = dir.join("overlay-ui.json");
         assert!(!character_view_file(&ui, 5, Flavour::Desktop));
         std::fs::write(&ui, r#"{"hud":true,"at":1000}"#).unwrap();
         assert!(character_view_file(&ui, 5000, Flavour::Desktop));
         assert!(!character_view_file(&ui, 11_000, Flavour::Core));
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

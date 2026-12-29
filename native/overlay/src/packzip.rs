@@ -797,7 +797,7 @@ pub fn import(
         _ => return Err(load_fail("skin.json: id must be [a-z0-9-]+")),
     };
     if id == skin::DEFAULT {
-        return Err(help("This pack has the built-in Default's id. To start a pack of your own, export Default as a new pack (Settings > Skin > Export pack in the overlay, or \"Skin pack: export as a .zip...\" in VS Code).".into()));
+        return Err(help("This pack has the built-in skin's id. To start a pack of your own, export Sparky as a new pack (Settings > Skin > Export pack in the overlay, or \"Skin pack: export as a .zip...\" in VS Code).".into()));
     }
     if id.len() > MAX_ID {
         return Err(help(format!(
@@ -2078,7 +2078,7 @@ mod tests {
                 id: "hello-world".into(),
                 name: "Hello World".into(),
                 version: "0.1.0".into(),
-                files: 20,
+                files: 22,
                 starter: true
             }
         );
@@ -2106,7 +2106,7 @@ mod tests {
         let root = scratch("noskins");
         assert!(!root.join("skins").exists());
         let out = export(&root, "default", &root.join("x.zip")).unwrap();
-        assert_eq!((out.id.as_str(), out.files), ("x", 20));
+        assert_eq!((out.id.as_str(), out.files), ("x", 22));
         assert!(root.join("skins").is_dir() && root.join("x.zip").is_file());
     }
 

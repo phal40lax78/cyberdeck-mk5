@@ -228,10 +228,12 @@ function New-ScenePack {
     $t = [IO.File]::ReadAllText($lines, $enc)
     $want = '{waiting} chats are waiting.'
     if ($t.IndexOf($want) -lt 0) { throw 'the default skin no longer has its poke line' }
-    [IO.File]::WriteAllText($lines, $t.Replace($want, 'Alpha part one.\nBeta part two.'), $enc)
+    # the pool's other lines go: which one is drawn is chance
+    $t = [regex]::Replace($t, '"' + [regex]::Escape($want) + '"[^\]]*', '"Alpha part one.\nBeta part two."')
+    [IO.File]::WriteAllText($lines, $t, $enc)
     $skin = Join-Path $dst 'skin.json'
     $s = [IO.File]::ReadAllText($skin, $enc)
-    $s = $s.Replace('"id": "default"', '"id": "twoturn"').Replace('"name": "Default"', '"name": "Two turns"')
+    $s = $s.Replace('"id": "default"', '"id": "twoturn"').Replace('"name": "Sparky"', '"name": "Two turns"')
     [IO.File]::WriteAllText($skin, $s, $enc)
 }
 

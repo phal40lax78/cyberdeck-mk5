@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "the panel's opened verb as the headless host carries it out (Invoke-ChatOverlayPanelVerb): the row found (Find-ChatOverlayRow), the unread dot cleared, the tray's words as a balloon (Get-ChatOverlayOpenBalloon, Get-ChatOverlayRaisePlan) and the said marker (Get-ChatOverlayOpenSay) as events; a host started at 1000, now 2026-10-29T03:00:00Z",
   "cases": [
     {

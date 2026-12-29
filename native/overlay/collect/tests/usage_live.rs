@@ -1,4 +1,4 @@
-//! native/vectors/overlay-usage-live.json (tests/vectors/overlay-usage-live.ps1):
+//! native/vectors/overlay-usage-live.json:
 //! usage's asks (src/host/usage.rs) against Update-ChatOverlayUsage driven
 //! through its fetch seams, under both flavours. Each pass's asks are
 //! answered at once with the pass's scripted answers, as the seams answer

@@ -108,6 +108,7 @@ bool talkBegin() {
 }
 
 bool lineOn() { return g_state == Line::Shown; }
+bool lineComes() { return g_state != Line::None; }
 
 void drawLine(lv_layer_t* l) {
   if (lineOn()) boxDraw(l, *g_lineBox);
@@ -121,6 +122,7 @@ void lineStop(const char* how) {
 
 void lineTap(uint32_t downAt) {
   if (static_cast<int32_t>(downAt - g_boxAt) < 0) return;  // it was for the box before
+  if (boxTypes(*g_lineBox)) return boxHurry(*g_lineBox);  // talkTick() draws it
   if (g_box + 1 >= g_line->boxCount) return lineStop("dismissed");
   g_box++;
   boxTurn(false);
@@ -156,7 +158,7 @@ void talkTick() {
   if (g_state == Line::New) {
     if (ui::dark()) {
       if (age >= static_cast<int32_t>(kDarkKeepMs)) lineStop("done");
-    } else if (g.page != Page::Main || bannerOn()) {
+    } else if (g.page != Page::Main || bannerOn() || taking()) {
       lineStop("done");
     } else {
       sayStop();
@@ -164,7 +166,7 @@ void talkTick() {
       g_box = 0;
       boxTurn(true);
     }
-  } else if (ui::dark()) {
+  } else if (ui::dark() || taking()) {
     lineStop("done");
   } else if (g_box + 1 < g_line->boxCount && g.ms - g_boxAt >= boxMs(g_line->box[g_box])) {
     g_box++;
@@ -238,7 +240,7 @@ bool menuTap(float x, float y, uint32_t downAt) {
   }
   const bool words = *t.text;
   if (y < (words || t.rowCount ? g_menuBox->top : kBlankTop)) return true;  // the character
-  if (t.rowCount && !boxRowsUp(*g_menuBox)) boxHurry(*g_menuBox);  // as a click on the PC's box
+  if (t.rowCount ? !boxRowsUp(*g_menuBox) : boxTypes(*g_menuBox)) boxHurry(*g_menuBox);  // as a click on the PC's box
   else if (words && y < g_menuBox->top + g_menuBox->plateH - g_menuBox->scroll) tell("next", t.n);
   return false;
 }

@@ -205,7 +205,7 @@ pub fn main(data: String) -> i32 {
     };
     // The link runs on a thread, and this one watches for the stop. A stop
     // that lands in a name lookup, a dial or a handshake can take up to
-    // resolve + connect + deadline (7 s; 12 s with the forwarded_deadline of a
+    // resolve + connect + deadline (10 s; 15 s with the forwarded_deadline of a
     // handshake through another computer, 10 s with the ssh_deadline of one
     // through its SSH), past the 5 s the host waits
     // (STOP_WAIT) before it kills this process; it would then die with

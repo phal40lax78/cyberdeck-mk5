@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Add-ChatIdleEnded (src/host-work.ps1): the text of data/idle-ended.json after a call, over the file and the process table the case gives; Windows PowerShell 5.1 and pwsh 7 write a kept note's dates in their own shapes",
   "cases": [
     {

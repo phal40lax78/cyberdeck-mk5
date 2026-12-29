@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The overlay's cut-off look: Get-ChatqLastTurn of one transcript, the claude Describe's title, Get-ChatqCutOffChats pass by pass (rows, reads, cache, errors), Get-ChatqCutKey and the 12-hour keep",
   "cases": [
     {

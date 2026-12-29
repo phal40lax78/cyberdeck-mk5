@@ -1,13 +1,11 @@
 //! The seal: AES, the down message, the permit card and the topic (spec 4.8).
 //!
 //! The PC to phone direction, which chatq-core's wire.rs (inbound, MAC only)
-//! never needed: [Protect-ChatqSealed](src/phone-down.ps1) and its callers,
+//! never needed: the sealing and its callers,
 //! with the openers the tests and the round trip need
-//! ([Unprotect-ChatqDownMessage](src/phone-down.ps1),
-//! [Unprotect-ChatqPermitCard](src/permit.ps1)). Vectors:
-//! native/vectors/send-seal.json; Rust to PowerShell and the page:
-//! tests/send_seal_out.rs with tests/send-seal-check.ps1 and
-//! tests/send-seal-page-check.js.
+//! (a down message's and a permit card's). Vectors:
+//! native/vectors/send-seal.json; Rust to the page: tests/send_seal_out.rs
+//! with tests/send-seal-page-check.js.
 
 use aes::Aes256;
 use cbc::cipher::block_padding::Pkcs7;
@@ -18,21 +16,21 @@ use chatq_core::wire::{
 };
 use serde_json::Value;
 
-/// The letters of [New-ChatqRandomName](src/phone.ps1): 32, so a byte's
+/// The letters of a random name: 32, so a byte's
 /// value mod 32 picks one without bias.
 const ABC: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
 
-/// What [Expand-ChatqBytes](src/phone-down.ps1) takes by default: 4 MB.
+/// What [expand] is given at most by default: 4 MB.
 pub const EXPAND_MAX: usize = 4 << 20;
 
-/// [Invoke-ChatqAes](src/phone.ps1) `-Encrypt`: AES-256-CBC with PKCS7.
+/// AES-256-CBC with PKCS7, encrypting.
 pub fn aes_encrypt(key: &[u8; 32], iv: &[u8; 16], data: &[u8]) -> Vec<u8> {
     cbc::Encryptor::<Aes256>::new_from_slices(key, iv)
         .expect("a 32-byte key and a 16-byte iv")
         .encrypt_padded_vec::<Pkcs7>(data)
 }
 
-/// [Invoke-ChatqAes](src/phone.ps1): AES-256-CBC with PKCS7, decrypting. Err
+/// AES-256-CBC with PKCS7, decrypting. Err
 /// is a ciphertext that is no whole blocks or whose padding is wrong.
 pub fn aes_decrypt(key: &[u8; 32], iv: &[u8; 16], data: &[u8]) -> Result<Vec<u8>, String> {
     cbc::Decryptor::<Aes256>::new_from_slices(key, iv)
@@ -48,7 +46,7 @@ pub fn sealed_id(s: &str) -> bool {
     s.len() == 10 && s.bytes().all(|b| matches!(b, b'a'..=b'z' | b'2'..=b'7'))
 }
 
-/// [Protect-ChatqSealed](src/phone-down.ps1): the head is the prefix, the
+/// The head is the prefix, the
 /// id, b64url(iv) and b64url(AES-CBC(enc, iv, data)), joined by dots; the
 /// seal is the head, a dot and b64url(HMAC(mac, head)), under one message's
 /// keys. The iv is the caller's (16 random bytes, or fixed for a vector).
@@ -59,23 +57,23 @@ pub fn seal(keys: &LabelKeys, prefix: &str, id: &str, data: &[u8], iv: &[u8; 16]
     format!("{head}.{}", b64url_encode(&mac))
 }
 
-/// [Compress-ChatqBytes](src/phone-down.ps1): raw Deflate, what the page's
+/// Raw Deflate, what the page's
 /// `DecompressionStream('deflate-raw')` reads. The bytes differ from .NET's
 /// (D6); only the round trip is compared.
 pub fn compress(bytes: &[u8]) -> Vec<u8> {
     miniz_oxide::deflate::compress_to_vec(bytes, 6)
 }
 
-/// [Expand-ChatqBytes](src/phone-down.ps1): raw Deflate opened, or None for
+/// Raw Deflate opened, or None for
 /// bytes that are not, or that would come to more than `max` (a few
 /// kilobytes can inflate to gigabytes).
 pub fn expand(bytes: &[u8], max: usize) -> Option<Vec<u8>> {
     miniz_oxide::inflate::decompress_to_vec_with_limit(bytes, max).ok()
 }
 
-/// [Protect-ChatqDownMessage](src/phone-down.ps1) `-Deflated`: bytes already
+/// Bytes already
 /// deflated, sealed as they are under `chatq-down:` and prefix `chatq3d`. Err
-/// is the function's throw: a key that is not 32 bytes, or a `did` that is
+/// is a throw's words: a key that is not 32 bytes, or a `did` that is
 /// not ten of `[a-z2-7]`.
 pub fn seal_down_deflated(
     d: &[u8],
@@ -93,13 +91,13 @@ pub fn seal_down_deflated(
     Ok(seal(&ks, "chatq3d", did, deflated, iv))
 }
 
-/// [Protect-ChatqDownMessage](src/phone-down.ps1) `-Payload`: the JSON's
+/// The JSON's
 /// UTF-8, deflated here, then [seal_down_deflated].
 pub fn seal_down(d: &[u8], did: &str, json: &str, iv: &[u8; 16]) -> Result<String, String> {
     seal_down_deflated(d, did, &compress(json.as_bytes()), iv)
 }
 
-/// [Protect-ChatqPermitCard](src/permit.ps1): the card's UTF-8 sealed under
+/// The card's UTF-8 sealed under
 /// `chatq-card:` and prefix `chatq1c`, not deflated. No check of its
 /// arguments, as there: its one caller made them.
 pub fn seal_card(d: &[u8], aid: &str, card: &str, iv: &[u8; 16]) -> String {
@@ -107,7 +105,7 @@ pub fn seal_card(d: &[u8], aid: &str, card: &str, iv: &[u8; 16]) -> String {
     seal(&ks, "chatq1c", aid, card.as_bytes(), iv)
 }
 
-/// [Get-ChatqDownTopic](src/phone-down.ps1): `chatq-` and 24 letters of
+/// `chatq-` and 24 letters of
 /// `HMAC(D, "chatq-down-topic")` mod 32, or None for a key that is not 32
 /// bytes.
 pub fn down_topic(d: &[u8]) -> Option<String> {
@@ -122,7 +120,7 @@ pub fn down_topic(d: &[u8]) -> Option<String> {
     Some(format!("chatq-{tail}"))
 }
 
-/// [Get-ChatqPickTag](src/phone-down.ps1): 8 letters of `HMAC(D,
+/// 8 letters of `HMAC(D,
 /// "chatq-pick:" + aid)` mod 32; None unless D is 32 bytes and the aid is
 /// ten of `[a-z2-7]`.
 pub fn pick_tag(d: &[u8], aid: &str) -> Option<String> {
@@ -141,7 +139,7 @@ pub fn pick_tag(d: &[u8], aid: &str) -> Option<String> {
 pub use chatq_core::random::random_name;
 
 /// The checks every sealed message is opened with, up to the plaintext, in
-/// [Open-ChatqSealed](src/phone-down.ps1)'s order: the parts and prefix, the
+/// this order: the parts and prefix, the
 /// id, the encoding, the key (`key32`: the down opener's own check, which
 /// the card's does not make), the MAC in constant time, then the cipher.
 fn open(
@@ -176,7 +174,7 @@ fn open(
     aes_decrypt(&ks.enc, &iv, &ct).map_err(|e| format!("could not be decrypted: {e}"))
 }
 
-/// [Unprotect-ChatqDownMessage](src/phone-down.ps1), for the tests and the
+/// For the tests and the
 /// round trip: the message trimmed, opened, inflated (`max` bytes at most),
 /// read as UTF-8 and as JSON whose `v` is 3 and `ref` its did. The JSON text,
 /// or the stage's error.
@@ -195,7 +193,7 @@ pub fn open_down(message: &str, d: &[u8], did: Option<&str>, max: usize) -> Resu
     Ok(json)
 }
 
-/// [Unprotect-ChatqPermitCard](src/permit.ps1): the card's JSON text, or
+/// The card's JSON text, or
 /// None for a card that does not open whole.
 pub fn open_card(card: &str, d: &[u8]) -> Option<String> {
     let plain = open(card, "chatq1c", "chatq-card:", d, None, false).ok()?;
@@ -209,6 +207,53 @@ mod tests {
     use super::*;
 
     const D: [u8; 32] = [7; 32];
+
+    /// Our deflate opened by someone else's inflaters, the page's among them:
+    /// a round trip cannot tell a dialect only this crate reads. Skipped with
+    /// no node on the PC.
+    #[test]
+    fn our_deflate_opens_in_nodes_inflaters() {
+        const JS: &str = "
+const fs = require('fs'), raw = fs.readFileSync(process.argv[1]);
+(async () => {
+  const want = require('zlib').inflateRawSync(raw);
+  const s = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const got = Buffer.from(await new Response(s).arrayBuffer());
+  if (!want.equals(got)) process.exit(3);
+  process.stdout.write(got);
+})();
+";
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-data/inflate");
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut x = 12345u32;
+        let noise: Vec<u8> = (0..200_000)
+            .map(|_| {
+                x = x.wrapping_mul(1_103_515_245).wrapping_add(12_345) % (1 << 31);
+                (x >> 16) as u8
+            })
+            .collect();
+        let sets = [
+            "\u{D55C}\u{AE00} answer \u{1F600} ".repeat(50).into_bytes(),
+            (0..1_048_576).map(|i| 65 + (i % 7) as u8).collect(),
+            noise,
+        ];
+        for (i, plain) in sets.iter().enumerate() {
+            let file = dir.join(format!("{i}.deflate"));
+            std::fs::write(&file, compress(plain)).unwrap();
+            let out = match std::process::Command::new("node")
+                .args(["-e", JS])
+                .arg(&file)
+                .output()
+            {
+                Ok(o) => o,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+                Err(e) => panic!("{e}"),
+            };
+            assert!(out.status.success(), "{i}: {out:?}");
+            assert_eq!(&out.stdout, plain, "set {i}");
+        }
+    }
 
     fn unhex(s: &str) -> Vec<u8> {
         (0..s.len())
@@ -278,7 +323,7 @@ mod tests {
         assert!(open_down(&m, &D, None, 5).is_err());
     }
 
-    /// Unprotect-ChatqDownMessage compares `[string]$o.v -ne '3'`, so any
+    /// The opener compares `[string]$o.v -ne '3'`, so any
     /// value that reads "3" passes, not only the number.
     #[test]
     fn the_version_is_compared_as_text() {
@@ -346,5 +391,19 @@ mod tests {
         assert_eq!(pick_tag(&D, "abcdefghi"), None);
         assert_eq!(pick_tag(&D[..31], "abcdefghij"), None);
         assert_eq!(pick_tag(&D, "ABCDEFGHIJ"), None);
+    }
+
+    /// tests/fixtures/down-vector.json, Node's crypto and zlib: opened here,
+    /// the JSON as written.
+    #[test]
+    fn the_node_made_down_message_opens_as_written() {
+        let v: Value =
+            serde_json::from_str(include_str!("../../../../tests/fixtures/down-vector.json"))
+                .unwrap();
+        let s = |k: &str| v[k].as_str().unwrap();
+        let d = b64url_decode(s("master")).unwrap();
+        let json = open_down(s("message"), &d, Some(s("did")), EXPAND_MAX).unwrap();
+        assert_eq!(json, s("payload"));
+        assert!(json.contains("yes, commit it \u{D55C}\u{AE00}"));
     }
 }

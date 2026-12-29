@@ -1,0 +1,1091 @@
+{
+  "frozen": "1.6.48",
+  "about": "chatfind: Find-ChatSessions' rows and the object made of each: native/overlay/cli/src/cmd/find.rs (tests/vectors/cli-find.ps1)",
+  "cases": [
+    {
+      "name": "the title or a kept prompt, in any case, in the rows' order",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "brownout",
+        "chats": [
+          {
+            "at": "a/one.jsonl",
+            "provider": "claude",
+            "id": "aonejsonl",
+            "group": "D--work-app",
+            "title": "Fix the Brownout on boot",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["why does it reset"],
+            "last": ["try a bigger cap"]
+          },
+          {
+            "at": "a/two.jsonl",
+            "provider": "claude",
+            "id": "atwojsonl",
+            "group": "D--work-app",
+            "title": "Another chat",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["the BROWNOUT again", "second"],
+            "last": ["the brownout again", "SECOND"],
+            "titled": "renamed"
+          },
+          {
+            "at": "a/three.jsonl",
+            "provider": "claude",
+            "id": "athreejsonl",
+            "group": "D--work-app",
+            "title": "Unrelated",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["hello"],
+            "last": ["a brownout at the end"],
+            "lines": ["{\"deep\":\"only in the file: Watchdog\"}"]
+          }
+        ]
+      },
+      "expect": [
+        [
+          "Fix the Brownout on boot",
+          "first prompt",
+          "claude",
+          "aonejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "why does it reset",
+          "try a bigger cap"
+        ],
+        [
+          "Another chat",
+          "renamed",
+          "claude",
+          "atwojsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "the BROWNOUT again\n          second",
+          "(same)"
+        ],
+        [
+          "Unrelated",
+          "first prompt",
+          "claude",
+          "athreejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "hello",
+          "a brownout at the end"
+        ]
+      ]
+    },
+    {
+      "name": "no match",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "nothing like it",
+        "chats": [
+          {
+            "at": "a/one.jsonl",
+            "provider": "claude",
+            "id": "aonejsonl",
+            "group": "D--work-app",
+            "title": "Fix the Brownout on boot",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["why does it reset"],
+            "last": ["try a bigger cap"]
+          },
+          {
+            "at": "a/two.jsonl",
+            "provider": "claude",
+            "id": "atwojsonl",
+            "group": "D--work-app",
+            "title": "Another chat",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["the BROWNOUT again", "second"],
+            "last": ["the brownout again", "SECOND"],
+            "titled": "renamed"
+          },
+          {
+            "at": "a/three.jsonl",
+            "provider": "claude",
+            "id": "athreejsonl",
+            "group": "D--work-app",
+            "title": "Unrelated",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["hello"],
+            "last": ["a brownout at the end"],
+            "lines": ["{\"deep\":\"only in the file: Watchdog\"}"]
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "deep: the file's lines, not the title",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "watchdog",
+        "deep": true,
+        "chats": [
+          {
+            "at": "a/one.jsonl",
+            "provider": "claude",
+            "id": "aonejsonl",
+            "group": "D--work-app",
+            "title": "Fix the Brownout on boot",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["why does it reset"],
+            "last": ["try a bigger cap"]
+          },
+          {
+            "at": "a/two.jsonl",
+            "provider": "claude",
+            "id": "atwojsonl",
+            "group": "D--work-app",
+            "title": "Another chat",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["the BROWNOUT again", "second"],
+            "last": ["the brownout again", "SECOND"],
+            "titled": "renamed"
+          },
+          {
+            "at": "a/three.jsonl",
+            "provider": "claude",
+            "id": "athreejsonl",
+            "group": "D--work-app",
+            "title": "Unrelated",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["hello"],
+            "last": ["a brownout at the end"],
+            "lines": ["{\"deep\":\"only in the file: Watchdog\"}"]
+          }
+        ]
+      },
+      "expect": [
+        [
+          "Unrelated",
+          "first prompt",
+          "claude",
+          "athreejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "hello",
+          "a brownout at the end"
+        ]
+      ]
+    },
+    {
+      "name": "deep: a title no file holds",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "unrelated",
+        "deep": true,
+        "chats": [
+          {
+            "at": "a/one.jsonl",
+            "provider": "claude",
+            "id": "aonejsonl",
+            "group": "D--work-app",
+            "title": "Fix the Brownout on boot",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["why does it reset"],
+            "last": ["try a bigger cap"]
+          },
+          {
+            "at": "a/two.jsonl",
+            "provider": "claude",
+            "id": "atwojsonl",
+            "group": "D--work-app",
+            "title": "Another chat",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["the BROWNOUT again", "second"],
+            "last": ["the brownout again", "SECOND"],
+            "titled": "renamed"
+          },
+          {
+            "at": "a/three.jsonl",
+            "provider": "claude",
+            "id": "athreejsonl",
+            "group": "D--work-app",
+            "title": "Unrelated",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["hello"],
+            "last": ["a brownout at the end"],
+            "lines": ["{\"deep\":\"only in the file: Watchdog\"}"]
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "the needle is a -like pattern",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "fix*boot",
+        "chats": [
+          {
+            "at": "a/one.jsonl",
+            "provider": "claude",
+            "id": "aonejsonl",
+            "group": "D--work-app",
+            "title": "Fix the Brownout on boot",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["why does it reset"],
+            "last": ["try a bigger cap"]
+          },
+          {
+            "at": "a/two.jsonl",
+            "provider": "claude",
+            "id": "atwojsonl",
+            "group": "D--work-app",
+            "title": "Another chat",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["the BROWNOUT again", "second"],
+            "last": ["the brownout again", "SECOND"],
+            "titled": "renamed"
+          },
+          {
+            "at": "a/three.jsonl",
+            "provider": "claude",
+            "id": "athreejsonl",
+            "group": "D--work-app",
+            "title": "Unrelated",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["hello"],
+            "last": ["a brownout at the end"],
+            "lines": ["{\"deep\":\"only in the file: Watchdog\"}"]
+          }
+        ]
+      },
+      "expect": [
+        [
+          "Fix the Brownout on boot",
+          "first prompt",
+          "claude",
+          "aonejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "why does it reset",
+          "try a bigger cap"
+        ]
+      ]
+    },
+    {
+      "name": "a class in the needle",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "boo[rt]",
+        "chats": [
+          {
+            "at": "a/one.jsonl",
+            "provider": "claude",
+            "id": "aonejsonl",
+            "group": "D--work-app",
+            "title": "Fix the Brownout on boot",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["why does it reset"],
+            "last": ["try a bigger cap"]
+          },
+          {
+            "at": "a/two.jsonl",
+            "provider": "claude",
+            "id": "atwojsonl",
+            "group": "D--work-app",
+            "title": "Another chat",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["the BROWNOUT again", "second"],
+            "last": ["the brownout again", "SECOND"],
+            "titled": "renamed"
+          },
+          {
+            "at": "a/three.jsonl",
+            "provider": "claude",
+            "id": "athreejsonl",
+            "group": "D--work-app",
+            "title": "Unrelated",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["hello"],
+            "last": ["a brownout at the end"],
+            "lines": ["{\"deep\":\"only in the file: Watchdog\"}"]
+          }
+        ]
+      },
+      "expect": [
+        [
+          "Fix the Brownout on boot",
+          "first prompt",
+          "claude",
+          "aonejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "why does it reset",
+          "try a bigger cap"
+        ]
+      ]
+    },
+    {
+      "name": "Hangul",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "\uc81c\ubaa9",
+        "chats": [
+          {
+            "at": "k/one.jsonl",
+            "provider": "claude",
+            "id": "konejsonl",
+            "group": "D--work-app",
+            "title": "\ud55c\uae00 \uc81c\ubaa9",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "first": ["\ud55c\uae00 \uc81c\ubaa9"]
+          }
+        ]
+      },
+      "expect": [
+        [
+          "\ud55c\uae00 \uc81c\ubaa9",
+          "first prompt",
+          "claude",
+          "konejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "\ud55c\uae00 \uc81c\ubaa9",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "a hidden chat and a file that is gone are left out",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "needle",
+        "chats": [
+          {
+            "at": "h/shown.jsonl",
+            "provider": "claude",
+            "id": "hshownjsonl",
+            "group": "D--work-app",
+            "title": "needle shown",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "h/hidden.jsonl",
+            "provider": "claude",
+            "id": "hhiddenjsonl",
+            "group": "D--work-app",
+            "title": "needle hidden",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "hidden": true
+          },
+          {
+            "at": "h/gone.jsonl",
+            "provider": "claude",
+            "id": "hgonejsonl",
+            "group": "D--work-app",
+            "title": "needle gone",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "gone": true
+          }
+        ]
+      },
+      "expect": [
+        [
+          "needle shown",
+          "first prompt",
+          "claude",
+          "hshownjsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ]
+      ]
+    },
+    {
+      "name": "-All shows the hidden one",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "needle",
+        "all": true,
+        "chats": [
+          {
+            "at": "h/shown.jsonl",
+            "provider": "claude",
+            "id": "hshownjsonl",
+            "group": "D--work-app",
+            "title": "needle shown",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "h/hidden.jsonl",
+            "provider": "claude",
+            "id": "hhiddenjsonl",
+            "group": "D--work-app",
+            "title": "needle hidden",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "hidden": true
+          },
+          {
+            "at": "h/gone.jsonl",
+            "provider": "claude",
+            "id": "hgonejsonl",
+            "group": "D--work-app",
+            "title": "needle gone",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "gone": true
+          }
+        ]
+      },
+      "expect": [
+        [
+          "needle shown",
+          "first prompt",
+          "claude",
+          "hshownjsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle hidden",
+          "first prompt",
+          "claude",
+          "hhiddenjsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ]
+      ]
+    },
+    {
+      "name": "this project's chats only",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "needle",
+        "chats": [
+          {
+            "at": "m/claude.jsonl",
+            "provider": "claude",
+            "id": "mclaudejsonl",
+            "group": "D--work-app",
+            "title": "needle claude",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/claude-other.jsonl",
+            "provider": "claude",
+            "id": "mclaudeotherjsonl",
+            "group": "D--work-app-mobile",
+            "title": "needle claude elsewhere",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/codex.jsonl",
+            "provider": "codex",
+            "id": "mcodexjsonl",
+            "group": "app",
+            "title": "needle codex",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\APP\\"
+          },
+          {
+            "at": "m/codex-other.jsonl",
+            "provider": "codex",
+            "id": "mcodexotherjsonl",
+            "group": "app",
+            "title": "needle codex, same leaf",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\other\\app"
+          },
+          {
+            "at": "m/copilot.jsonl",
+            "provider": "copilot",
+            "id": "mcopilotjsonl",
+            "group": "App",
+            "title": "needle copilot by leaf",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/gemini.jsonl",
+            "provider": "gemini",
+            "id": "mgeminijsonl",
+            "group": "app",
+            "title": "needle gemini without a cwd",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/agy.jsonl",
+            "provider": "antigravity",
+            "id": "magyjsonl",
+            "group": "",
+            "title": "needle agy, no group",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\app"
+          }
+        ]
+      },
+      "expect": [
+        [
+          "needle claude",
+          "first prompt",
+          "claude",
+          "mclaudejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle codex",
+          "first prompt",
+          "codex",
+          "mcodexjsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle copilot by leaf",
+          "first prompt",
+          "copilot",
+          "mcopilotjsonl",
+          "App",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle gemini without a cwd",
+          "first prompt",
+          "gemini",
+          "mgeminijsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ]
+      ]
+    },
+    {
+      "name": "-AllProjects",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "needle",
+        "allProjects": true,
+        "chats": [
+          {
+            "at": "m/claude.jsonl",
+            "provider": "claude",
+            "id": "mclaudejsonl",
+            "group": "D--work-app",
+            "title": "needle claude",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/claude-other.jsonl",
+            "provider": "claude",
+            "id": "mclaudeotherjsonl",
+            "group": "D--work-app-mobile",
+            "title": "needle claude elsewhere",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/codex.jsonl",
+            "provider": "codex",
+            "id": "mcodexjsonl",
+            "group": "app",
+            "title": "needle codex",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\APP\\"
+          },
+          {
+            "at": "m/codex-other.jsonl",
+            "provider": "codex",
+            "id": "mcodexotherjsonl",
+            "group": "app",
+            "title": "needle codex, same leaf",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\other\\app"
+          },
+          {
+            "at": "m/copilot.jsonl",
+            "provider": "copilot",
+            "id": "mcopilotjsonl",
+            "group": "App",
+            "title": "needle copilot by leaf",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/gemini.jsonl",
+            "provider": "gemini",
+            "id": "mgeminijsonl",
+            "group": "app",
+            "title": "needle gemini without a cwd",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/agy.jsonl",
+            "provider": "antigravity",
+            "id": "magyjsonl",
+            "group": "",
+            "title": "needle agy, no group",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\app"
+          }
+        ]
+      },
+      "expect": [
+        [
+          "needle claude",
+          "first prompt",
+          "claude",
+          "mclaudejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle claude elsewhere",
+          "first prompt",
+          "claude",
+          "mclaudeotherjsonl",
+          "D--work-app-mobile",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle codex",
+          "first prompt",
+          "codex",
+          "mcodexjsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle codex, same leaf",
+          "first prompt",
+          "codex",
+          "mcodexotherjsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle copilot by leaf",
+          "first prompt",
+          "copilot",
+          "mcopilotjsonl",
+          "App",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle gemini without a cwd",
+          "first prompt",
+          "gemini",
+          "mgeminijsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle agy, no group",
+          "first prompt",
+          "antigravity",
+          "magyjsonl",
+          "",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ]
+      ]
+    },
+    {
+      "name": "a folder no chat is of: all of them",
+      "input": {
+        "cwd": "D:\\nowhere",
+        "needle": "needle",
+        "chats": [
+          {
+            "at": "m/claude.jsonl",
+            "provider": "claude",
+            "id": "mclaudejsonl",
+            "group": "D--work-app",
+            "title": "needle claude",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/claude-other.jsonl",
+            "provider": "claude",
+            "id": "mclaudeotherjsonl",
+            "group": "D--work-app-mobile",
+            "title": "needle claude elsewhere",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/codex.jsonl",
+            "provider": "codex",
+            "id": "mcodexjsonl",
+            "group": "app",
+            "title": "needle codex",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\APP\\"
+          },
+          {
+            "at": "m/codex-other.jsonl",
+            "provider": "codex",
+            "id": "mcodexotherjsonl",
+            "group": "app",
+            "title": "needle codex, same leaf",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\other\\app"
+          },
+          {
+            "at": "m/copilot.jsonl",
+            "provider": "copilot",
+            "id": "mcopilotjsonl",
+            "group": "App",
+            "title": "needle copilot by leaf",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/gemini.jsonl",
+            "provider": "gemini",
+            "id": "mgeminijsonl",
+            "group": "app",
+            "title": "needle gemini without a cwd",
+            "ago": 7200,
+            "mtimeAgo": 3600
+          },
+          {
+            "at": "m/agy.jsonl",
+            "provider": "antigravity",
+            "id": "magyjsonl",
+            "group": "",
+            "title": "needle agy, no group",
+            "ago": 7200,
+            "mtimeAgo": 3600,
+            "cwd": "D:\\work\\app"
+          }
+        ]
+      },
+      "expect": [
+        [
+          "needle claude",
+          "first prompt",
+          "claude",
+          "mclaudejsonl",
+          "D--work-app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle claude elsewhere",
+          "first prompt",
+          "claude",
+          "mclaudeotherjsonl",
+          "D--work-app-mobile",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle codex",
+          "first prompt",
+          "codex",
+          "mcodexjsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle codex, same leaf",
+          "first prompt",
+          "codex",
+          "mcodexotherjsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle copilot by leaf",
+          "first prompt",
+          "copilot",
+          "mcopilotjsonl",
+          "App",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle gemini without a cwd",
+          "first prompt",
+          "gemini",
+          "mgeminijsonl",
+          "app",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "needle agy, no group",
+          "first prompt",
+          "antigravity",
+          "magyjsonl",
+          "",
+          "2h",
+          "2026-11-02 10:00",
+          "1h",
+          0,
+          "",
+          "(same)"
+        ]
+      ]
+    },
+    {
+      "name": "ages, sizes and long prompts",
+      "input": {
+        "cwd": "D:\\work\\app",
+        "needle": "age",
+        "chats": [
+          {
+            "at": "s/now.jsonl",
+            "provider": "claude",
+            "id": "snowjsonl",
+            "group": "D--work-app",
+            "title": "age now",
+            "ago": 20,
+            "mtimeAgo": 20,
+            "first": [
+              "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "
+            ],
+            "last": [
+              "short",
+              "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+            ],
+            "pad": 5242
+          },
+          {
+            "at": "s/minutes.jsonl",
+            "provider": "claude",
+            "id": "sminutesjsonl",
+            "group": "D--work-app",
+            "title": "age minutes",
+            "ago": 630,
+            "mtimeAgo": 90,
+            "pad": 1572864
+          },
+          {
+            "at": "s/days.jsonl",
+            "provider": "claude",
+            "id": "sdaysjsonl",
+            "group": "D--work-app",
+            "title": "age days",
+            "ago": 450000,
+            "mtimeAgo": 3000000
+          },
+          {
+            "at": "s/years.jsonl",
+            "provider": "claude",
+            "id": "syearsjsonl",
+            "group": "D--work-app",
+            "title": "age years",
+            "ago": 40000000,
+            "mtimeAgo": 2600000,
+            "first": [
+              "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        [
+          "age now",
+          "first prompt",
+          "claude",
+          "snowjsonl",
+          "D--work-app",
+          "now",
+          "2026-11-02 11:59",
+          "now",
+          0,
+          "long long long long long long long long long long long long long long long long long long long long ...",
+          "short\n          yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy..."
+        ],
+        [
+          "age minutes",
+          "first prompt",
+          "claude",
+          "sminutesjsonl",
+          "D--work-app",
+          "10m",
+          "2026-11-02 11:49",
+          "1m",
+          1.5,
+          "",
+          "(same)"
+        ],
+        [
+          "age days",
+          "first prompt",
+          "claude",
+          "sdaysjsonl",
+          "D--work-app",
+          "5d",
+          "2026-10-28 07:00",
+          "1mo",
+          0,
+          "",
+          "(same)"
+        ],
+        [
+          "age years",
+          "first prompt",
+          "claude",
+          "syearsjsonl",
+          "D--work-app",
+          "1y",
+          "2025-07-27 12:53",
+          "1mo",
+          0,
+          "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+          ""
+        ]
+      ]
+    }
+  ]
+}

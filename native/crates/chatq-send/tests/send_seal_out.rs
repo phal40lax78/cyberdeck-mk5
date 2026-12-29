@@ -1,7 +1,5 @@
-//! Rust to PowerShell and the page: what
-//! chatq-send seals, written to `$CARGO_TARGET_TMPDIR/send-seal-out.json`
-//! for tests/send-seal-check.ps1 (Unprotect-ChatqDownMessage and
-//! Unprotect-ChatqPermitCard, under 5.1 and pwsh 7) and
+//! Rust to the page: what chatq-send seals, written to
+//! `$CARGO_TARGET_TMPDIR/send-seal-out.json` for
 //! tests/send-seal-page-check.js (docs/reply.html's own code) to open. The
 //! deflate is checked by this round trip only: no case compares compressed
 //! bytes.

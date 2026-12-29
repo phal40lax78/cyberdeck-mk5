@@ -1,24 +1,21 @@
-//! Usage's asks, the Rust host's (SPEC 3.10): what
-//! [Update-ChatOverlayUsage](src/overlay-data.ps1) keeps in `$Ctx` for
+//! Usage's asks, the Rust host's (SPEC 3.10): what the state keeps for
 //! Claude's endpoint, codex app-server, gh and agy - when each is due, its
-//! backoffs and holds, its why - with
-//! [Request-ChatOverlayUsageRefresh](src/overlay-data.ps1)'s refresh, its
-//! 20 s guard and [Get-ChatOverlayRefreshNote](src/overlay-data.ps1)'s
-//! note, and [Restore-ChatOverlayUsage](src/overlay-data.ps1) at the start.
-//! Pinned by native/vectors/overlay-usage-live.json.
+//! backoffs and holds, its why - with the refresh button's refresh, its 20 s
+//! guard and its note, and the restore at the start. Pinned by
+//! native/vectors/overlay-usage-live.json.
 //!
 //! The asks themselves are the fetch of [crate::usage_fetch], run on a
 //! thread of its own ([Net]): the providers due, asked side by side, each
 //! on its own thread and to its own deadline, each answer taken in as
-//! Update-ChatOverlayUsage takes its fetch's. A provider that is slow,
-//! fails or panics is its own failure alone. One ask at a time: a provider
-//! due while another's ask is out waits for it, where PowerShell's four
-//! fetches are each their own. Only where Claude's ask may wait on a Mac's
-//! Keychain is it a part of its own, and while it alone is out the others
-//! are asked as they come due ([Net::free]). A refresh that waits turns the
-//! icon and says "asking..." from the moment it is taken, its 30 s counted
-//! from its ask's start. The ask is stopped with the host ([Net::stop]), and
-//! by its watchdog ([Net::end_by]). No PowerShell step runs for it.
+//! the pass takes it. A provider that is slow, fails or panics is its own
+//! failure alone. One ask at a time: a provider due while another's ask is out
+//! waits for it, where PowerShell's four fetches are each their own. Only
+//! where Claude's ask may wait on a Mac's Keychain is it a part of its own,
+//! and while it alone is out the others are asked as they come due
+//! ([Net::free]). A refresh that waits turns the icon and says "asking..."
+//! from the moment it is taken, its 30 s counted from its ask's start. The ask
+//! is stopped with the host ([Net::stop]), and by its watchdog
+//! ([Net::end_by]). No PowerShell step runs for it.
 //!
 //! Its figures go to the pass as PowerShell's snapshot would have them
 //! ([Shown]): the live entries and each line's status, `usageWhy`,
@@ -214,7 +211,7 @@ impl Ask {
 }
 
 /// The asks' state, as `$Ctx` holds it. Times are local wall clocks, as
-/// PowerShell's `Get-Date`.
+/// the clock.
 #[derive(Clone, Debug, Default)]
 pub struct UsageAsk {
     pub claude: Claude,
@@ -249,7 +246,7 @@ fn secs(d: Duration) -> f64 {
         })
 }
 
-/// The longest wait held: a Retry-After of millennia (Get-ChatqRetryAfter
+/// The longest wait held: a Retry-After of millennia (the header
 /// passes the header on as it is) would run past chrono's calendar and
 /// panic the host's loop, where PowerShell's `AddSeconds` throws.
 const WAIT_MAX: f64 = 366.0 * 86_400.0;
@@ -359,11 +356,11 @@ impl Res {
 }
 
 impl UsageAsk {
-    /// Request-ChatOverlayUsageRefresh: Claude Code's copy and Codex's
-    /// read again, gh, codex app-server and agy asked again (their
-    /// backoffs lifted) unless asked in the last 20 s, and the endpoint
-    /// asked on this pass - not inside a wait it named, nor twice in 20 s.
-    /// A Keychain that refused, or was not answered, is asked again.
+    /// The refresh button: Claude Code's copy and Codex's read again, gh,
+    /// codex app-server and agy asked again (their backoffs lifted) unless
+    /// asked in the last 20 s, and the endpoint asked on this pass - not
+    /// inside a wait it named, nor twice in 20 s. A Keychain that refused, or
+    /// was not answered, is asked again.
     pub fn request(&mut self, now: NaiveDateTime, cfg: Cfg, cache: &mut UsageCache) {
         cache.cache_at = None;
         cache.codex_at = None;
@@ -423,12 +420,12 @@ impl UsageAsk {
     }
 
     /// The asks due now, each marked out and its try's time set, as
-    /// Update-ChatOverlayUsage starts its fetches: Claude every
-    /// usageSeconds while a chat works (`busy`), three times less often
-    /// idle, past any hold, and once a window's reset is 5 s gone. Codex
-    /// the same, busy with a Codex job (`cx_busy`) or a rollout written
-    /// that recently (`newest`); Copilot every 3 x usageSeconds; so is
-    /// Antigravity, past any hold and once a bucket's reset is 5 s gone.
+    /// the fetches start: Claude every usageSeconds while a chat works
+    /// (`busy`), three times less often idle, past any hold, and once a
+    /// window's reset is 5 s gone. Codex the same, busy with a Codex job
+    /// (`cx_busy`) or a rollout written that recently (`newest`); Copilot
+    /// every 3 x usageSeconds; so is Antigravity, past any hold and once a
+    /// bucket's reset is 5 s gone.
     pub fn due(
         &mut self,
         now: NaiveDateTime,
@@ -503,12 +500,12 @@ impl UsageAsk {
         ask
     }
 
-    /// The answers to `ask` taken in at `now`, as Update-ChatOverlayUsage
-    /// takes each fetch's: `got` the step's result, or why it gave none.
-    /// A provider turned off meanwhile has its answer dropped. `cx_home`
-    /// the home Codex was asked under; a refusal for the login keeps the
-    /// write time the ask went with ([UsageAsk::relogin]'s), `cred`'s only
-    /// where none was seen; `zone` the walls'. The log's lines.
+    /// The answers to `ask` taken in at `now`, each fetch's: `got` the step's
+    /// result, or why it gave none. A provider turned off meanwhile has its
+    /// answer dropped. `cx_home` the home Codex was asked under; a refusal for
+    /// the login keeps the write time the ask went with
+    /// ([UsageAsk::relogin]'s), `cred`'s only where none was seen; `zone` the
+    /// walls'. The log's lines.
     #[allow(clippy::too_many_arguments)]
     pub fn take(
         &mut self,
@@ -631,8 +628,7 @@ impl UsageAsk {
         logs
     }
 
-    /// Get-ChatOverlayRefreshNote: what the refresh button just did, for
-    /// 10 s once there is an outcome.
+    /// What the refresh button just did, for 10 s once there is an outcome.
     pub fn note(&self, now: NaiveDateTime, zone: Zone) -> Option<String> {
         let r = self.refresh.as_ref()?;
         if r.kind == "asked" && r.done.is_none() {
@@ -668,9 +664,8 @@ impl UsageAsk {
         self.claude.out || self.copilot.out || self.codex.lane.out || self.antigravity.out || waits
     }
 
-    /// The live entries as Update-ChatOverlayUsage makes them, each with
-    /// its status as the cycle sets it, the status words for a line made
-    /// from a file, `usageWhy` and `liveHold`.
+    /// The live entries, each with its status as the cycle sets it, the status
+    /// words for a line made from a file, `usageWhy` and `liveHold`.
     pub fn shown(&self, now: NaiveDateTime, cfg: Cfg, zone: Zone) -> Shown {
         let stale = (3.0 * cfg.seconds / 60.0 + 5.0).max(15.0);
         let held = |h: Option<NaiveDateTime>| h.filter(|h| *h > now).map(hhmm);
@@ -752,7 +747,7 @@ impl UsageAsk {
         }
     }
 
-    /// Restore-ChatOverlayUsage, at the host's start: the last snapshot's
+    /// The restore at the host's start: the last snapshot's
     /// live figures - Codex's only where asked under `cx_home` - each as
     /// if asked then, a wait the endpoint named that is still ahead
     /// of `now_ms` (the real clock's), with its why, and a Keychain that
@@ -848,8 +843,8 @@ impl UsageAsk {
     }
 }
 
-/// [Get-ChatOverlayCredStamp](src/overlay-data.ps1): when the saved login
-/// last changed, its write time's ticks, or 0 - never the file opened.
+/// When the saved login last changed, its write time's ticks, or 0 - never the
+/// file opened.
 pub fn cred_stamp(claude_home: &Path) -> i64 {
     crate::sys::write_ticks(&claude_home.join(".credentials.json"))
 }
@@ -1511,5 +1506,116 @@ mod tests {
         assert_eq!(u.claude.hold_kind, Some(Hold::Server));
         assert_eq!(u.claude.hold_until, Some(add(now, WAIT_MAX)));
         assert!(u.shown(now, ON, kst()).hold.is_i64());
+    }
+
+    /// The answer's `codex` part alone.
+    fn codex_answer() -> Value {
+        json!({ "codex": { "ok": true, "status": 200, "planType": "free",
+            "windows": [{ "label": "month", "percent": 7.0, "resetsAt": null, "severity": "" }] } })
+    }
+
+    /// The snapshot `u` leaves at `now`, as its `header`.
+    fn snapshot_of(u: &UsageAsk, now: NaiveDateTime) -> Value {
+        let s = u.shown(now, ON, kst());
+        json!({ "header": { "usage": s.adopted.live, "usageWhy": s.why, "liveHold": s.hold } })
+    }
+
+    #[test]
+    fn a_restart_keeps_codexs_answer_and_plan_as_asked_but_not_under_another_home() {
+        let mut u = UsageAsk::default();
+        let now = at("2026-10-20 12:00:00");
+        let codex_only = Ask {
+            codex: true,
+            ..Ask::default()
+        };
+        u.take(
+            now,
+            ON,
+            codex_only,
+            &Ok(codex_answer()),
+            "C:/cx",
+            || 0,
+            kst(),
+        );
+        let snap = snapshot_of(&u, now);
+        assert_eq!(snap["header"]["usage"][0]["home"], "C:/cx");
+
+        let now_ms = kst().instant_of(&now).timestamp_millis();
+        let mut r = UsageAsk::default();
+        r.restore(Some(&snap), ON, "C:/cx", now_ms, kst());
+        let live = r.codex.lane.live.as_ref().expect("the figure");
+        assert_eq!(live.windows[0].label, "month");
+        assert_eq!(live.windows[0].percent, 7.0);
+        assert_eq!(r.codex.plan.as_deref(), Some("free"));
+        assert_eq!(r.codex.lane.tried_at, Some(now), "counted as asked");
+
+        let mut other = UsageAsk::default();
+        other.restore(Some(&snap), ON, "C:/other", now_ms, kst());
+        assert!(other.codex.lane.live.is_none());
+        assert_eq!(other.codex.lane.tried_at, None);
+    }
+
+    #[test]
+    fn a_restart_keeps_the_last_live_figure_and_the_wait_the_endpoint_named() {
+        let mut u = UsageAsk::default();
+        let now = at("2026-10-20 12:00:00");
+        let claude_only = Ask {
+            claude: true,
+            ..Ask::default()
+        };
+        u.take(now, ON, claude_only, &Ok(answer(81.0)), "C:/x", || 0, kst());
+        let limited = Ok(
+            json!({ "claude": { "ok": false, "status": 429, "windows": [],
+            "why": "answered 429", "retryAfter": 2867.0, "auth": false } }),
+        );
+        u.take(now, ON, claude_only, &limited, "C:/x", || 0, kst());
+        let snap = snapshot_of(&u, now);
+
+        let mut r = UsageAsk::default();
+        let now_ms = kst().instant_of(&now).timestamp_millis();
+        r.restore(Some(&snap), ON, "", now_ms, kst());
+        let live = r.claude.live.as_ref().expect("the figure");
+        assert_eq!(live.windows[0].percent, 81.0);
+        assert_eq!(r.claude.hold_kind, Some(Hold::Server));
+        assert_eq!(r.claude.hold_until, u.claude.hold_until);
+        assert_eq!(r.claude.why, u.claude.why);
+        assert!(!r.claude.out);
+        assert_eq!(r.shown(now, ON, kst()).adopted.live[0]["source"], "live");
+    }
+
+    #[test]
+    fn a_live_figure_16_minutes_old_is_not_stale_with_idle_asks_15_apart() {
+        let mut u = UsageAsk::default();
+        let now = at("2026-10-20 12:00:00");
+        let claude_only = Ask {
+            claude: true,
+            ..Ask::default()
+        };
+        u.take(now, ON, claude_only, &Ok(answer(40.0)), "C:/x", || 0, kst());
+        let stale = |t: &str| u.shown(at(t), ON, kst()).adopted.live[0]["stale"].clone();
+        assert_eq!(stale("2026-10-20 12:16:00"), json!(false));
+        assert_eq!(stale("2026-10-20 12:21:00"), json!(true));
+    }
+
+    #[test]
+    fn an_agy_answer_that_comes_after_it_was_switched_off_is_dropped() {
+        let mut u = UsageAsk::default();
+        let now = at("2026-10-20 12:00:00");
+        let ask = u.due(now, ON, false, false, None, kst());
+        assert!(ask.antigravity);
+        let off = Cfg {
+            antigravity: false,
+            ..ON
+        };
+        let got = Ok(json!({ "antigravity": { "ok": true, "status": 200,
+            "windows": [{ "label": "5h", "percent": 50.0, "resetsAt": null, "severity": "" }] } }));
+        u.take(now, off, ask, &got, "C:/x", || 0, kst());
+        assert!(!u.antigravity.out);
+        assert!(u.antigravity.live.is_none());
+        let shown = u.shown(now, off, kst()).adopted.live;
+        assert!(
+            !shown.iter().any(|e| e["provider"] == "Antigravity"),
+            "{shown:?}"
+        );
     }
 }

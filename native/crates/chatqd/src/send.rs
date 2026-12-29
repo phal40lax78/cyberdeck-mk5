@@ -23,11 +23,9 @@ use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-/// What the PowerShell steps' `Save-StepCapture` (native-step.ps1) does,
-/// done by chatqd itself: a record is `<dir>/<kind>-<n>.json`, `n` the first
-/// free number and the file created with create-new, so the steps that
-/// still alert from PowerShell and chatqd share one folder without ever
-/// taking the same name.
+/// The capture seam's writer: a record is `<dir>/<kind>-<n>.json`, `n` the
+/// first free number and the file created with create-new, so two writers in
+/// one folder never take the same name.
 #[derive(Clone, Debug)]
 pub struct Capture {
     dir: PathBuf,
@@ -39,7 +37,7 @@ impl Capture {
     }
 
     /// Writes `record` as the next `<kind>-<n>.json`. The folder is the
-    /// harness's, as it is for the step: a missing one is an Err, not made.
+    /// harness's: a missing one is an Err, not made.
     pub fn save(&self, kind: &str, record: &Value) -> Result<(), String> {
         let text = serde_json::to_string_pretty(record).map_err(|e| e.to_string())?;
         let mut n = 1u32;
@@ -57,8 +55,7 @@ impl Capture {
         }
     }
 
-    /// A request recorded and answered without the network, as the step's
-    /// seams answer it: GET is Join's push (`join`, answered `success`),
+    /// A request recorded and answered without the network: GET is Join's push (`join`, answered `success`),
     /// a POST of JSON is ntfy's publish (`ntfy`), and the rest is the down
     /// topic (`down`), both answered as a success with nothing in it. A
     /// POST of bytes is Web Push (`push`), its body in base64url.
@@ -199,7 +196,7 @@ impl ChatqdEnv {
 
     /// What `start_watcher` does: the permit hook's ([crate::watch]), whose
     /// answer needs a watcher to read it.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     pub fn with_starter(mut self, starter: Starter) -> ChatqdEnv {
         self.starter = Some(starter);
         self

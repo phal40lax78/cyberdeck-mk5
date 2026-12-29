@@ -2,7 +2,7 @@
 # (platformio.ini, extra_scripts). JPEGDecodeMCU loads 32 bits on a 32-bit
 # chip and tops them up at 16 used; a long Huffman code can then leave fewer
 # than the coefficient's own bits, which are read as zeros. The block comes out
-# too light or too dark: 106 blocks in 78 of the default skin's 168 frames.
+# too light or too dark: 106 blocks in 78 of the 168 frames the default skin had then.
 # Upstream's master had the same lines on 2026-12-23.
 import os
 

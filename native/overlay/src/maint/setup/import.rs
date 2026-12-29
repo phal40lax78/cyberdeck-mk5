@@ -447,7 +447,10 @@ fn chat_manager(
                     } else {
                         None
                     };
-                    chatq_core::fsx::save_text(&path, &(chatq_core::json::to_pretty(cfg) + "\n"))?;
+                    chatq_core::fsx::save_private(
+                        &path,
+                        &(chatq_core::json::to_pretty(cfg) + "\n"),
+                    )?;
                     backup.record(&path, if existing { Was::Merge } else { Was::New }, copy);
                     Ok(())
                 })();

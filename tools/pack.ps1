@@ -12,17 +12,21 @@
 #   data/package/target - outside the worktree, which every run cleans, so
 #   the build is incremental - and vsce packs dist/Chat-Session-Agent-Mk5-<v>.vsix,
 #   the Marketplace upload. The VSIX's own build stamp must say clean, else
-#   a tracked file was written during the build and the run fails.
+#   a tracked file was written during the build and the run fails. A Head VSIX
+#   also takes the Mac's exe: the artifact mac-exe of a green run in the test
+#   repo built from HEAD's public native/, downloaded into data/package/mac by
+#   gh and checked (Get-MacPart in tools/publish.ps1). Where there is none, a
+#   yellow line says why, the VSIX has no Mac part, and Publish refuses it.
 # -ChatManager (Head only): the same worktree, check and stage, then the
 #   panel-only exe and tools/make-chat-manager.js into data/chat-manager/.
 #   Head means HEAD's own build.js and make-chat-manager.js run, so a change
 #   to either counts only once committed; the run fails when no
 #   chat-manager.vsix was written there.
 # -NoBuild stages what the target folder already holds (native/stage.ps1).
-# The desk device's firmware: PlatformIO builds it, not this script. The image
-#   device/tools/image.py left in data/device-image goes into the VSIX
-#   (Copy-DeviceImage) while it was built from the same device/ as is packed;
-#   else the VSIX ships none, and a yellow line says so. Not in the Chat
+# The desk device's firmware: PlatformIO builds it, not this script. The images
+#   device/tools/image.py left in data/device-image, Character and Panel, go
+#   into the VSIX (Copy-DeviceImage), each while it was built from the same
+#   device/ as is packed; else it ships without, and a yellow line says so. Not in the Chat
 #   Manager. A -Remote run takes the image from the other PC's mirror of this
 #   checkout, since data/ is not mirrored: run image.py there.
 # -Remote (Head only, alone): the same run on another PC, for speed. The
@@ -132,10 +136,16 @@ function Set-Worktree([string]$Dir, [string]$Sha) {
 function Copy-DeviceImage([string]$From, [string]$To, [string]$Tree, [switch]$Loose) {
     # the image in $From into $To, wiped first, when it was built from the
     # device/ of git tree $Tree; -Loose takes another tree's too, and says it
+    # Both firmwares, Character and Panel, each on its own
     if (Test-Path -LiteralPath $To) { Remove-Item -LiteralPath $To -Recurse -Force }
-    $json = Join-Path $From 'chatq-device.json'
-    $bin = Join-Path $From 'chatq-device.bin'
-    $none = 'desk device: no firmware in this VSIX'
+    Copy-OneImage $From $To $Tree 'chatq-device' 'Character' -Loose:$Loose
+    Copy-OneImage $From $To $Tree 'chatq-device-panel' 'Panel' -Loose:$Loose
+}
+
+function Copy-OneImage([string]$From, [string]$To, [string]$Tree, [string]$File, [string]$Ui, [switch]$Loose) {
+    $json = Join-Path $From "$File.json"
+    $bin = Join-Path $From "$File.bin"
+    $none = "desk device: no $Ui firmware in this VSIX"
     if (-not (Test-Path -LiteralPath $json) -or -not (Test-Path -LiteralPath $bin)) {
         Write-Host "$none, none in $From (device/tools/image.py makes it)" -ForegroundColor Yellow
         return
@@ -147,20 +157,33 @@ function Copy-DeviceImage([string]$From, [string]$To, [string]$Tree, [switch]$Lo
             Write-Host "$none, the one in $From was built from another device/ (build it again, then device/tools/image.py)" -ForegroundColor Yellow
             return
         }
-        Write-Host "desk device: firmware $($facts.fw) was built from another device/ than HEAD's" -ForegroundColor Yellow
+        Write-Host "desk device: $Ui firmware $($facts.fw) was built from another device/ than HEAD's" -ForegroundColor Yellow
     }
     $null = New-Item -ItemType Directory -Path $To -Force
     foreach ($f in $bin, $json) { Copy-Item -LiteralPath $f -Destination $To }
-    Write-Host "desk device: firmware $($facts.fw)"
+    Write-Host "desk device: $Ui firmware $($facts.fw)"
 }
 
-function Invoke-Vsce([string]$Dir, [string]$Exe, [string]$Out) {
+function Get-HeadMacExe([string]$Repo, [string]$Sha, [string]$Version) {
+    # the Mac's exe for this commit, or '' with why in yellow
+    . (Join-Path $Repo 'tools\publish.ps1')
+    $got = Get-MacPart $Version (Get-NativeTree $Repo $Sha) (Join-Path $Repo 'data\package\mac')
+    if ($got.Exe) {
+        Write-Host "Mac: $($got.Exe)"
+        return $got.Exe
+    }
+    Write-Host "Mac: no Mac part in this VSIX, and Publish will refuse it - $($got.Why)" -ForegroundColor Yellow
+    return ''
+}
+
+function Invoke-Vsce([string]$Dir, [string]$Exe, [string]$Out, [string]$MacExe) {
     # vsce runs extension/build.js (vscode:prepublish), which stages the exe
     # CHATQ_OVERLAY_EXE names, the panel and the watcher in one, and, with
     # CHATQ_REQUIRE_BIN=1, fails without it
-    $save = @{ exe = $env:CHATQ_OVERLAY_EXE; req = $env:CHATQ_REQUIRE_BIN }
+    $save = @{ exe = $env:CHATQ_OVERLAY_EXE; req = $env:CHATQ_REQUIRE_BIN; mac = $env:CHATQ_OVERLAY_MAC_EXE }
     $env:CHATQ_OVERLAY_EXE = $Exe
     $env:CHATQ_REQUIRE_BIN = '1'
+    $env:CHATQ_OVERLAY_MAC_EXE = $MacExe
     Push-Location (Join-Path $Dir 'extension')
     try {
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $Out) -Force
@@ -170,6 +193,7 @@ function Invoke-Vsce([string]$Dir, [string]$Exe, [string]$Out) {
         Pop-Location
         $env:CHATQ_OVERLAY_EXE = $save.exe
         $env:CHATQ_REQUIRE_BIN = $save.req
+        $env:CHATQ_OVERLAY_MAC_EXE = $save.mac
     }
     if (-not (Test-Path -LiteralPath $Out)) { throw "vsce wrote no $Out" }
 }
@@ -290,8 +314,11 @@ if ($ChatManager) {
         # its own target dir: a panel-only exe in the release/ the launcher
         # looks in would be the one it starts
         # remap.toml: stage.ps1's, above, which keeps the user's name out of the exe
-        # no default features: the watcher stays out of Chat Manager
-        Invoke-Step 'cargo build (panel-only)' { & cargo build --release --locked --manifest-path native/overlay/Cargo.toml --config native/.cargo/config.toml --config (Join-Path $targetDir 'remap.toml') --target $target -j 4 --no-default-features --features panel-only --target-dir $panelOnly }
+        # panel-only: Panel view alone. watcher: the exe is chatqd too, which
+        # setup.js puts beside it under that name
+        Invoke-Step 'cargo build (panel-only)' { & cargo build --release --locked --manifest-path native/overlay/Cargo.toml --config native/.cargo/config.toml --config (Join-Path $targetDir 'remap.toml') --target $target -j 4 --no-default-features --features 'panel-only,watcher' --target-dir $panelOnly }
+        # the console program its commands run, beside the panel's exe
+        Invoke-Step 'cargo build (chatq-cli)' { & cargo build --release --locked --manifest-path native/overlay/Cargo.toml --config native/.cargo/config.toml --config (Join-Path $targetDir 'remap.toml') --target $target -j 4 -p chatq-cli --target-dir $panelOnly }
         $exe = Join-Path $panelOnly "$target\release\chatq-overlay.exe"
         $out = Join-Path $repo 'data\chat-manager'
         $saveCommit = $env:CHATQ_COMMIT
@@ -316,7 +343,9 @@ Copy-DeviceImage (Join-Path $repo 'data\device-image') (Join-Path $dir "bin\$v\e
 
 if ($From -eq 'Tree') { $vsix = Join-Path $repo "data\try\$name-$v.vsix" }
 else { $vsix = Join-Path $repo "dist\$name-$v.vsix" }
-Invoke-Vsce $dir (Join-Path $stage 'chatq-overlay.exe') $vsix
+# the Try task's build is Windows' alone: the runner builds committed files
+$macExe = if ($From -eq 'Head') { Get-HeadMacExe $repo $sha $v } else { '' }
+Invoke-Vsce $dir (Join-Path $stage 'chatq-overlay.exe') $vsix $macExe
 
 # what the VSIX says it was built from, read back out of it
 $stampText = Read-VsixText $vsix 'extension/payload/build.json'

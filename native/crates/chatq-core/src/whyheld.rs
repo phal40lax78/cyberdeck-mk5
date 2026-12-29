@@ -111,7 +111,7 @@ impl WhyHeld {
         }
     }
 
-    /// The reason in words; the deferral's are [Format-ChatqDeferWhy](src/alerts.ps1)'s.
+    /// The reason in words.
     pub fn words(&self) -> String {
         match self {
             WhyHeld::Background(since) => match since {

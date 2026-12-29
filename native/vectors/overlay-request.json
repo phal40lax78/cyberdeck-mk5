@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "The requests the chip's open writes, as the Rust open does: Write-ChatOpenRequest and Write-ChatWatchRequest (src/chatrm.ps1) into data/open-request - the key order, home null when empty, busy null, hostPids a list with the zeros dropped, file only with a transcript, and Save-ChatRequest's carry of the earlier ones - Read-ChatRunState, the hostPids Show-ChatFresh takes of a run state for a job, and the first running job of a chat in Get-ChatqJobs's order",
   "cases": [
     {

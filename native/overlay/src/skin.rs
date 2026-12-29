@@ -110,6 +110,14 @@ const BUILTIN: &[(&str, &[u8])] = &[
         include_bytes!("../../../skins/default/moods/scared.png"),
     ),
     (
+        SWAP_JSON,
+        include_bytes!("../../../skins/default/moods/swap.json"),
+    ),
+    (
+        SWAP_PNG,
+        include_bytes!("../../../skins/default/moods/swap.png"),
+    ),
+    (
         TRAY_PNG,
         include_bytes!("../../../skins/default/stills/tray.png"),
     ),
@@ -200,6 +208,9 @@ pub struct Manifest {
     pub mascot: Mascot,
     pub colours: BTreeMap<String, String>,
     pub tray: Option<Tray>,
+    /// the part of a frame the desk device shows, [x, y, w, h] in its
+    /// pixels: `device.crop`; the whole of it without one
+    pub device: Option<[u32; 4]>,
     /// the known moods listed, in the file's order
     pub moods: Vec<Mood>,
     pub fallback: BTreeMap<Mood, Mood>,
@@ -770,6 +781,40 @@ fn read_pack(root: &Root, folder: &str) -> Result<Skin, SkinError> {
         ));
     }
 
+    let crop_of = |v: &Map<String, Value>, what: &str| {
+        let v: Option<Vec<u32>> = v.get("crop").and_then(Value::as_array).and_then(|a| {
+            a.iter()
+                .map(|x| x.as_u64().and_then(|n| u32::try_from(n).ok()))
+                .collect()
+        });
+        v.and_then(|v| <[u32; 4]>::try_from(v).ok())
+            .filter(|v| v[2] > 0 && v[3] > 0)
+            .ok_or_else(|| {
+                err(
+                    SKIN,
+                    format!("{what}.crop must be [x, y, w, h], w and h above 0"),
+                )
+            })
+    };
+    let device = match m.get("device") {
+        None => None,
+        Some(Value::Object(d)) => {
+            let crop = crop_of(d, "device")?;
+            let [x, y, cw, ch] = crop.map(u64::from);
+            let (w, h) = (
+                u64::from(mascot.w) * u64::from(mascot.scale),
+                u64::from(mascot.h) * u64::from(mascot.scale),
+            );
+            if x + cw > w || y + ch > h {
+                return Err(err(
+                    SKIN,
+                    format!("device.crop must lie inside the {w}x{h} frame"),
+                ));
+            }
+            Some(crop)
+        }
+        Some(_) => return Err(err(SKIN, "device must be an object")),
+    };
     let tray = match m.get("tray") {
         None => None,
         Some(Value::Object(t)) => {
@@ -780,15 +825,7 @@ fn read_pack(root: &Root, folder: &str) -> Result<Skin, SkinError> {
             };
             let mood = t.get("mood").and_then(Value::as_str).unwrap_or(dflt);
             let frame = number(t, "frame", true);
-            let crop = t.get("crop").and_then(Value::as_array).and_then(|a| {
-                let v: Option<Vec<u32>> = a
-                    .iter()
-                    .map(|x| x.as_u64().and_then(|n| u32::try_from(n).ok()))
-                    .collect();
-                v.filter(|v| v.len() == 4 && v[2] > 0 && v[3] > 0)
-            });
-            let crop =
-                crop.ok_or_else(|| err(SKIN, "tray.crop must be [x, y, w, h], w and h above 0"))?;
+            let crop = crop_of(t, "tray")?;
             let frame = match t.get("frame") {
                 None => 0,
                 Some(_) => frame.ok_or_else(|| err(SKIN, "tray.frame must be a whole number"))?,
@@ -804,7 +841,7 @@ fn read_pack(root: &Root, folder: &str) -> Result<Skin, SkinError> {
                 Some(md) => Some(Tray {
                     mood: md,
                     frame,
-                    crop: [crop[0], crop[1], crop[2], crop[3]],
+                    crop,
                 }),
             }
         }
@@ -848,6 +885,7 @@ fn read_pack(root: &Root, folder: &str) -> Result<Skin, SkinError> {
             })
             .unwrap_or_default(),
         tray,
+        device,
         moods,
         fallback,
         modes,
@@ -1302,21 +1340,30 @@ mod tests {
     /// The built-in loads with no note, all seven moods its own, its lines
     /// its own: skins/default/ as make_default.py writes it.
     #[test]
-    fn the_builtin_is_whole_and_quiet() {
+    fn the_builtin_is_whole() {
         let s = Skin::default();
         assert_eq!(s.id(), "default");
-        assert_eq!(s.voice(), "OVERLAY");
+        assert_eq!(s.voice(), "SPARKY");
         assert!(s.notes.is_empty(), "{:?}", s.notes);
         assert!(!s.bank.default);
         assert_eq!(s.moods().collect::<Vec<_>>(), Mood::ALL);
         for m in Mood::ALL {
             assert_eq!(s.face(m), m);
             let a = s.atlas(m).unwrap();
-            assert_eq!((a.meta.frames, a.meta.cols, a.meta.rows), (24, 6, 4));
-            assert_eq!(a.meta.sheet(), (1920, 1024));
+            assert_eq!((a.meta.w, a.meta.h, a.meta.cols), (480, 384, 8));
             assert!(matches!(a.png, Png::Builtin(_)));
             assert!(a.png.bytes().unwrap().starts_with(b"\x89PNG\r\n\x1a\n"));
         }
+        // no two moods share a pace or a length, so no loop keeps step with
+        // another
+        let pace = |f: &dyn Fn(&AtlasMeta) -> u32| {
+            let all = Mood::ALL.map(|m| f(&s.atlas(m).unwrap().meta));
+            BTreeSet::from(all).len()
+        };
+        assert_eq!(pace(&|a| a.fps), Mood::ALL.len());
+        assert_eq!(pace(&|a| a.frames * 1000 / a.fps), Mood::ALL.len());
+        let swap = s.swap().expect("the built-in's swap");
+        assert_eq!((swap.meta.frames, swap.meta.fps), (18, 30));
         assert_eq!(s.manifest.max_chars, 95);
         assert_eq!(
             s.bank.event("done").unwrap()["killer"][0],
@@ -1324,9 +1371,16 @@ mod tests {
         );
         assert!(s.bank.get("conversations.habit.roast").is_none());
         assert!(s.bank.status()["opened"].is_string());
-        // a drop says nothing in the built-in skin ("Position saved." is
-        // gone); the engine stays silent for an event the bank lacks
-        assert!(s.bank.event("drag").is_none());
+        assert!(s.bank.event("drag").is_some());
+        // the engine stays silent for an event the bank lacks
+        assert!(s.bank.event("fail").is_none());
+        // small talk: every topic has its face
+        let talk = s.bank.get("talk").unwrap().as_array().unwrap();
+        assert!(!talk.is_empty());
+        for t in talk {
+            let topic = t["topic"].as_str().unwrap();
+            assert!(s.bank.get(&format!("talkMood.{topic}")).is_some(), "{t}");
+        }
         // the locked panel's drag still says its status line
         assert!(s.bank.status()["lock"]["drag"].is_string());
     }
@@ -1349,7 +1403,7 @@ mod tests {
             s.atlas(Mood::Ready).unwrap().meta
         );
         assert!(s.bank.default);
-        assert_eq!(s.voice(), "OVERLAY");
+        assert_eq!(s.voice(), "SPARKY");
         assert_eq!(
             s.dir.as_deref(),
             Some(data.join("skins").join("mini").as_path())
@@ -1537,14 +1591,13 @@ mod tests {
             let s = load(&data, "mini").unwrap();
             assert!(s.notes.is_empty() && s.swap().is_some(), "{play}");
         }
-        // none: the minimal pack, and the built-in
+        // none: the minimal pack
         let none = swap_pack(&data, None, None);
         for n in ["moods/swap.json", "moods/swap.png"] {
             std::fs::remove_file(none.join(n)).unwrap();
         }
         let s = load(&data, "mini").unwrap();
         assert!(s.swap().is_none() && s.notes.is_empty(), "{:?}", s.notes);
-        assert!(Skin::default().swap().is_none());
         let _ = std::fs::remove_dir_all(&data);
     }
 
@@ -1664,8 +1717,8 @@ mod tests {
             scan(&data),
             [Pack {
                 id: "default".into(),
-                name: "Default".into(),
-                version: "1.0.0".into(),
+                name: "Sparky".into(),
+                version: "2.0.0".into(),
                 broken: None
             }]
         );

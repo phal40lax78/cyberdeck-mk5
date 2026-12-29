@@ -1,4 +1,4 @@
-//! `chatqd ask-hook` (native/SPEC.md 5.5.1): [Start-ChatqAskHook](src/ask.ps1)
+//! `chatqd ask-hook` (native/SPEC.md 5.5.1): the question hook
 //! over the pure core in `chatq_core::askhook`, with the process, file and
 //! clock calls. One question, held for the phone beside the dialog: the
 //! gates, the request, the lock, a step a second for the phone's answer. A
@@ -37,13 +37,17 @@ use chatq_send::answer::{self, AskReq, Used};
 use chrono::{TimeDelta, Utc};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::fs::{self, File, OpenOptions};
+#[cfg(windows)]
+use std::fs::OpenOptions;
+use std::fs::{self, File};
+#[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::time::{Duration, SystemTime};
 
 /// `FILE_FLAG_DELETE_ON_CLOSE`: `FileOptions.DeleteOnClose`.
+#[cfg(windows)]
 const DELETE_ON_CLOSE: u32 = 0x0400_0000;
 /// How long telling the phone may keep the hook, and so the chat, waiting.
 const TELL_FOR: Duration = Duration::from_secs(5);
@@ -59,7 +63,7 @@ pub struct Host {
     pub config_dir: String,
     /// `$HOME`
     pub user_home: PathBuf,
-    /// `$env:COMPUTERNAME`
+    /// `$env:COMPUTERNAME`, "" on a Mac, as PowerShell reads it there
     pub machine: String,
     /// `$env:CHATQ_ASK_WAIT_SECONDS -as [int]`
     pub wait_secs: Option<i32>,
@@ -81,7 +85,7 @@ impl Host {
             fl: Flavour::Desktop,
             zone: Zone::Local,
             config_dir: std::env::var("CLAUDE_CONFIG_DIR").unwrap_or_default(),
-            user_home: std::env::var_os("USERPROFILE")
+            user_home: std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
                 .map(PathBuf::from)
                 .unwrap_or_default(),
             machine: std::env::var("COMPUTERNAME").unwrap_or_default(),
@@ -91,7 +95,7 @@ impl Host {
         }
     }
 
-    /// [Get-ChatqAskClaudeHome](src/ask.ps1): the config dir of the chat that
+    /// The config dir of the chat that
     /// ran the hook, which has claude's own environment.
     fn claude_home(&self) -> PathBuf {
         if self.config_dir.is_empty() {
@@ -113,7 +117,7 @@ impl Host {
         }
     }
 
-    /// [Write-ChatqAskLog](src/ask.ps1): data/logs/ask.log, never failing.
+    /// data/logs/ask.log, never failing.
     fn log(&self, text: &str) {
         let _ = add_log_line(
             &self.paths.log_dir(),
@@ -132,7 +136,7 @@ pub fn run(root: &str) {
     go(&host, &text);
 }
 
-/// [Start-ChatqAskHook](src/ask.ps1) over `text`, never failing: a fault is
+/// The hook over `text`, never failing: a fault is
 /// logged as `hook failed`. The word it returns is what became of the
 /// question.
 pub fn go(h: &Host, text: &str) -> String {
@@ -153,8 +157,12 @@ pub(super) fn config_stamp(config: &Path) -> Option<SystemTime> {
 
 /// The hook's own lock: `<rid>.lock` opened with no sharing and deleted when
 /// its handle closes, held to the end. The OS lets go of it if the process
-/// dies, which is what [Test-ChatqAskHookAlive](src/ask.ps1) reads.
-pub(super) fn take_lock(path: &Path) -> std::io::Result<File> {
+/// dies, which is what tells whether the hook is alive.
+#[cfg(windows)]
+pub(super) type Lock = File;
+
+#[cfg(windows)]
+pub(super) fn take_lock(path: &Path) -> std::io::Result<Lock> {
     OpenOptions::new()
         .read(true)
         .write(true)
@@ -164,7 +172,32 @@ pub(super) fn take_lock(path: &Path) -> std::io::Result<File> {
         .open(path)
 }
 
-/// [Get-ChatqAskTranscript](src/ask.ps1): where Claude Code keeps the chat's
+/// The same lock off Windows: an `flock` ([fsx::try_lock], which
+/// [fsx::lock_held] asks) on a file removed when this is dropped. The OS lets
+/// go of the lock if the process dies; the file then stays, held by no one.
+#[cfg(not(windows))]
+pub(super) struct Lock {
+    _held: File,
+    path: PathBuf,
+}
+
+#[cfg(not(windows))]
+impl Drop for Lock {
+    // removed while still held: no one can take it in between
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
+#[cfg(not(windows))]
+pub(super) fn take_lock(path: &Path) -> std::io::Result<Lock> {
+    Ok(Lock {
+        _held: fsx::try_lock(path)?,
+        path: path.to_path_buf(),
+    })
+}
+
+/// Where Claude Code keeps the chat's
 /// transcript, from its folder and id; None for either missing or no file.
 pub(super) fn transcript(home: &Path, sid: &str, cwd: &str, fl: Flavour) -> Option<PathBuf> {
     if sid.is_empty() || cwd.is_empty() {
@@ -180,7 +213,7 @@ pub(super) fn transcript(home: &Path, sid: &str, cwd: &str, fl: Flavour) -> Opti
     find_transcript_in(home, cwd, sid, fl)
 }
 
-/// [Set-ChatqAskState](src/ask.ps1): the request as the file holds it now,
+/// The request as the file holds it now,
 /// moved on and written back; nothing where it does not read.
 fn set_state(h: &Host, rid: &str, state: &str, more: &[(&str, Value)]) {
     let path = h.ask_dir().join(format!("{rid}.req.json"));
@@ -228,7 +261,7 @@ fn tell(h: &Host, cfg: &Value, rid: &str, sid: &str, at: Instant, state: &str) {
     }
 }
 
-/// [New-ChatqRandomName](src/phone.ps1) 10: ten letters of `[a-z2-7]`.
+/// A random name: ten letters of `[a-z2-7]`.
 pub(super) fn random_rid() -> String {
     const LETTERS: &[u8] = b"abcdefghijklmnopqrstuvwxyz234567";
     (0..10)
@@ -463,16 +496,21 @@ fn hook(h: &Host, text: &str) -> Result<String, String> {
                     // "A mode switched at the PC while a question waits")
                     write_stdout(decision(&q_raw, &v.answers).as_bytes())
                         .map_err(|e| e.to_string())?;
-                    set_state(
-                        h,
-                        &rid,
-                        "answered",
-                        &[("answeredAt", json!(stamp_utc(Utc::now())))],
-                    );
+                    let via = to_ps_string(get(Some(&ans), "via"));
+                    let mut more = vec![("answeredAt", json!(stamp_utc(Utc::now())))];
+                    // a phone's later tap is told it was not the phone's
+                    if ieq(&via, "overlay") {
+                        more.push(("answeredVia", json!("overlay")));
+                    }
+                    set_state(h, &rid, "answered", &more);
                     // the phone's own page says it was sent
-                    if ieq(&to_ps_string(get(Some(&ans), "via")), "device") {
+                    if ieq(&via, "device") {
                         h.log(&format!("hook {rid} - answered from the desk device"));
                         tell(h, &cfg, &rid, &sid, now, "answered");
+                    } else if ieq(&via, "overlay") {
+                        h.log(&format!("hook {rid} - answered from the overlay"));
+                        // the page's words for an answer at the PC
+                        tell(h, &cfg, &rid, &sid, now, "pc");
                     } else {
                         h.log(&format!("hook {rid} - answered from the phone"));
                     }

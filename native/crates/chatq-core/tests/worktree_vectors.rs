@@ -1,8 +1,8 @@
-//! native/vectors/worktree.json: [worktree] against src/queue.ps1's worktree
-//! functions, under both PowerShells, over real git repositories.
+//! native/vectors/worktree.json: [worktree] against the frozen answers of both
+//! PowerShells, over real git repositories.
 //!
 //! Every case builds the repositories its `setup` lists under a folder of its
-//! own (the generator's own steps, tests/vectors/worktree.ps1), runs the
+//! own (the generator's own steps), runs the
 //! function, and answers as the generator does: the case's folder is `<D>` and
 //! a named commit's sha its name in angle brackets. The registry and the
 //! job's changes are compared as values, with the keys in the order they were

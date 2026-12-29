@@ -21,10 +21,10 @@ use zeroize::Zeroizing;
 /// .NET's `\D`: anything but a decimal digit.
 static NOT_DIGIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\D").expect("a pattern"));
 
-/// [Unprotect-ChatqPairMessage](src/phone.ps1): the answer to the pairing
-/// `pair_id`, opened with its private key `key_json`: the payload, `v` 2.
-/// The errors are PowerShell's texts; what follows "could not be read: " is
-/// this side's own. An empty `pair_id` is no pairing in progress.
+/// The answer to the pairing `pair_id`, opened with its private key
+/// `key_json`: the payload, `v` 2. The errors are fixed texts; what follows
+/// "could not be read: " is this side's own. An empty `pair_id` is no pairing
+/// in progress.
 pub fn open_answer(message: &str, key_json: &str, pair_id: &str) -> Result<Value, String> {
     let sealed = wire::pair_sealed(message, Some(pair_id).filter(|s| !s.is_empty()))?;
     let plain = rsa::open(key_json, &sealed)?;
@@ -155,7 +155,7 @@ fn label_of(raw: &str) -> String {
     }
 }
 
-/// What [Receive-ChatqPairing](src/phone.ps1) asks of an opened answer
+/// What is asked of an opened answer
 /// (`payload`, from [open_answer]): a 32-byte key and a time within 20
 /// minutes of `now`. The error is what follows "refused - " in the log.
 pub fn judge(payload: &Value, now: Instant, fl: Flavour) -> Result<Answer, String> {
@@ -169,7 +169,7 @@ pub fn judge(payload: &Value, now: Instant, fl: Flavour) -> Result<Answer, Strin
     let Some(ts) = ts else {
         return Err("no time in it".into());
     };
-    // a NaN is outside neither bound, as in PowerShell
+    // a NaN is outside neither bound, as PowerShell compares one
     let age = (now.timestamp_millis() as f64 - ts) / 1000.0;
     if age > ANSWER_SLACK_S {
         return Err(format!("sent {} s ago", int_text(age)));
@@ -200,7 +200,7 @@ pub struct Link<'a> {
     pub join_only: bool,
 }
 
-/// [Get-ChatqPairLink](src/phone.ps1). It carries the topic: never logged.
+/// The pairing link. It carries the topic: never logged.
 pub fn link(l: &Link, fl: Flavour) -> Zeroizing<String> {
     let units = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
     let mut host = units(l.host);
@@ -237,7 +237,7 @@ pub struct Plan {
     pub rows: usize,
 }
 
-/// [Get-ChatqPairQrPlan](src/phone.ps1): the real link's length, with
+/// The QR code's plan: the real link's length, with
 /// stand-ins of the same length for the topic, the pairing's id and the key.
 pub fn qr_plan(cfg: &Value, host: &str, now: Instant, fl: Flavour) -> Plan {
     let rc = replyconfig::read(cfg, now, fl);
@@ -271,7 +271,7 @@ pub fn qr_plan(cfg: &Value, host: &str, now: Instant, fl: Flavour) -> Plan {
     }
 }
 
-/// [Test-ChatqLinkChannel](src/phone.ps1) `-NoPush`: can a channel carry the
+/// Without Web Push: can a channel carry the
 /// pairing link. Web Push cannot here: pairing drops its phones.
 pub fn link_channel(cfg: &Value) -> bool {
     let join = get(Some(cfg), "join");
@@ -297,7 +297,7 @@ fn https(url: &str) -> bool {
         .is_some_and(|s| s.eq_ignore_ascii_case("https://"))
 }
 
-/// [Get-ChatqPairChannels](src/phone.ps1): the channels a pairing push's
+/// The channels a pairing push's
 /// link will go through, before it is sent.
 pub fn pair_channels(cfg: &Value) -> Vec<&'static str> {
     let mut via = Vec::new();
@@ -315,9 +315,8 @@ pub fn pair_channels(cfg: &Value) -> Vec<&'static str> {
     via
 }
 
-/// `PairTrusted` of [Get-ChatqReplyConfig](src/phone.ps1): a pairing is
-/// waiting whose alert went through Join alone, and reply.trustJoin is
-/// still on.
+/// `PairTrusted` of the reply config: a pairing is waiting whose alert went
+/// through Join alone, and reply.trustJoin is still on.
 pub fn trusted(cfg: &Value, now: Instant, fl: Flavour) -> bool {
     trusted_in(cfg, now, fl, Zone::Local)
 }
@@ -335,7 +334,7 @@ pub fn trust_join(cfg: &Value) -> bool {
     eq_true(get(replyconfig::reply_block(cfg), "trustJoin"))
 }
 
-/// Would [Start-ChatqReplyStanding](src/phone-down.ps1) mark replies.json
+/// Would the standing start mark replies.json
 /// ([ReplyState::start_standing](crate::replystate::ReplyState::start_standing)):
 /// replies on, a phone paired and reply.listen always.
 pub fn standing_wanted(cfg: &Value) -> bool {
@@ -355,7 +354,7 @@ pub(crate) fn key_of(obj: &Map<String, Value>, name: &str) -> Option<String> {
     obj.keys().find(|k| json::ieq(k, name)).cloned()
 }
 
-/// [Set-ChatqProp](src/alerts.ps1): in place, else at the end.
+/// A property set in place, else added at the end.
 pub(crate) fn set(obj: &mut Map<String, Value>, name: &str, v: Value) {
     let k = key_of(obj, name).unwrap_or_else(|| name.to_string());
     obj.insert(k, v);
@@ -403,7 +402,7 @@ pub struct Begin<'a> {
     pub qr: bool,
 }
 
-/// [Start-ChatqReplyPairing](src/phone.ps1)'s config.json: the old phone
+/// A pairing's start in config.json: the old phone
 /// gone with its key and its Web Push, a new topic, the pairing, replies on.
 pub fn start_edit(cfg: &mut Map<String, Value>, b: &Begin, fl: Flavour) -> Result<(), String> {
     let mut rp = object_of(cfg, "reply").cloned().unwrap_or_default();
@@ -428,7 +427,7 @@ pub fn start_edit(cfg: &mut Map<String, Value>, b: &Begin, fl: Flavour) -> Resul
     Ok(())
 }
 
-/// [Confirm-ChatqPairCandidate](src/phone.ps1)'s config.json: the phone's
+/// A confirm's config.json: the phone's
 /// key `d` in, the pairing out. False, and nothing changed, when the pairing
 /// `pair_id` is not the one waiting any more.
 pub fn confirm_edit(
@@ -498,7 +497,7 @@ pub struct Cancelled {
     pub changed: bool,
 }
 
-/// [Stop-ChatqReplyPairing](src/phone.ps1)'s config.json.
+/// A pairing stopped, in config.json.
 pub fn cancel_edit(cfg: &mut Map<String, Value>, now: Instant, fl: Flavour) -> Cancelled {
     let mut out = Cancelled {
         was: false,
@@ -529,7 +528,7 @@ pub struct Forgot {
     pub changed: bool,
 }
 
-/// [Remove-ChatqReplyPhone](src/phone.ps1)'s config.json.
+/// The paired phone removed, in config.json.
 pub fn forget_edit(cfg: &mut Map<String, Value>) -> Forgot {
     let mut out = Forgot {
         was: false,
@@ -546,7 +545,7 @@ pub fn forget_edit(cfg: &mut Map<String, Value>) -> Forgot {
     out
 }
 
-/// Why a confirm is refused: PowerShell's code and words.
+/// Why a confirm is refused: its code and words.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refused {
     pub code: &'static str,
@@ -565,7 +564,7 @@ pub fn code_digits(code: &str) -> String {
     NOT_DIGIT.replace_all(code, "").into_owned()
 }
 
-/// What [Confirm-ChatqPairCandidate](src/phone.ps1) asks first: an id, or
+/// What a confirm asks first: an id, or
 /// six digits, and a pairing still waiting. Returns that pairing's id.
 pub fn confirmable(
     cfg: &Value,
@@ -745,5 +744,37 @@ mod tests {
         for shown in [format!("{a:?}"), format!("{c:?}")] {
             assert!(!shown.contains(a.d.as_str()), "{shown}");
         }
+    }
+
+    /// tests/fixtures/pair-vector.json is sealed by Node's RSA-OAEP-SHA256:
+    /// its payload comes out as written, also with the key's numbers stripped
+    /// of their leading zero bytes.
+    #[cfg(any(windows, target_os = "macos"))]
+    #[test]
+    fn the_node_made_pairing_opens_byte_for_byte_with_short_key_numbers_too() {
+        use base64::Engine;
+        use base64::engine::general_purpose::STANDARD;
+        let fx: Value =
+            serde_json::from_str(include_str!("../../../../tests/fixtures/pair-vector.json"))
+                .unwrap();
+        let mut key = fx["private"].clone();
+        let (message, pid) = (fx["message"].as_str().unwrap(), fx["pid"].as_str().unwrap());
+        let want: Value = serde_json::from_str(fx["payload"].as_str().unwrap()).unwrap();
+        let open = |key: &Value| open_answer(message, &key.to_string(), pid).expect("it opens");
+        assert_eq!(open(&key), want);
+        for (_, v) in key.as_object_mut().unwrap() {
+            let bytes = STANDARD.decode(v.as_str().unwrap()).unwrap();
+            let zeros = bytes.iter().take_while(|b| **b == 0).count();
+            let lean = &bytes[zeros.min(bytes.len() - 1)..];
+            *v = STANDARD.encode(lean).into();
+        }
+        assert_eq!(open(&key), want);
+        // and longer than their length: the zeros in front go again
+        for (_, v) in key.as_object_mut().unwrap() {
+            let mut long = vec![0u8, 0];
+            long.extend(STANDARD.decode(v.as_str().unwrap()).unwrap());
+            *v = STANDARD.encode(long).into();
+        }
+        assert_eq!(open(&key), want);
     }
 }

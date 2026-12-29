@@ -1,8 +1,6 @@
 //! `data/idle-ended.json`: the note that a window's idle process of a chat
-//! was ended, as [Add-ChatIdleEnded](src/host-work.ps1) writes it, with
-//! [Read-ChatIdleEnded](src/host-work.ps1)'s filter,
-//! [Get-ChatIdleEndedHosts](src/host-work.ps1) (the caller's
-//! `host_start_of`) and [Test-ChatIdleEndedHost](src/host-work.ps1).
+//! was ended, with the read's filter, when each noted host started (the
+//! caller's `host_start_of`) and the test of a note's host.
 //! Vector: native/vectors/idle-ended.json.
 //!
 //! The file is written as Windows PowerShell 5.1 writes it: kept
@@ -21,13 +19,12 @@ use std::time::Duration;
 /// Notes kept: the newest 200.
 const KEEP: usize = 200;
 
-/// Get-ChatIdleEndedHosts's answer: when each pid that runs started, None
-/// for a start that cannot be read.
+/// When each pid that runs started, None for a start that cannot be read.
 pub type HostStarts = HashMap<i32, Option<Instant>>;
 
-/// Add-ChatIdleEnded: notes that `sid` was ended in the window whose
-/// extension host is `host_pid`, started at `host_start` (None where
-/// PowerShell has no `[datetime]` or MinValue), at `now`. `host_start_of`
+/// Notes that `sid` was ended in the window whose extension host is
+/// `host_pid`, started at `host_start` (None where it has no start), at
+/// `now`. `host_start_of`
 /// answers for pids alone, as a table by pid of when each runs since (None
 /// for a start that cannot be read, which lets a note pass by its pid); a pid
 /// it leaves out is not running. It is asked only when the file has notes.
@@ -104,10 +101,10 @@ pub fn add_idle_ended(
     let _ = fsx::save_text(&path, &compress(&Value::Object(notes)));
 }
 
-/// Read-ChatIdleEnded: the notes of the file, none when it is missing or
+/// The notes of the file, none when it is missing or
 /// cannot be read; a note only with a truthy `sessionId` and a `hostPid`
 /// above 0 as `[int]`. A byte-order mark is trimmed.
-fn read_notes(path: &Path) -> Vec<Value> {
+pub fn read_notes(path: &Path) -> Vec<Value> {
     let Ok(bytes) = std::fs::read(path) else {
         return Vec::new();
     };
@@ -131,10 +128,10 @@ fn read_notes(path: &Path) -> Vec<Value> {
         .collect()
 }
 
-/// Test-ChatIdleEndedHost: a note's host pid in `table`, started when the
+/// A note's host pid in `table`, started when the
 /// note says, to 3 s. A note or a table row with no start goes by the pid
 /// alone.
-fn host_is_here(note: &Value, table: &HostStarts) -> bool {
+pub fn host_is_here(note: &Value, table: &HostStarts) -> bool {
     let Some(start) = table.get(&ps_int(json::get(Some(note), "hostPid"))) else {
         return false;
     };

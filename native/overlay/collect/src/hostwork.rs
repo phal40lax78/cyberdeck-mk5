@@ -1,6 +1,5 @@
-//! The overlay's own host-work notes: ports [Update-ChatHostWorkNotes](src/host-work.ps1),
-//! [Save-ChatHostWorkNote](src/host-work.ps1) as it writes one `-By overlay`,
-//! [Get-ChatEntryHost](src/host-work.ps1) and [Test-ChatHostAlive](src/host-work.ps1).
+//! The overlay's own host-work notes: what it writes `-By overlay`, the
+//! extension host of a chat and whether a note's host is alive.
 //! Each VS Code chat at work - a turn, a prompt, background work, a
 //! background command still running (`shell`) - noted by its window's extension host in `<dir>/<host pid>.json`, so a window that
 //! goes down with no look before it still leaves its cut-offs for the
@@ -42,7 +41,7 @@ const KEEP_HOURS: i64 = 12;
 /// `$script:ChatHostAliveSeam`: (host pid, its start) to whether it runs.
 pub type Alive = Box<dyn Fn(i32, Option<Instant>) -> bool + Send + Sync>;
 
-/// An extension host, as [Get-ChatEntryHost](src/host-work.ps1) gives it.
+/// An extension host.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Host {
     pub pid: i32,
@@ -99,7 +98,7 @@ impl State {
     }
 }
 
-/// Test-ChatHostAlive: a process with that pid that started within 5 s of
+/// Whether the host is alive: a process with that pid that started within 5 s of
 /// `start`; one whose start cannot be read, or a note with none, goes by
 /// the pid alone. Get-Process's answer is the process's own start, else
 /// whether the process table lists the pid.
@@ -180,9 +179,9 @@ fn notes_in(dir: &Path) -> Vec<(String, PathBuf)> {
         .collect()
 }
 
-/// Get-ChatEntryHost: the first Code process above the chat's, kept by the
-/// chat process's pid key; None, asked again next pass, where the table or
-/// the chat's process in it is missing.
+/// The first Code process above the chat's, kept by the chat process's pid
+/// key; None, asked again next pass, where the table or the chat's process in
+/// it is missing.
 fn entry_host(
     hosts: &mut HashMap<String, Option<Host>>,
     chains: &mut HashMap<String, Vec<i32>>,
@@ -217,13 +216,13 @@ fn entry_host(
     found
 }
 
-/// One pass: Update-ChatHostWorkNotes with the pass's live and alive
-/// entries, background work, jobs and transcripts. Never fails: a file
-/// that cannot be read or written is as PowerShell's `-EA SilentlyContinue`
-/// leaves it. The overlay's own notes from before it started, whose host
-/// runs, are taken over at the first pass, their chats held as seen working
-/// for the 30 s grace: a note whose chats really stopped goes after it, one
-/// whose chats this overlay's cold scan has yet to find stays.
+/// One pass of the notes, with the pass's live and alive entries, background
+/// work, jobs and transcripts. Never fails: a file that cannot be read or
+/// written is as PowerShell's `-EA SilentlyContinue` leaves it. The overlay's
+/// own notes from before it started, whose host runs, are taken over at the
+/// first pass, their chats held as seen working for the 30 s grace: a note
+/// whose chats really stopped goes after it, one whose chats this overlay's
+/// cold scan has yet to find stays.
 /// Deferred: DEFERRED.md "Continue the chats a reload stopped"
 #[allow(clippy::too_many_arguments)]
 pub fn update(
@@ -470,7 +469,7 @@ pub(crate) fn shells_of(c: &Value) -> i32 {
         .unwrap_or(0)
 }
 
-/// Save-ChatHostWorkNote `-By overlay`: the notes past 12 hours pruned,
+/// The note written `-By overlay`: the notes past 12 hours pruned,
 /// then `<dir>/<hp>.json`. `host_start` is epoch ms, 0 for none.
 fn save_note(dir: &Path, hp: i32, host_start: i64, chats: &[Seen], now: Instant, env: &Env) {
     let old = now - Duration::hours(KEEP_HOURS);
@@ -770,5 +769,23 @@ mod tests {
             assert!(c.step(&a, &b, &no, &env).is_empty());
         }
         let _ = fs::remove_dir_all(&d);
+    }
+
+    /// A pid Windows gave another process since is no host: the start must
+    /// be the noted one, to 5 s.
+    #[test]
+    fn a_host_is_gone_when_its_pid_has_another_start_or_no_process() {
+        let me = std::process::id();
+        let started = crate::sys::procs::start_of(me)
+            .and_then(instant_of_filetime)
+            .expect("this process's start");
+        let me = me as i32;
+        assert!(alive_real(me, Some(started + chrono::Duration::seconds(2))));
+        assert!(alive_real(me, None));
+        assert!(!alive_real(
+            me,
+            Some(started - chrono::Duration::minutes(10))
+        ));
+        assert!(!alive_real(2_147_483_000, None));
     }
 }

@@ -1,14 +1,13 @@
 //! The phone's answers as the PC takes them (native/SPEC.md 5.5.1, 5.5.2): the
-//! ask hook's [Test-ChatqAskAnswer](src/ask.ps1) and the permit bridge's
-//! [Test-ChatqPermitAnswer](src/permit.ps1), each over a sealed message
+//! ask hook's and the permit bridge's, each over a sealed message
 //! opened with one key: the phone's as it is now, or the desk device's where
 //! [key_for] chose it. chatq-core checks the MAC
 //! ([open_sealed]); the AES is here, since core stays free of it. Vectors:
 //! native/vectors/ask-answer.json and permit-answer.json.
 //!
 //! The payload version goes with the prefix: a `chatq1` payload needs `v` 1
-//! or 2 ([Unprotect-ChatqReplyMessage](src/phone.ps1)), a `chatq3c` payload
-//! `v` 3 ([Unprotect-ChatqComposeMessage](src/phone-down.ps1)), compared as
+//! or 2, a `chatq3c` payload
+//! `v` 3, compared as
 //! text. A payload that does not read (not UTF-8, not JSON) says so with this
 //! side's words: PowerShell's are .NET's exception text, which no vector pins.
 
@@ -65,8 +64,7 @@ pub fn key_for<'a>(
 }
 
 /// A sealed message opened and its payload read: the id it was sealed under
-/// and the payload, or `(stage, error)` as [Open-ChatqSealed](src/phone-down.ps1)
-/// and the unprotect functions say how far it got.
+/// and the payload, or `(stage, error)` saying how far it got.
 fn unprotect(
     message: &str,
     master: Option<&[u8]>,
@@ -103,8 +101,7 @@ fn unprotect(
     Ok((id, o))
 }
 
-/// Why [open_reply] did not open a message: what
-/// [Unprotect-ChatqReplyMessage](src/phone.ps1) answers. It holds no key and
+/// Why [open_reply] did not open a message. It holds no key and
 /// no plaintext.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenFail {
@@ -115,7 +112,7 @@ pub struct OpenFail {
     pub error: String,
 }
 
-/// [Unprotect-ChatqReplyMessage](src/phone.ps1): a `chatq1` message opened
+/// A `chatq1` message opened
 /// with the phone's key: the alert id and the payload.
 pub fn open_reply(
     message: &str,
@@ -135,7 +132,7 @@ pub fn open_reply(
 /// A `chatq3c` message opened for chatqd to judge: its id and payload, `v` 3,
 /// or 1 for a `push` act (native/SPEC.md 2.13). The MAC first, the AES
 /// second. None for anything else, which is
-/// [Receive-ChatqCompose](src/phone-board.ps1)'s to refuse in its own words.
+/// the compose receiver's to refuse in its own words.
 pub fn open_compose(message: &str, master: Option<&[u8]>, fl: Flavour) -> Option<(String, Value)> {
     let id = open_sealed(message, master, Sealed::Compose, fl).ok()?;
     let parts: Vec<&str> = message.trim().split('.').collect();
@@ -149,6 +146,22 @@ pub fn open_compose(message: &str, master: Option<&[u8]>, fl: Flavour) -> Option
     let act = get(Some(&o), "act");
     let ok = truthy(act) && (v == "3" || (v == "1" && to_ps_string(act) == "push"));
     ok.then_some((id, o))
+}
+
+/// Why [open_compose] did not open a message whose MAC is ours: the id it was
+/// sealed under and `stage: error`, as
+/// the compose receiver words its refusal. None where
+/// the MAC is not. It holds no key and no plaintext.
+pub fn compose_failure(
+    message: &str,
+    master: Option<&[u8]>,
+    fl: Flavour,
+) -> Option<(String, String)> {
+    let id = open_sealed(message, master, Sealed::Compose, fl).ok()?;
+    let (stage, error) = unprotect(message, master, Sealed::Compose, fl)
+        .err()
+        .unwrap_or(("decrypt", "not a version 3 payload".into()));
+    Some((id, format!("{stage}: {error}")))
 }
 
 /// `[string]$x` of the field, as the answer file holds it.
@@ -178,7 +191,7 @@ pub struct AskReq<'a> {
     pub questions: &'a [Question],
 }
 
-/// [Test-ChatqAskAnswer](src/ask.ps1)'s answer.
+/// What an ask answer's check says.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AskVerdict {
     pub ok: bool,
@@ -187,7 +200,7 @@ pub struct AskVerdict {
     pub why: Option<String>,
 }
 
-/// [Test-ChatqAskAnswer](src/ask.ps1): `ans` is `<rid>.ans.json` as read.
+/// `ans` is `<rid>.ans.json` as read.
 /// Believed only when it verifies: act answer, this request's own rid and
 /// digest, a time between the ask and the deadline (a minute's slack each
 /// side), a nonce not taken before, and an answer to every question. A
@@ -268,7 +281,7 @@ impl Verdict {
     }
 }
 
-/// [Test-ChatqPermitAnswer](src/permit.ps1)'s answer.
+/// What a permit answer's check says.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PermitVerdict {
     pub verdict: Verdict,
@@ -276,7 +289,7 @@ pub struct PermitVerdict {
     pub why: Option<String>,
 }
 
-/// [Test-ChatqPermitAnswer](src/permit.ps1): the message the phone posted, as
+/// The message the phone posted, as
 /// the watcher wrote it (`ans`: `raw` and the claimed `act`). allow and
 /// refuse only when it verifies: a `chatq1` message, act permit or refuse,
 /// the aid the watcher sent the request under, this request's digest for a
@@ -522,5 +535,50 @@ mod tests {
         // the sealed message's second part is what the MAC covers
         let m = sealed("chatq1", "chatq-alert:", "{}");
         assert_eq!(m.split('.').nth(2), Some(b64url_encode(&IV).as_str()));
+    }
+
+    /// tests/fixtures/reply-vector.json is sealed by Node's own crypto: it
+    /// opens with the Hangul whole, the nonce and the time.
+    #[test]
+    fn the_node_made_reply_opens_with_its_hangul_whole() {
+        let fx: Value =
+            serde_json::from_str(include_str!("../../../../tests/fixtures/reply-vector.json"))
+                .unwrap();
+        let master = b64url_decode(fx["master"].as_str().unwrap()).unwrap();
+        let (aid, o) = open_reply(
+            fx["message"].as_str().unwrap(),
+            Some(&master),
+            Flavour::Desktop,
+        )
+        .unwrap();
+        assert_eq!(aid, "abcdefghij");
+        assert_eq!(o["act"], "prompt");
+        assert_eq!(o["text"], "yes, commit it \u{d55c}\u{ae00}");
+        assert_eq!(o["nonce"], "AAAAAAAAAAAAAAAAAAAAAA");
+        assert_eq!(o["ts"].as_i64(), Some(1_790_000_000_000));
+    }
+
+    /// tests/fixtures/compose-vector.json, Node's message the board page
+    /// sends: opened, and sealed again to the same bytes.
+    #[test]
+    fn the_node_made_compose_message_opens_and_seals_byte_for_byte() {
+        let v: Value = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/compose-vector.json"
+        ))
+        .unwrap();
+        let s = |k: &str| v[k].as_str().unwrap();
+        let d = b64url_decode(s("master")).unwrap();
+        let (cid, o) = open_compose(s("message"), Some(&d), Flavour::Core).unwrap();
+        assert_eq!(cid, "klmnopqrst");
+        assert_eq!(
+            (&o["act"], &o["h"], &o["id"]),
+            (&json!("send"), &json!("k3m2qa"), &json!("1a2b3c4d"))
+        );
+        assert_eq!(o["text"], "yes, commit it \u{D55C}\u{AE00}");
+        assert_eq!(o["ts"], json!(1790000000000u64));
+        let iv = <[u8; 16]>::try_from(b64url_decode(s("iv")).unwrap()).unwrap();
+        let keys = label_keys(&d, Sealed::Compose.label(), &cid);
+        let again = crate::seal::seal(&keys, "chatq3c", &cid, s("payload").as_bytes(), &iv);
+        assert_eq!(again, s("message"));
     }
 }

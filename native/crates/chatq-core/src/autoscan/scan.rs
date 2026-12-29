@@ -1,7 +1,7 @@
-//! The auto scan itself: [Invoke-ChatqAutoContinueScan](src/auto-continue.ps1)
+//! The auto scan itself:
 //! over the cut-offs it is given (the checks of [super::state::state] for each
-//! one and, for each that passes them all, the marker, the job and the log line
-//! of [New-ChatqAutoJob](src/auto-continue.ps1)). The overlay
+//! one and, for each that passes them all, the marker, the job and the log
+//! line). The overlay
 //! collector runs it too (`lookstep::auto_scan`), with
 //! [Source] deciding the `source` field and the log words.
 
@@ -41,7 +41,7 @@ pub fn sid8(sid: &str) -> String {
     sid.chars().take(8).collect()
 }
 
-/// [Format-ChatqAutoTitle](src/auto-continue.ps1) with its default `-Max`
+/// The auto job's title with its default limit
 /// of 24: the title, or its first 23 units and an ellipsis.
 pub fn auto_title(title: &str) -> String {
     auto_title_max(title, 24)
@@ -61,7 +61,7 @@ pub fn auto_title_max(title: &str, max: usize) -> String {
     format!("{}\u{2026}", String::from_utf16_lossy(&u[..n]))
 }
 
-/// [Get-ChatqAutoWhen](src/auto-continue.ps1): what a continue removed is
+/// What a continue removed is
 /// not sent for, from its marker in `auto_dir` (data/auto): `for this 529`,
 /// else `after this reset`.
 pub fn auto_when(auto_dir: &Path, job: &Value, fl: Flavour) -> &'static str {
@@ -75,7 +75,7 @@ pub fn auto_when(auto_dir: &Path, job: &Value, fl: Flavour) -> &'static str {
     }
 }
 
-/// [New-ChatqAutoJob](src/auto-continue.ps1): the marker first, then the job
+/// A new auto job: the marker first, then the job
 /// `-Continue` makes, in the chat's own mode and model, with the marker saying
 /// what became of it. None where there is no key for the cut-off, another
 /// scan made the marker first (an ask's answer counts), or the job could not
@@ -198,7 +198,7 @@ pub fn new_auto_job(
     }
 }
 
-/// [Invoke-ChatqAutoContinueScan](src/auto-continue.ps1) over `rows`, `every`
+/// The scan over `rows`, `every`
 /// the jobs there are: the checks for each cut-off ([state]) and, for each
 /// that passes them all, the marker, the job and the log line
 /// ([new_auto_job]). A scan that finds no `since` writes it, now. The jobs

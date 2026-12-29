@@ -1,9 +1,9 @@
-// What docs/reply.html itself makes of the wire vector's inputs, for
-// tests/vectors/wire.ps1 (native/SPEC.md 2.8): its crypto and board blocks
+// What docs/reply.html itself makes of the wire vector's inputs
+// (native/SPEC.md 2.8): its crypto and board blocks
 // lifted out as tests/board-page-check.js lifts them, run under Node's
 // webcrypto, with every key, iv, nonce and time given - nothing random. The
-// generator holds PowerShell's answers to these, so a message the page seals
-// is one the watcher opens, and chatqd is held to the same file.
+// frozen native/vectors/wire.json holds chatqd to these, so a message the page
+// seals is one the watcher opens.
 //
 //     node tests/wire-vectors.js <file holding a JSON list of requests>
 //

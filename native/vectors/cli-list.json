@@ -1,0 +1,2587 @@
+{
+  "frozen": "1.6.48",
+  "about": "chatqlist as Write-ChatqList (src/alerts.ps1) writes it, golden, and chatq-cli's chatqlist after it (native/overlay/cli/src/cmd/qlist.rs): the input's job recipes, prompts, state.json, config.json, overlay.json and files in a data/ of its own (data/home $HOME, data/claude the Claude folder, data/codex Codex's), data/watcher.lock and data/overlay.lock held where watcherRuns and overlayRuns say, the clock at now in zone and the culture whose --culture argument the answer carries, the console width wide, -All where all. lines: what Write-Host wrote, a line as its pieces, each \"[colour]text\".",
+  "cases": [
+    {
+      "name": "every row",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  3   [Cyan]docs (2mo)                      []Write the docs for the parser and the le... [Gray]after #1",
+          "[DarkGray]                                      \u21b3 1,679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d)                   []continue (auto)                             [Gray]after #3",
+          "[]  1   [Cyan]fix the build (1h)              []Run the tests and fix what fails.           [Green]running 15m \u00b7 asks the phone: Bash, until 15:00",
+          "[DarkGray]                                      \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser (2y)            []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00... [Gray]after #2",
+          "[DarkGray]                                      \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests                           []indented first line                         [Gray]after #4",
+          "[DarkGray]                                      \u21b3 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)                     []Prompt 6.                                   [Gray]after #5",
+          "[DarkGray]                                      \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later                           []Prompt 7.                                   [Gray]Fri 16:30",
+          "[]  8   [Cyan]merge                           []Prompt 8.                                   [Yellow]needs you",
+          "[DarkGray]                                      asks which branch to take asks which bra...",
+          "[]  9   [Cyan]installer                       []Prompt 9.                                   [Red]failed",
+          "[DarkGray]                                      \u21b3 +1 file",
+          "[DarkGray]                                      exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  12:30",
+          "[DarkGray]  - #11 a very long title that goes on and on a very long title that goes on and on a ver...  11:30",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "every row, the watcher stopped",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher stopped",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  3   [Cyan]docs (2mo)                      []Write the docs for the parser and the le... [Gray]after #1",
+          "[DarkGray]                                      \u21b3 1,679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d)                   []continue (auto)                             [Gray]after #3",
+          "[]  1   [Cyan]fix the build (1h)              []Run the tests and fix what fails.           [Green]running 15m \u00b7 asks the phone: Bash, until 15:00",
+          "[DarkGray]                                      \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser (2y)            []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00... [Gray]after #2",
+          "[DarkGray]                                      \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests                           []indented first line                         [Gray]after #4",
+          "[DarkGray]                                      \u21b3 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)                     []Prompt 6.                                   [Gray]after #5",
+          "[DarkGray]                                      \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later                           []Prompt 7.                                   [Gray]Fri 16:30",
+          "[]  8   [Cyan]merge                           []Prompt 8.                                   [Yellow]needs you",
+          "[DarkGray]                                      asks which branch to take asks which bra...",
+          "[]  9   [Cyan]installer                       []Prompt 9.                                   [Red]failed",
+          "[DarkGray]                                      \u21b3 +1 file",
+          "[DarkGray]                                      exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  12:30",
+          "[DarkGray]  - #11 a very long title that goes on and on a very long title that goes on and on a ver...  11:30",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "every row, narrow",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 40,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat          prompt            sends",
+          "[]  3   [Cyan]docs (2mo)    []Write the docs... [Gray]after #1",
+          "[DarkGray]                    \u21b3 1,679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d) []continue (auto)   [Gray]after #3",
+          "[]  1   [Cyan]fix the bu... []Run the tests ... [Green]running 15m \u00b7 asks the phone: Bash, until 15:00",
+          "[DarkGray]                    \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the p... []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c... [Gray]after #2",
+          "[DarkGray]                    \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests         []indented first... [Gray]after #4",
+          "[DarkGray]                    \u21b3 19 chars \u00b7 1 lines \u00b7 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)   []Prompt 6.         [Gray]after #5",
+          "[DarkGray]                    \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later         []Prompt 7.         [Gray]Fri 16:30",
+          "[]  8   [Cyan]merge         []Prompt 8.         [Yellow]needs you",
+          "[DarkGray]                    asks which bra...",
+          "[]  9   [Cyan]installer     []Prompt 9.         [Red]failed",
+          "[DarkGray]                    \u21b3 +1 file",
+          "[DarkGray]                    exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  12:30",
+          "[DarkGray]  - #11 a very long title tha...  11:30",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "every row, wide",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 171,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                                                          prompt                                                                               sends",
+          "[]  3   [Cyan]docs (2mo)                                                    []Write the docs for the parser and the lexer, at length. Write the docs for the pa... [Gray]after #1",
+          "[DarkGray]                                                                    \u21b3 1,679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d)                                                 []continue (auto)                                                                      [Gray]after #3",
+          "[]  1   [Cyan]fix the build (1h)                                            []Run the tests and fix what fails.                                                    [Green]running 15m \u00b7 asks the phone: Bash, until 15:00",
+          "[DarkGray]                                                                    \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser (2y)                                          []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00...  [Gray]after #2",
+          "[DarkGray]                                                                    \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests                                                         []indented first line                                                                  [Gray]after #4",
+          "[DarkGray]                                                                    \u21b3 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)                                                   []Prompt 6.                                                                            [Gray]after #5",
+          "[DarkGray]                                                                    \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later                                                         []Prompt 7.                                                                            [Gray]Fri 16:30",
+          "[]  8   [Cyan]merge                                                         []Prompt 8.                                                                            [Yellow]needs you",
+          "[DarkGray]                                                                    asks which branch to take asks which branch to take asks which branch to take ask...",
+          "[]  9   [Cyan]installer                                                     []Prompt 9.                                                                            [Red]failed",
+          "[DarkGray]                                                                    \u21b3 +1 file",
+          "[DarkGray]                                                                    exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  12:30",
+          "[DarkGray]  - #11 a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on  \u00b7 answered in the chat  11:30",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "every row, all the finished ones",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": true,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  3   [Cyan]docs (2mo)                      []Write the docs for the parser and the le... [Gray]after #1",
+          "[DarkGray]                                      \u21b3 1,679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d)                   []continue (auto)                             [Gray]after #3",
+          "[]  1   [Cyan]fix the build (1h)              []Run the tests and fix what fails.           [Green]running 15m \u00b7 asks the phone: Bash, until 15:00",
+          "[DarkGray]                                      \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser (2y)            []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00... [Gray]after #2",
+          "[DarkGray]                                      \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests                           []indented first line                         [Gray]after #4",
+          "[DarkGray]                                      \u21b3 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)                     []Prompt 6.                                   [Gray]after #5",
+          "[DarkGray]                                      \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later                           []Prompt 7.                                   [Gray]Fri 16:30",
+          "[]  8   [Cyan]merge                           []Prompt 8.                                   [Yellow]needs you",
+          "[DarkGray]                                      asks which branch to take asks which bra...",
+          "[]  9   [Cyan]installer                       []Prompt 9.                                   [Red]failed",
+          "[DarkGray]                                      \u21b3 +1 file",
+          "[DarkGray]                                      exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  12:30",
+          "[DarkGray]  - #11 a very long title that goes on and on a very long title that goes on and on a ver...  11:30",
+          "[DarkGray]  \u2713 #12 old one \u00b7 branch chatq/12  14:30",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "every row, de-DE, Lima",
+      "input": {
+        "culture": "de-DE",
+        "zone": "SA Pacific Standard Time",
+        "utcOffsetMinutes": -300,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZGUtREUiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLiIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  3   [Cyan]docs (2mo)                      []Write the docs for the parser and the le... [Gray]after #1",
+          "[DarkGray]                                      \u21b3 1.679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d)                   []continue (auto)                             [Gray]after #3",
+          "[]  1   [Cyan]fix the build (1h)              []Run the tests and fix what fails.           [Green]running 15m \u00b7 asks the phone: Bash, until 04:30",
+          "[DarkGray]                                      \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser (2y)            []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00... [Gray]after #2",
+          "[DarkGray]                                      \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests                           []indented first line                         [Gray]after #4",
+          "[DarkGray]                                      \u21b3 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)                     []Prompt 6.                                   [Gray]after #5",
+          "[DarkGray]                                      \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later                           []Prompt 7.                                   [Gray]Fri 06:00",
+          "[]  8   [Cyan]merge                           []Prompt 8.                                   [Yellow]needs you",
+          "[DarkGray]                                      asks which branch to take asks which bra...",
+          "[]  9   [Cyan]installer                       []Prompt 9.                                   [Red]failed",
+          "[DarkGray]                                      \u21b3 +1 file",
+          "[DarkGray]                                      exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  02:00",
+          "[DarkGray]  - #11 a very long title that goes on and on a very long title that goes on and on a ver...  01:00",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "every row, fi-FI, Lima",
+      "input": {
+        "culture": "fi-FI",
+        "zone": "SA Pacific Standard Time",
+        "utcOffsetMinutes": -300,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZmktRkkiLCJ0aW1lU2VwIjoiLiIsImdyb3VwU2VwIjoiwqAiLCJncm91cFNpemVzIjpbM119",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  3   [Cyan]docs (2mo)                      []Write the docs for the parser and the le... [Gray]after #1",
+          "[DarkGray]                                      \u21b3 1\u00a0679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d)                   []continue (auto)                             [Gray]after #3",
+          "[]  1   [Cyan]fix the build (1h)              []Run the tests and fix what fails.           [Green]running 15m \u00b7 asks the phone: Bash, until 04.30",
+          "[DarkGray]                                      \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser (2y)            []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00... [Gray]after #2",
+          "[DarkGray]                                      \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests                           []indented first line                         [Gray]after #4",
+          "[DarkGray]                                      \u21b3 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)                     []Prompt 6.                                   [Gray]after #5",
+          "[DarkGray]                                      \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later                           []Prompt 7.                                   [Gray]Fri 06:00",
+          "[]  8   [Cyan]merge                           []Prompt 8.                                   [Yellow]needs you",
+          "[DarkGray]                                      asks which branch to take asks which bra...",
+          "[]  9   [Cyan]installer                       []Prompt 9.                                   [Red]failed",
+          "[DarkGray]                                      \u21b3 +1 file",
+          "[DarkGray]                                      exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  02.00",
+          "[DarkGray]  - #11 a very long title that goes on and on a very long title that goes on and on a ver...  01.00",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "every row, hi-IN, Lima",
+      "input": {
+        "culture": "hi-IN",
+        "zone": "SA Pacific Standard Time",
+        "utcOffsetMinutes": -300,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "chatWhen": "2026-10-15T08:00:00.0000000Z",
+            "startedAt": "2026-10-15T08:45:00.0000000Z",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true,
+            "chatWhen": "2026-10-14T09:00:00.0000000Z"
+          },
+          {
+            "n": 3,
+            "title": "docs",
+            "first": "2026-10-15T08:30:00.0000000Z",
+            "chatWhen": "2026-08-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 4,
+            "title": "port the parser",
+            "provider": "codex",
+            "every": "2h",
+            "chatWhen": "2024-01-01T09:00:00.0000000Z"
+          },
+          {
+            "n": 5,
+            "title": "tests",
+            "provider": "codex",
+            "every": "weekdays 09:00",
+            "worktree": {"branch": "chatq/5"}
+          },
+          {
+            "n": 6,
+            "title": "notes",
+            "worktree": {"path": "x"},
+            "chatWhen": "2026-10-15T08:59:30.0000000Z"
+          },
+          {"n": 7, "title": "later", "notBefore": "2026-10-16T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take asks which branch to take "
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done", "excerpt": "wrote it"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "a very long title that goes on and on a very long title that goes on and on a very long title that goes on and on ",
+            "endedAt": "2026-10-15T06:00:00.0000000Z",
+            "result": {"reason": "answered in the chat"}
+          },
+          {
+            "n": 12,
+            "state": "done",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z",
+            "worktree": {"branch": "chatq/12"}
+          },
+          {"n": 13, "state": "cancelled"}
+        ],
+        "prompts": {
+          "p1.md": "Run the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. Write the docs for the parser and the lexer, at length. ",
+          "p4.md": "\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00",
+          "p5.md": "\n\n   indented first line   \n",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Prompt 10.",
+          "p11.md": "Prompt 11.",
+          "p12.md": "Prompt 12.",
+          "p13.md": "Prompt 13."
+        },
+        "files": [
+          {"path": "queue/j6/a.png", "lines": ["a"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j6/b.txt", "lines": ["b"], "mtime": "2026-10-15T08:30:00.0000000Z"},
+          {"path": "queue/j9/c.txt", "lines": ["c"], "mtime": "2026-10-15T08:30:00.0000000Z"}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiaGktSU4iLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszLDJdfQ",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  3   [Cyan]docs (2mo)                      []Write the docs for the parser and the le... [Gray]after #1",
+          "[DarkGray]                                      \u21b3 1,679 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor (1d)                   []continue (auto)                             [Gray]after #3",
+          "[]  1   [Cyan]fix the build (1h)              []Run the tests and fix what fails.           [Green]running 15m \u00b7 asks the phone: Bash, until 04:30",
+          "[DarkGray]                                      \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser (2y)            []\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00\ud55c\uae00... [Gray]after #2",
+          "[DarkGray]                                      \u21b3 120 chars \u00b7 1 lines \u00b7 repeats every 2h",
+          "[]  5   [Cyan]tests                           []indented first line                         [Gray]after #4",
+          "[DarkGray]                                      \u21b3 repeats weekdays 09:00 \u00b7 branch chatq/5",
+          "[]  6   [Cyan]notes (now)                     []Prompt 6.                                   [Gray]after #5",
+          "[DarkGray]                                      \u21b3 +2 files \u00b7 in a new worktree",
+          "[]  7   [Cyan]later                           []Prompt 7.                                   [Gray]Fri 06:00",
+          "[]  8   [Cyan]merge                           []Prompt 8.                                   [Yellow]needs you",
+          "[DarkGray]                                      asks which branch to take asks which bra...",
+          "[]  9   [Cyan]installer                       []Prompt 9.                                   [Red]failed",
+          "[DarkGray]                                      \u21b3 +1 file",
+          "[DarkGray]                                      exit 1",
+          "[DarkGray]  \u2713 #10 changelog \u00b7 \"wrote it\"  02:00",
+          "[DarkGray]  - #11 a very long title that goes on and on a very long title that goes on and on a ver...  01:00",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "nothing queued",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": false,
+        "all": false
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher stopped",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "lanes and when each job sends",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "fix the build",
+            "mode": "acceptEdits",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {
+            "n": 2,
+            "title": "refactor | split",
+            "rule": "auto",
+            "kind": "continue",
+            "promptFile": null,
+            "auto": true
+          },
+          {"n": 3, "title": "docs", "first": "2026-10-15T08:30:00.0000000Z"},
+          {"n": 4, "title": "port the parser", "provider": "codex", "mode": "full-auto"},
+          {"n": 5, "title": "tests for the parser", "provider": "codex", "mode": "full-auto"},
+          {"n": 6, "title": "release notes", "home": "work"},
+          {"n": 7, "title": "flaky test", "retryAt": "2026-10-15T11:00:00.0000000Z"},
+          {
+            "n": 8,
+            "state": "needs-input",
+            "title": "merge",
+            "result": {
+              "kind": "question",
+              "reason": "asks which branch",
+              "excerpt": "Which branch?\nmain | dev"
+            }
+          },
+          {
+            "n": 9,
+            "state": "failed",
+            "title": "installer",
+            "result": {"kind": "error", "reason": "exit 1"}
+          },
+          {
+            "n": 10,
+            "state": "done",
+            "title": "changelog",
+            "endedAt": "2026-10-15T07:00:00.0000000Z",
+            "result": {"kind": "done"}
+          },
+          {
+            "n": 11,
+            "state": "skipped",
+            "title": "old one",
+            "endedAt": "2026-10-12T09:00:00.0000000Z"
+          }
+        ],
+        "prompts": {
+          "p1.md": "<!-- chatq: prompt for 'fix the build' (claude). -->\n\nRun the tests and fix what fails.\nThen commit.",
+          "p3.md": "Write the docs for <Parser> & \"Lexer\" - it's the long first line, past eighty characters, so it folds.",
+          "p4.md": "Port the parser to Rust.\n\n```rust\nfn main() {}\n```",
+          "p5.md": "Prompt 5.",
+          "p6.md": "Prompt 6.",
+          "p7.md": "Prompt 7.",
+          "p8.md": "Prompt 8.",
+          "p9.md": "Prompt 9.",
+          "p10.md": "Update the changelog, caf\u00e9 style.",
+          "p11.md": "Prompt 11."
+        },
+        "state": {
+          "blocked": {
+            "codex": {
+              "until": "2026-10-16T11:00:00.0000000Z",
+              "type": "weekly",
+              "source": "probe",
+              "at": "2026-10-15T08:00:00.0000000Z"
+            },
+            "codex|ci": {"until": "2026-10-15T11:00:00.0000000Z", "type": "five-hour", "source": "probe"},
+            "claude": {"until": "2026-10-15T08:00:00.0000000Z", "type": "five-hour", "source": "probe"}
+          },
+          "outage": {
+            "claude|work": {
+              "since": "2026-10-15T08:10:00.0000000Z",
+              "next": "2026-10-15T09:20:00.0000000Z",
+              "status": "major_outage",
+              "attempts": 2,
+              "alerted": true
+            }
+          },
+          "listening": false
+        }
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 6 queued \u00b7 running #1 \u00b7 Claude (work) overloaded since 13:40, status.claude.com: major outage - retrying \u00b7 Codex limited until Fri 16:30 (weekly) \u00b7 Codex (ci) limited until 16:30 (five-hour) \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  3   [Cyan]docs                            []Write the docs for <Parser> & \"Lexer\" - ... [Gray]after #1",
+          "[DarkGray]                                      \u21b3 102 chars \u00b7 1 lines",
+          "[]  2   [Cyan]refactor | split                []continue (auto)                             [Gray]after #3",
+          "[]  1   [Cyan]fix the build                   []Run the tests and fix what fails.           [Green]running \u00b7 asks the phone: Bash, until 15:00",
+          "[DarkGray]                                      \u21b3 46 chars \u00b7 2 lines",
+          "[]  4   [Cyan]port the parser                 []Port the parser to Rust.                    [Gray]Fri 16:31",
+          "[DarkGray]                                      \u21b3 50 chars \u00b7 5 lines",
+          "[]  5   [Cyan]tests for the parser            []Prompt 5.                                   [Gray]after #4",
+          "[]  6   [Cyan]release notes                   []Prompt 6.                                   [Gray]when Claude is back",
+          "[]  7   [Cyan]flaky test                      []Prompt 7.                                   [Gray]16:30 (retry)",
+          "[]  8   [Cyan]merge                           []Prompt 8.                                   [Yellow]needs you",
+          "[DarkGray]                                      asks which branch",
+          "[]  9   [Cyan]installer                       []Prompt 9.                                   [Red]failed",
+          "[DarkGray]                                      exit 1",
+          "[DarkGray]  \u2713 #10 changelog  12:30",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "slots and jobs due together",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "state": "running",
+            "title": "build",
+            "permitWaiting": {"tool": "Bash", "until": "2026-10-15T09:30:00.0000000Z"}
+          },
+          {"n": 2, "provider": "codex"},
+          {"n": 3, "home": "work"},
+          {"n": 4, "notBefore": "2026-10-15T20:00:00.0000000Z"},
+          {"n": 5, "provider": "codex", "home": "ci"}
+        ],
+        "prompts": {"p4.md": "Prompt 4.", "p5.md": "Prompt 5."},
+        "state": {
+          "blocked": {
+            "codex": {"until": "2026-10-16T11:00:00.0000000Z", "type": "weekly", "source": "probe"},
+            "codex|ci": {"until": "2026-10-15T19:00:00.0000000Z", "type": "five-hour", "source": "probe"}
+          },
+          "outage": {"claude|work": {"since": "2026-10-15T08:10:00.0000000Z", "status": "major_outage"}}
+        },
+        "fills": [
+          {"file": "p1.md", "unit": "x", "times": 1234},
+          {"file": "p2.md", "unit": "y", "times": 123456},
+          {"file": "p3.md", "unit": "z", "times": 1234567}
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 4 queued \u00b7 running #1 \u00b7 Claude (work) overloaded since 13:40, status.claude.com: major outage - retrying \u00b7 Codex limited until Fri 16:30 (weekly) \u00b7 Codex (ci) limited until Fri 00:30 (five-hour) \u00b7 watcher running",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]build                           []xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx... [Green]running \u00b7 asks the phone: Bash, until 15:00",
+          "[DarkGray]                                      \u21b3 1,234 chars \u00b7 1 lines",
+          "[]  2   [Cyan]chat 2                          []yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy... [Gray]Fri 16:31",
+          "[DarkGray]                                      \u21b3 123,456 chars \u00b7 1 lines",
+          "[]  3   [Cyan]chat 3                          []zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz... [Gray]when Claude is back",
+          "[DarkGray]                                      \u21b3 1,234,567 chars \u00b7 1 lines",
+          "[]  4   [Cyan]chat 4                          []Prompt 4.                                   [Gray]Fri 01:30",
+          "[]  5   [Cyan]chat 5                          []Prompt 5.                                   [Gray]Fri 00:31",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "usage: live over the cache, a full week, a limit held",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [{"n": 1}],
+        "prompts": {"p1.md": "Prompt 1."},
+        "state": {
+          "blocked": {"claude": {"until": "2026-10-18T11:00:00.0000000Z", "type": "weekly", "source": "probe"}}
+        },
+        "overlay": {
+          "header": {
+            "usage": [
+              {
+                "provider": "Claude",
+                "source": "live",
+                "at": 1792054680000,
+                "windows": [
+                  {"label": "5h", "percent": 62, "resetsAt": 1792062000000},
+                  {"label": "week", "percent": 100, "resetsAt": 1792321200000, "limited": true},
+                  {"label": "Fable week", "percent": 12.5, "resetsAt": 1791975600000}
+                ]
+              },
+              {
+                "provider": "Copilot",
+                "source": "live",
+                "at": 1792054680000,
+                "windows": [{"label": "month", "percent": 55.5, "resetsAt": null}]
+              },
+              {
+                "provider": "Antigravity",
+                "source": "live",
+                "at": 1791968400000,
+                "windows": [{"label": "week", "percent": 90, "resetsAt": 1792141200000}]
+              }
+            ]
+          }
+        },
+        "files": [
+          {
+            "path": "claude/.claude.json",
+            "lines": [
+              "{\"cachedUsageUtilization\":{\"fetchedAtMs\":1792051200000,\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":37,\"resets_at\":\"2026-10-15T11:00:00Z\"},{\"kind\":\"weekly_all\",\"percent\":100,\"resets_at\":\"2026-10-18T11:00:00Z\"}]}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 1 queued \u00b7 Claude limited until Sun 16:30 (weekly) \u00b7 watcher running",
+          "[DarkGray]  usage  Claude 5h 62% (2h0m) - runs out ~16:17 \u00b7 week limited (3d2h) \u00b7 Fable week 0% (as of 14:28)  \u00b7  Copilot month 56% (as of 14:28)  \u00b7  Antigravity week 90% (1d0h) (as of Wed 14:30 - stale)",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]chat 1                          []Prompt 1.                                   [Gray]Sun 16:31",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "usage: runs out before the reset",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "overlay": {
+          "header": {
+            "usage": [
+              {
+                "provider": "Claude",
+                "source": "live",
+                "at": 1792054680000,
+                "windows": [
+                  {"label": "5h", "percent": 80, "resetsAt": 1792065600000},
+                  {"label": "week", "percent": 100, "resetsAt": 1792321200000, "limited": true},
+                  {"label": "Fable week", "percent": 12.5, "resetsAt": 1791975600000}
+                ]
+              },
+              {
+                "provider": "Copilot",
+                "source": "live",
+                "at": 1792054680000,
+                "windows": [{"label": "month", "percent": 55.5, "resetsAt": null}]
+              },
+              {
+                "provider": "Antigravity",
+                "source": "live",
+                "at": 1791968400000,
+                "windows": [{"label": "week", "percent": 90, "resetsAt": 1792141200000}]
+              }
+            ]
+          }
+        },
+        "files": [
+          {
+            "path": "claude/.claude.json",
+            "lines": [
+              "{\"cachedUsageUtilization\":{\"fetchedAtMs\":1792051200000,\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":37,\"resets_at\":\"2026-10-15T11:00:00Z\"},{\"kind\":\"weekly_all\",\"percent\":100,\"resets_at\":\"2026-10-18T11:00:00Z\"}]}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  usage  Claude 5h 80% (3h0m) - runs out ~14:57 \u00b7 week 100%, resets Sun 16:30 (3d2h) \u00b7 Fable week 0% (as of 14:28)  \u00b7  Copilot month 56% (as of 14:28)  \u00b7  Antigravity week 90% (1d0h) (as of Wed 14:30 - stale)",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "usage: an old figure, stale, no pace",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "overlay": {
+          "header": {
+            "usage": [
+              {
+                "provider": "Claude",
+                "source": "live",
+                "at": 1792053000000,
+                "windows": [
+                  {"label": "5h", "percent": 80, "resetsAt": 1792065600000},
+                  {"label": "week", "percent": 100, "resetsAt": 1792321200000, "limited": true},
+                  {"label": "Fable week", "percent": 12.5, "resetsAt": 1791975600000}
+                ]
+              },
+              {
+                "provider": "Copilot",
+                "source": "live",
+                "at": 1792053000000,
+                "windows": [{"label": "month", "percent": 55.5, "resetsAt": null}]
+              },
+              {
+                "provider": "Antigravity",
+                "source": "live",
+                "at": 1791968400000,
+                "windows": [{"label": "week", "percent": 90, "resetsAt": 1792141200000}]
+              }
+            ]
+          }
+        },
+        "files": [
+          {
+            "path": "claude/.claude.json",
+            "lines": [
+              "{\"cachedUsageUtilization\":{\"fetchedAtMs\":1792051200000,\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":37,\"resets_at\":\"2026-10-15T11:00:00Z\"},{\"kind\":\"weekly_all\",\"percent\":100,\"resets_at\":\"2026-10-18T11:00:00Z\"}]}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  usage  Claude 5h 80% (3h0m) \u00b7 week 100%, resets Sun 16:30 (3d2h) \u00b7 Fable week 0% (as of 14:00 - stale)  \u00b7  Copilot month 56% (as of 14:00 - stale)  \u00b7  Antigravity week 90% (1d0h) (as of Wed 14:30 - stale)",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "usage: the cache alone",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "overlay": {"header": {"usage": []}},
+        "files": [
+          {
+            "path": "claude/.claude.json",
+            "lines": [
+              "{\"cachedUsageUtilization\":{\"fetchedAtMs\":1792051200000,\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":37,\"resets_at\":\"2026-10-15T11:00:00Z\"},{\"kind\":\"weekly_all\",\"percent\":100,\"resets_at\":\"2026-10-18T11:00:00Z\"}]}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  usage  Claude 5h 37% (2h0m) \u00b7 week 100%, resets Sun 16:30 (3d2h) (as of 13:30 - stale)",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "usage, de-DE",
+      "input": {
+        "culture": "de-DE",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "overlay": {
+          "header": {
+            "usage": [
+              {
+                "provider": "Claude",
+                "source": "live",
+                "at": 1792054680000,
+                "windows": [
+                  {"label": "5h", "percent": 100, "resetsAt": 1792062000000},
+                  {"label": "week", "percent": 100, "resetsAt": 1792321200000, "limited": true},
+                  {"label": "Fable week", "percent": 12.5, "resetsAt": 1791975600000}
+                ]
+              },
+              {
+                "provider": "Copilot",
+                "source": "live",
+                "at": 1792054680000,
+                "windows": [{"label": "month", "percent": 55.5, "resetsAt": null}]
+              },
+              {
+                "provider": "Antigravity",
+                "source": "live",
+                "at": 1791968400000,
+                "windows": [{"label": "week", "percent": 90, "resetsAt": 1792141200000}]
+              }
+            ]
+          }
+        },
+        "files": [
+          {
+            "path": "claude/.claude.json",
+            "lines": [
+              "{\"cachedUsageUtilization\":{\"fetchedAtMs\":1792051200000,\"utilization\":{\"limits\":[{\"kind\":\"session\",\"percent\":37,\"resets_at\":\"2026-10-15T11:00:00Z\"},{\"kind\":\"weekly_all\",\"percent\":100,\"resets_at\":\"2026-10-18T11:00:00Z\"}]}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZGUtREUiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLiIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  usage  Claude 5h 100%, resets 16:30 (2h0m) \u00b7 week 100%, resets Sun 16:30 (3d2h) \u00b7 Fable week 0% (as of 14:28)  \u00b7  Copilot month 56% (as of 14:28)  \u00b7  Antigravity week 90% (1d0h) (as of Wed 14:30 - stale)",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "status pages with an incident",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": true,
+        "all": false,
+        "overlay": {
+          "header": {
+            "service": {
+              "on": true,
+              "checkedAt": 1792054680000,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "page": "https://status.claude.com",
+                  "label": "Claude Code",
+                  "at": 1792054680000,
+                  "status": "major_outage",
+                  "incidents": [
+                    {
+                      "name": "Elevated errors",
+                      "link": "https://stspg.io/x",
+                      "since": 1792051800000
+                    }
+                  ]
+                },
+                {
+                  "provider": "codex",
+                  "page": "https://status.openai.com",
+                  "label": "",
+                  "worst": "Codex CLI",
+                  "at": 1792054680000,
+                  "status": "degraded_performance",
+                  "incidents": [{"name": "Slow", "link": "http://plain"}]
+                },
+                {"provider": "other", "at": 1792054680000, "status": "under_maintenance"},
+                {
+                  "provider": "fine",
+                  "page": "https://fine",
+                  "at": 1792054680000,
+                  "status": "operational"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[Red]  status  Claude Code: major outage - Elevated errors (since 13:40) \u00b7 https://stspg.io/x",
+          "[Yellow]  status  Codex CLI: degraded performance - Slow \u00b7 https://status.openai.com",
+          "[DarkGray]  status  other: under maintenance",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "status pages, no overlay runs",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "overlay": {
+          "header": {
+            "service": {
+              "on": true,
+              "checkedAt": 1792054680000,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "page": "https://status.claude.com",
+                  "label": "Claude Code",
+                  "at": 1792054680000,
+                  "status": "major_outage",
+                  "incidents": [
+                    {
+                      "name": "Elevated errors",
+                      "link": "https://stspg.io/x",
+                      "since": 1792051800000
+                    }
+                  ]
+                },
+                {
+                  "provider": "codex",
+                  "page": "https://status.openai.com",
+                  "label": "",
+                  "worst": "Codex CLI",
+                  "at": 1792054680000,
+                  "status": "degraded_performance",
+                  "incidents": [{"name": "Slow", "link": "http://plain"}]
+                },
+                {"provider": "other", "at": 1792054680000, "status": "under_maintenance"},
+                {
+                  "provider": "fine",
+                  "page": "https://fine",
+                  "at": 1792054680000,
+                  "status": "operational"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "status pages off",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": true,
+        "all": false,
+        "overlay": {
+          "header": {
+            "service": {
+              "on": false,
+              "checkedAt": 1792054680000,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "page": "https://status.claude.com",
+                  "label": "Claude Code",
+                  "at": 1792054680000,
+                  "status": "major_outage",
+                  "incidents": [
+                    {
+                      "name": "Elevated errors",
+                      "link": "https://stspg.io/x",
+                      "since": 1792051800000
+                    }
+                  ]
+                },
+                {
+                  "provider": "codex",
+                  "page": "https://status.openai.com",
+                  "label": "",
+                  "worst": "Codex CLI",
+                  "at": 1792054680000,
+                  "status": "degraded_performance",
+                  "incidents": [{"name": "Slow", "link": "http://plain"}]
+                },
+                {"provider": "other", "at": 1792054680000, "status": "under_maintenance"},
+                {
+                  "provider": "fine",
+                  "page": "https://fine",
+                  "at": 1792054680000,
+                  "status": "operational"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "status pages, readings too old",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": true,
+        "all": false,
+        "overlay": {
+          "header": {
+            "service": {
+              "on": true,
+              "checkedAt": 1792054140000,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "page": "https://status.claude.com",
+                  "label": "Claude Code",
+                  "at": 1792054140000,
+                  "status": "major_outage",
+                  "incidents": [
+                    {
+                      "name": "Elevated errors",
+                      "link": "https://stspg.io/x",
+                      "since": 1792051800000
+                    }
+                  ]
+                },
+                {
+                  "provider": "codex",
+                  "page": "https://status.openai.com",
+                  "label": "",
+                  "worst": "Codex CLI",
+                  "at": 1792054140000,
+                  "status": "degraded_performance",
+                  "incidents": [{"name": "Slow", "link": "http://plain"}]
+                },
+                {"provider": "other", "at": 1792054140000, "status": "under_maintenance"},
+                {
+                  "provider": "fine",
+                  "page": "https://fine",
+                  "at": 1792054140000,
+                  "status": "operational"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "cut off, auto-continue ask, overlay False",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "kind": "continue",
+            "auto": true,
+            "promptFile": null,
+            "sessionId": "33333333-1111-4111-8111-111111111111"
+          }
+        ],
+        "prompts": {},
+        "config": {"autoContinue": "ask"},
+        "files": [
+          {
+            "path": "claude/projects/D--work/11111111-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"first chat\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/22222222-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"the overloaded one\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded.\"}]},\"isApiErrorMessage\":true,\"error\":\"server_error\",\"apiErrorStatus\":529,\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/33333333-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"third\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T07:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/44444444-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fourth\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T06:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/55555555-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fifth\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T05:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/66666666-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"too old\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-14T05:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 1 queued \u00b7 watcher stopped",
+          "[Yellow]  auto-continue ask - but no overlay runs to ask about cut-off chats: cyberdeck starts it",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]chat 1                          []continue (auto)                             [Gray]next",
+          "[Yellow]  cut off, nothing queued:  first chat (limit 14:00), the overloaded one (529 13:30), fourth (limit 11:30), fifth (limit 10:30)",
+          "[DarkGray]    chatq '<title>' -Continue  queues a continue for one",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "cut off, auto-continue ask, overlay True",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": true,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "kind": "continue",
+            "auto": true,
+            "promptFile": null,
+            "sessionId": "33333333-1111-4111-8111-111111111111"
+          }
+        ],
+        "prompts": {},
+        "config": {"autoContinue": "ask"},
+        "files": [
+          {
+            "path": "claude/projects/D--work/11111111-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"first chat\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/22222222-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"the overloaded one\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded.\"}]},\"isApiErrorMessage\":true,\"error\":\"server_error\",\"apiErrorStatus\":529,\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/33333333-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"third\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T07:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/44444444-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fourth\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T06:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/55555555-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fifth\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T05:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/66666666-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"too old\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-14T05:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 1 queued \u00b7 watcher stopped",
+          "[DarkGray]  auto-continue ask \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]chat 1                          []continue (auto)                             [Gray]next",
+          "[Yellow]  cut off, nothing queued:  first chat (limit 14:00), the overloaded one (529 13:30), fourth (limit 11:30), fifth (limit 10:30)",
+          "[DarkGray]    chatq '<title>' -Continue  queues a continue for one",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "cut off, auto-continue off, overlay False",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "kind": "continue",
+            "auto": true,
+            "promptFile": null,
+            "sessionId": "33333333-1111-4111-8111-111111111111"
+          }
+        ],
+        "prompts": {},
+        "config": {"autoContinue": "off"},
+        "files": [
+          {
+            "path": "claude/projects/D--work/11111111-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"first chat\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/22222222-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"the overloaded one\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded.\"}]},\"isApiErrorMessage\":true,\"error\":\"server_error\",\"apiErrorStatus\":529,\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/33333333-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"third\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T07:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/44444444-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fourth\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T06:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/55555555-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fifth\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T05:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/66666666-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"too old\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-14T05:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 1 queued \u00b7 watcher stopped",
+          "[DarkGray]  auto-continue off \u00b7 chatq -AutoContinue ask|on turns it on",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]chat 1                          []continue (auto)                             [Gray]next",
+          "[Yellow]  cut off, nothing queued:  first chat (limit 14:00), the overloaded one (529 13:30), fourth (limit 11:30), fifth (limit 10:30)",
+          "[DarkGray]    chatq '<title>' -Continue  queues a continue for one",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "cut off, auto-continue off, overlay True",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": true,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "kind": "continue",
+            "auto": true,
+            "promptFile": null,
+            "sessionId": "33333333-1111-4111-8111-111111111111"
+          }
+        ],
+        "prompts": {},
+        "config": {"autoContinue": "off"},
+        "files": [
+          {
+            "path": "claude/projects/D--work/11111111-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"first chat\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/22222222-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"the overloaded one\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded.\"}]},\"isApiErrorMessage\":true,\"error\":\"server_error\",\"apiErrorStatus\":529,\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/33333333-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"third\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T07:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/44444444-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fourth\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T06:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/55555555-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fifth\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T05:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/66666666-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"too old\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-14T05:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 1 queued \u00b7 watcher stopped",
+          "[DarkGray]  auto-continue off \u00b7 chatq -AutoContinue ask|on turns it on",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]chat 1                          []continue (auto)                             [Gray]next",
+          "[Yellow]  cut off, nothing queued:  first chat (limit 14:00), the overloaded one (529 13:30), fourth (limit 11:30), fifth (limit 10:30)",
+          "[DarkGray]    chatq '<title>' -Continue  queues a continue for one",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "cut off, auto-continue on, overlay False",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": false,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "kind": "continue",
+            "auto": true,
+            "promptFile": null,
+            "sessionId": "33333333-1111-4111-8111-111111111111"
+          }
+        ],
+        "prompts": {},
+        "config": {"autoContinue": "on"},
+        "files": [
+          {
+            "path": "claude/projects/D--work/11111111-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"first chat\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/22222222-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"the overloaded one\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded.\"}]},\"isApiErrorMessage\":true,\"error\":\"server_error\",\"apiErrorStatus\":529,\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/33333333-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"third\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T07:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/44444444-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fourth\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T06:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/55555555-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fifth\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T05:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/66666666-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"too old\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-14T05:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 1 queued \u00b7 watcher stopped",
+          "[Yellow]  auto-continue on - but nothing is watching for cut-off chats: cyberdeck starts the overlay",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]chat 1                          []continue (auto)                             [Gray]next",
+          "[Yellow]  cut off, nothing queued:  first chat (limit 14:00, by hand), the overloaded one (529 13:30, by hand), fourth (limit 11:30, by hand), fifth (limit 10:30, by hand)",
+          "[DarkGray]    chatq '<title>' -Continue  queues a continue for one",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "cut off, auto-continue on, overlay True",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": false,
+        "overlayRuns": true,
+        "all": false,
+        "jobs": [
+          {
+            "n": 1,
+            "kind": "continue",
+            "auto": true,
+            "promptFile": null,
+            "sessionId": "33333333-1111-4111-8111-111111111111"
+          }
+        ],
+        "prompts": {},
+        "config": {"autoContinue": "on"},
+        "files": [
+          {
+            "path": "claude/projects/D--work/11111111-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"first chat\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/22222222-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"the overloaded one\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded.\"}]},\"isApiErrorMessage\":true,\"error\":\"server_error\",\"apiErrorStatus\":529,\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/33333333-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"third\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-3\",\"timestamp\":\"2026-10-15T07:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"33333333-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T07:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/44444444-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fourth\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-4\",\"timestamp\":\"2026-10-15T06:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"44444444-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T06:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/55555555-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"fifth\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-5\",\"timestamp\":\"2026-10-15T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"55555555-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T05:00:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/66666666-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"too old\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-6\",\"timestamp\":\"2026-10-14T05:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"66666666-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-14T05:00:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 1 queued \u00b7 watcher stopped",
+          "[DarkGray]  auto-continue on \u00b7 1 queued",
+          "[DarkGray]  #   chat                            prompt                                      sends",
+          "[]  1   [Cyan]chat 1                          []continue (auto)                             [Gray]next",
+          "[Yellow]  cut off, nothing queued:  first chat (limit 14:00, by hand), the overloaded one (529 13:30, by hand), fourth (limit 11:30, by hand), fifth (limit 10:30, by hand)",
+          "[DarkGray]    chatq '<title>' -Continue  queues a continue for one",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "chats set otherwise, auto-continue ask",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "config": {"autoContinue": "ask"},
+        "files": [
+          {
+            "path": "auto-continue.json",
+            "lines": [
+              "{\"chats\":{\"11111111-1111-4111-8111-111111111111\":{\"auto\":\"never\"},\"22222222-1111-4111-8111-111111111111\":{\"auto\":\"always\"},\"99999999-1111-4111-8111-111111111111\":{\"auto\":\"never\"}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  auto-continue ask \u00b7 2 chats never \u00b7 1 always",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "chats set otherwise, auto-continue off",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": false,
+        "all": false,
+        "config": {"autoContinue": "off"},
+        "files": [
+          {
+            "path": "auto-continue.json",
+            "lines": [
+              "{\"chats\":{\"11111111-1111-4111-8111-111111111111\":{\"auto\":\"never\"},\"22222222-1111-4111-8111-111111111111\":{\"auto\":\"always\"},\"99999999-1111-4111-8111-111111111111\":{\"auto\":\"never\"}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  auto-continue off \u00b7 chatq -AutoContinue ask|on turns it on \u00b7 1 always",
+          "[DarkGray]  nothing queued",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "chats set otherwise, cut off",
+      "input": {
+        "culture": "en-US",
+        "zone": "India Standard Time",
+        "utcOffsetMinutes": 330,
+        "now": "2026-10-15T09:00:00.0000000Z",
+        "width": 100,
+        "watcherRuns": true,
+        "overlayRuns": true,
+        "all": false,
+        "config": {"autoContinue": "on"},
+        "files": [
+          {
+            "path": "claude/projects/D--work/11111111-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"first chat\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-1\",\"timestamp\":\"2026-10-15T08:30:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"You've hit your session limit\"}]},\"isApiErrorMessage\":true,\"error\":\"rate_limit\",\"quotaLimits\":{\"status\":\"rejected\",\"resetsAt\":1792065600,\"rateLimitType\":\"five_hour\"},\"cwd\":\"D:\\\\work\",\"sessionId\":\"11111111-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          },
+          {
+            "path": "claude/projects/D--work/22222222-1111-4111-8111-111111111111.jsonl",
+            "lines": [
+              "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"go on\"},\"uuid\":\"u-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"ai-title\",\"aiTitle\":\"the overloaded one\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}",
+              "{\"type\":\"assistant\",\"uuid\":\"lim-2\",\"timestamp\":\"2026-10-15T08:00:00.0000000Z\",\"message\":{\"model\":\"<synthetic>\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"API Error: 529 Overloaded.\"}]},\"isApiErrorMessage\":true,\"error\":\"server_error\",\"apiErrorStatus\":529,\"cwd\":\"D:\\\\work\",\"sessionId\":\"22222222-1111-4111-8111-111111111111\"}"
+            ],
+            "mtime": "2026-10-15T08:00:00.0000000Z"
+          },
+          {
+            "path": "auto-continue.json",
+            "lines": [
+              "{\"chats\":{\"11111111-1111-4111-8111-111111111111\":{\"auto\":\"never\"},\"22222222-1111-4111-8111-111111111111\":{\"auto\":\"always\"},\"99999999-1111-4111-8111-111111111111\":{\"auto\":\"never\"}}}"
+            ],
+            "mtime": "2026-10-15T08:30:00.0000000Z"
+          }
+        ]
+      },
+      "expect": {
+        "culture": "eyJuYW1lIjoiZW4tVVMiLCJ0aW1lU2VwIjoiOiIsImdyb3VwU2VwIjoiLCIsImdyb3VwU2l6ZXMiOlszXX0",
+        "lines": [
+          "",
+          "[DarkGray] chatq \u00b7 0 queued \u00b7 watcher running",
+          "[DarkGray]  auto-continue on \u00b7 2 chats never \u00b7 1 always",
+          "[DarkGray]  nothing queued",
+          "[Yellow]  cut off, nothing queued:  first chat (limit 14:00, never auto), the overloaded one (529 13:30, by hand)",
+          "[DarkGray]    chatq '<title>' -Continue  queues a continue for one",
+          "[DarkGray]  chatq <n> opens prompt n \u00b7 chatqlist -Board = live board in VS Code \u00b7 chatqlog <n> = what a run did",
+          ""
+        ]
+      }
+    }
+  ]
+}

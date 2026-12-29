@@ -1,4 +1,4 @@
-//! native/vectors/send-down.json (tests/vectors/send-down.ps1) through
+//! native/vectors/send-down.json through
 //! chatq_send::down and reply::update_full: Send-ChatqDown over a transport
 //! that records each request, the day's count, the whole answer from a
 //! transcript or a job's own log, and the link made again. Each case runs in

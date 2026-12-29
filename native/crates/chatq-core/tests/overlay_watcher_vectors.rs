@@ -1,4 +1,4 @@
-//! native/vectors/overlay-watcher.json (tests/vectors/overlay-watcher.ps1):
+//! native/vectors/overlay-watcher.json:
 //! Test-ChatqLockHeld's answer on watcher.lock, through [lock_held], each
 //! case's lock, attributes and other handle made in a data/ of its own.
 //! Windows only: the answers are its share modes and attributes; Unix's

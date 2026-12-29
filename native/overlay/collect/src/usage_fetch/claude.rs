@@ -1,6 +1,5 @@
-//! Claude's usage endpoint, asked as [Start-ChatqUsageFetch](src/overlay-data.ps1)
-//! asks it and its reply read as [Complete-ChatqUsageFetch](src/overlay-data.ps1)
-//! reads it. The login's token is read here and in [crate::sys::http]'s
+//! Claude's usage endpoint: the ask and the read of its reply. The login's
+//! token is read here and in [crate::sys::http]'s
 //! request alone - only the fetch thread reads the token; the host itself
 //! never opens `.credentials.json` ([crate::host::usage]) - held nowhere
 //! else: never logged, never written, never on a command line, and never
@@ -157,8 +156,7 @@ struct Os<R> {
 
 /// `.credentials.json`'s text; on a Mac, where the default home has no such
 /// file, the Keychain's item. A file that is there and cannot be read is no
-/// login, as [Get-ChatqClaudeToken](src/overlay-data.ps1) has it. PowerShell
-/// asks the Keychain whatever the home; here another `CLAUDE_CONFIG_DIR` asks
+/// login. Another `CLAUDE_CONFIG_DIR` asks the Keychain
 /// nothing, since Claude Code may name its item otherwise and the plain name
 /// could be another account's login.
 fn login<R>(home: &str, user_home: &Path, os: Os<R>, ctx: &Ctx) -> Login
@@ -195,9 +193,9 @@ where
     said
 }
 
-/// [Get-ChatqClaudeToken](src/overlay-data.ps1) over the file's text: the
-/// access token, or why there is none and whether that is a refusal of the
-/// login (`auth`: it expired - Claude Code renews it when it next runs).
+/// The credentials file's text read: the access token, or why there is none
+/// and whether that is a refusal of the login (`auth`: it expired - Claude
+/// Code renews it when it next runs).
 pub fn token_of(raw: &str, now_ms: i64) -> Result<String, (String, bool)> {
     const NONE: &str = "no Claude login found";
     let none = || (NONE.to_string(), false);
@@ -225,8 +223,8 @@ pub fn token_of(raw: &str, now_ms: i64) -> Result<String, (String, bool)> {
     Ok(tok.to_string())
 }
 
-/// [Get-ChatqRetryAfter](src/overlay-data.ps1): the seconds a Retry-After
-/// asks for - a number of seconds, or a date (never less than 0) - or None.
+/// The seconds a Retry-After asks for - a number of seconds, or a date (never
+/// less than 0) - or None.
 pub fn retry_after(h: &str, now: DateTime<Utc>) -> Option<f64> {
     let h = h.trim();
     if let Ok(s) = h.parse::<u64>() {
@@ -573,5 +571,32 @@ mod tests {
         std::fs::create_dir(&file).expect("a folder");
         assert!(matches!(never(true, &home, &user), Login::None));
         std::fs::remove_dir_all(&user).expect("removed");
+    }
+
+    /// The lines a failed ask leaves for the log say why and hold nothing of
+    /// the login.
+    #[test]
+    fn a_failed_ask_is_logged_and_the_token_is_not() {
+        use crate::host::usage::{Ask, Cfg, UsageAsk};
+        let (v, _, sent) = ask(latch(), || ran(Some(0), &whole()));
+        assert!(sent.is_some(), "the token was used");
+        let cfg = Cfg {
+            live: true,
+            codex: false,
+            copilot: false,
+            antigravity: false,
+            seconds: 300.0,
+        };
+        let claude = Ask {
+            claude: true,
+            ..Ask::default()
+        };
+        let mut u = UsageAsk::default();
+        let got = Ok(json!({ "claude": v }));
+        let now = Utc::now().naive_utc();
+        let logs = u.take(now, cfg, claude, &got, "", || 0, Zone::Local);
+        assert_eq!(logs, ["usage: the usage endpoint answered 401"]);
+        holds_nothing(&json!(logs));
+        holds_nothing(&json!(u.claude.why));
     }
 }

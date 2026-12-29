@@ -24,6 +24,7 @@ void poll();
 // any task
 State state();
 bool joining();  // an attempt is on: WPA3 has core 0 for about 250 ms of it, before all else
+uint8_t reason();        // the core's number for why the last join was refused or lost, 0 for none
 const char* word(State s);  // the words of 8.2, "no network" for None
 void ip(char* out, size_t cap);  // "" unless joined
 int rssi();                      // above 0 when not known

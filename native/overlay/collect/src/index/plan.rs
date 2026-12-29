@@ -1,10 +1,9 @@
-//! What [Sync-ChatIndex](src/core.ps1) decides before it reads a transcript:
-//! which row an unchanged file keeps ([Old], [row_current]), which rows are
-//! another provider's ([others]), and whether the index needs writing
-//! ([stale]).
+//! What a sync decides before it reads a transcript: which row an unchanged
+//! file keeps ([Old], [row_current]), which rows are another provider's
+//! ([others]), and whether the index needs writing ([stale]).
 
 use super::scan::Found;
-use super::{copilotcli, gemini};
+use super::{antigravity, copilotcli, gemini};
 use chatq_core::json::ieq;
 use chatq_core::live::index::IndexRow;
 use chatq_core::live::types::fold;
@@ -17,14 +16,23 @@ pub(super) fn named(provider: &str, names: &[&str]) -> bool {
     names.iter().any(|n| ieq(n, provider))
 }
 
-/// [Test-ChatIndexRowCurrent](src/core.ps1) for the providers synced here:
+/// Whether a row is still current, for the providers synced here:
 /// a Codex row from before the index kept the chat's folder has only the
 /// leaf name, so it is read again once; a rollout with no cwd at all is
-/// `NoCwd` and kept. A Gemini row and a Copilot CLI one go by their own
-/// rules ([gemini::row_current], [copilotcli::row_current]), for what is not
-/// in the chat's own file. Claude's rows are always current.
+/// `NoCwd` and kept. A Gemini, a Copilot CLI and an Antigravity row go by
+/// their own rules ([gemini::row_current], [copilotcli::row_current],
+/// [antigravity::row_current]), for what is not in the chat's own file.
+/// Claude's rows are always current.
 /// Deferred: DEFERRED.md "Copilot chats scoped by the folder's leaf name"
-pub(super) fn row_current(row: &IndexRow, gemini_home: &Path, fl: Flavour) -> bool {
+pub(super) fn row_current(
+    row: &IndexRow,
+    gemini_home: &Path,
+    sums: &mut antigravity::Sums,
+    fl: Flavour,
+) -> bool {
+    if ieq(&row.provider, "antigravity") {
+        return antigravity::row_current(row, sums, fl);
+    }
     if ieq(&row.provider, "gemini") {
         return gemini::row_current(row, gemini_home);
     }
@@ -52,9 +60,15 @@ impl<'a> Old<'a> {
 
     /// The row an unchanged file keeps: its size and its write time as
     /// Discover has them are the row's, and the row is current.
-    pub fn reuse(&self, f: &Found, gemini_home: &Path, fl: Flavour) -> Option<&'a IndexRow> {
+    pub fn reuse(
+        &self,
+        f: &Found,
+        gemini_home: &Path,
+        sums: &mut antigravity::Sums,
+        fl: Flavour,
+    ) -> Option<&'a IndexRow> {
         let hit = *self.0.get(&fold(&f.path.to_string_lossy()))?;
-        (hit.size == f.size && hit.mtime == f.ticks && row_current(hit, gemini_home, fl))
+        (hit.size == f.size && hit.mtime == f.ticks && row_current(hit, gemini_home, sums, fl))
             .then_some(hit)
     }
 }
@@ -91,11 +105,15 @@ mod tests {
 
     /// [row_current] and [Old::reuse] of a row no home is read for.
     fn current(r: &IndexRow) -> bool {
-        row_current(r, Path::new(""), Flavour::Desktop)
+        row_current(r, Path::new(""), &mut no_sums(), Flavour::Desktop)
+    }
+
+    fn no_sums() -> antigravity::Sums {
+        antigravity::Sums::new(Path::new(""), Path::new(""))
     }
 
     fn reuse<'a>(old: &Old<'a>, f: &Found) -> Option<&'a IndexRow> {
-        old.reuse(f, Path::new(""), Flavour::Desktop)
+        old.reuse(f, Path::new(""), &mut no_sums(), Flavour::Desktop)
     }
 
     fn found(path: &str, size: i64, ticks: i64) -> Found {

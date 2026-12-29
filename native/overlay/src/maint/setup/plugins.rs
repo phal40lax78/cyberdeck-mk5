@@ -68,7 +68,7 @@ pub fn list_of(stdout: &str, key: &str) -> Option<Vec<Value>> {
     }
 }
 
-/// A plugin's id, as [Get-ChatqAskHookState](src/ask.ps1) reads it: `id`,
+/// A plugin's id: `id`,
 /// else `name`.
 pub fn plugin_id(p: &Value) -> Option<&str> {
     p.get("id")

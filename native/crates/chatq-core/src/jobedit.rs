@@ -1,16 +1,14 @@
 //! The console's job buttons as writes to the job store, each over what the
-//! file holds now ([crate::jobs::update_job]): Cancel,
-//! [Stop-ChatqJobRun](src/commands.ps1) ([stop_run]); and the prompt Save of
-//! [Invoke-ChatOverlayConsoleJob](src/overlay-host.ps1) ([save_prompt]); and
-//! [Set-ChatqJobFirst](src/commands.ps1) ([set_first]), `chatqrun -First`'s.
-//! Vector: native/vectors/jobs-update.json. The When dropdown,
-//! [Set-ChatqJobWhen](src/commands.ps1) ([set_when]); vector:
-//! native/vectors/overlay-consolejob.json. And the run-as chips,
-//! [Set-ChatqJobRunAs](src/commands.ps1) ([set_run_as]); vector:
+//! file holds now ([crate::jobs::update_job]): Cancel ([stop_run]); the
+//! prompt Save ([save_prompt]); and `chatqrun -First`'s ([set_first]).
+//! Vector: native/vectors/jobs-update.json. The When dropdown
+//! ([set_when]); vector:
+//! native/vectors/overlay-consolejob.json. And the run-as chips
+//! ([set_run_as]); vector:
 //! native/vectors/jobs-runas.json.
 //!
 //! What differs from PowerShell, on purpose: a job removed meanwhile is made
-//! again there (Set-ChatqJobFirst and Complete-ChatqJob save without
+//! again there (putting a job first, and completing one, save without
 //! `-Existing`) and here is not.
 
 use crate::fsx;
@@ -27,7 +25,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::LazyLock;
 
-/// [Set-ChatqJobFirst](src/commands.ps1): `first` stamped (Get-ChatqStamp),
+/// Run next: `first` stamped (the queue's stamp),
 /// so the job goes to the front of its lane, the latest one put first
 /// ahead. Whatever its state, as PowerShell does.
 pub fn set_first(p: &Paths, id: &str, fl: Flavour, now: Instant) -> io::Result<Updated> {
@@ -52,12 +50,12 @@ pub enum Stopped {
     Step,
 }
 
-/// [Stop-ChatqJobRun](src/commands.ps1) of `job`, the caller's copy: its
+/// The stop of `job`, the caller's copy: its
 /// state is the copy's, as there. `alive` is
-/// [Test-ChatqWatcherAlive](src/alerts.ps1) (`fsx::lock_held` of
+/// whether a watcher runs (`fsx::lock_held` of
 /// data/watcher.lock): the cancel file for the watcher to read within
-/// seconds, else the job left running by a watcher that died is ended by
-/// [Complete-ChatqJob](src/watcher.ps1) `failed`, `cancelled - its watcher
+/// seconds, else the job left running by a watcher that died is ended
+/// `failed`, `cancelled - its watcher
 /// was already gone`, over the file as it is now and only while that
 /// still says `running`.
 pub fn stop_run(
@@ -108,10 +106,10 @@ static HEAD: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)\A\s*<!--\s*chatq:.*?-->\s*").expect("the head pattern is valid")
 });
 
-/// The prompt save of [Invoke-ChatOverlayConsoleJob](src/overlay-host.ps1)
+/// The console's prompt save
 /// `save`, of `job`, the caller's copy: a queued job's prompt file written
 /// with the head it already has ([HEAD], read from the file as .NET reads
-/// it) and `text`, by [Save-ChatqText](src/queue.ps1). A file not there is
+/// it) and `text`, written whole. A file not there is
 /// an empty one. The job's own file is not touched.
 pub fn save_prompt(p: &Paths, job: &Value, text: &str, fl: Flavour) -> io::Result<Prompted> {
     if !state_in(job, &["queued"]) {
@@ -135,8 +133,7 @@ pub fn save_prompt(p: &Paths, job: &Value, text: &str, fl: Flavour) -> io::Resul
 /// `$script:ChatqDot`
 const DOT: char = '\u{00B7}';
 
-/// The chip of a waiting job that [set_run_as] sets: Set-ChatqJobRunAs'
-/// `-What`.
+/// The chip of a waiting job that [set_run_as] sets (its `-What`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Chip {
     /// `mode`: the permission mode, a Codex job's sandbox
@@ -158,14 +155,14 @@ impl Chip {
 /// What [set_run_as] came to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RanAs {
-    /// written over the job's file, and the line in jobs.log made: the
-    /// `$null` Set-ChatqJobRunAs returns
+    /// written over the job's file, and the line in jobs.log made
+    /// (PowerShell's `$null` answer)
     Set,
-    /// not done: the words Set-ChatqJobRunAs returns, for the console to say
+    /// not done: the words it returns, for the console to say
     Refused(String),
 }
 
-/// [Get-ChatqModelRefusal](src/commands.ps1): why `model` cannot name a
+/// Why `model` cannot name a
 /// model, or None - a name with a space, a quote or a `%` in it, which could
 /// never reach an npm claude.cmd.
 pub fn model_refusal(model: &str) -> Option<String> {
@@ -175,7 +172,7 @@ pub fn model_refusal(model: &str) -> Option<String> {
         .then(|| format!("-Model '{m}': a model's name holds no space, quote or %"))
 }
 
-/// [Get-ChatqModeRefusal](src/commands.ps1): why a job of `provider` cannot
+/// Why a job of `provider` cannot
 /// run in `mode`, or None. A Codex chat's mode is one of the three sandbox
 /// words (case counts), a Claude chat's is never one of them; an
 /// Antigravity chat takes default, plan or acceptEdits (case counts) and
@@ -226,7 +223,7 @@ pub fn mode_refusal(provider: &str, mode: &str) -> Option<String> {
     None
 }
 
-/// [Format-ChatqProvider](src/watcher.ps1) of a job's provider: its name
+/// A job's provider in words: its name
 /// title-cased (`ToTitleCase` leaves an all-capitals word as it is), Claude
 /// where it is empty.
 fn provider_word(provider: &str) -> String {
@@ -244,7 +241,7 @@ fn provider_word(provider: &str) -> String {
     first.unwrap_or_default() + &cs.as_str().to_lowercase()
 }
 
-/// What Set-ChatqJobRunAs checks of a job as its file has it, and then does
+/// What a run-as change checks of a job as its file has it, and then does
 /// to it, for `v`, the value trimmed: the words it refuses with.
 fn run_as_edit(job: &mut Value, chip: Chip, v: &str) -> Result<(), String> {
     let seq = to_ps_string(get(Some(job), "seq"));
@@ -279,14 +276,14 @@ fn run_as_edit(job: &mut Value, chip: Chip, v: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// [Set-ChatqJobRunAs](src/commands.ps1) of `job`, the caller's copy: the
+/// The run-as change of `job`, the caller's copy: the
 /// chip's `value` (trimmed; none puts back the chat's own, the property set
 /// to null) set over the job as its file has it now, and only while that
 /// says `queued`, the watcher reading both as the run starts. The job is
 /// found again by its id ([jobs::update_job]): an id two files hold is
 /// refused in its words, and one no file holds is `#<seq> is gone`, after the
 /// checks PowerShell makes of the caller's copy then. The jobs.log line is
-/// [Write-ChatqJobLog](src/queue.ps1)'s, stamped in `zone`.
+/// the job log's, stamped in `zone`.
 pub fn set_run_as(
     p: &Paths,
     job: &Value,
@@ -339,14 +336,14 @@ pub fn set_run_as(
                 },
                 to_ps_string(get(Some(&saved), "title"))
             );
-            // best effort, as Write-ChatqJobLog is
+            // best effort, as the job log is
             let _ = log::add_log_line_in(&p.log_dir(), "jobs.log", &line, now, zone);
             RanAs::Set
         }
     })
 }
 
-/// Where [set_when] puts a waiting job: Set-ChatqJobWhen's `-When`.
+/// Where [set_when] puts a waiting job: its `-When`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
     /// `now`: the front of its lane, the watcher then asked to try it
@@ -363,11 +360,11 @@ pub enum Placed {
     /// written over the job's file; `dropped`, a notBefore still ahead was
     /// cleared with it
     Set { dropped: bool },
-    /// not done: the words Set-ChatqJobWhen returns, for the console to say
+    /// not done: the words for the console to say
     Refused(String),
 }
 
-/// What Set-ChatqJobWhen checks of a job as its file has it, and then does to
+/// What a change of when checks of a job as its file has it, and then does to
 /// it: whether it dropped a set time, or the words it refuses with.
 fn when_edit(
     job: &mut Value,
@@ -398,7 +395,7 @@ fn when_edit(
     Ok(ahead.is_some())
 }
 
-/// [Set-ChatqJobWhen](src/commands.ps1) of `job`, the caller's copy: its
+/// The change of when of `job`, the caller's copy: its
 /// place in the queue set over the job as its file has it now, and only while
 /// that says `queued`. `whenSpare` is never touched. An id two files hold,
 /// and a job gone, are refused as [set_run_as] refuses them.
@@ -441,6 +438,15 @@ mod tests {
 
     fn head(t: &str) -> &str {
         HEAD.find(t).map_or("", |m| m.as_str())
+    }
+
+    #[test]
+    fn a_codex_sandbox_on_a_copilot_cli_chat_is_refused_as_one() {
+        assert_eq!(
+            mode_refusal("copilotcli", "read-only").as_deref(),
+            Some("read-only is a Codex sandbox - a Copilot CLI chat takes -Mode")
+        );
+        assert_eq!(mode_refusal("copilotcli", "plan"), None);
     }
 
     #[test]

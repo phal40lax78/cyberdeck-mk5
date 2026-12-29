@@ -1,4 +1,4 @@
-//! native/vectors/outbox-send.json (tests/vectors/outbox-send.ps1) through
+//! native/vectors/outbox-send.json through
 //! chatq_send::outbox: the whole sender over a data/ of the case's own, the
 //! clock pinned and the zone UTC, with what it sends through a stub that
 //! records what it was asked.
@@ -49,7 +49,7 @@ fn who(job: &Value) -> Value {
 }
 
 impl Outlet for Stub<'_> {
-    fn theirs(&mut self, _next: Option<&Path>) -> Option<String> {
+    fn theirs(&mut self) -> Option<String> {
         None
     }
 

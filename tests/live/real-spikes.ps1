@@ -182,8 +182,8 @@ function ConvertTo-SpMasked([string]$Text) {
     # stamps and clock times. Get-NvMask also masks the run's root and its one
     # known pid; two nights' logs carry no root, and each night has its own pid,
     # so the one EXTRA mask here is the pid in the watcher's own start line
-    # (`watcher <pid> started (<version>)`, Write-ChatqWatchLog in
-    # src/watcher.ps1). Nothing else is masked: a job number or path that
+    # (`watcher <pid> started (<version>)`, the watcher's own log line).
+    # Nothing else is masked: a job number or path that
     # differs between the nights is a difference and is reported.
     $t = $Text
     $t = $t -replace '\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)?', '<at>'
@@ -250,9 +250,9 @@ function New-SpShadowFixture([string]$Dir, [switch]$Dirty) {
     $ps = Join-Path $Dir 'overlay.log'
     # Line shapes from the real writers: `hostwork: <pid> agree` / `hostwork: <pid>
     # differ at chats` (native/overlay/collect/src/hostwork.rs), `diff <path> ps=..
-    # rust=..` (shadow.rs), PowerShell's `phone: <ev> alert for <sid> (<title>)
-    # handed to the outbox`, `phone: no done alert ..`, `phone: reset alert ..`
-    # (Send-ChatPhoneAlert in src/phone.ps1). INVENTED, the writer being gone (the
+    # rust=..` (shadow.rs), the old PowerShell host's `phone: <ev> alert for <sid> (<title>)
+    # handed to the outbox`, `phone: no done alert ..`, `phone: reset alert ..`.
+    # INVENTED, the writer being gone (the
     # shadow was removed in 0.12.0): `alert candidate <event> <sid>`, and the
     # `differ at chats` / `diff header.watcher` payload text after the path.
     $t = [DateTimeOffset]::Now.AddHours(-8)
@@ -280,8 +280,8 @@ function New-SpNightFixture([string]$Dir, [switch]$Dirty) {
     $nd = Join-Path (Join-Path $Dir 'native') 'logs\chatqd.log'
     $t1 = [DateTimeOffset]::Now.AddHours(-12)
     $t2 = $t1.AddMinutes(7)
-    # watcher.log line shapes are the real writer's (Write-ChatqWatchLog in
-    # src/watcher.ps1; the native watcher writes the same): `watcher <pid> started
+    # watcher.log line shapes are the real writer's (the native watcher's):
+    # `watcher <pid> started
     # (<version>)`, `#<seq> running: <title>`, `#<seq> limited until HH:mm`,
     # `woken: -Now`, `#<seq> done`, `#<seq> failed: <reason>`. chatqd.log: `seam
     # spawn: launches recorded in <path>` (seams.rs) and `step <n> <op> exited
@@ -525,7 +525,7 @@ $S['bg-entrypoint.1'] = @{ What = 'S30 item 18: the real claude -p starts a back
             [System.IO.File]::WriteAllText((Join-Path $sb.Out 'bg-entrypoint.json'), ($rec | ConvertTo-Json -Depth 6), $script:SpUtf8)
             Write-Host "RECORD $id : async_launched records=$($async.Count) entrypoint=[$($asyncEp -join ',')]; sessions/ entries while it ran=[$((@($w.Seen | ForEach-Object { 'kind=' + $_.Entry['kind'] + ' entrypoint=' + $_.Entry['entrypoint'] + ' status=' + $_.Entry['status'] }) -join ' | '))]; own resume entrypoint=[$($newEp -join ',')] (saved to $($sb.Out)\bg-entrypoint.json)"
             if (-not $async.Count) { Write-RealHand $id 'the prompt started no background agent (no async_launched record): reword it, or queue it through chatq into an idle side-bar chat as the step says' }
-            else { $null = Assert-RealCheck $id (($asyncEp -contains 'sdk-cli') -and ($newEp -contains 'sdk-cli')) "async_launched's entrypoint [$($asyncEp -join ',')] and a resumed claude -p's [$($newEp -join ',')] are sdk-cli (what Get-ChatBackgroundTasks -SkipPrint goes by)" }
+            else { $null = Assert-RealCheck $id (($asyncEp -contains 'sdk-cli') -and ($newEp -contains 'sdk-cli')) "async_launched's entrypoint [$($asyncEp -join ',')] and a resumed claude -p's [$($newEp -join ',')] are sdk-cli (what chatqd's background_tasks skip_print goes by)" }
             if (-not $w.Seen.Count) { Write-RealHand $id 'no sessions/ file appeared for the claude -p: with none, only the queue tells chatq a run is under way (note it)' }
             Write-RealHand $id 'Show it afterwards ending the old process rather than reading the chat as held, for a chat idle in the side bar, needs the real panel'
         }
@@ -551,7 +551,7 @@ $S['print-session-entry.1'] = @{ What = 'S38 item 5: a real claude -p running in
             [System.IO.File]::WriteAllText((Join-Path $sb.Out 'print-session-entry.json'), ($rec | ConvertTo-Json -Depth 6), $script:SpUtf8)
             $txt = (@($w.Seen | ForEach-Object { ($_.Entry.GetEnumerator() | Where-Object { $_.Name -ne 'file' } | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ' ' }) -join ' | ')
             Write-Host "RECORD $id : states seen in the sessions/ entry of the claude -p while it ran (ms $($w.Ms), exit $($w.Exit)): $txt (saved to $($sb.Out)\print-session-entry.json)"
-            if (-not $w.Seen.Count) { Write-RealHand $id 'no new sessions/ file appeared for the claude -p: the extension''s hold and Repair-ChatListed then have nothing to rest on (note it)' }
+            if (-not $w.Seen.Count) { Write-RealHand $id 'no new sessions/ file appeared for the claude -p: the extension''s hold then has nothing to rest on (note it)' }
             else {
                 # a recording spike: the RECORD line above (states, kind) is for a person to read; it is not judged
                 $null = Assert-RealCheck $id ($w.Seen.Count -ge 1 -and $w.Exit -eq 0) "a sessions/ entry of this run's own folder or chat appeared and the claude -p exited 0 (that and nothing more: the states are in the RECORD line, not judged)"

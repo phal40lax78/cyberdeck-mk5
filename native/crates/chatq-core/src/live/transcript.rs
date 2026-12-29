@@ -1,10 +1,7 @@
 //! Finding a chat's transcript, moved out of the overlay collector so chatqd
-//! can use it: [slug] ([Get-ChatSlug](src/core.ps1)), [find_transcript]
-//! ([Find-ChatOverlayTranscript](src/overlay-data.ps1)),
-//! [find_chat_transcript_path] ([Find-ChatTranscriptPath](src/live-chats.ps1)),
-//! the project folders the index names ([project_dirs], with
-//! [Select-ChatInProject](src/chatrm.ps1)'s [in_project]) and the files in
-//! them ([project_files], [Get-ChatProjectFiles](src/chatrm.ps1)).
+//! can use it: [slug], [find_transcript], [find_chat_transcript_path], the
+//! project folders the index names ([project_dirs], with [in_project]) and
+//! the files in them ([project_files]).
 
 use crate::fsx::list_dir;
 use crate::json::ieq;
@@ -15,7 +12,7 @@ use crate::time::{Flavour, Instant};
 use std::cmp::Ordering;
 use std::path::{Path, PathBuf};
 
-/// Get-ChatSlug: Claude's folder name for a cwd, per UTF-16 unit.
+/// Claude's folder name for a cwd, per UTF-16 unit.
 pub fn slug(cwd: &str) -> String {
     slug_in(cwd, Flavour::Desktop)
 }
@@ -60,8 +57,8 @@ fn is_drive(p: &str, fl: Flavour) -> bool {
     matches!((cs.next(), cs.next(), cs.next()), (Some(c), Some(':'), None) if (c.is_ascii_alphabetic() || slug_keeps(c, fl)) && !c.is_ascii_digit())
 }
 
-/// Find-ChatOverlayTranscript: `projects/<slug>/<sid>.jsonl`, else the
-/// first project folder holding `<sid>.jsonl`.
+/// `projects/<slug>/<sid>.jsonl`, else the first project folder holding
+/// `<sid>.jsonl`.
 pub fn find_transcript(claude_home: &Path, cwd: &str, sid: &str) -> Option<PathBuf> {
     find_transcript_in(claude_home, cwd, sid, Flavour::Desktop)
 }
@@ -81,11 +78,11 @@ pub fn find_transcript_in(
             return Some(PathBuf::from(p));
         }
     }
-    // the first folder that has it wins, so in Get-ChildItem's order
+    // the first folder that has it wins, so in the listing's order
     let rd = list_dir(Path::new(&root)).ok()?;
     for d in rd {
-        // Get-ChildItem -Directory: directories (links to one too), never
-        // a hidden or system one without -Force
+        // directories only (links to one too), never
+        // a hidden or system one
         let Ok(md) = d.metadata() else { continue };
         if !is_listed_dir(&md) {
             continue;
@@ -98,15 +95,13 @@ pub fn find_transcript_in(
     None
 }
 
-/// Find-ChatTranscriptPath: a chat's transcript by its id, as the open
-/// looks for it. First the folders the index names for this project
-/// ([project_dirs]), the first `<sid>.jsonl` in them; else
-/// [find_transcript_in] under `home` (the chat's own Claude home).
-/// `env_home` is `$script:ChatClaudeHome`, which the folder Claude Code
+/// A chat's transcript by its id, as the open looks for it. First the folders
+/// the index names for this project ([project_dirs]), the first `<sid>.jsonl`
+/// in them; else [find_transcript_in] under `home` (the chat's own Claude
+/// home). `env_home` is `CLAUDE_CONFIG_DIR`, which the folder Claude Code
 /// writes this cwd's chats to now is under. Folders sort by an ordinal
-/// compare here, where PowerShell's `Sort-Object` goes by culture: they
-/// part only where one id is in two folders and the names differ in more
-/// than their letters' case.
+/// compare here, not a culture's: they part from one only where one id is in
+/// two folders and the names differ in more than their letters' case.
 pub fn find_chat_transcript_path(
     p: &Paths,
     env_home: &Path,
@@ -121,7 +116,7 @@ pub fn find_chat_transcript_path(
         .or_else(|| find_transcript_in(home, cwd, sid, fl))
 }
 
-/// What "this project" means to [in_project]: Get-ChatProjectScope.
+/// What "this project" means to [in_project].
 pub struct Scope {
     slug: String,
     leaf: String,
@@ -146,7 +141,7 @@ pub fn scope_of(cwd: &str, fl: Flavour) -> Scope {
     }
 }
 
-/// Test-ChatInProject: exact, never a prefix. A Claude row's group is the
+/// Is a row in this project: exact, never a prefix. A Claude row's group is the
 /// project's slug; a Codex row held to its whole folder when the index has
 /// it; any other, and a Codex row without one, by the folder's leaf name.
 pub fn in_project(r: &IndexRow, s: &Scope) -> bool {
@@ -158,7 +153,6 @@ pub fn in_project(r: &IndexRow, s: &Scope) -> bool {
     }
     // the leaf is the loosest test, so a Codex, Gemini CLI, Antigravity or
     // Copilot CLI row with a Cwd is held to its whole folder
-    // (Test-ChatInProject)
     if ["codex", "gemini", "antigravity", "copilotcli"]
         .iter()
         .any(|p| ieq(&r.provider, p))
@@ -169,7 +163,7 @@ pub fn in_project(r: &IndexRow, s: &Scope) -> bool {
     ieq(&r.group, &s.leaf)
 }
 
-/// Get-ChatProjectFiles' folders: those of the index's rows for the
+/// The project files' folders: those of the index's rows for the
 /// project (all of them when none is in it, none when the index is empty),
 /// and where Claude Code writes this cwd's chats now - a renamed project's
 /// transcripts are moved there while the index names the old folder - sorted
@@ -186,7 +180,7 @@ pub fn project_dirs(p: &Paths, env_home: &Path, cwd: &str, fl: Flavour) -> Vec<P
     } else {
         mine
     };
-    // Split-Path -Parent, which a path with no folder in it has none of
+    // the parent folder, which a path with no folder in it has none of
     let mut dirs: Vec<String> = rows
         .iter()
         .filter_map(|r| {
@@ -203,7 +197,7 @@ pub fn project_dirs(p: &Paths, env_home: &Path, cwd: &str, fl: Flavour) -> Vec<P
     dirs.into_iter().map(PathBuf::from).collect()
 }
 
-/// The first file of `dir` that `Get-ChildItem -File` lists and whose
+/// The first file the listing of `dir` gives (files, not hidden) whose
 /// BaseName is `sid` and Extension `.jsonl`, either in any case.
 pub fn file_named(dir: &Path, sid: &str) -> Option<PathBuf> {
     let mut hits: Vec<String> = std::fs::read_dir(dir)
@@ -246,8 +240,7 @@ pub fn is_listed_dir(md: &std::fs::Metadata) -> bool {
     md.is_dir()
 }
 
-/// One file of a project's folders as [Get-ChatProjectFiles](src/chatrm.ps1)
-/// lists it.
+/// One file of a project's folders as [project_files] lists it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProjectFile {
     /// `FullName`
@@ -261,9 +254,8 @@ pub struct ProjectFile {
     pub wrote: Instant,
 }
 
-/// [Get-ChatProjectFiles](src/chatrm.ps1): every top-level file, of any
-/// extension, of each of [project_dirs]' folders that is there
-/// (`Get-ChildItem -File`; a folder that is not there is skipped). So an
+/// Every top-level file, of any extension, of each of [project_dirs]' folders
+/// that is there (a folder that is not there is skipped). So an
 /// empty index gives no files; when no index row is in the cwd's project,
 /// all rows' folders are used; `C:\A` and `c:\a` are one folder. A folder's
 /// files are in name order, the order a listing of it comes in.

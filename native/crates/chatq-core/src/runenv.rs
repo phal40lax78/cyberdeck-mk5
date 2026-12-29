@@ -1,15 +1,14 @@
 //! The environment a run's CLI gets: the parent's, with the plan's delta,
-//! [$script:ChatqRunEnv](src/queue.ps1) where absent and
-//! [$script:ChatqEnvDrop](src/queue.ps1) removed, in the order .NET writes
-//! the block (SPEC 2.5, 2.6). Used by the probe and by a run.
-//! Vector: native/vectors/env.json.
+//! [RUN_ENV] where absent and [ENV_DROP] removed, in the order .NET writes the
+//! block (SPEC 2.5, 2.6). Used by the probe and by a run. Names and the block's
+//! order go by [System]: off Windows .NET keys the variables ordinally and
+//! sorts nothing. Vector: native/vectors/env.json, whose answers are Windows'.
 
 use crate::time::Flavour;
 use std::cmp::Ordering;
 
-/// [$script:ChatqEnvDrop](src/queue.ps1), in its order: what no run's CLI
-/// gets, the variables of the Claude Code session chatq may run inside and
-/// the API keys, with which a run would bill the API.
+/// What no run's CLI gets, in order: the variables of the Claude Code session
+/// chatq may run inside and the API keys, with which a run would bill the API.
 pub const ENV_DROP: [&str; 20] = [
     "CLAUDECODE",
     "CLAUDE_PID",
@@ -33,8 +32,8 @@ pub const ENV_DROP: [&str; 20] = [
     "CODEX_API_KEY",
 ];
 
-/// [$script:ChatqRunEnv](src/queue.ps1), in its order: what a Claude run
-/// sets where the parent has no variable of that name.
+/// What a Claude run sets, in order, where the parent has no variable of that
+/// name.
 pub const RUN_ENV: [(&str, &str); 4] = [
     ("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "1"),
     ("BASH_MAX_TIMEOUT_MS", "3600000"),
@@ -44,19 +43,39 @@ pub const RUN_ENV: [(&str, &str); 4] = [
 
 pub use crate::provider::Cli;
 
-/// The `-SetEnv` [Invoke-ChatqRun](src/queue.ps1) hands a run's CLI, name
-/// and value, None for PowerShell's `$null`. Codex gets `CODEX_HOME` alone.
-/// Claude gets `CLAUDE_CONFIG_DIR`, `MCP_TOOL_TIMEOUT` when the run has the
-/// phone's bridge (`bridge_ms`, the permit's TimeoutMs), and each of
-/// [RUN_ENV] the parent has no variable for. PowerShell asks Windows
-/// (`GetEnvironmentVariable`), which matches these ASCII names case-blind.
-/// `home` goes as the job holds it; None and an empty one both remove the
-/// variable ([child_env]).
+/// Whose rule names a variable. .NET's `ProcessStartInfo`
+/// keys them with `OrdinalIgnoreCase` on Windows and `Ordinal` elsewhere,
+/// and `GetEnvironmentVariable` matches as the system does. Passed in, so a
+/// Windows test covers both.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum System {
+    Windows,
+    Unix,
+}
+
+impl System {
+    /// The system this was built for, which every caller but a test passes.
+    pub const HERE: System = if cfg!(windows) {
+        System::Windows
+    } else {
+        System::Unix
+    };
+}
+
+/// The `-SetEnv` a run's CLI is handed, name and value, None for PowerShell's
+/// `$null`. Codex gets `CODEX_HOME` alone. Claude gets `CLAUDE_CONFIG_DIR`,
+/// `MCP_TOOL_TIMEOUT` when the run has the phone's bridge (`bridge_ms`, the
+/// permit's TimeoutMs), and each of [RUN_ENV] the parent has no variable for.
+/// PowerShell asks the system (`GetEnvironmentVariable`), which matches these
+/// ASCII names case-blind on Windows and exactly elsewhere ([same_name] for
+/// `sys`). `home` goes as the job holds it; None and an empty one both remove
+/// the variable ([child_env]).
 pub fn run_delta(
     cli: Cli,
     home: Option<&str>,
     bridge_ms: Option<u64>,
     parent: &[(String, String)],
+    sys: System,
 ) -> Vec<(String, Option<String>)> {
     let home = home.map(str::to_string);
     if cli == Cli::Antigravity {
@@ -85,20 +104,23 @@ pub fn run_delta(
         d.push(("MCP_TOOL_TIMEOUT".into(), Some(ms.to_string())));
     }
     for (k, v) in RUN_ENV {
-        if !parent.iter().any(|(n, _)| n.eq_ignore_ascii_case(k)) {
+        if !parent
+            .iter()
+            .any(|(n, _)| same_name(n, k, Flavour::Core, sys))
+        {
             d.push((k.into(), Some(v.into())));
         }
     }
     d
 }
 
-/// The `-SetEnv` [Invoke-ChatqProbe](src/queue.ps1) hands the CLI it asks:
-/// the home variable alone, `CODEX_HOME` or `CLAUDE_CONFIG_DIR`, with the
-/// job's `home` as it holds it (None for PowerShell's `$null`; None and an
-/// empty one both remove the variable, [child_env]). It is [run_delta]
-/// without the run's own settings: a probe gets no [RUN_ENV].
+/// The `-SetEnv` the probe hands the CLI it asks: the home variable alone,
+/// `CODEX_HOME` or `CLAUDE_CONFIG_DIR`, with the job's `home` as it holds it
+/// (None for PowerShell's `$null`; None and an empty one both remove the
+/// variable, [child_env]). It is [run_delta] without the run's own settings: a
+/// probe gets no [RUN_ENV].
 pub fn probe_delta(cli: Cli, home: Option<&str>) -> Vec<(String, Option<String>)> {
-    // agy is never probed (Invoke-ChatqProbe answers allowed unasked)
+    // agy is never probed (it is answered allowed unasked)
     // Copilot CLI is allowed unasked too
     if cli == Cli::Antigravity || cli == Cli::CopilotCli {
         return Vec::new();
@@ -106,24 +128,24 @@ pub fn probe_delta(cli: Cli, home: Option<&str>) -> Vec<(String, Option<String>)
     vec![(cli.home_env().into(), home.map(str::to_string))]
 }
 
-/// The environment [New-ChatqProcessStartInfo](src/queue.ps1) starts a CLI
-/// with: `parent` without [ENV_DROP], then `delta` over it in its order. A
-/// value sets the variable, under the parent's name for it where the parent
-/// has one; None or an empty value removes it. Names are one variable when
-/// [same_name] says so for `fl`.
+/// The environment a CLI is started with: `parent` without [ENV_DROP], then
+/// `delta` over it in its order. A value sets the variable, under the parent's
+/// name for it where the parent has one; None or an empty value removes it.
+/// Names are one variable when [same_name] says so for `fl` and `sys`.
 /// Deferred: DEFERRED.md "A run's environment off Windows"
 pub fn child_env(
     parent: &[(String, String)],
     delta: &[(String, Option<String>)],
     fl: Flavour,
+    sys: System,
 ) -> Vec<(String, String)> {
     let mut env: Vec<(String, String)> = parent
         .iter()
-        .filter(|(n, _)| !ENV_DROP.iter().any(|d| same_name(n, d, fl)))
+        .filter(|(n, _)| !ENV_DROP.iter().any(|d| same_name(n, d, fl, sys)))
         .cloned()
         .collect();
     for (k, v) in delta {
-        let at = env.iter().position(|(n, _)| same_name(n, k, fl));
+        let at = env.iter().position(|(n, _)| same_name(n, k, fl, sys));
         match (v.as_deref().filter(|v| !v.is_empty()), at) {
             (Some(v), Some(i)) => env[i].1 = v.to_string(),
             (Some(v), None) => env.push((k.clone(), v.to_string())),
@@ -137,31 +159,35 @@ pub fn child_env(
 }
 
 /// The `name=value` entries of the block .NET hands CreateProcess for `env`
-/// when it starts [New-ChatqProcessStartInfo](src/queue.ps1)'s process, in
-/// its order: by name, [cmp_names] for `fl`.
+/// when it starts the CLI's process, in its order: on Windows by name,
+/// [cmp_names] for `fl`; elsewhere as `env` holds them.
 /// Deferred: DEFERRED.md "A run's environment off Windows"
-pub fn block(env: &[(String, String)], fl: Flavour) -> Vec<String> {
+pub fn block(env: &[(String, String)], fl: Flavour, sys: System) -> Vec<String> {
     let mut e: Vec<&(String, String)> = env.iter().collect();
-    e.sort_by(|a, b| cmp_names(&a.0, &b.0, fl));
+    if sys == System::Windows {
+        e.sort_by(|a, b| cmp_names(&a.0, &b.0, fl));
+    }
     e.iter().map(|(n, v)| format!("{n}={v}")).collect()
 }
 
-/// Two variable names in the order of `StringComparer.OrdinalIgnoreCase`,
-/// which sorts the block and keys the variables of the `ProcessStartInfo`
-/// [New-ChatqProcessStartInfo](src/queue.ps1) fills: each
-/// character upper-cased alone, then compared as numbers, a name before any
-/// longer one it begins. Windows PowerShell 5.1 (.NET Framework) goes by
-/// UTF-16 code unit, so a character beyond the BMP sorts by its surrogates,
-/// before U+E000; pwsh 7 (.NET 10) by code point, after U+FFFF. The two
-/// upper-case a few characters differently as well.
+/// Two variable names in the order of `StringComparer.OrdinalIgnoreCase`, which
+/// on Windows sorts the block and keys the variables of .NET's
+/// `ProcessStartInfo`: each character upper-cased alone, then compared as
+/// numbers, a name before any longer one it begins. Windows PowerShell 5.1
+/// (.NET Framework) goes by UTF-16 code unit, so a character beyond the BMP
+/// sorts by its surrogates, before U+E000; pwsh 7 (.NET 10) by code point,
+/// after U+FFFF. The two upper-case a few characters differently as well.
 pub fn cmp_names(a: &str, b: &str, fl: Flavour) -> Ordering {
     fold(a, fl).cmp(&fold(b, fl))
 }
 
-/// Whether `fl`'s .NET takes `a` and `b` for the same variable, as
-/// [New-ChatqProcessStartInfo](src/queue.ps1) drops and sets them.
-pub fn same_name(a: &str, b: &str, fl: Flavour) -> bool {
-    cmp_names(a, b, fl) == Ordering::Equal
+/// Whether `fl`'s .NET takes `a` and `b` for the same variable, as the
+/// variables are dropped and set.
+pub fn same_name(a: &str, b: &str, fl: Flavour, sys: System) -> bool {
+    match sys {
+        System::Windows => cmp_names(a, b, fl) == Ordering::Equal,
+        System::Unix => a == b,
+    }
 }
 
 fn fold(s: &str, fl: Flavour) -> Vec<u32> {
@@ -254,7 +280,13 @@ mod tests {
     #[test]
     fn claude_and_codex_deltas() {
         let parent = env(&[("bash_max_timeout_ms", "60")]);
-        let d = run_delta(Cli::Claude, Some(r"C:\h"), Some(780000), &parent);
+        let d = run_delta(
+            Cli::Claude,
+            Some(r"C:\h"),
+            Some(780000),
+            &parent,
+            System::Windows,
+        );
         let names: Vec<&str> = d.iter().map(|(n, _)| n.as_str()).collect();
         assert_eq!(
             names,
@@ -268,7 +300,7 @@ mod tests {
         );
         assert_eq!(d[1].1.as_deref(), Some("780000"));
         assert_eq!(
-            run_delta(Cli::Codex, None, Some(1), &parent),
+            run_delta(Cli::Codex, None, Some(1), &parent, System::Windows),
             [("CODEX_HOME".to_string(), None)]
         );
     }
@@ -280,7 +312,7 @@ mod tests {
             // the first of a run's, whatever its parent
             assert_eq!(
                 probe_delta(cli, Some("h")),
-                run_delta(cli, Some("h"), None, &parent)[..1]
+                run_delta(cli, Some("h"), None, &parent, System::Windows)[..1]
             );
             assert_eq!(probe_delta(cli, None).len(), 1);
         }
@@ -289,7 +321,12 @@ mod tests {
             [("CLAUDE_CONFIG_DIR".to_string(), None)]
         );
         // an empty home takes the parent's variable away, as None does
-        let e = child_env(&parent, &probe_delta(Cli::Codex, Some("")), Flavour::Core);
+        let e = child_env(
+            &parent,
+            &probe_delta(Cli::Codex, Some("")),
+            Flavour::Core,
+            System::Windows,
+        );
         assert_eq!(e, env(&[("Path", "p")]));
     }
 
@@ -297,9 +334,9 @@ mod tests {
     fn a_copilot_run_is_not_updated_and_keeps_its_token() {
         // a job with no home is a chat of the default one, not of the parent's
         let parent = env(&[("Path", "p"), ("GH_TOKEN", "t"), ("COPILOT_HOME", "x")]);
-        let d = run_delta(Cli::CopilotCli, None, None, &parent);
+        let d = run_delta(Cli::CopilotCli, None, None, &parent, System::Windows);
         assert_eq!(
-            child_env(&parent, &d, Flavour::Core),
+            child_env(&parent, &d, Flavour::Core, System::Windows),
             env(&[
                 ("Path", "p"),
                 ("GH_TOKEN", "t"),
@@ -307,7 +344,7 @@ mod tests {
             ])
         );
         assert_eq!(
-            run_delta(Cli::CopilotCli, Some("h"), None, &parent)[1],
+            run_delta(Cli::CopilotCli, Some("h"), None, &parent, System::Windows)[1],
             ("COPILOT_HOME".to_string(), Some("h".to_string()))
         );
         assert!(probe_delta(Cli::CopilotCli, Some("h")).is_empty());
@@ -321,9 +358,66 @@ mod tests {
             ("gone".to_string(), Some(String::new())),
             ("New".to_string(), Some("n".to_string())),
         ];
-        let e = child_env(&parent, &delta, Flavour::Core);
+        let e = child_env(&parent, &delta, Flavour::Core, System::Windows);
         assert_eq!(e, env(&[("Path", "q"), ("New", "n")]));
-        assert_eq!(block(&e, Flavour::Core), ["New=n", "Path=q"]);
+        assert_eq!(
+            block(&e, Flavour::Core, System::Windows),
+            ["New=n", "Path=q"]
+        );
+    }
+
+    #[test]
+    fn names_that_differ_in_case_by_system() {
+        let parent = env(&[("foo", "1"), ("FOO", "2"), ("claudecode", "kept")]);
+        let delta = [("Foo".to_string(), Some("3".to_string()))];
+        for fl in [Flavour::Desktop, Flavour::Core] {
+            // one variable on Windows, under the parent's first name for it
+            assert_eq!(
+                child_env(&parent, &delta, fl, System::Windows),
+                env(&[("foo", "3"), ("FOO", "2")])
+            );
+            // each its own elsewhere, and ENV_DROP's CLAUDECODE is another
+            assert_eq!(
+                child_env(&parent, &delta, fl, System::Unix),
+                env(&[
+                    ("foo", "1"),
+                    ("FOO", "2"),
+                    ("claudecode", "kept"),
+                    ("Foo", "3")
+                ])
+            );
+        }
+        // an empty value takes away the exact name alone
+        let gone = [("FOO".to_string(), None)];
+        assert_eq!(
+            child_env(&parent, &gone, Flavour::Core, System::Unix),
+            env(&[("foo", "1"), ("claudecode", "kept")])
+        );
+    }
+
+    #[test]
+    fn the_blocks_order_by_system() {
+        let e = env(&[("b", "2"), ("C", "3"), ("a", "1")]);
+        assert_eq!(
+            block(&e, Flavour::Core, System::Windows),
+            ["a=1", "b=2", "C=3"]
+        );
+        assert_eq!(
+            block(&e, Flavour::Core, System::Unix),
+            ["b=2", "C=3", "a=1"]
+        );
+    }
+
+    #[test]
+    fn a_run_setting_under_another_case_by_system() {
+        let parent = env(&[("bash_max_timeout_ms", "60")]);
+        let set = |sys| {
+            run_delta(Cli::Claude, None, None, &parent, sys)
+                .iter()
+                .any(|(n, _)| n == "BASH_MAX_TIMEOUT_MS")
+        };
+        assert!(!set(System::Windows));
+        assert!(set(System::Unix));
     }
 
     #[test]
@@ -332,10 +426,11 @@ mod tests {
         let last = "\u{FFFD}X";
         assert_eq!(cmp_names(astral, last, Flavour::Desktop), Ordering::Less);
         assert_eq!(cmp_names(astral, last, Flavour::Core), Ordering::Greater);
-        assert!(same_name("\u{1C5}x", "\u{1C4}X", Flavour::Core));
-        assert!(!same_name("\u{1C5}x", "\u{1C4}X", Flavour::Desktop));
-        assert!(!same_name("\u{131}", "I", Flavour::Core));
-        assert!(same_name("\u{1F80}", "\u{1F88}", Flavour::Desktop));
+        let same = |a, b, fl| same_name(a, b, fl, System::Windows);
+        assert!(same("\u{1C5}x", "\u{1C4}X", Flavour::Core));
+        assert!(!same("\u{1C5}x", "\u{1C4}X", Flavour::Desktop));
+        assert!(!same("\u{131}", "I", Flavour::Core));
+        assert!(same("\u{1F80}", "\u{1F88}", Flavour::Desktop));
         assert_eq!(cmp_names("a_c", "A[", Flavour::Desktop), Ordering::Greater);
         assert_eq!(cmp_names("AB", "AB1", Flavour::Core), Ordering::Less);
     }

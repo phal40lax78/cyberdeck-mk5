@@ -1,9 +1,7 @@
 //! The questions of an AskUserQuestion call, whole and in order, and their
-//! comparison: [ConvertTo-ChatqAskQuestions](src/ask.ps1),
-//! [Get-ChatqAskQuestionsOf](src/ask.ps1) and
-//! [Test-ChatqAskSame](src/ask.ps1). What an answer is checked against and
-//! what the transcript's pending call is compared with both start here,
-//! before any cut. Vector: native/vectors/ask-hook.json.
+//! comparison. What an answer is checked against and what the transcript's
+//! pending call is compared with both start here, before any cut. Vector:
+//! native/vectors/ask-hook.json.
 
 use crate::gates::unroll;
 use crate::json::{get, to_ps_string, truthy};
@@ -40,7 +38,7 @@ fn text(o: &Value, name: &str) -> String {
     to_ps_string(field(o, name))
 }
 
-/// [ConvertTo-ChatqAskQuestions](src/ask.ps1): the questions of a call's
+/// The questions of a call's
 /// input. An item that is falsy is skipped, as `if (-not $q)` skips it.
 pub fn from_input(call_input: &Value) -> Vec<Question> {
     items(field(call_input, "questions"))
@@ -61,7 +59,7 @@ pub fn from_input(call_input: &Value) -> Vec<Question> {
         .collect()
 }
 
-/// [Get-ChatqAskQuestionsOf](src/ask.ps1): the questions of a request's raw
+/// The questions of a request's raw
 /// JSON, read as a transcript's are. Text that is no JSON, or an empty one,
 /// gives none (D3: serde_json is strict where 5.1 is not).
 pub fn of_raw(questions_raw: &str) -> Vec<Question> {
@@ -74,7 +72,7 @@ pub fn of_raw(questions_raw: &str) -> Vec<Question> {
     }
 }
 
-/// [Test-ChatqAskSame](src/ask.ps1): two sets of questions the same. As
+/// Two sets of questions the same. As
 /// many questions, as many options in each, compared place by place and
 /// ordinally (case counts): text, header, multiSelect, every label and
 /// description. Order counts, since the phone answers by index.

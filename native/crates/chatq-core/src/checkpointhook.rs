@@ -1,7 +1,7 @@
-//! The checkpoint's PostToolUse hook ([Start-ChatqCheckpointHook](src/ask.ps1),
+//! The checkpoint's PostToolUse hook (run
 //! behind the bash gate of its command): a usage look when one is due, and
 //! the telling of a chat when its window is armed. It reads no stdin. Vectors:
-//! native/vectors/checkpoint-hook.json (tests/vectors/checkpoint-hook.ps1).
+//! native/vectors/checkpoint-hook.json.
 //!
 //! One difference from PowerShell, in no end state: the gate is written once,
 //! with its final value, after the config and the figure are read. PowerShell
@@ -44,7 +44,7 @@ pub struct Call<'a> {
 
 /// What became of a call.
 pub struct End {
-    /// `Start-ChatqCheckpointHook`'s word
+    /// The hook's own word
     pub word: &'static str,
     /// the line for data/logs/ask.log, if any
     pub log: Option<String>,
@@ -188,7 +188,7 @@ fn read_gate(path: &Path) -> (i64, String) {
     (t, words.next().unwrap_or("-").to_string())
 }
 
-/// [Get-ChatqCheckpointArm](src/queue.ps1): the `5h` or `week` window at or
+/// The `5h` or `week` window at or
 /// past `percent` with its reset ahead; the highest wins, a tie the 5h one.
 fn arm(figure: &Value, percent: i64, now: Instant) -> Option<Arm> {
     let mut best: Option<Arm> = None;

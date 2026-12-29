@@ -2,13 +2,16 @@
 // running link, since only the link holds a session. A request is
 // `<stamp>-<op>.json`, written aside and renamed, so a half-written one is
 // never taken; the link takes them oldest first and removes each when it is
-// done or refused. The op's name is the file name's: the one thing in the file
-// the link needs is the pack a `sync` names, and no secret ever is.
+// done or refused. The op's name is the file name's: what the link
+// needs of the file is the pack a `sync` names or the firmware an `update`
+// does, and no secret ever is in it.
 
 use std::io;
 use std::path::{Path, PathBuf};
 
 use chatq_overlay_collect::paths::OverlayPaths;
+
+use super::update::Ui;
 
 pub struct Request {
     pub path: PathBuf,
@@ -28,10 +31,25 @@ pub fn put_sync(paths: &OverlayPaths, id: &str) -> io::Result<Request> {
     leave(paths, "sync", serde_json::json!({ "op": "sync", "id": id }))
 }
 
+/// An `update` to the `ui` firmware.
+pub fn put_update(paths: &OverlayPaths, ui: Ui) -> io::Result<Request> {
+    let body = serde_json::json!({ "op": "update", "ui": ui.word() });
+    leave(paths, "update", body)
+}
+
 /// The pack a `sync` names; "" for none.
 pub fn id(r: &Request) -> String {
+    word(r, "id")
+}
+
+/// The firmware an `update` names.
+pub fn ui(r: &Request) -> Ui {
+    Ui::of(&word(r, "ui")).unwrap_or_default()
+}
+
+fn word(r: &Request, key: &str) -> String {
     let body = chatq_core::fsx::read_json(&r.path, chatq_core::time::Flavour::Desktop);
-    body.and_then(|b| b["id"].as_str().map(str::to_string))
+    body.and_then(|b| b[key].as_str().map(str::to_string))
         .unwrap_or_default()
 }
 

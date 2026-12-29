@@ -1,5 +1,5 @@
 //! native/vectors/ask-answer.json: [chatq_send::answer::ask] against
-//! src/ask.ps1's Test-ChatqAskAnswer, under both PowerShells. A payload that
+//! both PowerShells' frozen answers. A payload that
 //! does not read says so with .NET's exception text in PowerShell, which the
 //! vector cuts at "could not be read"; so does this runner.
 

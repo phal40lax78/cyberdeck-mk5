@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Invoke-ChatqReping (src/watcher.ps1): the reminders of the jobs parked on needs-input. An input is {mins, passes, jobs, [chats]}, {D} the case's folder: the setting, the clock of each call, the job files and the transcripts. The answer is one {next, pings, log, repingAt} a pass: the time the next falls due, the alerts, the watcher log's lines and what each job file holds after. The zone is UTC+9.",
   "cases": [
     {

@@ -1,7 +1,7 @@
 //! native/vectors/reply-receive.json through [ReplyState::receive],
 //! [chatq_core::replyacts] and [chatq_core::phonejob]: each case's replies.json, jobs and requests laid
 //! down under a data folder, the reply judged and acted on in the order
-//! Receive-ChatqReply and Invoke-ChatqReply (src/phone.ps1) have, and the
+//! the order PowerShell had, and the
 //! alerts, state, jobs, files and replies.log lines checked against both
 //! PowerShells' answers. It lives here for [chatq_send::answer::ts_double]
 //! and [chatq_send::reply::job_mark].
@@ -17,7 +17,7 @@ use chatq_core::board::read_prompt;
 use chatq_core::culture::Culture;
 use chatq_core::fsx::read_json;
 use chatq_core::paths::Paths;
-use chatq_core::phonejob::{plan_reply, plan_requeue, read_job};
+use chatq_core::phonejob::{RequeuePlan, plan_reply, plan_requeue, read_job};
 use chatq_core::prelive::auto_marker_path;
 use chatq_core::replyacts::{self as acts, Act, AskSaid, Route, Wake};
 use chatq_core::replyconfig;
@@ -64,7 +64,7 @@ fn hide(s: &str) -> String {
     w.join(" ")
 }
 
-/// Send-ChatqAlert's stub.
+/// The alert sender's stub.
 fn alert(say: &str, no_reply: bool, about: Option<&Value>) -> Value {
     let about = about.map(|j| {
         json!({"id": j["id"], "seq": j["seq"], "state": j["state"], "sessionId": j["sessionId"],
@@ -488,15 +488,17 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         };
         plan_reply(&p, entry, &payload, cap, &env, &var, now)
     });
-    // one the step takes: nothing is planned, so nothing is saved here
+    // what PowerShell reads and this PC cannot judge: refused in words, the
+    // rest of the case PowerShell's own
     if input["handed"] == true {
-        return if matches!(plan, Some(None)) || matches!(requeue, Some(None)) {
-            report.pass()
-        } else {
-            report.fail(case, fl, "an act that is PowerShell's was planned")
+        return match &requeue {
+            Some(RequeuePlan::Say { say, moved: false }) if say.starts_with("cannot ") => {
+                report.pass()
+            }
+            _ => report.fail(case, fl, "an act this PC cannot judge was not refused"),
         };
     }
-    let got = replystate::try_use_state(&p, hours, now, fl, zone, |s| s.receive(&m, now));
+    let got = replystate::use_state(&p, hours, now, fl, zone, |s| s.receive(&m, now));
 
     let mut w = World {
         input,
@@ -533,7 +535,7 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
                         Some("acted")
                     }
                     Route::Prompt => {
-                        let Some(plan) = plan.flatten() else {
+                        let Some(plan) = plan else {
                             return report.fail(case, fl, "no plan for the prompt");
                         };
                         let waits = |_: &str, sid: &str| {
@@ -550,12 +552,15 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
                         let about = done
                             .about
                             .or_else(|| w.job(entry.job_id.as_deref()))
-                            .or_else(|| entry.live.then(|| acts::live_job(&entry)));
+                            .or_else(|| {
+                                acts::about_live(false, &entry, plan.moved())
+                                    .then(|| acts::live_job(&entry))
+                            });
                         sent.push(alert(&done.say, queued, about.as_ref()));
                         Some("acted")
                     }
                     Route::Requeue(_) => {
-                        let Some(plan) = requeue.flatten() else {
+                        let Some(plan) = requeue else {
                             return report.fail(case, fl, "no plan for the requeue");
                         };
                         let done = plan.run(&w.p, &entry, fl, zone, now).unwrap();

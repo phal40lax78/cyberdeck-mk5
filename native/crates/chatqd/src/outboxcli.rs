@@ -5,28 +5,25 @@
 //! with one [Carry] for the process as the PowerShell sender's `$script:`
 //! variables live.
 //!
-//! What only PowerShell reads its way is left where it is: the PowerShell
-//! sender is started once and sends it and all after it. That sender never
-//! starts this one, so there is no loop. Exits 0.
+//! A file with a byte or a character that does not decode is used with U+FFFD
+//! in its place. A config.json or reply state of no use keeps the alerts
+//! where they are, said in watcher.log. Exits 0.
 
 use crate::USAGE;
 use crate::seams::Seams;
 use crate::send::{ChatqdEnv, ChatqdTransport};
-use crate::sys::{self, Kind};
-use chatq_core::config::read_config;
+use crate::sys;
 use chatq_core::culture::Culture;
-use chatq_core::launch::{ps_outbox_args, ps_outbox_command};
 use chatq_core::log::add_log_line;
-use chatq_core::outbox::Read;
-use chatq_core::paths::{LOADER, Paths, join};
+use chatq_core::paths::Paths;
 use chatq_core::replystate::Error;
 use chatq_core::time::{Flavour, Zone};
-use chatq_core::{fsx, outbox, replyconfig, replystate};
+use chatq_core::{fsx, replystate};
 use chatq_send::outbox::{Cx, Outlet, send_all};
 use chatq_send::{Alert, Caller, CallerKind, Carry, Outcome, Sender, SystemEnv};
 use chrono::Utc;
-use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use serde_json::Value;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 /// The PowerShell sender is Windows PowerShell, and reads as it does.
@@ -58,38 +55,31 @@ struct Native<'a> {
     carry: Carry,
 }
 
-/// config.json did not read as written: PowerShell's to deal with.
+/// config.json did not read as written.
 pub(crate) fn config_theirs(paths: &Paths, fl: Flavour) -> bool {
     fsx::read_json_raw(&paths.config(), fl).is_some_and(|(_, t)| t.repaired || t.lossy)
 }
 
-/// replies.json, or `cfg`'s reply.hours, is only PowerShell's to read.
-pub(crate) fn replies_theirs(paths: &Paths, fl: Flavour, cfg: &Value) -> bool {
-    matches!(
-        replystate::read(&paths.replies(), fl, Zone::Local),
-        Err(Error::PsOnly(_))
-    ) || matches!(replystate::reply_hours(cfg), Err(Error::PsOnly(_)))
+/// `cfg`'s reply.hours does not read as written.
+pub(crate) fn hours_theirs(cfg: &Value) -> bool {
+    matches!(replystate::reply_hours(cfg), Err(Error::PsOnly(_)))
 }
 
-/// Why the alert in `file` (None: the held summary) is PowerShell's to send.
-fn theirs(paths: &Paths, file: Option<&Path>) -> Option<&'static str> {
-    if config_theirs(paths, FL) {
-        return Some("config.json did not read as written");
-    }
-    if file.map(|f| outbox::read(f, FL)) == Some(Read::PsOnly) {
-        return Some("the file did not read as written");
-    }
-    let cfg = read_config(&paths.config(), FL);
-    let rc = replyconfig::read_in(&cfg, Utc::now(), FL, Zone::Local);
-    if rc.on && replies_theirs(paths, FL, &cfg) {
-        return Some("replies.json or reply.hours is PowerShell's to read");
+/// Why no alert is sent: config.json cannot be read. A reply state or a
+/// reply.hours that cannot be used holds nothing back - an alert kept here
+/// would age out unsent, so it goes without its reply link.
+fn theirs(paths: &Paths) -> Option<&'static str> {
+    // None is no file, and a file that does not parse
+    let file = paths.config();
+    if file.exists() && fsx::read_json_raw(&file, FL).is_none() {
+        return Some("config.json cannot be read - mend it or run chatnotify again");
     }
     None
 }
 
 impl Outlet for Native<'_> {
-    fn theirs(&mut self, next: Option<&Path>) -> Option<String> {
-        theirs(self.paths, next).map(str::to_string)
+    fn theirs(&mut self) -> Option<String> {
+        theirs(self.paths).map(str::to_string)
     }
 
     fn summary(&mut self) {
@@ -121,7 +111,7 @@ fn send(paths: &Paths, seams: &Seams, culture: &Culture) {
         capture.clone(),
     )
     .with_reply_server(seams.ntfy_base.clone());
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let env = {
         let (root, seams) = (paths.root.clone(), seams.clone());
         env.with_starter(Box::new(move || {
@@ -129,7 +119,7 @@ fn send(paths: &Paths, seams: &Seams, culture: &Culture) {
         }))
     };
     let transport = ChatqdTransport::new(capture);
-    let ps = chatq_core::askplugin::windows_ps(&std::env::var("SystemRoot").unwrap_or_default());
+    let ps = crate::watch::host_ps();
     let caller = Caller {
         kind: CallerKind::Host,
         ps: PathBuf::from(&ps),
@@ -158,35 +148,12 @@ fn send(paths: &Paths, seams: &Seams, culture: &Culture) {
         carry: Carry::default(),
     };
     if let Err(left) = send_all(&cx, &mut outlet) {
-        log(&format!(
-            "{}: left to the PowerShell sender - {}",
+        // they stay, and go once the file is put right
+        let said = format!(
+            "{}: not sent, and left in the outbox - {}",
             left.name, left.why
-        ));
-        if let Err(e) = start_ps(paths, seams, &ps) {
-            line(
-                "outbox.log",
-                &format!("the sender could not be started: {e}"),
-            );
-        }
+        );
+        log(&said);
+        line("watcher.log", &said);
     }
-}
-
-/// [Start-ChatqOutboxSender](src/phone.ps1), or its record when the `spawn`
-/// seam is on.
-fn start_ps(paths: &Paths, seams: &Seams, ps: &str) -> Result<(), String> {
-    let env = |n: &str| std::env::var(n).ok().filter(|s| !s.is_empty());
-    let command = ps_outbox_command(&join(&paths.root, LOADER), &paths.logs, &env);
-    let args = ps_outbox_args(&command);
-    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    let cwd = env(var).unwrap_or_else(|| paths.root.clone());
-    let record = json!({
-        "engine": "ps", "exe": ps, "args": args,
-        "cmdline": sys::command_line(ps, &args), "command": command, "cwd": cwd,
-    });
-    if seams.capture(&record) {
-        return Ok(());
-    }
-    sys::launch(Kind::Ps, ps, &args, &cwd, &paths.logs, false, &mut |_| {})
-        .map(|_| ())
-        .map_err(|e| e.to_string())
 }

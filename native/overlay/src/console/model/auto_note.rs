@@ -1,11 +1,9 @@
 // The console's detail line for an auto job: when the limit cut it off and
-// when it resets, or when a 529 did: [Format-ChatqAutoJobNote](src/auto-continue.ps1)
-// ported, the part of [Get-ChatqAutoJobNote](src/auto-continue.ps1) after it
-// read the job's marker file. The port takes the marker already read, so the
-// file stays with the caller; a missing marker is `None`.
+// when it resets, or when a 529 did. The note takes the job's marker already
+// read, so the file stays with the caller; a missing marker is `None`.
 //
 // Stamps are read as job_status does (Z or an offset) and shown in `zone`,
-// by [Format-ChatqClockTime](src/phone-extras.ps1): `HH:mm` on `now`'s day,
+// by the clock-time rule: `HH:mm` on `now`'s day,
 // `ddd HH:mm` (English) on another.
 
 use super::job_status::date;

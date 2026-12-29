@@ -1,5 +1,6 @@
 {
-  "about": "The permit bridge's pure core (src/permit.ps1). input.kind: session (a bridge state for job1 run1: version (serverInfo.version, $script:ChatVersion), wait (WaitSeconds, 0 for the config's minutes), config (config.json, as New-ChatqPermitBridgeState reads it), cwd; steps: {kind line, now, line: Invoke-ChatqMcpRequest's input, placeholders filled} or {kind pass, now, sent (rid to the text of <rid>.sent.json, null deletes it), ans (rid to {text, stamp} of <rid>.ans.json, its write time that many seconds after 2026-01-01), answers (rid to {verdict, note, why, throw}: what the answer check says of the request this pass); Update-ChatqPermitPending}) -> {steps: [{reply: what Invoke-ChatqMcpRequest returned, sent: what Write-ChatqMcpMessage took, wrote: the <rid>.req.json files this step made as {rid, text}, updates: what Update-ChatqPermitRequestFile was asked as {rid, fields}, pending: the rids waiting, asked, missed}]}; rule (Get-ChatqPermitRule of tool and input, with tools, asked, missed, maxPerRun, waiting (that many requests waiting), cwd) -> {rule: the deny text or null, error: -like threw}; like (text -like pattern) -> {like, error}; frame (Read-ChatqMcpLine of the first line of text) -> {eof, line, blank: the loop would skip it}. Rust: permitbridge",
+  "frozen": "1.6.48",
+  "about": "The permit bridge's pure core (src/permit.ps1). input.kind: session (a bridge state for job1 run1: version (serverInfo.version, $script:ChatVersion), wait (WaitSeconds, 0 for the config's minutes), config (config.json, as New-ChatqPermitBridgeState reads it), cwd; steps: {kind line, now, line: Invoke-ChatqMcpRequest's input, placeholders filled} or {kind pass, now, sent (rid to the text of <rid>.sent.json, null deletes it), ans (rid to {text, stamp} of <rid>.ans.json, its write time that many seconds after 2026-01-01), answers (rid to {verdict, note, why, throw}: what the answer check says of the request this pass); Update-ChatqPermitPending}) -> {steps: [{reply: what Invoke-ChatqMcpRequest returned, sent: what Write-ChatqMcpMessage took, wrote: the <rid>.req.json files this step made as {rid, text}, updates: what Update-ChatqPermitRequestFile was asked as {rid, fields}, pending: the rids waiting, asked, missed}]}; rule (Get-ChatqPermitRule of tool and input, with tools, asked, missed, maxPerRun, waiting (that many requests waiting), cwd) -> {rule: the deny text or null, error: -like threw}; like (text -like pattern) -> {like, error}; frame (Read-ChatqMcpLine of the first line of text) -> {eof, line, blank: the loop would skip it}. Rust: permitbridge Hand-edited after the freeze (CHANGELOG: the PowerShell engine is deleted): a file a run writes takes Windows PowerShell 5.1's layout whatever wrote its inputs, so Core's expected file texts are Desktop's.",
   "cases": [
     {
       "name": "session: initialize, a known protocol version, a numeric id",
@@ -1598,7 +1599,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -1653,7 +1654,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{ \\\"command\\\" : \\\"echo \\\\\\\"\ud55c\\\\\\\" <a> & 'b'\\\\n\\\", \\\"x\\\": [1, 2 ,{ \\\"y\\\" : null }] }\",\r\n  \"toolUseId\": \"toolu_\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"k062hCdSE72nzc2RjlN3Rw\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{ \\\"command\\\" : \\\"echo \\\\\\\"\ud55c\\\\\\\" \\u003ca\\u003e \\u0026 \\u0027b\\u0027\\\\n\\\", \\\"x\\\": [1, 2 ,{ \\\"y\\\" : null }] }\",\r\n    \"toolUseId\":  \"toolu_\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"k062hCdSE72nzc2RjlN3Rw\"\r\n}"
                 }
               ],
               "updates": [],
@@ -1708,7 +1709,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -1763,7 +1764,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\"}\",\r\n  \"toolUseId\": \"12\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"p-26xuyOcvrqQWZV1B8wzQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\"}\",\r\n    \"toolUseId\":  \"12\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"p-26xuyOcvrqQWZV1B8wzQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -1818,7 +1819,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\"}\",\r\n  \"toolUseId\": \"\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"tCwrt3omkq5dewAT235VEw\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\"}\",\r\n    \"toolUseId\":  \"\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"tCwrt3omkq5dewAT235VEw\"\r\n}"
                 }
               ],
               "updates": [],
@@ -1978,7 +1979,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"SNjgwY8GTbZ3DUedeUbtUQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"SNjgwY8GTbZ3DUedeUbtUQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -2183,7 +2184,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"tCprEiFycplghwlVV-2Nrw\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"tCprEiFycplghwlVV-2Nrw\"\r\n}"
                 }
               ],
               "updates": [],
@@ -2568,7 +2569,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"mcp__x__y\",\r\n  \"inputRaw\": \"{}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"sQMn87YN0TYPNfSlVxjgvg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"mcp__x__y\",\r\n    \"inputRaw\":  \"{}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"sQMn87YN0TYPNfSlVxjgvg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -2623,7 +2624,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"WEBFETCH\",\r\n  \"inputRaw\": \"{\\\"url\\\":\\\"https://example.com\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"YsztqstCzo7o1KdDu9iVxQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"WEBFETCH\",\r\n    \"inputRaw\":  \"{\\\"url\\\":\\\"https://example.com\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"YsztqstCzo7o1KdDu9iVxQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -2760,7 +2761,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3341,7 +3342,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3355,7 +3356,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"b\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:01.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:01.0000000Z\",\r\n  \"digest\": \"PBHeRaLNZv1HLYFHNLDUrQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"b\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:01.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:01.0000000Z\",\r\n    \"digest\":  \"PBHeRaLNZv1HLYFHNLDUrQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3369,7 +3370,7 @@
               "wrote": [
                 {
                   "rid": "rid0000003",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000003\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"c\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:02.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:02.0000000Z\",\r\n  \"digest\": \"qj-qJJe6CM6I-1_5UN6oWg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000003\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"c\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:02.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:02.0000000Z\",\r\n    \"digest\":  \"qj-qJJe6CM6I-1_5UN6oWg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3466,7 +3467,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3480,7 +3481,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"b\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:01.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:01.0000000Z\",\r\n  \"digest\": \"PBHeRaLNZv1HLYFHNLDUrQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"b\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:01.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:01.0000000Z\",\r\n    \"digest\":  \"PBHeRaLNZv1HLYFHNLDUrQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3576,7 +3577,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3679,7 +3680,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3766,7 +3767,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -3872,7 +3873,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4025,7 +4026,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4039,7 +4040,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"b\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:01.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:01.0000000Z\",\r\n  \"digest\": \"PBHeRaLNZv1HLYFHNLDUrQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"b\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:01.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:01.0000000Z\",\r\n    \"digest\":  \"PBHeRaLNZv1HLYFHNLDUrQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4053,7 +4054,7 @@
               "wrote": [
                 {
                   "rid": "rid0000003",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000003\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"c\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:02.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:02.0000000Z\",\r\n  \"digest\": \"qj-qJJe6CM6I-1_5UN6oWg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000003\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"c\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:02.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:02.0000000Z\",\r\n    \"digest\":  \"qj-qJJe6CM6I-1_5UN6oWg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4076,7 +4077,7 @@
               "wrote": [
                 {
                   "rid": "rid0000004",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000004\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"d\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:04.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:04.0000000Z\",\r\n  \"digest\": \"eZ8Qcxrc5ca7j8I59HFfCA\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000004\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"d\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:04.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:04.0000000Z\",\r\n    \"digest\":  \"eZ8Qcxrc5ca7j8I59HFfCA\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4147,7 +4148,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4229,7 +4230,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4313,7 +4314,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4395,7 +4396,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4491,7 +4492,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4582,7 +4583,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4666,7 +4667,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4750,7 +4751,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4834,7 +4835,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -4918,7 +4919,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5018,7 +5019,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5141,7 +5142,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5271,7 +5272,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5385,7 +5386,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5476,7 +5477,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5560,7 +5561,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5660,7 +5661,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5753,7 +5754,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5837,7 +5838,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:02:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:02:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -5921,7 +5922,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:01:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:01:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6005,7 +6006,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:25:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:25:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6089,7 +6090,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:00:30.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:00:30.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6173,7 +6174,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:01:30.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:01:30.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6257,7 +6258,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:02:30.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:02:30.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6341,7 +6342,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:03:30.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:03:30.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6439,7 +6440,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6551,7 +6552,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6576,7 +6577,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:06.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:06.0000000Z\",\r\n  \"digest\": \"XFh_IVgwBOfGXypKnqjCFw\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:06.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:06.0000000Z\",\r\n    \"digest\":  \"XFh_IVgwBOfGXypKnqjCFw\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6650,7 +6651,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6664,7 +6665,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Write\",\r\n  \"inputRaw\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:01.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:01.0000000Z\",\r\n  \"digest\": \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Write\",\r\n    \"inputRaw\":  \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:01.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:01.0000000Z\",\r\n    \"digest\":  \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6774,7 +6775,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6788,7 +6789,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Write\",\r\n  \"inputRaw\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:01.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:01.0000000Z\",\r\n  \"digest\": \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Write\",\r\n    \"inputRaw\":  \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:01.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:01.0000000Z\",\r\n    \"digest\":  \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6902,7 +6903,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -6916,7 +6917,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Write\",\r\n  \"inputRaw\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:01.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:01.0000000Z\",\r\n  \"digest\": \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Write\",\r\n    \"inputRaw\":  \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:01.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:01.0000000Z\",\r\n    \"digest\":  \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
                 }
               ],
               "updates": [],
@@ -7023,7 +7024,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"a\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"a\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"hULtQLEJskTY3W43QHJwNQ\"\r\n}"
                 }
               ],
               "updates": [],
@@ -7037,7 +7038,7 @@
               "wrote": [
                 {
                   "rid": "rid0000002",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000002\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Write\",\r\n  \"inputRaw\": \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:01.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:01.0000000Z\",\r\n  \"digest\": \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000002\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Write\",\r\n    \"inputRaw\":  \"{\\\"file_path\\\":\\\"C:\\\\\\\\p\\\\\\\\a.txt\\\",\\\"content\\\":\\\"x\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:01.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:01.0000000Z\",\r\n    \"digest\":  \"J8yOmUmL1ze2Dhdo1KwN1g\"\r\n}"
                 }
               ],
               "updates": [],
@@ -7125,7 +7126,7 @@
               "wrote": [
                 {
                   "rid": "rid0000001",
-                  "text": "{\r\n  \"v\": 1,\r\n  \"rid\": \"rid0000001\",\r\n  \"run\": \"run1\",\r\n  \"tool\": \"Bash\",\r\n  \"inputRaw\": \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n  \"toolUseId\": \"toolu_01\",\r\n  \"at\": \"2026-10-15T12:00:00.0000000Z\",\r\n  \"until\": \"2026-10-15T12:10:00.0000000Z\",\r\n  \"digest\": \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
+                  "text": "{\r\n    \"v\":  1,\r\n    \"rid\":  \"rid0000001\",\r\n    \"run\":  \"run1\",\r\n    \"tool\":  \"Bash\",\r\n    \"inputRaw\":  \"{\\\"command\\\":\\\"ls\\\",\\\"description\\\":\\\"List\\\"}\",\r\n    \"toolUseId\":  \"toolu_01\",\r\n    \"at\":  \"2026-10-15T12:00:00.0000000Z\",\r\n    \"until\":  \"2026-10-15T12:10:00.0000000Z\",\r\n    \"digest\":  \"QfzUGdSQwZtblgyubulrSg\"\r\n}"
                 }
               ],
               "updates": [],

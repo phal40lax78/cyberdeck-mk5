@@ -1,9 +1,9 @@
 // How the window reaches its backend (spec 4): one process per op, JSON in on
 // stdin, one JSON line out on stdout - this program as `chatqd pair` for
-// pairing's six ops and as `chatqd phone` for read, save and devices, with the
-// PowerShell helper where it declines and for `ask`; the fake that answers
-// from files for the tests (4.7); the native poll of the files (4.6); and the
-// first sketch of the form from config.json (14, "Op start cost").
+// pairing's six ops and as `chatqd phone` for read, save, devices and ask,
+// and nothing else: where it declines, the window says so. Then the fake that
+// answers from files for the tests (4.7); the native poll of the files (4.6);
+// and the first sketch of the form from config.json (14, "Op start cost").
 //
 // Nothing here knows Slint. An op's answer is handed to a callback the shell
 // wraps in `slint::invoke_from_event_loop`; a test passes a channel.
@@ -18,6 +18,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant as Clock};
 
 use chatq_core::config::read_config;
+use chatq_core::fsx;
 use chatq_core::replystate::ReplyState;
 use chatq_core::time::{Flavour, Instant, Zone};
 use chatq_overlay_collect::paths::OverlayPaths;
@@ -27,8 +28,6 @@ use super::model::{Answer, Cand, Input, Op, Poll, Was, parse_instant};
 
 /// Names the fake's directory (4.7).
 pub const FAKE_ENV: &str = "CHATQ_PHONE_OPS_FAKE";
-/// The helper's exit code when the backend would not load (4.1).
-const EXIT_LOAD: i32 = 3;
 /// After EOF with no answer: how long the exit code is waited for.
 const EXIT_WAIT: Duration = Duration::from_secs(5);
 
@@ -110,23 +109,6 @@ impl Drop for KillJob {
 // ---------------------------------------------------------------------------
 // the runner
 
-/// Runs `cmd` with `input` on stdin. Returns at the first stdout line that
-/// parses as a JSON object, without waiting for EOF (a child that holds the
-/// pipe open, as a started watcher does, would hold the answer back);
-/// `kill` set stops it and answers `None`. No JSON before EOF is `ended`,
-/// or `load` for exit code 3; a spawn error is `spawn`. `in_kill_job`
-/// puts the child in [KillJob::window]'s job, so it ends with the process.
-pub fn exec(cmd: Command, input: &str, kill: &AtomicBool, in_kill_job: bool) -> Option<Answer> {
-    Some(match run_child(cmd, input, kill, in_kill_job)? {
-        Ran::Line(v) => Answer::from_json(v),
-        Ran::Spawn(e) => Answer::failed("spawn", &e),
-        Ran::Ended(Some(EXIT_LOAD)) => Answer::failed("load", "the backend would not load"),
-        // the window says nothing of this text (wording.rs); the log line of
-        // [unanswered_line] carries it
-        Ran::Ended(code) => Answer::failed("ended", &exit_text(code)),
-    })
-}
-
 /// How a child went: its answer's line, or why there is none.
 enum Ran {
     Line(Value),
@@ -139,8 +121,11 @@ fn exit_text(code: Option<i32>) -> String {
     code.map_or("no exit code".to_string(), |c| format!("exit {c}"))
 }
 
-/// [exec]'s process, before its end is put into words. `None` when `kill`
-/// stopped it.
+/// Runs `cmd` with `input` on stdin. Returns at the first stdout line that
+/// parses as a JSON object, without waiting for EOF (a child that holds the
+/// pipe open, as a started watcher does, would hold the answer back);
+/// `kill` set stops it and answers `None`. `in_kill_job` puts the child in
+/// [KillJob::window]'s job, so it ends with the process.
 #[cfg_attr(not(windows), allow(unused_variables))]
 fn run_child(mut cmd: Command, input: &str, kill: &AtomicBool, in_kill_job: bool) -> Option<Ran> {
     cmd.stdin(Stdio::piped())
@@ -214,62 +199,22 @@ fn run_child(mut cmd: Command, input: &str, kill: &AtomicBool, in_kill_job: bool
     }
 }
 
-/// `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`, as
-/// console/list.rs and open.rs find Windows PowerShell 5.1.
-pub fn powershell() -> PathBuf {
-    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
-    PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe")
-}
-
-/// The helper's entry script, `<R>\src\phone-setup-ops.ps1` (4.1).
-pub fn script(root: &Path) -> PathBuf {
-    root.join("src").join("phone-setup-ops.ps1")
-}
-
-/// 4.1's command line: [script] in the user's home.
-pub fn ops_command(root: &Path) -> Command {
-    let mut c = Command::new(powershell());
-    c.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-    ])
-    .arg(script(root));
-    if let Some(h) = std::env::var_os("USERPROFILE") {
-        c.current_dir(h);
-    }
-    c
-}
-
-/// [exec] on the real helper of root `root`: no process is started when its
-/// script is not there (a copy that lacks it), and the answer is
-/// `no-script` with the path, for [unanswered_line].
-pub fn run_real(root: &Path, input: &str, kill: &AtomicBool, in_kill_job: bool) -> Option<Answer> {
-    let script = script(root);
-    if !script.is_file() {
-        return Some(Answer::failed("no-script", &script.display().to_string()));
-    }
-    exec(ops_command(root), input, kill, in_kill_job)
-}
-
-/// Names the engine of the window's ops: `ps` leaves every one to the helper.
-pub const PAIR_ENGINE_ENV: &str = "CHATQ_ENGINE_PAIR";
-
 /// The program that takes the ops: the running one, which is chatqd too
-/// (feature `watcher`), unless [PAIR_ENGINE_ENV] is `ps`.
-fn pair_exe(engine: Option<&str>, current: Option<PathBuf>) -> Option<PathBuf> {
-    let ps = engine.is_some_and(|e| e.trim().eq_ignore_ascii_case("ps"));
-    if !cfg!(all(windows, feature = "watcher")) || ps {
+/// (feature `watcher`). None in a build without it, and off Windows, where
+/// chatqd declines every op.
+fn pair_exe(current: Option<PathBuf>) -> Option<PathBuf> {
+    if !cfg!(all(windows, feature = "watcher")) {
         return None;
     }
     current
 }
 
-/// The verb and sub-verb of the exe an op is; `ask` is none, the helper's.
-fn exe_verb(op: Op) -> Option<(&'static str, &'static str)> {
-    Some(match op {
+/// What [pair_exe]'s None answers, for every op.
+const NO_PHONE: &str = "phone setup is not in this copy of chatq";
+
+/// The verb and sub-verb of the exe an op is.
+fn exe_verb(op: Op) -> (&'static str, &'static str) {
+    match op {
         Op::Read => ("phone", "read"),
         Op::Save => ("phone", "save"),
         Op::Devices => ("phone", "devices"),
@@ -279,13 +224,13 @@ fn exe_verb(op: Op) -> Option<(&'static str, &'static str)> {
         Op::Forget => ("pair", "forget"),
         Op::Cancel => ("pair", "cancel"),
         Op::Test => ("pair", "test"),
-        Op::Ask => return None,
-    })
+        Op::Ask => ("phone", "ask"),
+    }
 }
 
-/// What the exe reads on stdin for `op`. The helper is Windows PowerShell, so
-/// the files are read its way. `phone` refuses a key it does not know, so the
-/// window's `op` and `quiet` stay behind.
+/// What the exe reads on stdin for `op`. `ps` names whose way the files are
+/// read, Windows PowerShell's, which wrote them. `phone` refuses a key it does
+/// not know, so the window's `op` and `quiet` stay behind.
 fn exe_request(op: Op, body: &Value) -> Value {
     let field = |k: &str| body.get(k).cloned().unwrap_or(Value::Null);
     match op {
@@ -294,6 +239,7 @@ fn exe_request(op: Op, body: &Value) -> Value {
             "ps": "desktop", "form": field("form"), "was": field("was"), "pair": field("pair"),
         }),
         Op::Devices => json!({"ps": "desktop", "key": field("key")}),
+        Op::Ask => json!({"ps": "desktop", "on": field("on")}),
         _ => {
             let id = (op == Op::Confirm).then(|| body["id"].as_str().unwrap_or_default());
             json!({"ps": "desktop", "from": "window", "id": id, "code": null})
@@ -302,8 +248,8 @@ fn exe_request(op: Op, body: &Value) -> Value {
 }
 
 /// `<exe> <verb> <sub> --format 1 --root <R> --culture <C>`, in the user's home
-/// as the helper is (native/SPEC.md, "The pair verb"); `phone` is started the same
-/// way. No secret is an argument: the request goes on stdin.
+/// (native/SPEC.md, "The pair verb"); `phone` is started the same way. No
+/// secret is an argument: the request goes on stdin.
 fn pair_command(exe: &Path, root: &Path, verb: &str, sub: &str) -> Command {
     let mut c = Command::new(exe);
     c.args([verb, sub, "--format", "1", "--root"]).arg(root);
@@ -317,8 +263,8 @@ fn pair_command(exe: &Path, root: &Path, verb: &str, sub: &str) -> Command {
 }
 
 /// The answer where the exe ended with no line and may have acted. A start, a
-/// test and a save are never made again by themselves, and say so; the others
-/// answer `ended`, as a helper that died, and the window reads again.
+/// test, a save and `ask` are never made again by themselves, and say so; the others
+/// answer `ended`, and the window reads again.
 fn exe_unanswered(op: Op, code: Option<i32>) -> Answer {
     let text = match op {
         Op::Pair | Op::Pairqr => Some(
@@ -330,6 +276,9 @@ fn exe_unanswered(op: Op, code: Option<i32>) -> Answer {
         Op::Save => Some(
             "it ended without saying how it went - the settings may be saved; look, then Save again",
         ),
+        Op::Ask => {
+            Some("it ended without saying how it went - the change may be half done; press again")
+        }
         _ => None,
     };
     let mut a = match text {
@@ -341,10 +290,25 @@ fn exe_unanswered(op: Op, code: Option<i32>) -> Answer {
     a
 }
 
-/// One op on the real backend: all but `ask` through `exe` where there is
-/// one, else (and where it did not start, or said by exit 2, 3 or 64 that it
-/// wrote nothing) the helper. Never the helper after a doubt: that could send
-/// a second push, or save twice.
+/// The answer where chatqd said (exit 2, 3 or 64) that it wrote and sent
+/// nothing. It gives no reason, so the file that will not read is named here.
+fn declined(root: &Path, op: Op) -> Answer {
+    let paths = OverlayPaths::from_data(&root.join("data").to_string_lossy());
+    let broken = |p: &Path| p.is_file() && fsx::read_json_raw(p, Flavour::Desktop).is_none();
+    let why = if broken(&paths.core.config()) {
+        "config.json cannot be read - left as it is"
+    } else if broken(&paths.core.replies()) {
+        "replies.json cannot be read - left as it is"
+    } else if op == Op::Devices {
+        "the connection to Join was refused - a firewall?"
+    } else {
+        "nothing was changed - a setting in config.json could not be read"
+    };
+    Answer::failed("declined", why)
+}
+
+/// One op on the real backend, through `exe` and never anything after it: a
+/// second try after a doubt could send a second push, or save twice.
 fn run_op(
     root: &Path,
     exe: Option<&Path>,
@@ -352,47 +316,35 @@ fn run_op(
     body: &Value,
     kill: &AtomicBool,
 ) -> Option<Answer> {
-    if let Some(exe) = exe
-        && let Some((verb, sub)) = exe_verb(op)
-    {
-        let cmd = pair_command(exe, root, verb, sub);
-        let request = exe_request(op, body).to_string();
-        match run_child(cmd, &request, kill, op.in_kill_job())? {
-            Ran::Line(v) => return Some(Answer::from_json(v)),
-            Ran::Spawn(_) | Ran::Ended(Some(2 | 3 | 64)) => {}
-            Ran::Ended(code) => return Some(exe_unanswered(op, code)),
-        }
-    }
-    run_real(root, &body.to_string(), kill, op.in_kill_job())
+    let Some(exe) = exe else {
+        return Some(Answer::failed("declined", NO_PHONE));
+    };
+    let (verb, sub) = exe_verb(op);
+    let cmd = pair_command(exe, root, verb, sub);
+    let request = exe_request(op, body).to_string();
+    Some(match run_child(cmd, &request, kill, op.in_kill_job())? {
+        Ran::Line(v) => Answer::from_json(v),
+        Ran::Spawn(e) => Answer::failed("spawn", &e),
+        Ran::Ended(Some(2 | 3 | 64)) => declined(root, op),
+        Ran::Ended(code) => exe_unanswered(op, code),
+    })
 }
 
-/// The line `data/logs/phone-setup.log` gets for an op the real helper did
-/// not answer: which op, what happened, the script's path and the exit code
-/// or the error. `None` for any other answer: a `load` is logged by the
-/// helper itself, the rest answered. Never a secret: the input is not here.
+/// The line `data/logs/phone-setup.log` gets for an op chatqd did not answer:
+/// which op and what happened, the exit code or the error. `None` for any
+/// other answer. Never a secret: the input is not here.
 #[cfg_attr(not(windows), allow(dead_code))] // the Windows shell logs it
-pub fn unanswered_line(op: Op, script: &Path, a: &Answer) -> Option<String> {
+pub fn unanswered_line(op: Op, a: &Answer) -> Option<String> {
     let name = op.name();
-    let at = script.display();
-    let detail = a.error.as_deref().unwrap_or("");
     let code = a.code.as_deref()?;
     if let Some(exit) = a.body.get("exe").and_then(Value::as_str) {
         return Some(format!(
             "{name}: {code} - chatq's program gave no answer - {exit}"
         ));
     }
-    match code {
-        "spawn" => Some(format!(
-            "{name}: spawn - the helper could not be started - {at} - {detail}"
-        )),
-        "no-script" => Some(format!(
-            "{name}: no-script - the helper script is not there - {at}"
-        )),
-        "ended" => Some(format!(
-            "{name}: ended - the helper gave no answer - {at} - {detail}"
-        )),
-        _ => None,
-    }
+    let detail = a.error.as_deref().unwrap_or("");
+    (code == "spawn")
+        .then(|| format!("{name}: spawn - chatq's program could not be started - {detail}"))
 }
 
 // ---------------------------------------------------------------------------
@@ -486,7 +438,7 @@ impl Fake {
 #[derive(Clone, Debug)]
 pub enum Backend {
     /// the tool root R, and the program that takes the ops; `exe` is `None`
-    /// for the helper alone, and in every test but one with a stand-in
+    /// where there is none ([pair_exe])
     Real {
         root: PathBuf,
         exe: Option<PathBuf>,
@@ -497,27 +449,15 @@ pub enum Backend {
 impl Backend {
     /// The fake when `CHATQ_PHONE_OPS_FAKE` names a directory and
     /// `CHATQ_NOFRONT` is set too (every test run sets it, a user's
-    /// environment does not), else the real helper of root `root`.
+    /// environment does not), else this program over root `root`.
     pub fn from_env(root: &Path) -> Backend {
         let fake = std::env::var_os(FAKE_ENV).filter(|v| !v.is_empty());
         match fake {
             Some(d) if crate::open::nofront() => Backend::Fake(Fake::new(d)),
             _ => Backend::Real {
                 root: root.to_path_buf(),
-                exe: pair_exe(
-                    std::env::var(PAIR_ENGINE_ENV).ok().as_deref(),
-                    std::env::current_exe().ok(),
-                ),
+                exe: pair_exe(std::env::current_exe().ok()),
             },
-        }
-    }
-
-    /// The real helper's script, for [unanswered_line]; the fake has none.
-    #[cfg_attr(not(windows), allow(dead_code))] // the Windows shell logs with it
-    pub fn script(&self) -> Option<PathBuf> {
-        match self {
-            Backend::Real { root, .. } => Some(script(root)),
-            Backend::Fake(_) => None,
         }
     }
 }
@@ -525,7 +465,7 @@ impl Backend {
 /// How long `Handle::kill` waits for the op's thread to have killed its child.
 const KILL_WAIT: Duration = Duration::from_millis(1500);
 
-/// A running op: `kill` stops it, and then it answers nothing. The helper of
+/// A running op: `kill` stops it, and then it answers nothing. The process of
 /// an op a close stops is also in [KillJob]'s job, the backstop for a kill
 /// that ran out of time.
 #[derive(Clone, Debug)]
@@ -557,7 +497,7 @@ impl Drop for DoneOnDrop {
 }
 
 /// Starts `op` on its own thread. `deliver` gets the answer once, unless the
-/// op was killed. The input carries the op's name, as the helper reads it.
+/// op was killed. The input carries the op's name.
 pub fn start(
     backend: &Backend,
     op: Op,
@@ -593,9 +533,9 @@ pub fn start(
 // ---------------------------------------------------------------------------
 // the native poll and the first sketch (4.6, 14)
 
-/// [Get-ChatqPhoneSetupCandidates](src/phone-setup.ps1) over config's pairing
-/// and the replies state: none when there is no pairing or it ran out (as
-/// Get-ChatqPairCandidates checks first), else
+/// The pairing's candidates, over config's pairing
+/// and the replies state: none when there is no pairing or it ran out (checked
+/// first), else
 /// [ReplyState::pair_candidates](chatq_core::replystate::ReplyState::pair_candidates),
 /// which already makes the code `123 456` and the label `a phone`.
 pub fn candidates(
@@ -651,7 +591,7 @@ pub fn poll(data: &str, now: Instant) -> Poll {
         pair_until: if live { until } else { None },
         candidates: candidates(id.as_deref(), until, replies.as_ref(), now),
         replies_unreadable,
-        watcher_alive: chatq_core::fsx::lock_held(&paths.core.lock()),
+        watcher_alive: fsx::lock_held(&paths.core.lock()),
     }
 }
 
@@ -804,6 +744,15 @@ mod tests {
         d
     }
 
+    /// [run_child] with its end put into the answer a child of an op gives.
+    fn exec(cmd: Command, input: &str, kill: &AtomicBool, in_kill_job: bool) -> Option<Answer> {
+        Some(match run_child(cmd, input, kill, in_kill_job)? {
+            Ran::Line(v) => Answer::from_json(v),
+            Ran::Spawn(e) => Answer::failed("spawn", &e),
+            Ran::Ended(code) => Answer::failed("ended", &exit_text(code)),
+        })
+    }
+
     #[cfg(windows)]
     fn shell(script: &str) -> Command {
         use std::os::windows::process::CommandExt;
@@ -877,30 +826,6 @@ mod tests {
         assert_eq!(a.error.as_deref(), Some("exit 7"));
     }
 
-    #[test]
-    fn a_missing_script_is_no_script_and_starts_nothing() {
-        let d = scratch("noscript");
-        let a = run_real(&d, "{}", &AtomicBool::new(false), false).unwrap();
-        assert_eq!(a.code.as_deref(), Some("no-script"));
-        assert!(!a.ok);
-        let want = script(&d);
-        assert_eq!(a.error.as_deref(), Some(want.to_str().unwrap()));
-        // through start, as the window runs it
-        let (tx, rx) = channel();
-        let b = Backend::Real {
-            root: d.clone(),
-            exe: None,
-        };
-        let _ = start(&b, Op::Read, &Input(json!({})), move |a| {
-            tx.send(a).unwrap()
-        });
-        let a = rx.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(a.code.as_deref(), Some("no-script"));
-        assert_eq!(b.script(), Some(want));
-        assert!(Backend::Fake(Fake::new(&d)).script().is_none());
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
     /// A stand-in exe: it keeps its arguments and stdin beside itself, says
     /// `line` and exits `exit`.
     #[cfg(all(windows, feature = "watcher"))]
@@ -920,9 +845,7 @@ mod tests {
 
     #[cfg(all(windows, feature = "watcher"))]
     #[test]
-    fn nine_ops_go_to_the_exe_and_ask_to_the_helper() {
-        // no helper script in this root: what reaches the helper answers
-        // `no-script`, and no PowerShell is started
+    fn ten_ops_go_to_the_exe() {
         let d = scratch("pairexe");
         let exe = stand_in(&d, r#"{"ok":true,"code":null,"label":"x"}"#, 0);
         let kill = AtomicBool::new(false);
@@ -930,19 +853,16 @@ mod tests {
         let body = json!({
             "op": "x", "id": "abc123", "quiet": true,
             "form": {"quiet": "5"}, "was": {"quiet": "4"}, "pair": false, "key": "k1",
+            "on": true,
         });
         for op in Op::ALL {
             let _ = std::fs::remove_file(d.join("args.txt"));
             let a = run_op(&d, Some(&exe), op, &body, &kill).unwrap();
             let args = std::fs::read_to_string(d.join("args.txt")).unwrap_or_default();
-            // with no exe the helper takes it
+            // with no exe nothing is started
             let b = run_op(&d, None, op, &body, &kill).unwrap();
-            assert_eq!(b.code.as_deref(), Some("no-script"), "{op:?}");
-            if op == Op::Ask {
-                assert_eq!(a.code.as_deref(), Some("no-script"), "{op:?}");
-                assert_eq!(args, "", "{op:?}");
-                continue;
-            }
+            assert_eq!(b.code.as_deref(), Some("declined"), "{op:?}");
+            assert_eq!(b.error.as_deref(), Some(NO_PHONE), "{op:?}");
             assert!(a.ok, "{op:?}: {a:?}");
             let verb = match op {
                 Op::Read => "phone read",
@@ -954,7 +874,7 @@ mod tests {
                 Op::Forget => "pair forget",
                 Op::Cancel => "pair cancel",
                 Op::Test => "pair test",
-                Op::Ask => unreachable!(),
+                Op::Ask => "phone ask",
             };
             assert!(
                 args.starts_with(&format!("{verb} --format 1 --root ")),
@@ -977,6 +897,7 @@ mod tests {
                     "pair": false,
                 }),
                 Op::Devices => json!({"ps": "desktop", "key": "k1"}),
+                Op::Ask => json!({"ps": "desktop", "on": true}),
                 _ => json!({"ps": "desktop", "from": "window", "id": id, "code": null}),
             };
             assert_eq!(said, want, "{op:?}");
@@ -986,22 +907,43 @@ mod tests {
 
     #[cfg(all(windows, feature = "watcher"))]
     #[test]
-    fn an_exe_that_wrote_nothing_falls_back_and_a_doubt_does_not() {
+    fn an_exe_that_wrote_nothing_is_declined_and_a_doubt_says_so() {
         let d = scratch("pairexit");
         let kill = AtomicBool::new(false);
         let body = json!({});
         let run = |exe: &Path, op| run_op(&d, Some(exe), op, &body, &kill).unwrap();
-        // 2: PowerShell's to do; 3: another format; 64: not read
+        // 2: declined; 3: another format; 64: not read
         for exit in [2, 3, 64] {
             let exe = stand_in(&d, "", exit);
-            for op in [Op::Pair, Op::Read, Op::Save, Op::Devices] {
+            for op in [Op::Pair, Op::Read, Op::Save, Op::Devices, Op::Ask] {
                 let a = run(&exe, op);
-                assert_eq!(a.code.as_deref(), Some("no-script"), "{op:?} exit {exit}");
+                assert_eq!(a.code.as_deref(), Some("declined"), "{op:?} exit {exit}");
+                assert!(unanswered_line(op, &a).is_none());
             }
+        }
+        // the file that will not read is named, and left as it is
+        let data = d.join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        let exe = stand_in(&d, "", 2);
+        for (file, says) in [
+            (
+                "replies.json",
+                "replies.json cannot be read - left as it is",
+            ),
+            ("config.json", "config.json cannot be read - left as it is"),
+        ] {
+            std::fs::write(data.join(file), b"{ \"reply\": ").unwrap();
+            assert_eq!(run(&exe, Op::Save).error.as_deref(), Some(says));
+            assert_eq!(std::fs::read(data.join(file)).unwrap(), b"{ \"reply\": ");
         }
         for op in [Op::Pair, Op::Save] {
             let a = run(&d.join("no-such.exe"), op);
-            assert_eq!(a.code.as_deref(), Some("no-script"), "a spawn error");
+            assert_eq!(a.code.as_deref(), Some("spawn"));
+            let line = unanswered_line(op, &a).unwrap();
+            assert!(
+                line.contains("chatq's program could not be started"),
+                "{line}"
+            );
         }
         for exit in [0, 1, 101] {
             let exe = stand_in(&d, "", exit);
@@ -1010,6 +952,7 @@ mod tests {
                 (Op::Pairqr, "doubt", "may be cut off"),
                 (Op::Test, "doubt", "may have been sent"),
                 (Op::Save, "doubt", "may be saved"),
+                (Op::Ask, "doubt", "may be half done"),
                 (Op::Read, "ended", "exit"),
                 (Op::Devices, "ended", "exit"),
                 (Op::Confirm, "ended", "exit"),
@@ -1022,7 +965,7 @@ mod tests {
                     a.error.as_deref().unwrap_or_default().contains(says) || code == "ended",
                     "{op:?}: {a:?}"
                 );
-                let line = unanswered_line(op, Path::new("s.ps1"), &a).unwrap();
+                let line = unanswered_line(op, &a).unwrap();
                 let name = op.name();
                 assert_eq!(
                     line,
@@ -1034,53 +977,6 @@ mod tests {
         let exe = stand_in(&d, r#"{"ok":false,"code":"not-sent","error":"no"}"#, 1);
         assert_eq!(run(&exe, Op::Pair).code.as_deref(), Some("not-sent"));
         let _ = std::fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn the_engine_switch_leaves_every_op_to_the_helper() {
-        let exe = || Some(PathBuf::from("x.exe"));
-        assert_eq!(pair_exe(Some(" PS "), exe()), None);
-        assert_eq!(pair_exe(Some("ps"), exe()), None);
-        let want = if cfg!(all(windows, feature = "watcher")) {
-            exe()
-        } else {
-            None
-        };
-        assert_eq!(pair_exe(None, exe()), want);
-        assert_eq!(pair_exe(Some(""), exe()), want);
-    }
-
-    #[test]
-    fn the_log_line_for_a_helper_that_did_not_answer() {
-        let s = Path::new(r"C:\Tools\Mk5\src\phone-setup-ops.ps1");
-        let line = |op, a| unanswered_line(op, s, &a);
-        assert_eq!(
-            line(
-                Op::Save,
-                Answer::failed("spawn", "Access is denied. (os error 5)")
-            )
-            .unwrap(),
-            r"save: spawn - the helper could not be started - C:\Tools\Mk5\src\phone-setup-ops.ps1 - Access is denied. (os error 5)"
-        );
-        assert_eq!(
-            line(Op::Read, Answer::failed("no-script", "x")).unwrap(),
-            r"read: no-script - the helper script is not there - C:\Tools\Mk5\src\phone-setup-ops.ps1"
-        );
-        assert_eq!(
-            line(Op::Pair, Answer::failed("ended", "exit 64")).unwrap(),
-            r"pair: ended - the helper gave no answer - C:\Tools\Mk5\src\phone-setup-ops.ps1 - exit 64"
-        );
-        // the helper logs a `load` itself; an answer, good or no, is not ours to log
-        assert!(line(Op::Read, Answer::failed("load", "x")).is_none());
-        assert!(line(Op::Read, Answer::failed("refused", "x")).is_none());
-        assert!(line(Op::Read, Answer::good(json!({}))).is_none());
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn ops_exit_3_is_load() {
-        let a = exec(shell("exit 3"), "{}", &AtomicBool::new(false), false).unwrap();
-        assert_eq!(a.code.as_deref(), Some("load"));
     }
 
     #[test]

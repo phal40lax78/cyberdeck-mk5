@@ -1,9 +1,7 @@
 //! A job's attached files and the line that says them: the console's
-//! attachments row. Ports [Get-ChatqAttachments](src/queue.ps1) (the files in
-//! `data/queue/<job id>/`) and [Format-ChatqAttachSummary](src/queue.ps1)
-//! (`2 files (1.5 MB): a.png, b.pdf`). The link sync,
-//! [Sync-ChatqAttachments](src/queue.ps1), and the files that come with a
-//! prompt are [crate::attachsync]'s (spec 4.3, C9).
+//! attachments row. The files are those in `data/queue/<job id>/`, the line
+//! is `2 files (1.5 MB): a.png, b.pdf`. The link sync and the files that come
+//! with a prompt are [crate::attachsync]'s (spec 4.3, C9).
 //! Vector: native/vectors/jobs-attach.json.
 //!
 //! The listing is ported as the PowerShell reads, because what it keeps is
@@ -14,7 +12,7 @@
 //! - a file where the folder should be is listed as itself (Get-ChildItem
 //!   given a file path returns it), unless it is hidden, as above;
 //! - the order is the creation time (UTC) first: a copy is made when it is
-//!   added, whatever time its original says (Add-ChatqAttachment sets it).
+//!   added, whatever time its original says (the adding sets it).
 //!   Files made in the same instant go by name, then as the folder lists
 //!   them (Sort-Object is stable).
 //!
@@ -43,7 +41,7 @@ use std::path::Path;
 use std::time::SystemTime;
 
 /// One attached file: what the summary and the console's row need of the
-/// FileInfo [Get-ChatqAttachments](src/queue.ps1) returns.
+/// listing keeps of a file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attachment {
     pub name: String,
@@ -54,12 +52,12 @@ pub struct Attachment {
 }
 
 /// The files of a job, in the order they were added:
-/// [Get-ChatqAttachments](src/queue.ps1) over `data/queue/<id>/`.
+/// The listing over `data/queue/<id>/`.
 pub fn list_for(paths: &Paths, job_id: &str) -> Vec<Attachment> {
     list(&paths.queue_dir().join(job_id))
 }
 
-/// [Get-ChatqAttachments](src/queue.ps1) of the folder `dir`.
+/// The listing of the folder `dir`.
 pub fn list(dir: &Path) -> Vec<Attachment> {
     let Ok(meta) = fs::metadata(dir) else {
         return Vec::new();
@@ -124,7 +122,7 @@ fn name_order(a: &str, b: &str) -> Ordering {
         .cmp(b.chars().flat_map(char::to_uppercase))
 }
 
-/// [Format-ChatqAttachSummary](src/queue.ps1): `3 files (1.5 MB): a, b, c`,
+/// `3 files (1.5 MB): a, b, c`,
 /// or nothing for no files. `decimal` is the culture's decimal separator.
 ///
 /// Two roundings, which the vector found:

@@ -1,6 +1,5 @@
-// `--show-it`: the extension's Show it as a command of this exe, no
-// PowerShell started. It prints what
-// ConvertTo-ChatFreshVerdict prints, one line, and exits 0:
+// `--show-it`: the extension's Show it as a command of this exe. It prints
+// its verdict, one JSON line, and exits 0:
 //
 //   --show-it --root DIR --sid SID [--cwd DIR] [--home DIR] [--judge-only]
 //             [--grace N] [--host-pid N] [--started-before TEXT]
@@ -8,15 +7,14 @@
 // in any order. An absent flag is "not given". A flag that is present and
 // bad (an unknown one, no value, `--grace` or `--host-pid` not a whole
 // number above 0, `--started-before` that time::parse_stamp_in cannot
-// read) exits 2 before anything is done, so the extension falls back to
-// PowerShell; leaving it out would drop a filter that keeps the second
+// read) exits 2 before anything is done; leaving it out would drop a filter that keeps the second
 // check from ending the process of a tab just opened (D12).
 //
 // Exit codes (D5): 0 the verdict is on stdout; 2 nothing was ended and
-// there is nothing on stdout, so PowerShell may judge in its place; 3 a
+// there is nothing on stdout; 3 a
 // process had been ended (or was about to be) when it failed, so no second
-// judge may run. A panic counts as a failure. Windows PowerShell 5.1 is
-// what it replays (D4): Flavour::Desktop, Zone::Local.
+// judge may run. A panic counts as a failure. It reads and writes as
+// Windows PowerShell 5.1 did (D4): Flavour::Desktop, Zone::Local.
 
 use std::ffi::OsString;
 use std::io::Write;

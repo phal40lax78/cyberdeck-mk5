@@ -1,14 +1,11 @@
-//! The registry and what makes an entry alive: ports
-//! [Read-ChatqSessionRegistry](src/live-chats.ps1),
-//! [Test-ChatqSessionAlive](src/live-chats.ps1) and
-//! [Test-ChatqClaudeProcess](src/watcher.ps1), plus the registry branch of
-//! [Get-ChatqLiveSessions](src/live-chats.ps1) ([live_sessions]) and
-//! [Get-ChatqStillThere](src/live-chats.ps1) ([still_there]). Moved from the
-//! overlay collector's `registry`, which re-exports each at its old path and
-//! keeps `what_runs` (the 10 s liveness refresh, `$alive`, `$live`, `$order`,
-//! `$held`) and a wrapper for [is_session_alive] that takes its `Seams`.
-//! Pinned by native/vectors/overlay-registry.json and, for the three new
-//! functions, native/vectors/show-fresh.json.
+//! The registry and what makes an entry alive: the registry's read, the
+//! process test of an entry, the registry branch of the live sessions
+//! ([live_sessions]) and which pids still hold a chat ([still_there]). Moved
+//! from the overlay collector's `registry`, which re-exports each at its old
+//! path and keeps `what_runs` (the 10 s liveness refresh, `$alive`, `$live`,
+//! `$order`, `$held`) and a wrapper for [is_session_alive] that takes its
+//! `Seams`. Pinned by native/vectors/overlay-registry.json and, for the three
+//! new functions, native/vectors/show-fresh.json.
 
 use super::procs::is_claude_or_node;
 use super::types::{CiMap, CiSet, Entry, Proc};
@@ -50,7 +47,7 @@ pub struct RegistryCache {
 const FILETIME_TICKS: i64 = 504_911_232_000_000_000;
 /// FILETIME at 1970-01-01.
 const FILETIME_UNIX: i64 = 116_444_736_000_000_000;
-/// `Test-ChatqClaudeProcess`'s 3 s, in FILETIME ticks.
+/// The process test's 3 s, in FILETIME ticks.
 const PROC_START_SLACK: i128 = 30_000_000;
 
 // `\d` is Nd in .NET and in `regex`, but .NET tests one UTF-16 unit at a
@@ -70,9 +67,8 @@ fn no_final_lf(s: &str) -> &str {
     s.strip_suffix('\n').unwrap_or(s)
 }
 
-/// Read-ChatqSessionRegistry over `<claudeHome>/sessions`. Err(message)
-/// where PowerShell throws (a pid `[int]` cannot cast); the cache is then
-/// left unpruned.
+/// The registry over `<claudeHome>/sessions`. Err(message) where a pid
+/// `[int]` cannot cast; the cache is then left unpruned.
 pub fn read_registry(
     dir: &Path,
     cache: &mut RegistryCache,
@@ -127,7 +123,7 @@ pub fn read_registry(
             }
             continue;
         }
-        // outside PowerShell's try: one pid that does not cast throws the
+        // not guarded: one pid that does not cast throws the
         // whole registry away
         let pid = pid.expect("truthy");
         let Some(pid_n) = crate::jobs::ps_int(Some(&pid), fl) else {
@@ -287,7 +283,7 @@ fn member_pid(o: &Value) -> Option<Value> {
     }
 }
 
-/// `[string](Get-ChatField $o $name)`. pwsh 7's ConvertFrom-Json has made
+/// `[string]` of the field `name` of `o`. pwsh 7's ConvertFrom-Json has made
 /// a `[datetime]` of an ISO or `/Date(ms)/` string, which `[string]` gives
 /// as `MM/dd/yyyy HH:mm:ss`; whether a string is one depends on the string
 /// alone, so it is asked of the string by itself.
@@ -311,7 +307,7 @@ pub fn core_date(s: &str) -> Option<NaiveDateTime> {
     NaiveDateTime::parse_from_str(o.get(..19)?, "%Y-%m-%dT%H:%M:%S").ok()
 }
 
-/// Test-ChatqClaudeProcess: a `claude*`/`node*` process whose start is
+/// An entry's process test: a `claude*`/`node*` process whose start is
 /// within 3 s of `procStart` (when that is 17+ digits).
 pub fn is_claude_process(p: Option<&Proc>, proc_start: Option<&Value>) -> bool {
     let Some(p) = p else { return false };
@@ -332,13 +328,12 @@ pub fn is_claude_process(p: Option<&Proc>, proc_start: Option<&Value>) -> bool {
     true
 }
 
-/// Test-ChatqSessionAlive over the pass's `claude*`/`node*` processes:
+/// Is the session alive, over the pass's `claude*`/`node*` processes:
 /// the seam, then pidDomain, then the process, then startedAt, whose
 /// `[int64]` is the host's edition's (white space alone is 0 on pwsh 7, so
-/// 1970, and throws on 5.1). `seam` is `$script:ChatqAliveSeam`: when set it
-/// replaces the whole check, per entry. It is not the Get-Process check of
-/// [Stop-ChatIdleProcess](src/live-chats.ps1) (`StopSeams.alive`). `machine`
-/// is `$env:COMPUTERNAME`.
+/// 1970, and throws on 5.1). `seam`: when set it replaces the whole check,
+/// per entry. It is not the fresh-snapshot check of the idle-process stop
+/// (`StopSeams.alive`). `machine` is `$env:COMPUTERNAME`.
 pub fn is_session_alive(
     e: &Entry,
     procs: &HashMap<u32, Proc>,
@@ -460,11 +455,10 @@ pub fn ps_double_text(t: &str) -> Option<f64> {
     t.replace(',', "").parse::<f64>().ok()
 }
 
-/// `registry_dir`: Get-ChatqHomeDir `claude` over a job's or the panel's
-/// `config_dir`, then `sessions`: the config dir when it is not empty, else
-/// `<user_home>/.claude`. `CLAUDE_CONFIG_DIR` is never read here
-/// (`Get-ChatqHomeDir 'claude' $ConfigDir` does not), which is what
-/// separates it from the home `projects/<slug>` is looked for in.
+/// `registry_dir`: the Claude home over a job's or the panel's `config_dir`,
+/// then `sessions`: the config dir when it is not empty, else
+/// `<user_home>/.claude`. `CLAUDE_CONFIG_DIR` is never read here, which is
+/// what separates it from the home `projects/<slug>` is looked for in.
 pub fn registry_dir(config_dir: &str, user_home: &Path) -> PathBuf {
     let home = if config_dir.is_empty() {
         user_home.join(".claude")
@@ -474,7 +468,7 @@ pub fn registry_dir(config_dir: &str, user_home: &Path) -> PathBuf {
     home.join("sessions")
 }
 
-/// The registry branch of Get-ChatqLiveSessions: the entries that are alive
+/// The registry branch of the live sessions: the entries that are alive
 /// ([is_session_alive]), each re-made as PowerShell's `[pscustomobject]` makes
 /// it, with `SessionId, Pid, Status, Kind, WaitingFor, ProcStart, StartedAt`
 /// `Entrypoint`, `Version` and `StatusWord` kept and `cwd`, `name`,
@@ -506,12 +500,12 @@ pub fn live_sessions(
         .collect()
 }
 
-/// Get-ChatqStillThere: which of `pids` still hold the chat, a registry file
+/// Which of `pids` still hold the chat, a registry file
 /// naming it (case-blind) whose process is still that session. An empty
 /// `pids` (a pid 0 is none, as `Where-Object { $_ }` drops it) gives empty
 /// without reading; otherwise the registry under `dir` is read fresh and
 /// `procs` is the caller's table of this poll. A registry that will not read
-/// (PowerShell throws) leaves every pid there: nothing is proven gone.
+/// leaves every pid there: nothing is proven gone.
 #[allow(clippy::too_many_arguments)]
 pub fn still_there(
     dir: &Path,
@@ -697,5 +691,21 @@ mod tests {
         assert!(ask(&[0]).is_empty());
         // a folder with no registry: no entry names the pid
         assert!(ask(&[5]).is_empty());
+    }
+
+    /// The hook's own children under a claude - its shell and chatqd - are
+    /// not taken for a claude.
+    #[test]
+    fn a_hooks_shell_and_chatqd_are_no_claude() {
+        let p = |name: &str| Proc {
+            pid: 2,
+            parent: 1,
+            name: name.into(),
+            created: None,
+        };
+        assert!(is_claude_process(Some(&p("claude")), None));
+        for child in ["bash", "chatqd", "cmd", "pwsh"] {
+            assert!(!is_claude_process(Some(&p(child)), None), "{child}");
+        }
     }
 }

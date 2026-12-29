@@ -3,10 +3,9 @@ The native panel end to end with no real input (TESTING.md, "Overlay panel"): th
 release chatq-overlay.exe on a data folder of its own, hidden
 (CHATQ_CLOAK), with no tray (CHATQ_NOTRAY) and never in front
 (CHATQ_NOFRONT); a synthetic overlay.json each second, shaped as the
-headless host writes it (Invoke-ChatOverlayCollectLoop); the panel driven through
+host writes it; the panel driven through
 CHATQ_PANEL_DRIVE (native/overlay/src/app/pointer.rs, App::drive_line);
-what it says read back from overlay-cmd and overlay-ui.json. An open runs a
-stub Show-ChatFresh that ends 15. -Minutes > 0 is the soak instead: the
+what it says read back from overlay-cmd and overlay-ui.json. -Minutes > 0 is the soak instead: the
 stream alone, no drive, the panel's private bytes sampled each 5 s. It
 stops only the process it started.
 #>
@@ -17,8 +16,6 @@ New-Item -ItemType Directory -Force $Data | Out-Null
 $drive = Join-Path $Data 'drive'
 $cmdFile = Join-Path $Data 'overlay-cmd'
 $uiFile = Join-Path $Data 'overlay-ui.json'
-$stub = Join-Path $Data 'stub.ps1'
-Set-Content -LiteralPath $stub -Value 'function Show-ChatFresh { param([Parameter(ValueFromRemainingArguments = $true)]$Rest) @{ ExitCode = 15 } }'
 $since = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 $sid = [guid]::NewGuid().ToString()
 $script:n = 0
@@ -32,7 +29,7 @@ function Write-Snap {
     $snap = [ordered]@{
         schema = 1; version = '0.0.0'; pid = $PID; at = $now; header = @{}; counts = @{}; config = @{}
         commands = @($script:commands); rows = @(@($row) + @(1..11 | ForEach-Object { [ordered]@{ key = "s:$sid-$_"; kind = 'session'; status = 'idle'; where = 'here'; sessionId = "$sid-$_"; title = "more $_"; cwd = 'C:\nowhere\m9-loop-leaf' } })); recent = @(); recentMore = @(); events = @($script:events)
-        ui = [ordered]@{ spin = $false; console = $script:console; closing = $script:closing; script = $stub; claudeHome = (Join-Path $Data 'claude'); tabs = @() }
+        ui = [ordered]@{ spin = $false; console = $script:console; closing = $script:closing; script = ''; claudeHome = (Join-Path $Data 'claude'); tabs = @() }
     }
     $tmp = Join-Path $Data 'overlay.json.tmp'
     [IO.File]::WriteAllText($tmp, (ConvertTo-Json $snap -Depth 8 -Compress))
@@ -180,9 +177,6 @@ try {
         $ok = Wait-For { (Get-Cmd) -match "(?m) card s:$sid$" -and (Get-Ui).drawn.chip }
         $u = Get-Ui
         Check 'hover a tile: the chip shows, its card asked for' ($ok -and $u.drawn.chip) "$(Get-Cmd) / $(ConvertTo-Json $u.drawn.chip -Compress)"
-        Send-Drive 'click open'
-        $ok = Wait-For { (Get-Cmd) -match "(?m) opened s:$sid 15 none$" } 30000
-        Check 'click open: the stub child ran, its end sent as opened 15 none' $ok (Get-Cmd)
         Send-Drive 'hover -'
         Send-Drive 'click gear'
         $u = Get-Ui

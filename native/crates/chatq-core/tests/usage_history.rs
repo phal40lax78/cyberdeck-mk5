@@ -1,4 +1,4 @@
-//! native/vectors/usage-history.json (tests/vectors/usage-history.ps1):
+//! native/vectors/usage-history.json:
 //! [usagehist] against PowerShell's answers, under both flavours.
 //! Get-ChatUsageHistory is run over a fake projects folder each case writes
 //! from its recipe, as the generator writes it, into a folder of its own under

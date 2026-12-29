@@ -1,9 +1,7 @@
 //! What a delete or an archive writes in data/ besides the chat itself: the
-//! row taken out of chat-index.csv ([Remove-ChatIndexRow](src/core.ps1)),
-//! the tombstone ([Add-ChatTombstone](src/chatrm.ps1)) and the request the
-//! extension reads ([Write-ChatReloadRequest](src/chatrm.ps1) and
-//! [Save-ChatRequest](src/chatrm.ps1)). Each is the PowerShell's own file,
-//! in its own shape, so the PowerShell side goes on reading it.
+//! row taken out of chat-index.csv, the tombstone and the request the
+//! extension reads. Each file keeps the shape it has had, which its readers
+//! expect.
 
 use chatq_core::fsx;
 use chatq_core::json::ieq;
@@ -16,10 +14,9 @@ use std::path::Path;
 // moved to chatq-core so chatqd can read the index too
 pub use chatq_core::live::index::{Record, csv_records};
 
-/// [Remove-ChatIndexRow](src/core.ps1): the rows of chat-index.csv whose
+/// The rows of chat-index.csv whose
 /// Path is `path` (case-blind) taken out. Nothing matching leaves the file
-/// as it is. The records kept stay as they lie - PowerShell writes them out
-/// again with Export-Csv, which is the same text for what it wrote itself -
+/// as it is. The records kept stay as they lie, in Export-Csv's text,
 /// and with no row left the file is empty, as pwsh 7 leaves it. Whatever
 /// cannot be read or written is no error: the index is rebuilt by the next
 /// sync. data/index.lock is held from the read to the write, so a sync's
@@ -70,24 +67,57 @@ pub fn drop_index_row(index: &Path, path: &Path) {
 
 // ---------------------------------------------------------------- tombstone
 
-/// [Add-ChatTombstone](src/chatrm.ps1): `<o stamp>\t<path>` and a line end
-/// added to rewritten.txt, which Clear-ChatTombstones reads. UTF-8, with a
-/// BOM when the file is new, so that Windows PowerShell 5.1 reads a Korean
-/// path as it is. Start-ChatGhostWatch is a no-op in an overlay's steps
-/// (`CHATQ_OVERLAY`), so there is none to start. A failure is no error: the
-/// chat is gone all the same.
-pub fn add_tombstone(tomb: &Path, path: &Path, now: Instant, zone: Zone) {
+/// The tombstone: `<o stamp>\t<path>` and a line end
+/// added to rewritten.txt, the list of files rewritten or deleted. UTF-8,
+/// with a BOM when the file is new, so that Windows PowerShell 5.1 reads a
+/// Korean path as it is. A failure is no error: the chat is gone all the
+/// same. Written before the transcript goes, so that a kill between the two
+/// leaves no gone chat without it.
+pub fn add_tombstone(tomb: &Path, path: &Path, now: Instant, zone: Zone) -> String {
     if let Some(d) = tomb.parent() {
         let _ = fs::create_dir_all(d);
     }
     let fresh = !fs::metadata(tomb).is_ok_and(|m| m.len() > 0);
-    let line = format!(
-        "{}{}\t{}\r\n",
-        if fresh { "\u{FEFF}" } else { "" },
-        stamp_in(now, zone),
-        path.display()
-    );
-    let _ = fsx::append(tomb, &line);
+    let line = format!("{}\t{}\r\n", stamp_in(now, zone), path.display());
+    let bom = if fresh { "\u{FEFF}" } else { "" };
+    let _ = fsx::append(tomb, &format!("{bom}{line}"));
+    line
+}
+
+/// The `line` [add_tombstone] wrote taken out again: the chat stayed. A file
+/// left with nothing in it goes. Read as bytes, since Windows PowerShell 5.1
+/// writes ANSI, and may have rewritten ours so: the line is then known by its
+/// stamp. No writer of this file takes a lock.
+pub fn drop_tombstone(tomb: &Path, line: &str) {
+    const BOM: &[u8] = "\u{FEFF}".as_bytes();
+    let Ok(bytes) = fs::read(tomb) else {
+        return;
+    };
+    let stamp = &line[..line.find('\t').map_or(line.len(), |t| t + 1)];
+    let mut lines: Vec<&[u8]> = bytes.split_inclusive(|b| *b == b'\n').collect();
+    let bare = |l: &[u8]| l.strip_prefix(BOM).unwrap_or(l).to_vec();
+    let ours = lines
+        .iter()
+        .rposition(|l| bare(l) == line.as_bytes())
+        .or_else(|| {
+            lines
+                .iter()
+                .rposition(|l| bare(l).starts_with(stamp.as_bytes()))
+        });
+    let Some(at) = ours else {
+        return;
+    };
+    let had_bom = lines[at].starts_with(BOM);
+    lines.remove(at);
+    let mut rest = lines.concat();
+    if had_bom && !rest.is_empty() {
+        rest.splice(0..0, BOM.iter().copied());
+    }
+    if rest.is_empty() || rest == BOM {
+        let _ = fs::remove_file(tomb);
+    } else {
+        let _ = fsx::save_bytes(tomb, &rest);
+    }
 }
 
 // ---------------------------------------------------------------- request

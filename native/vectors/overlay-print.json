@@ -1,0 +1,788 @@
+{
+  "frozen": "1.6.48",
+  "about": "what cyberdeck -Print writes for a snapshot, line by line, each piece with its colour",
+  "cases": [
+    {
+      "name": "nothing at all",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 100,
+        "tasks": [],
+        "snap": {
+          "header": {"usage": [], "notes": []},
+          "config": {"usageView": "lines", "prompts": false},
+          "rows": [],
+          "recent": []
+        }
+      },
+      "expect": [[["", ""]], [["", ""]], [["  no chats open", "DarkGray"]], [["", ""]]]
+    },
+    {
+      "name": "usage as lines",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 100,
+        "tasks": [],
+        "snap": {
+          "header": {
+            "usage": [
+              {
+                "provider": "Claude",
+                "stale": false,
+                "status": "live",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 42,
+                    "severity": "normal",
+                    "limited": false,
+                    "resetsAt": 1792045800000
+                  },
+                  {
+                    "label": "7d",
+                    "percent": 81,
+                    "severity": "warning",
+                    "limited": false,
+                    "resetsAt": 1792280400000
+                  },
+                  {
+                    "label": "Opus",
+                    "percent": 97,
+                    "severity": "critical",
+                    "limited": false,
+                    "resetsAt": null
+                  }
+                ]
+              },
+              {
+                "provider": "Codex",
+                "stale": true,
+                "status": "as of 09:12",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 25,
+                    "severity": "normal",
+                    "limited": false,
+                    "resetsAt": 1792040100000
+                  },
+                  {
+                    "label": "7d",
+                    "percent": 35,
+                    "severity": "normal",
+                    "limited": false,
+                    "resetsAt": 1792130400000
+                  }
+                ]
+              },
+              {
+                "provider": "Copilot",
+                "stale": false,
+                "status": "",
+                "windows": [
+                  {
+                    "label": "month",
+                    "percent": 100,
+                    "severity": "critical",
+                    "limited": true,
+                    "resetsAt": 1793840400000
+                  }
+                ]
+              }
+            ],
+            "notes": [
+              {"text": "a quiet note", "tone": "info"},
+              {"text": "a warning", "tone": "warn"},
+              {"text": "an error", "tone": "error"}
+            ]
+          },
+          "config": {"usageView": "lines", "prompts": false},
+          "rows": [],
+          "recent": []
+        }
+      },
+      "expect": [
+        [["", ""]],
+        [
+          ["  Claude  ", "Gray"],
+          ["5h ", "DarkGray"],
+          ["42%", "Gray"],
+          [" resets 15:30", "DarkGray"],
+          [" \u00b7 ", "DarkGray"],
+          ["7d ", "DarkGray"],
+          ["81%", "Yellow"],
+          [" \u00b7 ", "DarkGray"],
+          ["Opus ", "DarkGray"],
+          ["97%", "Red"],
+          ["   live", "DarkGray"]
+        ],
+        [
+          ["  Codex   ", "DarkGray"],
+          ["5h ", "DarkGray"],
+          ["25%", "Gray"],
+          [" \u00b7 ", "DarkGray"],
+          ["7d ", "DarkGray"],
+          ["35%", "Gray"],
+          ["   as of 09:12", "DarkGray"]
+        ],
+        [
+          ["  Copilot ", "Gray"],
+          ["month ", "DarkGray"],
+          ["100%", "Red"],
+          [" resets Thu 10:00", "DarkGray"],
+          ["   ", "DarkGray"]
+        ],
+        [["  a quiet note", "DarkGray"]],
+        [["  a warning", "Yellow"]],
+        [["  an error", "Red"]],
+        [["", ""]],
+        [["  no chats open", "DarkGray"]],
+        [["", ""]]
+      ]
+    },
+    {
+      "name": "usage as bars",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 100,
+        "tasks": [],
+        "snap": {
+          "header": {
+            "usage": [
+              {
+                "provider": "Claude",
+                "stale": false,
+                "status": "live",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 42,
+                    "severity": "normal",
+                    "limited": false,
+                    "resetsAt": 1792045800000
+                  },
+                  {
+                    "label": "7d",
+                    "percent": 81,
+                    "severity": "warning",
+                    "limited": false,
+                    "resetsAt": 1792280400000
+                  },
+                  {
+                    "label": "Opus",
+                    "percent": 97,
+                    "severity": "critical",
+                    "limited": false,
+                    "resetsAt": null
+                  }
+                ]
+              },
+              {
+                "provider": "Codex",
+                "stale": true,
+                "status": "as of 09:12",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 25,
+                    "severity": "normal",
+                    "limited": false,
+                    "resetsAt": 1792040100000
+                  },
+                  {
+                    "label": "7d",
+                    "percent": 35,
+                    "severity": "normal",
+                    "limited": false,
+                    "resetsAt": 1792130400000
+                  }
+                ]
+              },
+              {
+                "provider": "Copilot",
+                "stale": false,
+                "status": "",
+                "windows": [
+                  {
+                    "label": "month",
+                    "percent": 100,
+                    "severity": "critical",
+                    "limited": true,
+                    "resetsAt": 1793840400000
+                  }
+                ]
+              }
+            ],
+            "notes": []
+          },
+          "config": {"usageView": "bars", "prompts": false},
+          "rows": [],
+          "recent": []
+        }
+      },
+      "expect": [
+        [["", ""]],
+        [
+          ["  Claude 5h          ", "Gray"],
+          ["[####------]", "Cyan"],
+          ["   42%", "Gray"],
+          ["   1h 30m   live", "DarkGray"]
+        ],
+        [
+          ["         7d          ", "Gray"],
+          ["[########--]", "Yellow"],
+          ["   81%", "Gray"],
+          ["   Sun 08:40", "DarkGray"]
+        ],
+        [
+          ["         Opus        ", "Gray"],
+          ["[##########]", "Red"],
+          ["   97%", "Gray"],
+          ["   ", "DarkGray"]
+        ],
+        [
+          ["  Codex  5h          ", "DarkGray"],
+          ["[##--------]", "Cyan"],
+          ["   25%", "Gray"],
+          ["   reset   as of 09:12", "DarkGray"]
+        ],
+        [
+          ["         7d          ", "DarkGray"],
+          ["[####------]", "Cyan"],
+          ["   35%", "Gray"],
+          ["   Fri 15:00", "DarkGray"]
+        ],
+        [
+          ["  Copilotmonth       ", "Gray"],
+          ["[##########]", "Red"],
+          ["  100%", "Red"],
+          ["   Thu 10:00", "DarkGray"]
+        ],
+        [["", ""]],
+        [["  no chats open", "DarkGray"]],
+        [["", ""]]
+      ]
+    },
+    {
+      "name": "two windows at their limit: the later reset",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 100,
+        "tasks": [],
+        "snap": {
+          "header": {
+            "usage": [
+              {
+                "provider": "Claude",
+                "stale": false,
+                "status": "live",
+                "windows": [
+                  {
+                    "label": "5h",
+                    "percent": 100,
+                    "severity": "critical",
+                    "limited": true,
+                    "resetsAt": 1792040460000
+                  },
+                  {
+                    "label": "7d",
+                    "percent": 100,
+                    "severity": "critical",
+                    "limited": true,
+                    "resetsAt": 1792160400000
+                  }
+                ]
+              }
+            ],
+            "notes": []
+          },
+          "config": {"usageView": "lines", "prompts": false},
+          "rows": [],
+          "recent": []
+        }
+      },
+      "expect": [
+        [["", ""]],
+        [
+          ["  Claude  ", "Gray"],
+          ["5h ", "DarkGray"],
+          ["100%", "Red"],
+          [" \u00b7 ", "DarkGray"],
+          ["7d ", "DarkGray"],
+          ["100%", "Red"],
+          [" resets Fri 23:20", "DarkGray"],
+          ["   live", "DarkGray"]
+        ],
+        [["", ""]],
+        [["  no chats open", "DarkGray"]],
+        [["", ""]]
+      ]
+    },
+    {
+      "name": "rows with prompts",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 100,
+        "tasks": [],
+        "snap": {
+          "header": {"usage": [], "notes": []},
+          "config": {"usageView": "lines", "prompts": true},
+          "rows": [
+            {
+              "kind": "live",
+              "status": "waiting",
+              "stateText": "needs an answer",
+              "project": "proj",
+              "title": "asks a question",
+              "prompt": "which of the two?",
+              "rank": 0,
+              "where": "vscode",
+              "auto": null
+            },
+            {
+              "kind": "job",
+              "status": "needs-input",
+              "stateText": "needs-input",
+              "project": "",
+              "title": "a job that needs input",
+              "prompt": "",
+              "rank": 2,
+              "where": "run",
+              "auto": null
+            },
+            {
+              "kind": "live",
+              "status": "cutoff",
+              "stateText": "cut off",
+              "project": "proj",
+              "title": "cut off by the limit",
+              "prompt": "",
+              "rank": 2,
+              "where": "vscode",
+              "auto": {"long": "cut off - continues at 16:00"}
+            },
+            {
+              "kind": "live",
+              "status": "busy",
+              "stateText": "working 3m",
+              "project": "proj",
+              "title": "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 ",
+              "prompt": "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 ",
+              "rank": 2,
+              "where": "terminal",
+              "auto": null
+            },
+            {
+              "kind": "live",
+              "status": "running",
+              "stateText": "running",
+              "project": "proj",
+              "title": "a queued prompt going in",
+              "prompt": "",
+              "rank": 2,
+              "where": "run",
+              "auto": null
+            },
+            {
+              "kind": "live",
+              "status": "idle",
+              "stateText": "2h ago",
+              "project": "proj",
+              "title": "done and quiet",
+              "prompt": "",
+              "rank": 2,
+              "where": "vscode",
+              "auto": null
+            },
+            {
+              "kind": "job",
+              "status": "queued",
+              "stateText": "queued 2",
+              "project": "proj",
+              "title": "waits its turn",
+              "prompt": "",
+              "rank": 2,
+              "where": "vscode",
+              "auto": null
+            }
+          ],
+          "recent": []
+        }
+      },
+      "expect": [
+        [["", ""]],
+        [["", ""]],
+        [
+          ["  * ", "Yellow"],
+          ["proj  ", "Cyan"],
+          ["asks a question                                                          ", ""],
+          [" needs an answer", "Yellow"]
+        ],
+        [["      which of the two?", "DarkGray"]],
+        [
+          ["  * ", "Yellow"],
+          ["|> ", "DarkGray"],
+          ["", "Cyan"],
+          ["a job that needs input                                                          ", ""],
+          [" needs-input", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkYellow"],
+          ["proj  ", "Cyan"],
+          ["cut off by the limit                                        ", ""],
+          [" cut off - continues at 16:00", "DarkGray"]
+        ],
+        [
+          ["  * ", "Green"],
+          [">_ ", "DarkGray"],
+          ["proj  ", "Cyan"],
+          [
+            "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9... ",
+            ""
+          ],
+          [" working 3m", "DarkGray"]
+        ],
+        [
+          [
+            "      \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785...",
+            "DarkGray"
+          ]
+        ],
+        [
+          ["  * ", "Blue"],
+          ["|> ", "DarkGray"],
+          ["proj  ", "Cyan"],
+          ["a queued prompt going in                                                      ", ""],
+          [" running", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkGray"],
+          ["proj  ", "Cyan"],
+          ["done and quiet                                                                    ", ""],
+          [" 2h ago", "DarkGray"]
+        ],
+        [
+          ["  o ", "Magenta"],
+          ["proj  ", "Cyan"],
+          ["waits its turn                                                                  ", ""],
+          [" queued 2", "DarkGray"]
+        ],
+        [["", ""]]
+      ]
+    },
+    {
+      "name": "rows without prompts, narrow",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 48,
+        "tasks": [],
+        "snap": {
+          "header": {"usage": [], "notes": []},
+          "config": {"usageView": "lines", "prompts": false},
+          "rows": [
+            {
+              "kind": "live",
+              "status": "waiting",
+              "stateText": "needs an answer",
+              "project": "proj",
+              "title": "asks a question",
+              "prompt": "which of the two?",
+              "rank": 0,
+              "where": "vscode",
+              "auto": null
+            },
+            {
+              "kind": "job",
+              "status": "needs-input",
+              "stateText": "needs-input",
+              "project": "",
+              "title": "a job that needs input",
+              "prompt": "",
+              "rank": 2,
+              "where": "run",
+              "auto": null
+            },
+            {
+              "kind": "live",
+              "status": "cutoff",
+              "stateText": "cut off",
+              "project": "proj",
+              "title": "cut off by the limit",
+              "prompt": "",
+              "rank": 2,
+              "where": "vscode",
+              "auto": {"long": "cut off - continues at 16:00"}
+            },
+            {
+              "kind": "live",
+              "status": "busy",
+              "stateText": "working 3m",
+              "project": "proj",
+              "title": "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 ",
+              "prompt": "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 ",
+              "rank": 2,
+              "where": "terminal",
+              "auto": null
+            },
+            {
+              "kind": "live",
+              "status": "running",
+              "stateText": "running",
+              "project": "proj",
+              "title": "a queued prompt going in",
+              "prompt": "",
+              "rank": 2,
+              "where": "run",
+              "auto": null
+            },
+            {
+              "kind": "live",
+              "status": "idle",
+              "stateText": "2h ago",
+              "project": "proj",
+              "title": "done and quiet",
+              "prompt": "",
+              "rank": 2,
+              "where": "vscode",
+              "auto": null
+            },
+            {
+              "kind": "job",
+              "status": "queued",
+              "stateText": "queued 2",
+              "project": "proj",
+              "title": "waits its turn",
+              "prompt": "",
+              "rank": 2,
+              "where": "vscode",
+              "auto": null
+            }
+          ],
+          "recent": []
+        }
+      },
+      "expect": [
+        [["", ""]],
+        [["", ""]],
+        [
+          ["  * ", "Yellow"],
+          ["proj  ", "Cyan"],
+          ["asks a question      ", ""],
+          [" needs an answer", "Yellow"]
+        ],
+        [
+          ["  * ", "Yellow"],
+          ["|> ", "DarkGray"],
+          ["", "Cyan"],
+          ["a job that needs input      ", ""],
+          [" needs-input", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkYellow"],
+          ["proj  ", "Cyan"],
+          ["cut o...", ""],
+          [" cut off - continues at 16:00", "DarkGray"]
+        ],
+        [
+          ["  * ", "Green"],
+          [">_ ", "DarkGray"],
+          ["proj  ", "Cyan"],
+          ["\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 ...", ""],
+          [" working 3m", "DarkGray"]
+        ],
+        [
+          ["  * ", "Blue"],
+          ["|> ", "DarkGray"],
+          ["proj  ", "Cyan"],
+          ["a queued prompt going in  ", ""],
+          [" running", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkGray"],
+          ["proj  ", "Cyan"],
+          ["done and quiet                ", ""],
+          [" 2h ago", "DarkGray"]
+        ],
+        [
+          ["  o ", "Magenta"],
+          ["proj  ", "Cyan"],
+          ["waits its turn              ", ""],
+          [" queued 2", "DarkGray"]
+        ],
+        [["", ""]]
+      ]
+    },
+    {
+      "name": "tasks and recent",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 100,
+        "tasks": [
+          {
+            "running": [{"folder": "app", "name": "npm run watch"}],
+            "queued": [
+              {
+                "folder": "app",
+                "name": "a very long task name that goes on and on past what the console has room for"
+              }
+            ],
+            "ended": [
+              {"folder": "app", "name": "build", "exitCode": 0},
+              {"folder": "lib", "name": "test", "exitCode": 3}
+            ]
+          }
+        ],
+        "snap": {
+          "header": {"usage": [], "notes": []},
+          "config": {"usageView": "lines", "prompts": false},
+          "rows": [],
+          "recent": [
+            {"project": "proj", "title": "an older chat", "stateText": "3d ago"},
+            {
+              "project": "",
+              "title": "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 ",
+              "stateText": "Oct 2"
+            }
+          ]
+        }
+      },
+      "expect": [
+        [["", ""]],
+        [["", ""]],
+        [["  no chats open", "DarkGray"]],
+        [
+          ["  * ", "Blue"],
+          ["[task] ", "DarkGray"],
+          ["app  ", "Cyan"],
+          ["npm run watch", ""],
+          [" running", "DarkGray"]
+        ],
+        [
+          ["  o ", "Magenta"],
+          ["[task] ", "DarkGray"],
+          ["app  ", "Cyan"],
+          ["a very long task name that goes on and on past what the console has room for", ""],
+          [" queued", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkGray"],
+          ["[task] ", "DarkGray"],
+          ["app  ", "Cyan"],
+          ["build", ""],
+          [" done", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkYellow"],
+          ["[task] ", "DarkGray"],
+          ["lib  ", "Cyan"],
+          ["test", ""],
+          [" failed, exit 3", "DarkGray"]
+        ],
+        [["", ""]],
+        [["  Recent", "DarkGray"]],
+        [
+          ["  - ", "DarkGray"],
+          ["proj  ", "DarkCyan"],
+          [
+            "an older chat                                                                     ",
+            "Gray"
+          ],
+          [" 3d ago", "DarkGray"]
+        ],
+        [
+          ["  - ", "DarkGray"],
+          ["", "DarkCyan"],
+          [
+            "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305...",
+            "Gray"
+          ],
+          [" Oct 2", "DarkGray"]
+        ],
+        [["", ""]]
+      ]
+    },
+    {
+      "name": "narrow tasks and recent",
+      "input": {
+        "now": "2026-10-15T05:00:00Z",
+        "width": 40,
+        "tasks": [
+          {
+            "running": [{"folder": "app", "name": "npm run watch"}],
+            "queued": [
+              {
+                "folder": "app",
+                "name": "a very long task name that goes on and on past what the console has room for"
+              }
+            ],
+            "ended": [
+              {"folder": "app", "name": "build", "exitCode": 0},
+              {"folder": "lib", "name": "test", "exitCode": 3}
+            ]
+          }
+        ],
+        "snap": {
+          "header": {"usage": [], "notes": []},
+          "config": {"usageView": "lines", "prompts": false},
+          "rows": [],
+          "recent": [
+            {"project": "proj", "title": "an older chat", "stateText": "3d ago"},
+            {
+              "project": "",
+              "title": "\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 \ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785\ub2c8\ub2e4 ",
+              "stateText": "Oct 2"
+            }
+          ]
+        }
+      },
+      "expect": [
+        [["", ""]],
+        [["", ""]],
+        [["  no chats open", "DarkGray"]],
+        [
+          ["  * ", "Blue"],
+          ["[task] ", "DarkGray"],
+          ["app  ", "Cyan"],
+          ["npm run watch", ""],
+          [" running", "DarkGray"]
+        ],
+        [
+          ["  o ", "Magenta"],
+          ["[task] ", "DarkGray"],
+          ["app  ", "Cyan"],
+          ["a very long t...", ""],
+          [" queued", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkGray"],
+          ["[task] ", "DarkGray"],
+          ["app  ", "Cyan"],
+          ["build", ""],
+          [" done", "DarkGray"]
+        ],
+        [
+          ["  * ", "DarkYellow"],
+          ["[task] ", "DarkGray"],
+          ["lib  ", "Cyan"],
+          ["test", ""],
+          [" failed, exit 3", "DarkGray"]
+        ],
+        [["", ""]],
+        [["  Recent", "DarkGray"]],
+        [
+          ["  - ", "DarkGray"],
+          ["proj  ", "DarkCyan"],
+          ["an older chat         ", "Gray"],
+          [" 3d ago", "DarkGray"]
+        ],
+        [
+          ["  - ", "DarkGray"],
+          ["", "DarkCyan"],
+          ["\ud55c\uae00 \uc81c\ubaa9\uc774 \uc544\uc8fc \uae34 \ucc44\ud305\uc785...", "Gray"],
+          [" Oct 2", "DarkGray"]
+        ],
+        [["", ""]]
+      ]
+    }
+  ]
+}

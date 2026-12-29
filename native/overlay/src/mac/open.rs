@@ -1,74 +1,15 @@
-// The Mac twin of open/win.rs: the same child, pids, windows, profiles and
-// raise for open.rs. What differs: the child is PowerShell 7 (pwsh), as a
-// Mac has no Windows PowerShell; there is no foreground grant to give; no
-// window is listed, so none is picked by its title and `code <folder>` is
-// left to bring its own window forward; and a raise activates VS Code's app,
-// never one window of it.
+// The Mac twin of open/win.rs: the same pids, windows, profiles and raise for
+// open.rs. What differs: there is no foreground grant to give; no window is
+// listed, so none is picked by its title and `code <folder>` is left to bring
+// its own window forward; and a raise activates VS Code's app, never one
+// window of it.
 
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::{Mutex, PoisonError};
+use std::path::Path;
 
 use objc2::rc::{Retained, autoreleasepool};
 use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication, NSWorkspace};
 
-use super::{Raised, encoded, nofront};
-
-/// The child. Dropping it leaves it running, as closing its handles does on
-/// Windows.
-pub struct Child {
-    /// `try_wait` needs it mutably, and `exited` takes &self
-    child: Mutex<std::process::Child>,
-    /// the Windows tests read it
-    #[allow(dead_code)]
-    pub pid: u32,
-}
-
-impl Child {
-    /// Its exit code once it has ended, -1 if a signal ended it or it cannot
-    /// be read.
-    pub fn exited(&self) -> Option<i64> {
-        let mut child = self.child.lock().unwrap_or_else(PoisonError::into_inner);
-        match child.try_wait() {
-            Ok(Some(status)) => Some(status.code().map_or(-1, i64::from)),
-            Ok(None) => None,
-            Err(_) => Some(-1),
-        }
-    }
-}
-
-/// PowerShell 7: on PATH, else where its installer or Homebrew puts it. A
-/// process started from the Finder or at login has a PATH without those.
-fn pwsh() -> Option<PathBuf> {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&path)
-        .map(|d| d.join("pwsh"))
-        .chain([
-            "/usr/local/bin/pwsh".into(),
-            "/opt/homebrew/bin/pwsh".into(),
-        ])
-        .find(|p| p.is_file())
-}
-
-/// `cmd` run by PowerShell 7 with no input or output. None if it did not
-/// start, or pwsh or the script is not there.
-pub fn spawn(script: &str, cmd: &str) -> Option<Child> {
-    if script.is_empty() || !Path::new(script).exists() {
-        return None;
-    }
-    let child = Command::new(pwsh()?)
-        .args(["-NoProfile", "-NonInteractive", "-EncodedCommand"])
-        .arg(encoded(cmd))
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    Some(Child {
-        pid: child.id(),
-        child: Mutex::new(child),
-    })
-}
+use super::{Raised, nofront};
 
 /// VS Code's processes, Insiders' too: its apps, which own its windows.
 /// Called from a worker thread as well (open_native.rs): NSWorkspace says

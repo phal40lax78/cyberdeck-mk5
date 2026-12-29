@@ -1,10 +1,9 @@
-//! A second ping for a needs-input nobody answered:
-//! [Invoke-ChatqReping](src/watcher.ps1). With chatnotify -Reping on, a job
-//! still parked that long after it ended sends its alert again, and once
+//! A second ping for a needs-input nobody answered. With chatnotify -Reping on,
+//! a job still parked that long after it ended sends its alert again, and once
 //! more that long after, then never again. Each is recorded on the job
-//! (`repingAt`, of which only the stamps after `endedAt` count) before it
-//! goes, so a restart or the other watcher never sends one twice.
-//! Vector: native/vectors/reping.json.
+//! (`repingAt`, of which only the stamps after `endedAt` count) before it goes,
+//! so a restart or the other watcher never sends one twice. Vector:
+//! native/vectors/reping.json.
 
 use crate::answered::typed_since;
 use crate::jobs::{Updated, find_exact, get_jobs, set_prop, state_in, update_job};
@@ -14,7 +13,7 @@ use crate::time::{Flavour, Instant, Zone, date_of_in, stamp_utc};
 use chrono::Duration;
 use serde_json::{Value, json};
 
-/// `$script:ChatqDot`
+/// The dot between the parts of a line
 const DOT: char = '\u{00B7}';
 
 /// How many reminders one stop gets.
@@ -88,7 +87,7 @@ pub fn run(
             continue;
         }
         // typed into at the PC since it stopped: answered, whatever the job
-        // says. Test-ChatqJobAnswered compares whole milliseconds.
+        // says. The answered check compares whole milliseconds.
         let typed = typed_since(j, end, fl, zone).ok().flatten();
         if typed.is_some_and(|t| t > end.timestamp_millis()) {
             continue;
@@ -96,7 +95,7 @@ pub fn run(
         let mut stamps: Vec<String> = sent.iter().map(|t| stamp_utc(*t)).collect();
         stamps.push(stamp_utc(now));
         let id = text(j, "id");
-        // Find-ChatqJob -Exact: an id that finds no one job is passed over
+        // an id that finds no one job is passed over
         if find_exact(&jobs, &id).is_none() {
             continue;
         }

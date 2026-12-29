@@ -1,4 +1,5 @@
 {
+  "frozen": "1.6.48",
   "about": "Usage's passes (native/overlay/collect/src/usage.rs), golden: Update-ChatOverlayUsage on a context that asks nothing (NoFetch), its ClaudeHome <data>\\claude and CodexHome <data>\\codex, config the flags, then the cycle's usageText and statuses, pass after pass. A pass is {now, files, set}: files written as overlay-usage-files writes them, then set what the asks would have left (live, liveWhy, hold, asking, refresh, codexLive, codexWhy, codexHold, copilot, agy, agyWhy, agyHold; times UTC). Each pass answers {usage, usageText, usageWhy, error}, error whether Update-ChatOverlayUsage threw. zone a Windows id; off its offset in minutes, or change {at, before, after} where it moves. The Rust runner takes the live entries, usageWhy and statuses from the answer, as the shadow takes them from PowerShell's snapshot.",
   "cases": [
     {

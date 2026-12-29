@@ -1,5 +1,4 @@
-//! native/vectors/overlay-lookqueue-step.json (tests/vectors/
-//! overlay-lookqueue-step.ps1): the look-queue step as the host runs it
+//! native/vectors/overlay-lookqueue-step.json: the look-queue step as the host runs it
 //! itself ([chatq_overlay_collect::lookstep::look_queue]) against
 //! Invoke-ChatOverlayLookQueue, under both flavours: the crash continue, the
 //! auto scan and the balloon for the first continue it queued, over a data
