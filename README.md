@@ -344,6 +344,7 @@ what each server sees.
 | `chatq -AutoContinue ask\|on\|off` | once the limit is over, ask to continue what it cut off (the default); [continue each by itself](docs/guide-queue.md#auto-continue); or only mark them |
 | `chatq -Reserve '5h=20,week=15'` / `off` | keep that much of each usage window free: queued jobs wait past it ([a usage reserve](docs/guide-queue.md#a-usage-reserve)) |
 | `chatq -Checkpoint 90` / `off` | near the usage limit, chats at work write a handoff note that the continue after the reset quotes ([a checkpoint before the limit](docs/guide-queue.md#a-checkpoint-before-the-limit)) |
+| `chatq -LiveIn all` / `none` / `codex,copilotcli` | which of Antigravity, Codex and Copilot CLI take a queued prompt into an open chat: all, until you say otherwise ([how](docs/guide-queue.md#into-another-chat-at-work)) |
 | `chatq <title> -Prompt s -WhenSpare [30]` | run it only in the last 30 minutes (5 to 120) of the 5h window, while quota is left ([jobs for spare quota](docs/guide-queue.md#jobs-for-spare-quota)) |
 | `chatq <title> -Prompt s -Every 'weekdays 09:00'` | send the prompt again on a schedule: `2h`, `daily 09:00`, `mon,thu 09:00` ([a prompt that repeats](docs/guide-queue.md#a-prompt-that-repeats)) |
 | `chatq <title> -Use <name>` | queue a [saved prompt](docs/guide-queue.md#saved-prompts) by name, where `-Prompt` would go: `-New`, `-Every`, `-In` and `-At` too |

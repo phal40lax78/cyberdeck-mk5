@@ -34,11 +34,11 @@ Stands in for these TESTING.md steps (by the id of each scenario):
                         the stage window and rows as they were. Frames over time and the
                         glitch are by eye (HAND).
   overlay-self-restart.1  S23 item 19: new code restarts the host: held while the panel has a
-                        popup open, then "restarting on it", no exe of the new version so the
-                        sandbox's PowerShell launcher run, a new host, the panel back in
-                        the same place.
-  overlay-self-restart.2  the same with the new version's exe staged under bin: the host's
-                        own launcher starts it, and no PowerShell does.
+                        popup open, then "restarting on it", the exe's own launcher starting
+                        a copy staged under bin, a new host, the panel back in the same
+                        place.
+  overlay-self-restart.2  the restart alone, nothing held: the staged exe is the new host,
+                        and no PowerShell runs.
   overlay-leak-detector.1  S56 step 1: Windows' real process listing sees a real process grow
                         and names its pid; the panel's LEAK marker, its card and the
                         balloon, and the marker gone; from -Minutes 13 the real host finds a
@@ -662,6 +662,10 @@ $sc['overlay-self-restart.1'] = @{ What = 'a real host: the loader on disk names
             $null = Send-SoakDrive $h 'menu-open' -SettleMs 600
             $uw = Wait-SoakUi $h { param($u) $u.underWay -and $u.drawn.menu.open } 10000
             Check $id ([bool]$uw) 'a menu open: overlay-ui.json says underWay'
+            # the restart is the exe's own launcher starting bin\<the loader's version>: a copy staged there
+            $new = Join-Path $tool.Root 'bin\9.9.9\x86_64-pc-windows-msvc\chatq-overlay.exe'
+            New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null
+            Copy-Item -LiteralPath $exe -Destination $new
             $t0 = [Diagnostics.Stopwatch]::StartNew()
             # the code changes on disk: a git pull moves the loader's version line, the one thing the host reads
             # (VersionLook in host/life.rs: it looks at the loader's $script:ChatVersion once a minute), so the stub
@@ -683,23 +687,23 @@ $sc['overlay-self-restart.1'] = @{ What = 'a real host: the loader on disk names
             Check $id ([bool]$go) "the menu shut, the host says '$($go.Value)'"
             $stopped = Wait-LiveLog $h.HostLog "overlay $hostPid0 stopped \(restart\)" -Timeout 30000
             Check $id ([bool]$stopped) "the old host ended in order: overlay $hostPid0 stopped (restart)"
-            $mark = Join-Path $tool.Root 'relaunched.txt'
-            $t = [Diagnostics.Stopwatch]::StartNew()
-            while (-not (Test-Path -LiteralPath $mark) -and $t.ElapsedMilliseconds -lt 30000) { Start-Sleep -Milliseconds 300 }
-            Check $id (Test-Path -LiteralPath $mark) "no exe of 9.9.9, so PowerShell ran the loader on disk and its Start-ChatOverlayProcess ($((Read-LiveFile $mark).Trim()))"
             # the new host: another pid, the panel drawn again, where it was
-            $t.Restart()
+            $t = [Diagnostics.Stopwatch]::StartNew()
             $newPid = 0
             while ($t.ElapsedMilliseconds -lt 40000) {
                 $newPid = Get-SoakHostPid $h
                 if ($newPid -and $newPid -ne $hostPid0) { break }
                 Start-Sleep -Milliseconds 300
             }
+            # the copy says the old version: put the loader back before it looks, or it restarts again
+            Set-SoakLoaderVersion $tool $tool.ExeVersion
+            $path = if ($newPid) { (Get-Process -Id $newPid -ErrorAction SilentlyContinue).Path } else { '' }
+            Check $id ($path -eq $new) "the exe's own launcher started the exe of the loader's version: $path"
             Check $id ($newPid -and $newPid -ne $hostPid0) "a new host is running: pid $newPid (was $hostPid0)"
             $u2 = Wait-SoakUi $h { param($u) $u.drawn -and $u.drawn.shown -and $u.at -gt 0 -and (Get-SoakPanelPid $h) -ne 0 -and (Get-SoakPanelPid $h) -ne $panelPid0 } 40000
             $pos1 = if ($u2) { @($u2.drawn.pos[0]) } else { @() }
             Check $id ($u2 -and $pos1[0] -eq $pos0[0] -and $pos1[1] -eq $pos0[1]) "the panel is back (pid $(Get-SoakPanelPid $h), was $panelPid0) at $($pos1 -join ',') - it was at $($pos0 -join ',')"
-            Check $id ((Read-LiveFile $tool.Loader) -match "ChatVersion = '$([regex]::Escape($tool.ExeVersion))'") 'the sandbox launcher put the loader back to the exe''s version, so the new host does not restart again'
+            Check $id (-not (Test-Path -LiteralPath (Join-Path $tool.Root 'relaunched.txt'))) 'no PowerShell launcher ran'
             Hand $id 'a real git pull or a changed file under the tool folder''s src (only the loader''s version line is read, which this stub changes); a slider or an edge held, or the console open, are the same wait (one list of what is under way, covered by the life.rs and host/mod.rs tests, memory-restart.1 runs them); the 10 minute bound (restarting anyway) is the same tests'' fake clock - only a real 10 minutes shows it live'
         } finally { Stop-SoakHost $h }
     } }

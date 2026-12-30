@@ -163,6 +163,8 @@ function New-SitTool {
     New-Item -ItemType Directory -Force $script:SitTool | Out-Null
     Copy-Item -LiteralPath (Join-Path $script:SitRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $script:SitTool
     Copy-Item -LiteralPath (Join-Path $script:SitRoot 'src') -Destination $script:SitTool -Recurse
+    . (Join-Path $PSScriptRoot 'rig-exe.ps1')
+    Copy-RigExe -Repo $script:SitRoot -Tool $script:SitTool
     $bin = Get-SitBinExe
     New-Item -ItemType Directory -Force (Split-Path $bin) | Out-Null
     Copy-Item -LiteralPath (Get-SitExe) -Destination $bin -Force

@@ -493,17 +493,3 @@ Set-Location -LiteralPath $projA
 . (Join-Path (Join-Path $here 'sections') 'old-helpers.ps1')
 # no ghost-watch events
 $script:ChatNoGhostWatch = $true
-
-# --- what chatq-cli has for a clipboard ----------------------------------------
-# The program is a process of its own, so a function here stands in for none:
-# CHATQ_CLI_CLIPBOARD names a JSON file of what is on it.
-$cliEdDir = Join-Path $sb 'cli-editor'
-$null = New-Item -ItemType Directory -Path $cliEdDir -Force
-function Set-CliClipboard([string[]]$Files = @(), [string]$Text, [byte[]]$Image) {
-    $c = [ordered]@{ files = @($Files | Where-Object { $_ }) }
-    if ($PSBoundParameters.ContainsKey('Text')) { $c.text = $Text }
-    if ($Image) { $png = Join-Path $cliEdDir 'clip.png'; [System.IO.File]::WriteAllBytes($png, $Image); $c.png = $png }
-    $env:CHATQ_CLI_CLIPBOARD = Join-Path $cliEdDir 'clip.json'
-    [System.IO.File]::WriteAllText($env:CHATQ_CLI_CLIPBOARD, (ConvertTo-Json $c -Compress), $utf8)
-}
-function Clear-CliClipboard { Remove-Item env:CHATQ_CLI_CLIPBOARD -EA SilentlyContinue }

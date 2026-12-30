@@ -1092,7 +1092,9 @@ have several each, as tabs at the top:
   30); and **Animations** (On, the default; Off; or As Windows, which
   follows Windows' own Animation effects): the panel and your chats, where
   the Skin page is the character's. The panel-only build has a **Show lines
-  in Panel view** tick in place of Animations;
+  in Panel view** tick in place of Animations. Under them, **Queued prompts
+  into open chats**, a tick each for Antigravity, Codex and Copilot CLI
+  ([what they do](guide-queue.md#into-another-chat-at-work));
 - **Skin** (not in the panel-only build): the packs, each with its face, a
   **Remove pack** and an **Export pack** icon, and **Open folder**,
   **Refresh** and **Import pack...** (the plus) icons beside the heading

@@ -16,9 +16,11 @@
 //! transcript ([Follow]), so the watcher and the post-run read it as any run.
 //! What a stream cannot say goes by its exit code ([verdict]).
 //!
-//! Codex, Antigravity and Copilot CLI have no way in from outside to a turn
-//! at work. Deferred: DEFERRED.md "Deliver into a live chat instead of beside it"
+//! Codex and Copilot CLI take one through a hook of theirs
+//! ([crate::hooklive]), Antigravity through its language server
+//! ([crate::hubrun]).
 
+use crate::hooklive::Tool;
 use crate::json::{eq_str, get, ieq, to_ps_string, truthy};
 use crate::live::background::SDK_ENTRYPOINTS;
 use crate::live::types::Entry;
@@ -31,6 +33,19 @@ pub const NOT_SENT: u8 = 80;
 pub const UNSURE: u8 = 81;
 /// Exit code: it reached the chat, whose turn did not end.
 pub const CUT: u8 = 82;
+
+/// The way into an open chat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    /// Claude's, through the inbox of the process of this pid
+    Claude(i32),
+    /// one of agy's in a terminal, through its own server at this port
+    /// ([crate::hubrun])
+    Server(u32),
+    /// another CLI's, through its hook, or typed into Copilot CLI's box
+    /// ([crate::hooklive])
+    Hook(Tool),
+}
 
 /// The name the relay's model is told to send to.
 pub const PLACEHOLDER: &str = "chatq-placeholder";

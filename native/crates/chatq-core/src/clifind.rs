@@ -87,8 +87,9 @@ pub struct Pick {
 /// The pick: the override when it is set (as it is, found or not),
 /// else the first on PATH, else Claude Code's own copy, else the newest
 /// extension's. The provider is `claude` or `codex` (case-blind). agy
-/// (`antigravity`) is the override, then `~/.gemini/bin/agy.exe`: no PATH
-/// lookup and never an extension's copy, which drives the sidebar's hub store
+/// (`antigravity`) is the override, then `~/.gemini/bin/agy.exe`, and off
+/// Windows `~/.local/bin/agy`, where its installer puts it: no PATH lookup
+/// and never an extension's copy, which drives the sidebar's hub store
 /// rather than the CLI's. Copilot CLI (`copilotcli`) is the override, then
 /// the first `copilot` on PATH outside a `copilot-shim` folder, where VS Code
 /// puts its own launcher. Any other provider, none included, has no CLI:
@@ -109,14 +110,18 @@ pub fn exe_pick(provider: &str, env: &Env) -> Option<Pick> {
         } else {
             agy.to_string()
         };
-        let own = join(
-            &join(&join(&env.home.to_string_lossy(), ".gemini"), "bin"),
-            exe,
-        );
-        return Path::new(&own).exists().then_some(Pick {
-            path: own,
-            from: "local",
-        });
+        let bin = |dir: &str| join(&join(&join(&env.home.to_string_lossy(), dir), "bin"), exe);
+        let mut own = vec![bin(".gemini")];
+        if !env.windows {
+            own.push(bin(".local"));
+        }
+        return own
+            .into_iter()
+            .find(|p| Path::new(p).exists())
+            .map(|path| Pick {
+                path,
+                from: "local",
+            });
     }
     if provider.eq_ignore_ascii_case(Cli::CopilotCli.name()) {
         return copilot_pick(env);
@@ -449,6 +454,16 @@ mod tests {
         let got = exe_pick("Antigravity", &e).unwrap();
         assert_eq!(got.from, "local");
         assert!(got.path.ends_with("agy.exe"));
+        // the installer's folder off Windows, after agy's own
+        e.windows = false;
+        assert_eq!(exe_pick("antigravity", &e), None);
+        for dir in [".local", ".gemini"] {
+            fs::create_dir_all(d.join(dir).join("bin")).unwrap();
+            fs::write(d.join(dir).join("bin").join("agy"), "").unwrap();
+            let got = exe_pick("antigravity", &e).unwrap();
+            assert!(got.path.contains(dir), "{}", got.path);
+        }
+        e.windows = true;
         // the override is taken as it is, found or not
         e.chatq_antigravity = "X:/agy.exe".into();
         assert_eq!(

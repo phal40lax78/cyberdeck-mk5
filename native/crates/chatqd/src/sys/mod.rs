@@ -14,12 +14,15 @@ mod proxy;
 #[cfg(test)]
 pub use os::peak_working_set;
 pub use os::{Awake, alive, is_chatqd, launch, peek_message, spawn_waited, system_proxy};
-pub use os::{PipedChild, in_job, kill_tree, own_session, spawn_logged, spawn_piped};
+pub use os::{PipedChild, Tie, in_job, kill_tree, own_session, spawn_logged, spawn_piped};
 // a run's command line is given whole on Windows only; Unix spawns from the
 // plan's args and spawn_piped: watch/run.rs's
-// spawn_live picks
+// spawn_child picks
 #[cfg(windows)]
 pub use os::spawn_piped_line;
+// the other end of a Mac's Tie, a process of its own
+#[cfg(unix)]
+pub use os::hold;
 
 /// A CLI [spawn_piped] started: its three pipe ends, chatqd's own, and the
 /// process. The ends are `std`'s pipe types, so a reader's end of file is

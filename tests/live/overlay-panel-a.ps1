@@ -147,6 +147,8 @@ function New-PaRig {
     }
     Copy-Item -LiteralPath (Join-Path $script:PaRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $tool
     Copy-Item -Recurse -LiteralPath (Join-Path $script:PaRoot 'src') -Destination $tool
+    . (Join-Path $PSScriptRoot 'rig-exe.ps1')
+    Copy-RigExe -Repo $script:PaRoot -Tool $tool
     $ov = [ordered]@{ liveUsage = $false; copilotUsage = $false; codexUsage = $false; antigravityUsage = $false; autoStart = $false }
     if ($Overlay) { foreach ($k in $Overlay.Keys) { $ov[$k] = $Overlay[$k] } }
     [IO.File]::WriteAllText((Join-Path $data 'config.json'), (ConvertTo-Json ([ordered]@{ overlay = $ov }) -Depth 5))

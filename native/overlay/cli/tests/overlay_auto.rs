@@ -415,3 +415,50 @@ fn a_mac_says_which_exe_and_what_mends_it() {
     );
     assert_eq!(t.spawned(), "");
 }
+
+/// The three codes a launcher of Windows ends with: 0 a good start, 4 a host
+/// that did not start (its line is the launcher's, in overlay.log), 5 a
+/// launcher that failed past its start. None is a failed start here. The
+/// stand-in is built for the case: it ends with the code beside it.
+#[cfg(windows)]
+#[test]
+fn a_launcher_that_ends_with_0_4_or_5_is_a_start() {
+    let t = Root::new("codes");
+    t.config(json!({"autoStart": true}));
+    let exe = t.exe_of("9.9.9");
+    let source = t.0.join("stand-in.rs");
+    fs::write(
+        &source,
+        "fn main() { let me = std::env::current_exe().unwrap(); \
+         std::fs::write(me.with_extension(\"args\"), \
+         std::env::args().skip(1).collect::<Vec<_>>().join(\" \")).unwrap(); \
+         let code = std::fs::read_to_string(me.with_extension(\"code\")).unwrap(); \
+         std::process::exit(code.trim().parse().unwrap()) }",
+    )
+    .unwrap();
+    let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    let built = Command::new(rustc)
+        .arg(&source)
+        .arg("-o")
+        .arg(&exe)
+        .status()
+        .unwrap();
+    assert!(built.success());
+    let how = How {
+        real: true,
+        ..How::default()
+    };
+    let data = chatq_core::paths::Paths::new(&t.0.join("root").to_string_lossy()).data;
+    for code in ["0", "4", "5"] {
+        fs::write(exe.with_extension("code"), code).unwrap();
+        let _ = fs::remove_file(exe.with_extension("args"));
+        assert_eq!(
+            t.word(&["overlay-auto"], &how)["result"],
+            "started",
+            "{code}"
+        );
+        let args = fs::read_to_string(exe.with_extension("args")).unwrap();
+        assert_eq!(args, format!("--launch {data}"), "{code}");
+    }
+    assert!(t.logged("auto-start failed").is_empty());
+}

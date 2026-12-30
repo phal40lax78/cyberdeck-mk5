@@ -3,7 +3,7 @@
 //! gave a chat (rename or AI title) and whether Claude Code lists a chat.
 //!
 //! This is the one copy of the last turn ([last_turn]), of the prompt that
-//! landed ([prompt_landed] and [prompt_landed_judged]) and of the unlisted
+//! landed ([prompt_landed]) and of the unlisted
 //! check ([unlisted_why], [head_tail]): the overlay collector
 //! (`native/overlay/collect/src/{cutoff,unlisted,requeue}.rs`), a separate
 //! workspace that links this crate, re-exports or wraps them. The text and
@@ -419,9 +419,8 @@ fn copilot_text(rec: &mut Rec) -> String {
 /// with the prompt's first 60 characters (a Codex one only holds them). `since`
 /// None is no time to hold it to. A record that is a list is read as far as
 /// [Rec::unwrap_one] takes it (a list of one as 5.1 reads it) and otherwise
-/// passed on as a record with nothing in it; [prompt_landed_judged] is the
-/// reader that will not guess at those. The `since` floor is compared on wall
-/// times, as PowerShell compares two `DateTime`s.
+/// passed on as a record with nothing in it. The `since` floor is compared on
+/// wall times, which differs from instants only across a DST change.
 pub fn prompt_landed(
     path: &Path,
     prompt: &str,
@@ -430,117 +429,10 @@ pub fn prompt_landed(
     fl: Flavour,
     zone: Zone,
 ) -> bool {
-    landed(
-        path,
-        prompt,
-        since,
-        Cli::of(provider),
-        fl,
-        zone,
-        Lists::Skip,
-    )
-    .unwrap_or(false)
-}
-
-/// [prompt_landed] as the overlay's requeue asks it, the CLI named already:
-/// None where a record is one this port cannot judge, which PowerShell reads
-/// member by member - a list of two or more, and in a Codex chat a `payload`
-/// that is a list or a `content` with a list among its parts - for the caller
-/// to leave to the step. The `since` floor is compared on wall times, as
-/// PowerShell compares two `DateTime`s.
-pub fn prompt_landed_judged(
-    path: &Path,
-    prompt: &str,
-    since: Option<Instant>,
-    cli: Cli,
-    fl: Flavour,
-    zone: Zone,
-) -> Option<bool> {
-    landed(path, prompt, since, cli, fl, zone, Lists::Stop)
-}
-
-/// What [landed] does at a record that is a list PowerShell would read member
-/// by member and this does not ([Rec::unwrap_one] takes a list of one).
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Lists {
-    /// the answer is None, for the caller's step to give
-    Stop,
-    /// the record is read as it stands (its members are none) and the walk
-    /// goes on, as [prompt_landed] always read it
-    Skip,
-}
-
-/// What `$o.payload.content` says on a Codex record: the `text` of each part
-/// of type `input_text`, joined by a space. A `content` that is a string has
-/// no part, so no text. [Lists::Stop]: None where the record has a list for
-/// PowerShell's member enumeration to read through, a `payload` that is one
-/// or a part that is one; [Lists::Skip] reads those as they stand (a list
-/// has no `content`, a part that is a list is no object).
-pub fn codex_text(rec: &mut Rec, lists: Lists) -> Option<String> {
-    let v = rec.v.clone();
-    let Some((pk, payload)) = member(&v, "payload") else {
-        return Some(String::new());
-    };
-    if lists == Lists::Stop && payload.is_array() {
-        return None;
-    }
-    let Some((ck, c)) = member(payload, "content") else {
-        return Some(String::new());
-    };
-    if lists == Lists::Stop && c.as_array().is_some_and(|a| a.iter().any(Value::is_array)) {
-        return None;
-    }
-    let ptr = format!("{}{}", step(pk), step(ck));
-    Some(typed_parts(rec, &ptr, c, "input_text"))
-}
-
-/// What the IDE puts before the prompt it wraps in a context block.
-const CODEX_WRAPPER: &str = "## My request for Codex:";
-
-/// A Codex record's prompt: what the user
-/// typed, the IDE's context block taken off, white space as one space; None
-/// for another role, no text, or a message the harness wrote (AGENTS.md,
-/// the IDE's context, noise, which a tag first is). Text of white space
-/// alone is `Some("")`: the caller drops empties. Its culture compares
-/// (`IndexOf`, `StartsWith`) are ordinal here.
-pub fn codex_prompt(rec: &mut Rec, fl: Flavour) -> Option<String> {
-    let v = rec.v.clone();
-    let (_, payload) = member(&v, "payload")?;
-    if ne_word(member(payload, "role").map(|(_, r)| r), "user") {
-        return None;
-    }
-    let t = codex_text(rec, Lists::Skip)?;
-    if t.is_empty() {
-        return None;
-    }
-    let mut t = net_trim(&t);
-    // the IDE wraps the real prompt in a context block
-    if let Some(i) = t.find(CODEX_WRAPPER) {
-        t = net_trim(&t[i + CODEX_WRAPPER.len()..]);
-    }
-    // AGENTS.md preambles and environment blocks are not prompts
-    if t.starts_with("# AGENTS.md") || t.starts_with("# Context from my IDE") || is_noise_in(t, fl)
-    {
-        return None;
-    }
-    Some(squash(t))
-}
-
-/// The one body of [prompt_landed] and [prompt_landed_judged]. The `since`
-/// floor is compared on wall times, as PowerShell compares two `DateTime`s
-/// (their ticks), which differs from instants only across a DST change.
-fn landed(
-    path: &Path,
-    prompt: &str,
-    since: Option<Instant>,
-    cli: Cli,
-    fl: Flavour,
-    zone: Zone,
-    lists: Lists,
-) -> Option<bool> {
+    let cli = Cli::of(provider);
     let codex = cli == Cli::Codex;
     if path.as_os_str().is_empty() || !path.exists() || prompt.is_empty() {
-        return Some(false);
+        return false;
     }
     let want: Vec<u16> = squash(prompt)
         .trim_matches(char::is_whitespace)
@@ -548,7 +440,7 @@ fn landed(
         .take(60)
         .collect();
     let Some(text) = read_tail(path, 4_194_304, fl) else {
-        return Some(false);
+        return false;
     };
     let markers: &[&str] = match cli {
         Cli::Codex => &["\"role\":\"user\"", "\"role\": \"user\""],
@@ -560,8 +452,8 @@ fn landed(
         let Some(mut rec) = Rec::parse(line.as_bytes(), fl, zone) else {
             continue;
         };
-        if matches!(rec.v, Value::Array(_)) && !rec.unwrap_one() && lists == Lists::Stop {
-            return None;
+        if matches!(rec.v, Value::Array(_)) {
+            rec.unwrap_one();
         }
         if let Some(s) = since {
             // agy stamps a step `created_at`, the others `timestamp`
@@ -578,7 +470,7 @@ fn landed(
             }
         }
         let t = match cli {
-            Cli::Codex => codex_text(&mut rec, lists)?,
+            Cli::Codex => codex_text(&mut rec),
             Cli::Antigravity => agy_text(&mut rec, fl),
             Cli::CopilotCli => copilot_text(&mut rec),
             Cli::Claude => claude_text(&mut rec),
@@ -590,7 +482,7 @@ fn landed(
         let starts = t.starts_with(&want);
         let has = codex && (want.is_empty() || t.windows(want.len()).any(|w| w == want.as_slice()));
         if starts || has {
-            return Some(true);
+            return true;
         }
         // Claude Code records a slash command not as the words sent but as
         // <command-message>/<command-name>/<command-args> tags (either
@@ -608,7 +500,7 @@ fn landed(
                     }
                 }
                 if sent.encode_utf16().collect::<Vec<u16>>().starts_with(&want) {
-                    return Some(true);
+                    return true;
                 }
             }
         }
@@ -632,11 +524,79 @@ fn landed(
                     b.starts_with(&want)
                 })
             {
-                return Some(true);
+                return true;
             }
         }
     }
-    Some(false)
+    false
+}
+
+/// What `$o.payload.content` says on a Codex record: the `text` of each part
+/// of type `input_text`, joined by a space. A `content` that is a string has
+/// no part, so no text. A `payload` that is a list is read record by record,
+/// and a part that is a list part by part.
+pub fn codex_text(rec: &mut Rec) -> String {
+    let v = rec.v.clone();
+    let Some((pk, payload)) = member(&v, "payload") else {
+        return String::new();
+    };
+    let at = step(pk);
+    let records: Vec<(String, &Value)> = match payload {
+        Value::Array(a) => (0..)
+            .zip(a)
+            .map(|(i, x)| (format!("{at}/{i}"), x))
+            .collect(),
+        x => vec![(at, x)],
+    };
+    let mut said = Vec::new();
+    for (at, record) in records {
+        let Some((ck, c)) = member(record, "content") else {
+            continue;
+        };
+        let ptr = format!("{at}{}", step(ck));
+        match c {
+            Value::Array(a) if a.iter().any(Value::is_array) => {
+                for (i, part) in a.iter().enumerate() {
+                    said.push(typed_parts(rec, &format!("{ptr}/{i}"), part, "input_text"));
+                }
+            }
+            c => said.push(typed_parts(rec, &ptr, c, "input_text")),
+        }
+    }
+    said.retain(|s| !s.is_empty());
+    said.join(" ")
+}
+
+/// What the IDE puts before the prompt it wraps in a context block.
+const CODEX_WRAPPER: &str = "## My request for Codex:";
+
+/// A Codex record's prompt: what the user
+/// typed, the IDE's context block taken off, white space as one space; None
+/// for another role, no text, or a message the harness wrote (AGENTS.md,
+/// the IDE's context, noise, which a tag first is). Text of white space
+/// alone is `Some("")`: the caller drops empties. Its culture compares
+/// (`IndexOf`, `StartsWith`) are ordinal here.
+pub fn codex_prompt(rec: &mut Rec, fl: Flavour) -> Option<String> {
+    let v = rec.v.clone();
+    let (_, payload) = member(&v, "payload")?;
+    if ne_word(member(payload, "role").map(|(_, r)| r), "user") {
+        return None;
+    }
+    let t = codex_text(rec);
+    if t.is_empty() {
+        return None;
+    }
+    let mut t = net_trim(&t);
+    // the IDE wraps the real prompt in a context block
+    if let Some(i) = t.find(CODEX_WRAPPER) {
+        t = net_trim(&t[i + CODEX_WRAPPER.len()..]);
+    }
+    // AGENTS.md preambles and environment blocks are not prompts
+    if t.starts_with("# AGENTS.md") || t.starts_with("# Context from my IDE") || is_noise_in(t, fl)
+    {
+        return None;
+    }
+    Some(squash(t))
 }
 
 /// `<command-name>\s*(/[^<\s]+)\s*</command-name>` as `-match` reads it
@@ -1192,39 +1152,31 @@ mod tests {
     }
 
     #[test]
-    fn a_list_of_one_is_its_record_in_either_edition_and_a_list_of_two_is_none() {
+    fn a_list_of_one_is_its_record_in_either_edition_and_a_list_of_two_says_nothing() {
         let one = format!("[{ONE}]");
         let two = format!("[{ONE},{ONE}]");
         let f_one = transcript_of("list-of-one", &[&one]);
         let f_two = transcript_of("list-of-two", &[&two]);
         for fl in [Flavour::Core, Flavour::Desktop] {
-            let judged =
-                |f: &Path| prompt_landed_judged(f, "fix the build", None, Cli::Claude, fl, utc());
             let plain =
                 |f: &Path, since| prompt_landed(f, "fix the build", since, "claude", fl, utc());
             let at = DateTime::parse_from_rfc3339("2026-10-19T10:00:00Z")
                 .ok()
                 .map(|t| t.with_timezone(&Utc));
-            assert_eq!(judged(&f_one), Some(true), "{fl:?}");
             assert!(plain(&f_one, None), "{fl:?}");
             assert!(plain(&f_one, at), "{fl:?}");
-            // a list of two: not judged by the step's reader, read as a
-            // record with nothing in it by the other (no time, no words)
-            assert_eq!(judged(&f_two), None, "{fl:?}");
+            // a list of two: a record with no time and no words
             assert!(!plain(&f_two, None), "{fl:?}");
             assert!(!plain(&f_two, at), "{fl:?}");
         }
     }
 
     #[test]
-    fn a_codex_payload_that_is_a_list_is_none_to_the_judge_and_empty_to_the_other() {
+    fn a_codex_payload_that_is_a_list_is_read() {
         let line = r#"{"role":"user","payload":[{"content":[{"type":"input_text","text":"fix the build"}]}]}"#;
         let f = transcript_of("codex-list-payload", &[line]);
         let (fl, z) = (Flavour::Core, utc());
-        assert_eq!(
-            prompt_landed_judged(&f, "fix the build", None, Cli::Codex, fl, z),
-            None
-        );
-        assert!(!prompt_landed(&f, "fix the build", None, "codex", fl, z));
+        assert!(prompt_landed(&f, "fix the build", None, "codex", fl, z));
+        assert!(!prompt_landed(&f, "not that", None, "codex", fl, z));
     }
 }

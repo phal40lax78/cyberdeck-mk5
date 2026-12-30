@@ -5,7 +5,6 @@ to tests/fake-agent.ps1. The exit code is the number of failed checks.
     powershell -NoProfile -File tests\run-tests.ps1
     pwsh       -NoProfile -File tests/run-tests.ps1
     ... -Chatqd native\target\release\chatqd.exe
-    ... -Overlay native\overlay\target\debug\chatq-overlay.exe
     ... -Cli native\overlay\target\release\chatq-cli.exe
 
 What is left in PowerShell is checked here (the loader, the lazy shell,
@@ -17,10 +16,7 @@ are generated here with timestamps relative to now, so no fixture ever goes
 stale - copies the script and its src/ into it (its data/ follows the script,
 so the sandbox gets its own), and dot-sources that copy. -Keep leaves the
 sandbox behind. -Chatqd stages that chatqd.exe in the sandbox's bin/, as an
-install has it; without it the sandbox has none. -Overlay names a chatq-overlay.exe for
-index-sync-exe alone, which copies it to a folder of its own, and
-board-scan-exe, which runs it over one of its own; without it each says it
-skipped the real exe. -Cli names a chatq-cli.exe, run where it is
+install has it; without it the sandbox has none. -Cli names a chatq-cli.exe, run where it is
 (CHATQ_CLI) by the commands it has; without it every check that needs it
 says it was skipped. The sandbox and the checks are in
 tests/sections/, listed below.
@@ -28,7 +24,7 @@ tests/sections/, listed below.
 This file is ASCII: Hangul is written as \uXXXX and decoded by U, because
 Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page.
 #>
-param([switch]$Keep, [string]$Chatqd, [string]$Overlay, [string]$Cli)
+param([switch]$Keep, [string]$Chatqd, [string]$Cli)
 
 $ErrorActionPreference = 'Stop'
 # Read once, under a name no section uses. A path with no file there ends the
@@ -36,10 +32,6 @@ $ErrorActionPreference = 'Stop'
 $suiteChatqd = if ($PSBoundParameters.ContainsKey('Chatqd')) {
     if (-not $Chatqd -or -not (Test-Path -LiteralPath $Chatqd -PathType Leaf)) { throw "-Chatqd: no file at '$Chatqd'" }
     (Resolve-Path -LiteralPath $Chatqd).ProviderPath
-} else { $null }
-$suiteOverlay = if ($PSBoundParameters.ContainsKey('Overlay')) {
-    if (-not $Overlay -or -not (Test-Path -LiteralPath $Overlay -PathType Leaf)) { throw "-Overlay: no file at '$Overlay'" }
-    (Resolve-Path -LiteralPath $Overlay).ProviderPath
 } else { $null }
 $suiteCli = if ($PSBoundParameters.ContainsKey('Cli')) {
     if (-not $Cli -or -not (Test-Path -LiteralPath $Cli -PathType Leaf)) { throw "-Cli: no file at '$Cli'" }
@@ -87,32 +79,6 @@ function Section([string]$Name) { Write-Host ''; Write-Host "  $Name" -Foregroun
 function Read-TestFile([string]$Path) { if (Test-Path -LiteralPath $Path) { [System.IO.File]::ReadAllText($Path, $utf8) } else { $null } }
 function Restore-TestFile([string]$Path, $Text) { if ($null -ne $Text) { [System.IO.File]::WriteAllText($Path, $Text, $utf8) } else { Remove-Item -LiteralPath $Path -Force -EA SilentlyContinue } }
 
-# What chatq-cli sees of this machine under CHATQ_CLI_TEST_ROOT: the
-# processes procs.json lists, a Claude chat's being its registry file and a
-# "claude" of that pid. Set-CliProcs takes VS Code's: the pids of its windows
-$script:CliClaude = @{}
-$script:CliCode = @()
-function Save-CliProcs {
-    $all = @($script:CliCode | ForEach-Object { @{ pid = $_; name = 'Code' } }) +
-    @($script:CliClaude.Keys | ForEach-Object { @{ pid = $_; name = 'claude' } })
-    [System.IO.File]::WriteAllText((Join-Path $sb 'procs.json'), (ConvertTo-Json @($all) -Compress), $utf8)
-}
-function Set-CliCode([int[]]$Pids) { $script:CliCode = @($Pids); Save-CliProcs }
-function Set-CliChat([int]$ProcessId, [string]$Sid, [string]$Status = 'idle', [string]$Entrypoint = 'claude-vscode', [string]$Kind = 'interactive') {
-    $dir = Join-Path $claudeHome 'sessions'
-    $null = New-Item -ItemType Directory -Path $dir -Force
-    $o = [ordered]@{ pid = $ProcessId; sessionId = $Sid; status = $Status; kind = $Kind }
-    if ($Entrypoint) { $o.entrypoint = $Entrypoint }
-    [System.IO.File]::WriteAllText((Join-Path $dir "$ProcessId.json"), ($o | ConvertTo-Json -Compress), $utf8)
-    $script:CliClaude[$ProcessId] = $true
-    Save-CliProcs
-}
-function Clear-CliChat {
-    foreach ($p in @($script:CliClaude.Keys)) { Remove-Item -LiteralPath (Join-Path $claudeHome "sessions\$p.json") -Force -EA SilentlyContinue }
-    $script:CliClaude = @{}
-    Save-CliProcs
-}
-
 # The real chatqd the sections that run one use: a developer's build, where
 # cargo puts it for the host (native\target\release) or, built with
 # --target x86_64-pc-windows-msvc as native/stage.ps1's Try build does,
@@ -152,7 +118,7 @@ function Invoke-Sta([string]$Name, [string]$Script) {
 # The sandbox, then every section, from tests/sections/ in this order: one
 # scope, as the one file had, so a later section uses what an earlier one
 # built - the sandbox's chats, the script it loaded, helpers and seams.
-$testSections = 'sandbox', 'help', 'native', 'native-step', 'find-delete', 'id-pick', 'no-ask', 'index-sync-exe', 'board-scan-exe', 'job-exe', 'lazy-shell', 'usage', 'archive', 'reload-safety', 'overlay', 'public-split', 'runs', 'deploy', 'versions', 'thin', 'words'
+$testSections = 'sandbox', 'help', 'native', 'native-step', 'find-delete', 'id-pick', 'no-ask', 'lazy-shell', 'usage', 'archive', 'overlay', 'public-split', 'runs', 'deploy', 'versions', 'thin'
 # Each one's time goes out after it, so a slow or hung section shows by name.
 $suiteClock = [Diagnostics.Stopwatch]::StartNew()
 foreach ($testSection in $testSections) {

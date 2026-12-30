@@ -2161,20 +2161,19 @@ fn a_retry_whose_save_is_locked_out_does_nothing_and_comes_again() {
 }
 
 #[test]
-fn a_retry_chatqd_cannot_judge_is_refused_and_leaves_the_job() {
+fn a_retry_of_a_job_with_no_history_queues_it_and_gives_it_one() {
     let line = msg("aaa1", &retry("n1"));
     let (_f, ctx) = prompt_ctx("requeue-unjudged", std::slice::from_ref(&line));
     finished(&ctx, "failed", json!({}));
-    // a job with no history must not make the requeue fail
     let mut j = job_of(&ctx);
     j.as_object_mut().unwrap().remove("history");
     fs::write(ctx.p.queue_dir().join(format!("{JOB}.json")), j.to_string()).unwrap();
-    let before = (job_text(&ctx), fs::read_to_string(ctx.p.replies()).unwrap());
     let (mut w, mut rec) = (WatchState::default(), Rec::new(&ctx));
     walk(&ctx, &mut w, &PollArgs::loop_poll(), &mut rec);
-    let why = "cannot retry it from here: the job's file has no history";
-    assert_eq!(rec.names(), [format!("requeue: {why}")]);
-    assert_eq!(job_text(&ctx), before.0);
+    assert_eq!(rec.names(), ["requeue"]);
+    let j = job_of(&ctx);
+    assert_eq!(j["state"], "queued");
+    assert_eq!(j["history"].as_array().unwrap().len(), 1);
     assert!(w.reply_seen("n1"));
     assert_eq!(replies(&ctx)["lastId"], "aaa1");
     no_topic(&ctx);
@@ -3576,13 +3575,18 @@ fn board_status(nonce: &str, more: Value) -> String {
     composed(CID, "status", nonce, p)
 }
 
-/// The one ack sent down, whose words must be replies.log's last.
+/// The one ack sent down, whose words must be replies.log's last (there on one
+/// line: a status has a second one where this PC has a usage to tell).
 fn one_ack(ctx: &Ctx, dir: &Path, act: &str, ok: bool) -> String {
     let lines = log(ctx, "replies.log");
     let said = lines.last().unwrap().strip_prefix("-> ");
     let said = said.unwrap_or_else(|| panic!("{lines:?}")).to_string();
+    let mut acks = downs(dir);
+    for a in &mut acks {
+        a["say"] = json!(a["say"].as_str().unwrap().replace('\n', " "));
+    }
     assert_eq!(
-        downs(dir),
+        acks,
         [json!({"v": 3, "kind": "ack", "ref": CID, "act": act, "ok": ok, "say": said})]
     );
     said

@@ -2,11 +2,11 @@
 //! rule (SPEC 1.3). Vector: native/vectors/reply-state.json.
 //!
 //! The file is read into the state, the board's fields among them, each field
-//! cast to its type, and written pruned at the save's now. There is no
-//! PowerShell to hand a file to, so only a file that does not parse, or is a
-//! list, is refused. A value the two PowerShells read their own ways is read
-//! for what it plainly is - text that looks like a time where text goes is
-//! that text - and one that says nothing certain is as good as absent.
+//! cast to its type, and written pruned at the save's now. Only a file that
+//! does not parse, or is a list, is refused: it is never saved over. A value
+//! the two PowerShells read their own ways is read for what it plainly is -
+//! text that looks like a time where text goes is that text - and one that
+//! says nothing certain is as good as absent.
 
 use crate::config::read_config;
 use crate::fsx;
@@ -26,20 +26,18 @@ use std::thread::sleep;
 use std::time::Duration;
 
 /// Why [use_state] did not save: the lock, a read or the save failed, or
-/// [Error::PsOnly] for a list or a reply.hours that only PowerShell reads.
+/// reply.hours is no number of hours to prune by.
 #[derive(Debug)]
 pub enum Error {
     /// replies.lock was held for 3 s.
     Locked,
-    /// The read's error at a file that does not parse after 3 tries, or parses
-    /// to nothing ($null, false, 0, "", []).
+    /// The read's error at a file that does not parse after 3 tries, parses
+    /// to nothing ($null, false, 0, "", []) or is a list.
     Unreadable(String),
-    /// A cast that throws there (`Cannot convert ...`), such as `[int]` of a
-    /// use count that is no number; or a prune time out of .NET's calendar.
-    Invalid(String),
-    /// What the PowerShells read in ways not pinned here. Nothing was written:
-    /// the caller leaves this change to PowerShell.
-    PsOnly(String),
+    /// config.json's reply.hours is no plain number, or cuts before the
+    /// calendar. Nothing was written: a window of a guessed length is not
+    /// opened.
+    Hours(String),
     /// The data folder could not be made, or the save failed.
     Io(io::Error),
 }
@@ -49,13 +47,9 @@ impl fmt::Display for Error {
         match self {
             Error::Locked => f.write_str("data/replies.lock is held by another process"),
             Error::Unreadable(why) => write!(f, "data/replies.json could not be read: {why}"),
-            Error::Invalid(why) => write!(
+            Error::Hours(why) => write!(
                 f,
-                "data/replies.json holds what PowerShell cannot convert: {why}"
-            ),
-            Error::PsOnly(why) => write!(
-                f,
-                "data/replies.json holds what only PowerShell reads as it does: {why}"
+                "reply.hours in data/config.json cannot be used: {why} - set a plain number"
             ),
             Error::Io(e) => write!(f, "data/replies.json: {e}"),
         }
@@ -64,12 +58,8 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-fn ps_only(why: impl Into<String>) -> Error {
-    Error::PsOnly(why.into())
-}
-
-fn invalid(why: impl Into<String>) -> Error {
-    Error::Invalid(why.into())
+fn bad_hours(why: &str) -> Error {
+    Error::Hours(why.into())
 }
 
 /// The state as read: the fields a change of chatqd's may set are public, the
@@ -307,9 +297,8 @@ impl ReplyState {
     /// The file's JSON read into the state, the replies' fields and then the
     /// board's, in order, so the first cast to throw is the one reported. A
     /// stamp with no zone is read as `fl`'s PowerShell reads it, in `zone`.
-    /// JSON that is falsy is [Error::Unreadable]; any other that is no object
-    /// is a fresh state, but a list, which is [Error::PsOnly]: it is not saved
-    /// over, and the overlay still has its step for it.
+    /// JSON that is falsy is [Error::Unreadable], and so is a list, which is
+    /// not saved over; any other that is no object is a fresh state.
     pub fn from_json(j: &Value, fl: Flavour, zone: Zone) -> Result<ReplyState, Error> {
         let r = Rd { fl, zone };
         let mut s = ReplyState::default();
@@ -318,7 +307,7 @@ impl ReplyState {
         }
         let j = match j {
             Value::Object(_) => Some(j),
-            Value::Array(_) => return Err(ps_only("it is a list")),
+            Value::Array(_) => return Err(Error::Unreadable("it is a list".into())),
             _ => return Ok(s),
         };
         let f = |name| get(j, name);
@@ -1742,40 +1731,22 @@ fn after(t: Option<Instant>, than: Instant) -> bool {
     t.is_some_and(|t| t > than)
 }
 
-/// `$now.AddSeconds(-2 * ($Hours * 3600 + 600))`. .NET Framework rounds the
-/// seconds to the millisecond, .NET 7 cuts them at the tick: hours where the
-/// two differ (1.00000001) are [Error::PsOnly]; a cut out of DateTime's
-/// range throws there, [Error::Invalid].
+/// `now` less twice the longest a link lives (`hours` and 10 minutes), cut at
+/// the tick (100 ns). [Error::Hours] for a cut before the year 1.
 fn nonce_cut(now: Instant, hours: f64) -> Result<Instant, Error> {
-    const MAX_MILLIS: i64 = 315_537_897_600_000;
+    const TOO_LONG: &str = "it is more hours than the calendar holds";
+    const MAX_SECS: f64 = 315_537_897_599.0;
     let secs = -2.0 * (hours * 3600.0 + 600.0);
-    let fx = secs
-        .is_finite()
-        .then(|| (secs * 1000.0 + if secs >= 0.0 { 0.5 } else { -0.5 }) as i64)
-        .filter(|ms| *ms > -MAX_MILLIS && *ms < MAX_MILLIS)
-        .map(|ms| ms * 10_000);
-    let core = (secs.is_finite() && secs.abs() <= (MAX_MILLIS / 1000 - 1) as f64).then(|| {
-        let whole = secs.trunc();
-        whole as i64 * 10_000_000 + ((secs - whole) * 1e7) as i64
-    });
-    let ticks = match (fx, core) {
-        (Some(a), Some(b)) if a == b => a,
-        (None, None) => {
-            return Err(invalid(format!(
-                "reply.hours {hours} is past a date's range"
-            )));
-        }
-        _ => {
-            return Err(ps_only(format!(
-                "reply.hours {hours}, which 5.1 and 7 prune by differently"
-            )));
-        }
-    };
+    if !secs.is_finite() || secs.abs() > MAX_SECS {
+        return Err(bad_hours(TOO_LONG));
+    }
+    let whole = secs.trunc();
+    let ticks = whole as i64 * 10_000_000 + ((secs - whole) * 1e7) as i64;
     now.checked_add_signed(
         TimeDelta::seconds(ticks / 10_000_000) + TimeDelta::nanoseconds(ticks % 10_000_000 * 100),
     )
     .filter(|t| *t >= ymd(1, 1, 1))
-    .ok_or_else(|| invalid(format!("reply.hours {hours} cuts before the year 1")))
+    .ok_or_else(|| bad_hours(TOO_LONG))
 }
 
 /// The read of the file at `path`: a fresh state for none, or for one of white
@@ -1875,8 +1846,9 @@ pub fn try_use_state<T, E: From<Error>>(
     Ok(out)
 }
 
-/// reply.hours when it is a number above 0, else 12. Text that 5.1 and 7 read
-/// as numbers their own ways ("0x10", "1kb", "1e400") is [Error::PsOnly].
+/// reply.hours when it is a number above 0, else 12. Text with a digit in it
+/// that is no plain number ("0x10", "1kb", "1e400") is [Error::Hours]: it
+/// says how long the phone may reply, so it is not guessed at.
 pub fn reply_hours(cfg: &Value) -> Result<f64, Error> {
     // `$rp = if (...) { $Cfg.reply }`: a list of one is its item
     let rp = crate::gates::unroll(get(Some(cfg), "reply"));
@@ -1894,10 +1866,10 @@ pub fn reply_hours(cfg: &Value) -> Result<f64, Error> {
                 match t.parse::<f64>() {
                     Ok(x) if x.is_finite() && simple_decimal(t) => x,
                     // the value is not quoted: this line goes to replies.log
-                    _ => return Err(ps_only("reply.hours is no plain number")),
+                    _ => return Err(bad_hours("it is no plain number")),
                 }
             } else if lower.contains("inf") || lower.contains("nan") || t.contains('\u{221E}') {
-                return Err(ps_only("reply.hours is no plain number"));
+                return Err(bad_hours("it is no plain number"));
             } else {
                 0.0
             }
@@ -2010,7 +1982,7 @@ mod tests {
         assert!(matches!(r, Err(Error::Unreadable(_))), "{r:?}");
         fs::write(&p, b"[{\"lastId\":\"a\"}]").unwrap();
         let r = read(&p, Flavour::Desktop, kst());
-        assert!(matches!(r, Err(Error::PsOnly(_))), "{r:?}");
+        assert!(matches!(r, Err(Error::Unreadable(_))), "{r:?}");
         for bytes in [
             &b"\xFF\xFE{\0\"\0l\0a\0s\0t\0I\0d\0\"\0:\0\"\0b\0\"\0}\0"[..],
             b"{\"lastId\":\"b\",\"since\":NaN}",
@@ -2086,24 +2058,26 @@ mod tests {
         }
         for h in ["0x10", "1kb", "1e400", "Infinity"] {
             let r = reply_hours(&json!({"reply": {"hours": h}}));
-            assert!(matches!(r, Err(Error::PsOnly(_))), "{h}");
+            assert!(matches!(r, Err(Error::Hours(_))), "{h}");
             // the line this makes goes to replies.log
             assert!(!r.unwrap_err().to_string().contains(h), "{h}");
         }
     }
 
     #[test]
-    fn the_nonce_cut_as_both_dotnets_add_seconds() {
+    fn the_nonce_cut_is_twice_the_longest_link_ago() {
         let now = utc("2026-10-15T12:00:00Z");
         assert_eq!(nonce_cut(now, 12.0).unwrap(), utc("2026-10-14T11:40:00Z"));
         assert_eq!(
             nonce_cut(now, 0.0001).unwrap(),
             utc("2026-10-15T11:39:59.28Z")
         );
-        // 09:40:00 to 5.1, 09:39:59.9999281 to 7
-        assert!(matches!(nonce_cut(now, 1.00000001), Err(Error::PsOnly(_))));
-        assert!(matches!(nonce_cut(now, f64::NAN), Err(Error::Invalid(_))));
-        assert!(matches!(nonce_cut(now, 1e12), Err(Error::Invalid(_))));
+        assert_eq!(
+            nonce_cut(now, 1.00000001).unwrap(),
+            utc("2026-10-15T09:39:59.9999281Z")
+        );
+        assert!(matches!(nonce_cut(now, f64::NAN), Err(Error::Hours(_))));
+        assert!(matches!(nonce_cut(now, 1e12), Err(Error::Hours(_))));
     }
 
     #[test]

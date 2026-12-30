@@ -779,9 +779,11 @@ pub(super) mod tests {
     use std::process::Command;
 
     /// chatqd's own environment as a block, then `extra`: what a test hands a
-    /// child that needs the system's variables as well as its own.
+    /// child that needs the system's variables as well as its own. Nothing the
+    /// probe's test sets for its fakes meanwhile: one would record over theirs.
     fn own_env(extra: &[(&str, &Path)]) -> Vec<String> {
         std::env::vars()
+            .filter(|(k, _)| !k.starts_with("FAKE_"))
             .map(|(k, v)| format!("{k}={v}"))
             .chain(extra.iter().map(|(k, v)| format!("{k}={}", v.display())))
             .collect()

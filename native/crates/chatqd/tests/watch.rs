@@ -190,7 +190,7 @@ impl Root {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        for n in ["CHATQ_ENGINE", "CHATQ_CHATQD"] {
+        for n in ["CHATQ_ENGINE", "CHATQ_CHATQD", "CODEX_HOME", "COPILOT_HOME"] {
             c.env_remove(n);
         }
         // no case probes a real CLI or reads the real Claude Code's settings
@@ -865,6 +865,155 @@ fn a_job_runs_natively() {
     let d = r.log("chatqd.log");
     assert!(d.contains("run #1: started"), "{d}");
     assert!(!d.contains("step 1 "), "no step: {d}");
+    assert!(!cli_note(&r).exists(), "its CLI ended: no note of it");
+}
+
+/// What names a run's CLI to the next chatqd.
+fn cli_note(r: &Root) -> PathBuf {
+    r.p.native_file(&format!("run-{ID}.cli.json"))
+}
+
+/// chatqd killed while the CLI runs: the CLI and what it started end with it,
+/// and the next chatqd has only the job to fail as interrupted.
+#[test]
+fn a_killed_chatqds_cli_ends_with_it() {
+    use chatq_core::live::procs::alive;
+    let (r, mut c) = native_case("orphan-cli", json!({}));
+    fs::write(r.p.queue_dir().join(format!("{ID}.md")), "HANG").unwrap();
+    slow_or_hung(&r);
+    let mut watcher = r.start(&mut c);
+    // the run itself, past the lane's probe
+    r.until(120, || r.log("chatqd.log").contains("run #1: started"));
+    watcher.0.kill().unwrap();
+    watcher.0.wait().unwrap();
+    let left = u32::try_from(r.json(&cli_note(&r))["pid"].as_u64().unwrap()).unwrap();
+    r.until(20, || !alive(left));
+    // SAFETY: signal 0 to the group the CLI led delivers nothing.
+    #[cfg(unix)]
+    r.until(20, || unsafe { libc::kill(-(left as i32), 0) } != 0);
+    assert_eq!(job_of(&r, ID)["state"], "running");
+
+    assert_eq!(r.run(&mut c), 0);
+    assert!(!cli_note(&r).exists());
+    assert!(!r.log("watcher.log").contains("its CLI"), "{:?}", r.lines());
+    let job = job_of(&r, ID);
+    assert_eq!(job["state"], "failed", "{job}");
+    assert_eq!(
+        job["history"].as_array().unwrap().last().unwrap()["why"],
+        "interrupted"
+    );
+}
+
+/// A process of this test's own that stays, in a group of its own.
+fn sleeper() -> Running {
+    let mut c = if cfg!(windows) {
+        let mut c = Command::new("ping");
+        c.args(["-n", "120", "127.0.0.1"]);
+        c
+    } else {
+        let mut c = Command::new("sleep");
+        c.arg("120");
+        c
+    };
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut c, 0);
+    let c = c.stdin(Stdio::null()).stdout(Stdio::null());
+    Running(c.spawn().unwrap())
+}
+
+/// A CLI that nothing ended with its chatqd is ended by the next one, before
+/// the job is failed.
+#[test]
+fn a_cli_a_dead_chatqd_left_is_ended_by_the_next() {
+    let r = root("orphan-left");
+    let mut c = r.cmd();
+    left_running(&r, json!({}));
+    let mut left = sleeper();
+    let pid = left.0.id();
+    let start = chatq_core::live::procs::start_of(pid).unwrap();
+    fs::create_dir_all(r.p.native_dir()).unwrap();
+    fs::write(
+        cli_note(&r),
+        json!({"pid": pid, "start": start}).to_string(),
+    )
+    .unwrap();
+    assert_eq!(r.run(&mut c), 0);
+    left.exit_within(5);
+    assert!(!cli_note(&r).exists());
+    let said = format!("#1: its CLI (pid {pid}) still ran from a watcher that died - ended");
+    assert!(r.lines().contains(&said), "{:?}", r.lines());
+    assert_eq!(job_of(&r, ID)["state"], "failed");
+}
+
+/// What a CLI left at work when its run ended by itself stays, past chatqd's
+/// own end too.
+#[cfg(unix)]
+#[test]
+fn what_a_cli_left_at_work_outlives_its_run() {
+    let r = root("left-at-work");
+    let mut c = r.cmd();
+    native_job(&r, json!({}));
+    let fake = fake_path(&r.dir, "claude");
+    let text = fs::read_to_string(&fake).unwrap();
+    let left = "sleep 120 </dev/null >/dev/null 2>&1 &\necho $! > \"$d/left.pid\"\nexit $c";
+    assert!(text.contains("exit $c"));
+    fs::write(&fake, text.replace("exit $c", left)).unwrap();
+    assert_eq!(r.start(&mut c).exit_within(240), 0);
+    assert_eq!(job_of(&r, ID)["state"], "done", "{}", r.log("chatqd.log"));
+    let pid = fs::read_to_string(r.dir.join("left.pid")).unwrap();
+    let pid: i32 = pid.trim().parse().unwrap();
+    sleep(Duration::from_secs(1));
+    // SAFETY: the sleep this test's own fake started; 0 when it was there.
+    let killed = unsafe { libc::kill(pid, libc::SIGKILL) };
+    assert_eq!(killed, 0, "it ended with its run");
+}
+
+/// `chatqd tie` ends the process its stdin's end leaves it, and none whose
+/// pid is another's by now.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_tie_ends_the_process_of_that_start_alone() {
+    let tie = |pid: &str, start: &str| {
+        let mut c = Command::new(BIN);
+        c.args(["tie", "--pid", pid, "--start", start]);
+        Running(c.stdin(Stdio::piped()).spawn().unwrap())
+    };
+    for pid in ["0", "1", "-1", "x"] {
+        assert_eq!(tie(pid, "1").exit_within(10), 64, "{pid}");
+    }
+    let mut left = sleeper();
+    let pid = left.0.id();
+    let start = chatq_core::live::procs::start_of(pid).unwrap();
+
+    let mut other = tie(&pid.to_string(), &(start + 1).to_string());
+    drop(other.0.stdin.take());
+    assert_eq!(other.exit_within(10), 0);
+    assert!(left.0.try_wait().unwrap().is_none(), "another's was ended");
+
+    let mut held = tie(&pid.to_string(), &start.to_string());
+    sleep(Duration::from_millis(500));
+    assert!(held.0.try_wait().unwrap().is_none(), "it did not stay");
+    assert!(left.0.try_wait().unwrap().is_none(), "ended while held");
+    drop(held.0.stdin.take());
+    assert_eq!(held.exit_within(10), 0);
+    left.exit_within(10);
+}
+
+/// A note whose pid is another process's by now ends nothing: this test's own
+/// pid with another start.
+#[test]
+fn a_note_of_a_pid_given_to_another_process_ends_nothing() {
+    let r = root("orphan-reused");
+    let mut c = r.cmd();
+    left_running(&r, json!({}));
+    let me = std::process::id();
+    let start = chatq_core::live::procs::start_of(me).unwrap() - 1;
+    fs::create_dir_all(r.p.native_dir()).unwrap();
+    fs::write(cli_note(&r), json!({"pid": me, "start": start}).to_string()).unwrap();
+    assert_eq!(r.run(&mut c), 0);
+    assert!(!cli_note(&r).exists());
+    assert!(!r.log("watcher.log").contains("its CLI"), "{:?}", r.lines());
+    assert_eq!(job_of(&r, ID)["state"], "failed");
 }
 
 /// A native run's case: the fake CLI found by its override, a job
@@ -2353,4 +2502,174 @@ fn a_continued_job_behind_a_new_question_is_parked_again() {
     assert!(job["startedAt"].is_null(), "{job}");
     // the new watcher's probe only
     assert_eq!(claude_runs(&r) - before, 1, "{}", r.log("chatqd.log"));
+}
+
+/// A hub on loopback that is idle until a prompt is sent and at work from
+/// then on: its port, and each call's method.
+#[cfg(windows)]
+fn busy_hub() -> (u16, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+    use std::io::{BufRead, BufReader, Read, Write};
+    let at = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = at.local_addr().unwrap().port();
+    let calls = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let seen = calls.clone();
+    std::thread::spawn(move || {
+        for s in at.incoming() {
+            let Ok(mut s) = s else { return };
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            let mut first = String::new();
+            r.read_line(&mut first).unwrap_or_default();
+            let mut length = 0;
+            loop {
+                let mut line = String::new();
+                r.read_line(&mut line).unwrap_or_default();
+                let Some((name, value)) = line.trim().split_once(':') else {
+                    break;
+                };
+                if name.eq_ignore_ascii_case("content-length") {
+                    length = value.trim().parse().unwrap_or(0);
+                }
+            }
+            let mut body = vec![0; length];
+            let _ = r.read_exact(&mut body);
+            let method = first.split(['/', ' ']).rev().nth(2).unwrap_or_default();
+            let mut calls = seen.lock().unwrap();
+            calls.push(method.to_string());
+            let sent = calls.iter().any(|m| m == "SendUserCascadeMessage");
+            let status = if sent {
+                "CASCADE_RUN_STATUS_RUNNING"
+            } else {
+                "CASCADE_RUN_STATUS_IDLE"
+            };
+            let text = json!({"trajectory": {"steps": []}, "status": status}).to_string();
+            let _ = write!(
+                s,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                text.len()
+            );
+        }
+    });
+    (port, calls)
+}
+
+/// A job of an `agy` chat the hub at `port` runs, queued.
+#[cfg(windows)]
+fn hub_job(r: &Root, port: u16) -> Command {
+    let home = r.dir.join("agy-home").join("antigravity");
+    let logs = home.join(r"brain\c1\.system_generated\logs");
+    fs::create_dir_all(&logs).unwrap();
+    fs::write(logs.join("transcript.jsonl"), "").unwrap();
+    fs::create_dir_all(home.join("daemon")).unwrap();
+    // the hub's process: this test's own, started before the file is written
+    let file = json!({"subclientType": "hub", "pid": std::process::id(),
+        "httpPort": port, "csrfToken": "t"});
+    fs::write(home.join("daemon").join("hub_1.json"), file.to_string()).unwrap();
+    native_job(
+        r,
+        json!({"provider": "antigravity", "kind": "resume", "sessionId": "c1",
+            "path": logs.join("transcript.jsonl")}),
+    );
+    r.cmd_with(&json!({"spawn": true, "capture": r.capture(),
+        "agyHubPollSec": 0.1, "agyHubStartSec": 60}))
+}
+
+/// A chatqd killed while a hub runs its prompt: the next one ends the
+/// `hub-run` it left and the turn in the hub too.
+#[cfg(windows)]
+#[test]
+fn a_hub_turn_a_killed_chatqd_left_is_cancelled_at_the_next_start() {
+    let r = root("orphan-hub");
+    let (port, calls) = busy_hub();
+    let mut c = hub_job(&r, port);
+    let mut watcher = r.start(&mut c);
+    let has = |m: &str| calls.lock().unwrap().iter().any(|c| c == m);
+    r.until(120, || has("SendUserCascadeMessage"));
+    watcher.0.kill().unwrap();
+    watcher.0.wait().unwrap();
+    assert!(!has("CancelCascadeInvocation"));
+    assert_eq!(r.start(&mut c).exit_within(60), 0);
+    assert!(has("CancelCascadeInvocation"), "{:?}", r.lines());
+    let ended = |l: &String| l.ends_with("still ran from a watcher that died - ended");
+    assert!(r.lines().iter().any(ended), "{:?}", r.lines());
+    assert_eq!(job_of(&r, ID)["state"], "failed");
+}
+
+/// The whole cancel of an `agy` job the sidebar runs: the watcher's run is a
+/// `hub-run`, and a cancel ends its tree and then has a `hub-run --cancel`
+/// end the turn in the hub.
+#[cfg(windows)]
+#[test]
+fn a_cancelled_agy_hub_job_ends_the_turn_in_the_hub() {
+    let r = root("cancel-hub");
+    let (port, calls) = busy_hub();
+    let mut c = hub_job(&r, port);
+    let mut running = r.start(&mut c);
+    let has = |m: &str| calls.lock().unwrap().iter().any(|c| c == m);
+    r.until(120, || has("SendUserCascadeMessage"));
+    fs::write(r.p.queue_dir().join(format!("{ID}.cancel")), "").unwrap();
+    r.until(60, || has("CancelCascadeInvocation"));
+    assert_eq!(running.exit_within(120), 0);
+    let job = r.json(&r.job_file());
+    assert_eq!(job["state"], "failed", "{job} {}", r.log("chatqd.log"));
+    assert_eq!(job["result"]["reason"], "cancelled", "{job}");
+}
+
+/// The whole cancel of a Codex job the sidebar holds: the prompt waits in the
+/// thread's queue, and a cancel ends the run and takes the item back with a
+/// `sidebar-run --cancel`. The app-server is tests/fake-agent.ps1's.
+#[cfg(windows)]
+#[test]
+fn a_cancelled_codex_sidebar_job_takes_its_prompt_back() {
+    let r = root("cancel-sidebar");
+    // the home stood in for: a run is given no CODEX_HOME of the watcher's
+    let codex_home = r.dir.join("home").join(".codex");
+    let day = codex_home.join(r"sessions\2026\10\15");
+    fs::create_dir_all(&day).unwrap();
+    let thread = "01999999-aaaa-7bbb-8ccc-0123456789ab";
+    let rollout = day.join(format!("rollout-2026-10-15T10-15-00-{thread}.jsonl"));
+    let meta = json!({"timestamp": "2026-10-15T10:15:00.000Z", "type": "session_meta",
+        "payload": {"id": thread, "cwd": r.p.root}});
+    fs::write(&rollout, format!("{meta}\n")).unwrap();
+    // held open for writing, as the sidebar's app-server holds it
+    let _held = fs::OpenOptions::new().append(true).open(&rollout).unwrap();
+    native_job(
+        &r,
+        json!({"provider": "codex", "kind": "resume", "sessionId": thread, "path": rollout}),
+    );
+    let queue = r.dir.join("codex-queue.json");
+    let fake = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../tests/fake-claude.cmd")
+        .canonicalize()
+        .unwrap();
+    let fake = fake
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .to_string();
+    // the app-server and the version are the fake agent's, a probe the usual
+    // stand-in's
+    let both = r.dir.join("codex-both.cmd");
+    let script = format!(
+        "@echo off\r\necho %* | findstr /C:app-server /C:--version >nul\r\n\
+         if errorlevel 1 (call \"%~dp0fake-codex.cmd\" %*) else (call \"{fake}\" %*)\r\n"
+    );
+    fs::write(&both, script).unwrap();
+    fs::write(
+        r.dir.join("codex.out"),
+        "{\"type\":\"turn.completed\",\"usage\":{}}\n",
+    )
+    .unwrap();
+    let mut c = r.cmd_with(&json!({"spawn": true, "capture": r.capture(),
+        "codexSidebarProcs": true, "codexTakeSec": 120, "codexPollSec": 0.1}));
+    c.env("CHATQ_CODEX", &both)
+        .env("FAKE_CODEX_QUEUE", &queue)
+        .env("FAKE_VERSION", "codex-cli 0.200.0");
+    let mut running = r.start(&mut c);
+    let queued = || fs::read_to_string(&queue).unwrap_or_default();
+    r.until(120, || queued().contains(&format!("chatq-{ID}-")));
+    fs::write(r.p.queue_dir().join(format!("{ID}.cancel")), "").unwrap();
+    r.until(90, || !queued().contains(&format!("chatq-{ID}-")));
+    assert_eq!(running.exit_within(120), 0);
+    let job = r.json(&r.job_file());
+    assert_eq!(job["state"], "failed", "{job} {}", r.log("chatqd.log"));
+    assert_eq!(job["result"]["reason"], "cancelled", "{job}");
 }

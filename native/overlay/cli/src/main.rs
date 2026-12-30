@@ -97,11 +97,12 @@ fn main() -> std::process::ExitCode {
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
     // a Codex sidebar run, an Antigravity hub run, and a prompt sent into an
-    // open Claude chat with its relay's hook are started as the watcher's own
+    // open chat (a Claude one's with its relay's hook), and what ends a run
+    // with a killed watcher on a Mac, are started as the watcher's own
     // program, which in `chatqrun -Foreground` is this one
     if matches!(
         argv.first().map(String::as_str),
-        Some("hub-run" | "sidebar-run" | "live-run" | "live-hook")
+        Some("hub-run" | "sidebar-run" | "live-run" | "live-hook" | "offer-run" | "tie")
     ) {
         return chatqd::main();
     }

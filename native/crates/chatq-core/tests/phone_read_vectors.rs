@@ -2,8 +2,7 @@
 //! setup window's read op through [chatq_core::phonesetup::read], from a
 //! config.json and a replies.json in a data/ of the case's own, at the
 //! case's clock, in a zone of a fixed offset and a time separator. And what
-//! it leaves to PowerShell, which the vector cannot say: PowerShell declines
-//! nothing.
+//! it declines, which the vector cannot say.
 //!
 //! Windows only: the read declines off Windows.
 #![cfg(windows)]
@@ -96,7 +95,7 @@ fn now() -> Instant {
     parse_stamp_in("2026-10-15T09:00:00Z", Flavour::Desktop, Zone::Local).expect("a stamp")
 }
 
-/// Whether a read of these files is given (`None`) or left to PowerShell.
+/// Whether a read of these files is given (`None`) or declined.
 fn declined(name: &str, fl: Flavour, config: &str, replies: Option<&str>) -> Option<&'static str> {
     let p = data_of(name);
     fs::write(p.config(), config).expect("config.json");
@@ -107,7 +106,7 @@ fn declined(name: &str, fl: Flavour, config: &str, replies: Option<&str>) -> Opt
 }
 
 #[test]
-fn files_only_powershell_reads_are_declined() {
+fn a_file_or_a_setting_that_does_not_read_is_declined() {
     use Flavour::{Core, Desktop};
     let cfg = |v: Value| v.to_string();
     let date = "2026-10-15T09:00:00Z";
@@ -132,6 +131,20 @@ fn files_only_powershell_reads_are_declined() {
             Desktop,
             cfg(json!({"reply": {"hours": "6"}})),
         ),
+        // text that looks like a date is that text to either PowerShell
+        ("date-command", Core, cfg(json!({"command": date}))),
+        ("date-device", Core, cfg(json!({"join": {"device": date}}))),
+        ("date-event", Core, cfg(json!({"phoneEvents": [date]}))),
+        ("date-server", Core, cfg(json!({"ntfy": {"server": date}}))),
+        ("date-phone", Core, cfg(json!({"reply": {"phone": date}}))),
+        ("zoneless", Core, pairing("2999-10-15T09:00:00")),
+        ("float-text", Desktop, cfg(json!({"command": 1.5}))),
+        (
+            "number-time",
+            Desktop,
+            cfg(json!({"reply": {"pairedAt": 5}})),
+        ),
+        ("digits", Desktop, cfg(json!({"usage": {"at": "\u{667}5"}}))),
     ] {
         assert_eq!(declined(name, fl, &text, None), None, "{name}");
     }
@@ -147,17 +160,10 @@ fn files_only_powershell_reads_are_declined() {
             cfg(json!({"join": [{"device": "d"}]})),
         ),
         ("ntfy-list", Desktop, cfg(json!({"ntfy": [{"topic": "t"}]}))),
-        ("date-command", Core, cfg(json!({"command": date}))),
-        ("date-device", Core, cfg(json!({"join": {"device": date}}))),
-        ("date-event", Core, cfg(json!({"phoneEvents": [date]}))),
-        ("date-server", Core, cfg(json!({"ntfy": {"server": date}}))),
-        ("date-phone", Core, cfg(json!({"reply": {"phone": date}}))),
-        ("zoneless", Core, pairing("2999-10-15T09:00:00")),
-        ("float-text", Desktop, cfg(json!({"command": 1.5}))),
         (
-            "number-time",
+            "object-device",
             Desktop,
-            cfg(json!({"reply": {"pairedAt": 5}})),
+            cfg(json!({"join": {"device": {"a": 1}}})),
         ),
         ("quiet-suffix", Desktop, cfg(json!({"quietMinutes": "1kb"}))),
         (
@@ -165,7 +171,6 @@ fn files_only_powershell_reads_are_declined() {
             Desktop,
             cfg(json!({"reply": {"hours": "0x10"}})),
         ),
-        ("digits", Desktop, cfg(json!({"usage": {"at": "\u{667}5"}}))),
     ] {
         assert!(declined(name, fl, &text, None).is_some(), "{name}");
     }

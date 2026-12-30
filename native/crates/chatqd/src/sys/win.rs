@@ -14,7 +14,11 @@ use windows::Win32::Foundation::{
 use windows::Win32::Networking::WinHttp::{
     WINHTTP_CURRENT_USER_IE_PROXY_CONFIG, WinHttpGetIEProxyConfigForCurrentUser,
 };
-use windows::Win32::System::JobObjects::IsProcessInJob;
+use windows::Win32::System::JobObjects::{
+    CreateJobObjectW, IsProcessInJob, JOB_OBJECT_LIMIT, JOB_OBJECT_LIMIT_BREAKAWAY_OK,
+    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JobObjectExtendedLimitInformation, SetInformationJobObject,
+};
 use windows::Win32::System::Pipes::CreatePipe;
 use windows::Win32::System::Power::{ES_CONTINUOUS, ES_SYSTEM_REQUIRED, SetThreadExecutionState};
 #[cfg(test)]
@@ -24,10 +28,10 @@ use windows::Win32::System::Threading::{
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DeleteProcThreadAttributeList,
     EXTENDED_STARTUPINFO_PRESENT, GetCurrentProcess, GetExitCodeProcess,
     InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST, OpenProcess,
-    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION,
-    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
-    ResumeThread, STARTF_USESHOWWINDOW, STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW,
-    TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
+    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST, PROCESS_CREATION_FLAGS,
+    PROCESS_INFORMATION, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW, ResumeThread, STARTF_USESHOWWINDOW, STARTF_USESTDHANDLES,
+    STARTUPINFOEXW, STARTUPINFOW, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
 };
 use windows::Win32::UI::WindowsAndMessaging::{MSG, PM_NOREMOVE, PeekMessageW, SW_HIDE};
 use windows::core::{BOOL, HSTRING, PCWSTR, PWSTR};
@@ -301,7 +305,8 @@ fn env_block(env: &[String]) -> Vec<u16> {
 /// `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`, so no other inheritable handle
 /// reaches it. `line` is the whole command line, `block` its environment as
 /// [env_block] makes it (chatqd's own for None); the caller closes both
-/// handles in the answer.
+/// handles in the answer. With a `tie` the child is made inside its job, so
+/// nothing it starts can be outside.
 fn create_inheriting(
     line: &str,
     block: Option<&[u16]>,
@@ -309,18 +314,22 @@ fn create_inheriting(
     std: [HANDLE; 3],
     handles: &[HANDLE],
     flags: PROCESS_CREATION_FLAGS,
+    tie: Option<&Tie>,
 ) -> io::Result<PROCESS_INFORMATION> {
+    let job = tie.map(|t| [HANDLE(t.0.as_raw_handle())]);
+    let count = 1 + u32::from(job.is_some());
     let mut line: Vec<u16> = line.encode_utf16().chain([0]).collect();
     let cwd = HSTRING::from(cwd);
     let mut size = 0usize;
     // SAFETY: asks only for the size; it fails with ERROR_INSUFFICIENT_BUFFER
     // by design.
-    let _ = unsafe { InitializeProcThreadAttributeList(None, 1, None, &mut size) };
+    let _ = unsafe { InitializeProcThreadAttributeList(None, count, None, &mut size) };
     // 8-byte units, so the list is aligned
     let mut buf = vec![0u64; size.div_ceil(8)];
     let list = LPPROC_THREAD_ATTRIBUTE_LIST(buf.as_mut_ptr().cast());
     // SAFETY: buf holds `size` bytes, as the call above asked.
-    unsafe { InitializeProcThreadAttributeList(Some(list), 1, None, &mut size) }.map_err(os_err)?;
+    unsafe { InitializeProcThreadAttributeList(Some(list), count, None, &mut size) }
+        .map_err(os_err)?;
     // SAFETY: handles outlives the attribute list's use, which ends below;
     // every one is a live, inheritable handle of this process.
     let set = unsafe {
@@ -334,6 +343,21 @@ fn create_inheriting(
             None,
         )
     };
+    let set = set.and_then(|()| match &job {
+        // SAFETY: as above, for the one job handle, which tie keeps open.
+        Some(job) => unsafe {
+            UpdateProcThreadAttribute(
+                list,
+                0,
+                PROC_THREAD_ATTRIBUTE_JOB_LIST as usize,
+                Some(job.as_ptr().cast()),
+                size_of_val(job),
+                None,
+                None,
+            )
+        },
+        None => Ok(()),
+    });
     let si = STARTUPINFOEXW {
         StartupInfo: STARTUPINFOW {
             cb: size_of::<STARTUPINFOEXW>() as u32,
@@ -371,6 +395,44 @@ fn create_inheriting(
     unsafe { DeleteProcThreadAttributeList(list) };
     created?;
     Ok(pi)
+}
+
+/// Ties a CLI and all it starts to chatqd's own life: a job object that ends
+/// what is in it when its last handle closes, which the system does for a
+/// chatqd that was killed. What asks to leave a job may leave this one (a
+/// `chatqd run start`). [Tie::let_go] is for a run that ended: what its CLI
+/// left at work stays. Cargo's `job.rs` does both, with itself in the job.
+pub struct Tie(OwnedHandle);
+
+impl Tie {
+    pub fn new() -> io::Result<Tie> {
+        // SAFETY: no attributes, so the handle is not inheritable, and no
+        // name; CreateJobObjectW gives the handle, which this owns.
+        let tie = Tie(unsafe { owned(CreateJobObjectW(None, None).map_err(os_err)?) });
+        tie.limit(JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK)?;
+        Ok(tie)
+    }
+
+    /// Nothing in the job ends with chatqd any more.
+    pub fn let_go(self) -> io::Result<()> {
+        self.limit(JOB_OBJECT_LIMIT_BREAKAWAY_OK)
+    }
+
+    fn limit(&self, flags: JOB_OBJECT_LIMIT) -> io::Result<()> {
+        let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        info.BasicLimitInformation.LimitFlags = flags;
+        // SAFETY: the job is live, and info is the struct this class takes,
+        // with its size.
+        unsafe {
+            SetInformationJobObject(
+                HANDLE(self.0.as_raw_handle()),
+                JobObjectExtendedLimitInformation,
+                (&raw const info).cast(),
+                size_of_val(&info) as u32,
+            )
+        }
+        .map_err(os_err)
+    }
 }
 
 /// A CLI [spawn_piped] started. Its process handle is kept for the exit
@@ -418,7 +480,7 @@ pub fn spawn_piped(
     } else {
         format!("\"{exe}\" {args_line}")
     };
-    spawn_piped_line(&line, cwd, env)
+    spawn_piped_line(&line, cwd, env, None)
 }
 
 /// [spawn_piped] with the command line given whole, as a run's plan holds
@@ -428,8 +490,13 @@ pub fn spawn_piped(
 /// `GetCommandLineW` is these bytes and the exe is the line's first token:
 /// no `exe` and no flavour here, as both are in the line already. A line
 /// with a NUL in it is refused (`InvalidInput`), as a NUL would end it where
-/// it stands.
-pub fn spawn_piped_line(line: &str, cwd: &str, env: Option<&[String]>) -> io::Result<Piped> {
+/// it stands. With a `tie` the child ends when chatqd does.
+pub fn spawn_piped_line(
+    line: &str,
+    cwd: &str,
+    env: Option<&[String]>,
+    tie: Option<&Tie>,
+) -> io::Result<Piped> {
     if line.contains('\0') {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -452,6 +519,7 @@ pub fn spawn_piped_line(line: &str, cwd: &str, env: Option<&[String]>) -> io::Re
         handles,
         &handles,
         CREATE_NO_WINDOW,
+        tie,
     )?;
     close(pi.hThread);
     // SAFETY: CreateProcessW gave hProcess; this owns it from here.
@@ -524,6 +592,7 @@ pub fn spawn_logged(line: &str, cwd: &str, env: &[String], log: &Path) -> io::Re
         [nul_h, log_h, log_h],
         &[nul_h, log_h],
         CREATE_NO_WINDOW | CREATE_SUSPENDED,
+        None,
     )?;
     // SAFETY: CreateProcessW gave both handles; this owns each from here.
     let (process, thread) = unsafe { (owned(pi.hProcess), owned(pi.hThread)) };

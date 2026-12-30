@@ -8,9 +8,8 @@
 //! at +9 (the generator's Korea Standard Time).
 //!
 //! `{D}` in the text of a .json file is the case's data/ path, JSON escaped,
-//! and is put back for it in the files read back. A case with `viaStep` is
-//! one left to PowerShell: the runner asserts reset_job says so and nothing
-//! was written, and compares nothing else.
+//! and is put back for it in the files read back. A case with `viaStep`, one
+//! this side once left to PowerShell, holds its .json files as text.
 
 mod common;
 
@@ -113,8 +112,8 @@ fn make_state(data: &Path, input: &Value) {
 
 /// Every file under data/ but logs/jobs.log and the locks, by path: a .json
 /// read back as JSON with data/'s path put back as `{D}` (its text where it
-/// does not read, or in a `viaStep` case), any other as text.
-fn files(data: &Path, as_text: bool) -> BTreeMap<String, Value> {
+/// does not read), any other as text.
+fn files(data: &Path) -> BTreeMap<String, Value> {
     fn walk(data: &Path, dir: &Path, out: &mut Vec<String>) {
         for e in fs::read_dir(dir).into_iter().flatten().flatten() {
             let path = e.path();
@@ -139,7 +138,7 @@ fn files(data: &Path, as_text: bool) -> BTreeMap<String, Value> {
             let bytes = fs::read(under(data, &rel)).unwrap();
             // GetString, as the generator reads it back
             let text = String::from_utf8_lossy(&bytes).into_owned();
-            let v = if !as_text && rel.ends_with(".json") {
+            let v = if rel.ends_with(".json") {
                 serde_json::from_str(&text.replace(&escaped(data), "{D}"))
                     .unwrap_or_else(|_| json!(text))
             } else {
@@ -162,8 +161,7 @@ fn log_lines(p: &Paths) -> Vec<String> {
     parts.into_iter().map(|l| unstamp(l).to_string()).collect()
 }
 
-/// The call: `(result, error, landed)`, or None where PowerShell is to
-/// answer.
+/// The call: `(result, error, landed)`, or None where it is not decided.
 fn call(env: &Env, id: &str, mode: &str) -> Option<(&'static str, String, bool)> {
     // Find-ChatqJob -Exact
     let all = jobs::get_jobs(&env.p.queue_dir(), env.fl, env.zone);
@@ -184,14 +182,25 @@ fn call(env: &Env, id: &str, mode: &str) -> Option<(&'static str, String, bool)>
     }
 }
 
+/// A `viaStep` case's answer, whose .json files the vector holds as text.
+fn parsed(want: &Value) -> Value {
+    let mut want = want.clone();
+    for (name, v) in want["files"].as_object_mut().unwrap() {
+        if name.ends_with(".json")
+            && let Some(j) = v.as_str().and_then(|t| serde_json::from_str(t).ok())
+        {
+            *v = j;
+        }
+    }
+    want
+}
+
 fn run(case: &Case, root: &Path, fl: Flavour, report: &mut Report) {
     let input = &case.input;
     let _ = fs::remove_dir_all(root);
     let p = Paths::new(root.to_str().unwrap());
     let data = Path::new(&p.data);
     make_state(data, input);
-    let via_step = input["viaStep"] == true;
-    let before = files(data, via_step);
 
     let now = instant(input["now"].as_str().unwrap());
     let env = Env {
@@ -203,23 +212,15 @@ fn run(case: &Case, root: &Path, fl: Flavour, report: &mut Report) {
     let mode = input["mode"].as_str().unwrap_or("");
     let got = call(&env, input["id"].as_str().unwrap(), mode);
 
-    let after = files(data, via_step);
-    if via_step {
-        if got.is_some() {
-            report.fail(case, fl, format!("left to the step, but answered {got:?}"));
-        } else if before != after {
-            report.fail(case, fl, "left to the step, but wrote");
-        } else {
-            report.pass();
-        }
+    let after = files(data);
+    // PowerShell threw for it; it gets a history here
+    if case.name == "file: a job with no history" {
+        assert_eq!(got, Some(("queued", String::new(), false)), "{}", case.name);
+        report.pass();
         return;
     }
     let Some((result, error, landed)) = got else {
-        report.fail(
-            case,
-            fl,
-            "left to the step, which the vector does not expect",
-        );
+        report.fail(case, fl, "not decided, which the vector does not expect");
         return;
     };
     let files: Map<String, Value> = {
@@ -234,6 +235,15 @@ fn run(case: &Case, root: &Path, fl: Flavour, report: &mut Report) {
         "files": files,
         "log": log_lines(&p),
     });
+    if case.input["viaStep"] == true {
+        let want = parsed(case.expect(fl));
+        if common::same(&want, &got) {
+            report.pass();
+        } else {
+            report.fail(case, fl, format!("want {want}, got {got}"));
+        }
+        return;
+    }
     report.check(case, fl, &got);
 }
 

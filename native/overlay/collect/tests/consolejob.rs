@@ -296,5 +296,5 @@ fn a_failed_when_write_is_left_to_the_step_and_logged() {
     assert_eq!(got, None, "the step answers");
     let log = fs::read_to_string(p.log_dir().join("overlay.log")).unwrap();
     assert!(log.contains("  console-job when #1: "), "{log}");
-    assert!(log.ends_with(" - left to the step\n"), "{log}");
+    assert!(log.ends_with(" - left as it is\n"), "{log}");
 }

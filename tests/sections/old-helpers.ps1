@@ -7,22 +7,14 @@
 
 $script:ChatqData = Join-Path $script:ChatRoot 'data'
 $script:ChatqQueueDir = Join-Path $script:ChatRoot 'data\queue'
-$script:ChatqLogDir = Join-Path $script:ChatRoot 'data\logs'
 $script:ChatqConfigPath = Join-Path $script:ChatRoot 'data\config.json'
-$script:ChatqStatePath = Join-Path $script:ChatRoot 'data\state.json'
 $script:ChatqLockPath = Join-Path $script:ChatRoot 'data\watcher.lock'
-$script:ChatqBoardPath = Join-Path $script:ChatRoot 'data\queue.md'
-$script:ChatqSeqLockPath = Join-Path $script:ChatRoot 'data\job-numbers.lock'
 $script:ChatqRestartPath = Join-Path $script:ChatRoot 'data\restart'
-$script:ChatqHeldTitlesPath = Join-Path $script:ChatRoot 'data\held-titles.json'
 $script:ChatqReplyPath = Join-Path $script:ChatRoot 'data\replies.json'
 $script:ChatArchiveDir = Join-Path $script:ChatRoot 'data\archive'
-$script:ChatHostWorkDir = Join-Path $script:ChatRoot 'data\host-work'
-$script:ChatOverlayPath = Join-Path $script:ChatRoot 'data\overlay.json'
 $script:ChatOverlayStatePath = Join-Path $script:ChatRoot 'data\overlay-state.json'
 $script:ChatOverlayLockPath = Join-Path $script:ChatRoot 'data\overlay.lock'
 $script:ChatOverlayCmdPath = Join-Path $script:ChatRoot 'data\overlay-cmd'
-$script:ChatReloadPath = Join-Path $script:ChatRoot 'data\reload-request'
 # the engine made data/ as it went; a test writes there first
 $null = New-Item -ItemType Directory -Path $script:ChatqData -Force
 $script:ChatqReplyPage = 'https://phal40lax78.github.io/cyberdeck-mk5/reply.html'
@@ -64,34 +56,6 @@ function Get-ChatqJobs {
 }
 
 # src/queue.ps1
-function Find-ChatqJob {
-    # by the #n shown in lists, or by (a prefix of) the id. A job queued for
-    # the same chat in the same second is that id with -2 after it, so a
-    # whole id is only ever that job: once it is gone, a prefix match would
-    # hand back its sibling, and a skip or a recheck would act on the wrong
-    # job. -Exact is for callers that hold a stored id; a ref shaped like a
-    # whole id (20260927-101500-ab12, -2 after it or not) is taken exactly
-    # too. Prefixes are for what a user types.
-    param([string]$Ref, [object[]]$Jobs, [switch]$Exact)
-    if (-not $Jobs) { $Jobs = @(Get-ChatqJobs) }
-    $r = $Ref.Trim().TrimStart('#')
-    if (-not $r) { return $null }
-    # a number is reused once nothing is open (New-ChatqSeq): the open job
-    # holding it wins over a done one, then the newest
-    if (-not $Exact -and $r -match '^\d+$') {
-        return @($Jobs | Where-Object { [int]$_.seq -eq [int]$r } |
-            Sort-Object @{ Expression = { $_.state -in 'queued', 'running', 'needs-input', 'failed' }; Descending = $true }, @{ Expression = { [string]$_.id }; Descending = $true }) | Select-Object -First 1
-    }
-    # not $exact: names ignore case, and -Exact is a switch
-    $whole = @($Jobs | Where-Object { [string]$_.id -eq $r })
-    if ($whole.Count -eq 1) { return $whole[0] }
-    if ($Exact -or $r -match '^\d{8}-\d{6}-[0-9A-Za-z]{4}(-\d+)?$') { return $null }
-    $hit = @($Jobs | Where-Object { $_.id -like "$r*" })
-    if ($hit.Count -eq 1) { return $hit[0] }
-    return $null
-}
-
-# src/queue.ps1
 function Read-ChatqPrompt {
     # the file as it is now - edits made after queueing count
     param($Job)
@@ -101,23 +65,6 @@ function Read-ChatqPrompt {
     if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { return $null }
     $t = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
     return (Remove-ChatqPromptHeader $t)
-}
-
-# src/queue.ps1
-function Save-ChatqJob {
-    # -Existing: only over its file, never making it again - for a copy
-    # read before seconds of checks, whose job may have been removed
-    # meanwhile. Returns whether it saved, then only.
-    param($Job, [switch]$Existing)
-    $path = Get-ChatqJobPath $Job
-    if ($Existing) { return (Update-ChatqText $path ($Job | ConvertTo-Json -Depth 8)) }
-    Save-ChatqJson $path $Job
-}
-
-# src/queue.ps1
-function Get-ChatqStamp {
-    # UTC round-trip, so the strings sort in time order as they are
-    (Get-Date).ToUniversalTime().ToString('o')
 }
 
 # src/live-chats.ps1
@@ -139,22 +86,6 @@ function Get-ChatqConfig {
 }
 
 # src/queue.ps1
-function Get-ChatqAutoContinue {
-    # 'on', 'ask' or 'off'. Only the word "on" is on: true, as the spec
-    # once wrote the switch, reads as ask with anything else - missing or
-    # unknown - so nothing written before the automatic mode existed turns
-    # it on. $false and "false" are off. -Cfg: config.json already read.
-    param($Cfg)
-    if ($null -eq $Cfg) { $Cfg = Get-ChatqConfig }
-    $v = Get-ChatField $Cfg 'autoContinue'
-    if ($v -is [bool]) { if ($v) { return 'ask' } else { return 'off' } }
-    $w = ([string]$v).Trim().ToLowerInvariant()
-    if ($w -in 'off', 'false') { return 'off' }
-    if ($w -eq 'on') { return 'on' }
-    return 'ask'
-}
-
-# src/queue.ps1
 function Read-ChatqJson {
     param([string]$Path)
     for ($try = 1; $try -le 3; $try++) {
@@ -165,38 +96,6 @@ function Read-ChatqJson {
         catch { Start-Sleep -Milliseconds 100 }
     }
     return $null
-}
-
-# src/overlay-data.ps1
-function Read-ChatOverlayState {
-    # where the panel sits and how it was left - written by the panel, and by
-    # cyberdeck while it is not running. closedSignIn: closed by hand
-    # during that sign-in (Set-ChatOverlayClosed). skin: the native panel's
-    # Skin menu pick (App::skin_verb), kept through a save made here; no
-    # key where none was picked. disguise, disguiseAt: its Panel view, on
-    # or off (App::disguise), and since when, kept the same way, no key
-    # where the panel wrote none. locked is the WPF panel's (the native panel
-    # has no lock and drops it). unmask, unmaskAt: the earlier 0.11.11 build's
-    # disguise, kept for the native panel to read as the pack picked
-    # (app.read_place) - else a save here would lose the pack under it.
-    $s = Read-ChatqJson $script:ChatOverlayStatePath
-    $p = { param($n, $d) if ($s -and $s.PSObject.Properties[$n] -and $null -ne $s.$n) { $s.$n } else { $d } }
-    $o = [pscustomobject]@{ x = & $p 'x' $null; y = & $p 'y' $null; locked = [bool](& $p 'locked' $true); hidden = [bool](& $p 'hidden' $false)
-        collapsed = [bool](& $p 'collapsed' $false); closedSignIn = & $p 'closedSignIn' $null }
-    $skin = & $p 'skin' $null
-    if ($skin) { Set-ChatqProp $o 'skin' ([string]$skin) }
-    $disguise = & $p 'disguise' $null
-    if ($null -ne $disguise) {
-        Set-ChatqProp $o 'disguise' ([bool]$disguise)
-        $at = & $p 'disguiseAt' $null
-        if ($null -ne $at) { Set-ChatqProp $o 'disguiseAt' ([int64]$at) }
-    }
-    $unmask = & $p 'unmask' $null
-    if ($unmask) {
-        Set-ChatqProp $o 'unmask' ([string]$unmask)
-        Set-ChatqProp $o 'unmaskAt' ([int64](& $p 'unmaskAt' 0))
-    }
-    $o
 }
 
 # src/watcher.ps1
@@ -224,41 +123,6 @@ function ConvertTo-ChatqDate {
             [System.Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime()
     }
     catch { return $null }
-}
-
-# src/queue.ps1
-function Get-ChatqAttachments {
-    # in the order they were added: a copy is created when it is made, whatever
-    # time its original says
-    param($Job)
-    $d = Get-ChatqAttachDir $Job
-    if (-not (Test-Path -LiteralPath $d)) { return @() }
-    return @(Get-ChildItem -LiteralPath $d -File -EA SilentlyContinue | Sort-Object CreationTimeUtc, Name)
-}
-
-# src/queue.ps1
-function Set-ChatqHeldTitleMark {
-    # -Title $null drops the chat's mark. Only the newest 200 are kept: a
-    # chat held that long ago and never titled since is one nobody runs.
-    # Best effort - a lost mark puts back only the prompt's first line.
-    param([string]$SessionId, [string]$Title)
-    if (-not $SessionId) { return }
-    try {
-        $o = Read-ChatqJson $script:ChatqHeldTitlesPath
-        $map = [ordered]@{}
-        if ($o) { foreach ($p in $o.PSObject.Properties) { if ($p.Value -and $p.Value.title) { $map[$p.Name] = $p.Value } } }
-        if (-not $Title) {
-            if (-not $map.Contains($SessionId)) { return }
-            $map.Remove($SessionId)
-        }
-        else { $map[$SessionId] = [ordered]@{ title = $Title; at = (Get-ChatqStamp) } }
-        $keep = [ordered]@{}
-        foreach ($k in @($map.Keys | Sort-Object { [string]$map[$_].at } -Descending | Select-Object -First 200)) { $keep[$k] = $map[$k] }
-        if (-not $keep.Count) { Remove-Item -LiteralPath $script:ChatqHeldTitlesPath -Force -EA SilentlyContinue; return }
-        New-ChatqDir $script:ChatqData
-        Save-ChatqJson $script:ChatqHeldTitlesPath $keep
-    }
-    catch {}
 }
 
 # src/phone.ps1
@@ -359,29 +223,6 @@ function Get-ChatqJobPath {
 }
 
 # src/queue.ps1
-function Update-ChatqText {
-    # Save-ChatqText over a file that must still be there: File.Replace
-    # alone, never the Move, so a file deleted meanwhile stays deleted -
-    # $false then, and the copy aside dropped. A reader holding it open is
-    # waited out, as there.
-    param([string]$Path, [string]$Text)
-    $tmp = "$Path.tmp"
-    $enc = New-Object System.Text.UTF8Encoding $false
-    for ($try = 1; $try -le 5; $try++) {
-        try {
-            [System.IO.File]::WriteAllText($tmp, $Text, $enc)
-            [System.IO.File]::Replace($tmp, $Path, [NullString]::Value)
-            return $true
-        }
-        catch {
-            if (-not (Test-Path -LiteralPath $Path)) { Remove-Item -LiteralPath $tmp -Force -EA SilentlyContinue; return $false }
-            if ($try -eq 5) { throw }
-            Start-Sleep -Milliseconds (100 * $try)
-        }
-    }
-}
-
-# src/queue.ps1
 function Save-ChatqJson {
     param([string]$Path, $Object, [switch]$Private)
     Save-ChatqText $Path ($Object | ConvertTo-Json -Depth 8) -Private:$Private
@@ -393,12 +234,6 @@ function Set-ChatqProp {
     param($Object, [string]$Name, $Value)
     if ($Object.PSObject.Properties[$Name]) { $Object.$Name = $Value }
     else { $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
-}
-
-# src/queue.ps1
-function Get-ChatqAttachDir {
-    param($Job)
-    Join-Path $script:ChatqQueueDir $Job.id
 }
 
 # src/queue.ps1

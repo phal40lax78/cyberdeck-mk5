@@ -683,8 +683,11 @@ fn an_open_is_the_links_own_and_one_at_a_time() {
     let line = format!(" opened s:{SID} 0 none\n");
     assert!(wait_until(s(3), || cmd().ends_with(&line)), "{:?}", cmd());
     assert_eq!(cmd().lines().count(), 1);
-    // over: another may begin
-    assert!(wait_until(s(2), || tap(&fake, 3, act.clone())["ok"] == true));
+    // over: another may begin, a moment after the line. A number of its own
+    // each try: [tap] answers with the first ack to one.
+    let mut tries = 3..;
+    let mut again = || tap(&fake, tries.next().unwrap(), act.clone());
+    assert!(wait_until(s(2), || again()["ok"] == true));
     link.finish();
 }
 

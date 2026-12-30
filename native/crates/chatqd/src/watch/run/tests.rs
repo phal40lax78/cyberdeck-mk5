@@ -14,6 +14,8 @@ use crate::watch::runio::RunWorld;
 use crate::watch::{Args, Ctx};
 use chatq_core::culture::Culture;
 use chatq_core::gates::{BlockedLane, UsageSoon};
+#[cfg(windows)]
+use chatq_core::hooklive::Tool;
 use chatq_core::jobs::{self, Written};
 use chatq_core::journal::{self, Disk};
 use chatq_core::lane::{Gate, Verdict};
@@ -697,11 +699,8 @@ fn a_started_alert_names_the_runs_own_mode_when_the_init_names_none() {
 /// agy's init, one step and result, the way a first run of a new chat says
 /// them: no `--conversation` was given, so the id is only in these lines.
 const AGY_ID: &str = "6f708192-6666-4f66-8f66-ffffffffff06";
-#[cfg(windows)]
 const AGY_INIT: &str = r#"{"event":"init","conversation_id":"6f708192-6666-4f66-8f66-ffffffffff06","init":{"cwd":"C:\\proj","tools":[]}}"#;
-#[cfg(windows)]
 const AGY_STEP: &str = r#"{"event":"step_update","step_update":{"conversation_id":"6f708192-6666-4f66-8f66-ffffffffff06","step_index":1,"state":"DONE","step_type":"agent_response","text_delta":"ok"}}"#;
-#[cfg(windows)]
 const AGY_DONE: &str = r#"{"event":"result","result":{"conversation_id":"6f708192-6666-4f66-8f66-ffffffffff06","status":"SUCCESS","response":"ok","duration_seconds":1.0,"num_turns":1}}"#;
 
 /// A queued new Antigravity chat: no id, no transcript - agy makes both.
@@ -714,8 +713,6 @@ fn queue_agy_new(c: &Ctx) {
     });
 }
 
-// agy's runs are refused off Windows (chatq-core's runlaunch)
-#[cfg(windows)]
 #[test]
 fn a_new_antigravity_run_has_no_conversation_and_the_job_takes_the_id_agy_makes() {
     let c = ctx("agy-new");
@@ -797,7 +794,6 @@ fn the_antigravity_chat_is_kept_once_and_a_second_look_changes_nothing() {
 /// The init line is what keeps the chat: a run cut after it (no finish yet)
 /// has the id on the job file, so its retry resumes the chat and does not
 /// make a second one.
-#[cfg(windows)]
 #[test]
 fn the_init_line_keeps_the_antigravity_chat_before_the_run_ends() {
     let c = ctx("agy-init-keep");
@@ -1586,6 +1582,12 @@ fn a_prompt_for_a_chat_at_work_goes_into_it() {
     assert_eq!(j["liveOff"], Value::Null);
     let why = j["history"][0]["why"].as_str().unwrap();
     assert_eq!(why, "attempt 1 - sent into the open chat");
+    assert!(
+        (h.seen.sent.iter()).any(|(_, a, _)| a.event == "done"
+            && a.text.contains("Claude may not take an approval from it")),
+        "{:?}",
+        h.seen.sent
+    );
     let seen_in = fs::read(Path::new(&c.args.root).join("fake/rec/stdin.bin")).unwrap();
     assert_eq!(seen_in, b"do it");
 }
@@ -1634,6 +1636,239 @@ fn a_prompt_that_may_have_got_in_is_never_sent_again() {
         let j = job_file(&c);
         assert_eq!(j["state"], state, "{j}");
         assert_eq!(j["result"]["reason"], "look there");
+    }
+}
+
+/// What says that a CLI has the chat open, while it is kept.
+#[cfg(windows)]
+struct ChatOpen {
+    _file: Option<fs::File>,
+}
+
+/// `j1` as a prompt for an open chat of `tool`'s, at work or idle, with
+/// `live.chatsIn` as given.
+#[cfg(windows)]
+fn queue_for_hook_chat(c: &Ctx, tool: Tool, work: bool, on: &Value) -> ChatOpen {
+    use std::os::windows::fs::OpenOptionsExt;
+    queue_job(c, "do it");
+    let root = Path::new(&c.args.root);
+    let made = |p: PathBuf| {
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        p
+    };
+    let now = Utc::now().to_rfc3339();
+    let (chat, last) = match tool {
+        Tool::Antigravity => (
+            made(root.join(format!(
+                "antigravity-cli/brain/{AGY_ID}/.system_generated/logs/transcript.jsonl"
+            ))),
+            if work {
+                json!({"type": "GENERIC", "status": "RUNNING"})
+            } else {
+                json!({"type": "PLANNER_RESPONSE", "status": "DONE", "content": "done"})
+            },
+        ),
+        Tool::Codex => (
+            made(root.join(format!("codex/sessions/2026/rollout-{AGY_ID}.jsonl"))),
+            json!({"timestamp": now, "type": "event_msg", "payload": {
+                "type": if work { "task_started" } else { "task_complete" }, "turn_id": "t"}}),
+        ),
+        Tool::Copilot => (
+            made(root.join(format!("copilot/session-state/{AGY_ID}/events.jsonl"))),
+            json!({"type": if work { "user.message" } else { "assistant.idle" }, "data": {}}),
+        ),
+    };
+    fs::write(&chat, format!("{last}\n")).unwrap();
+    fs::write(c.p.config(), json!({"live": {"chatsIn": on}}).to_string()).unwrap();
+    edit_job(c, |j| {
+        j["kind"] = json!("resume");
+        j["provider"] = json!(tool.word());
+        j["sessionId"] = json!(AGY_ID);
+        j["path"] = json!(chat.to_string_lossy());
+    });
+    let mut how = fs::OpenOptions::new();
+    how.write(true).create(true);
+    let file = match tool {
+        Tool::Antigravity => {
+            let lock = made(root.join(format!("antigravity-cli/presence/{AGY_ID}.lock")));
+            how.truncate(true).share_mode(0).open(lock)
+        }
+        // as Codex holds its rollout: read by all, written by itself
+        Tool::Codex => how.truncate(false).share_mode(1).open(&chat),
+        Tool::Copilot => return ChatOpen { _file: None },
+    };
+    ChatOpen {
+        _file: Some(file.unwrap()),
+    }
+}
+
+/// The two whose hold a test can play; Copilot CLI's is a process of its
+/// name, which chatq-core's `runpre` and the live check have.
+#[cfg(windows)]
+const HELD: [Tool; 2] = [Tool::Antigravity, Tool::Codex];
+
+#[cfg(windows)]
+#[test]
+fn a_prompt_for_another_clis_chat_at_work_goes_into_it() {
+    // the stand-in reads a backslash as an escape
+    let init = AGY_INIT.replace('\\', "\\\\");
+    let codex = [
+        r#"{"type":"thread.started","thread_id":"x"}"#,
+        r#"{"type":"turn.started"}"#,
+        r#"{"type":"turn.completed"}"#,
+    ];
+    for tool in HELD {
+        let c = ctx(&format!("hook-live-ok-{}", tool.word()));
+        // on until the user says otherwise
+        let _open = queue_for_hook_chat(&c, tool, true, &Value::Null);
+        let mut h = StubHost::new(&c);
+        let lines = match tool {
+            Tool::Codex => codex,
+            _ => [init.as_str(), AGY_STEP, AGY_DONE],
+        };
+        let said: String = (lines.iter().map(|l| format!("out-text {l}\\n\n"))).collect();
+        let args = live_go(&c, &mut h, &format!("wait-stdin\n{said}exit 0\n"));
+        let offer = c.p.live_offer(tool.word(), AGY_ID);
+        let offer = offer.to_string_lossy().into_owned();
+        assert_eq!(
+            args[..5],
+            ["offer-run", "--tool", tool.word(), "--offer", &offer]
+        );
+        let j = job_file(&c);
+        assert_eq!(j["state"], "done", "{j} {:?}", h.seen.dlog);
+        let why = j["history"][0]["why"].as_str().unwrap();
+        assert_eq!(why, "attempt 1 - sent into the open chat");
+        assert!(
+            !(h.seen.sent.iter()).any(|(_, a, _)| a.text.contains("Claude")),
+            "{:?}",
+            h.seen.sent
+        );
+        let seen_in = fs::read(Path::new(&c.args.root).join("fake/rec/stdin.bin")).unwrap();
+        assert_eq!(seen_in, b"do it");
+    }
+}
+
+/// Idle, or with the CLI switched off, it is waited for as ever: Antigravity's
+/// job is put off, and Codex's is a run of codex's own.
+#[cfg(windows)]
+#[test]
+fn another_clis_chat_idle_or_switched_off_is_not_offered_a_prompt() {
+    for tool in HELD {
+        for (name, work, on) in [("idle", false, Value::Null), ("off", true, json!([]))] {
+            let c = ctx(&format!("hook-live-{name}-{}", tool.word()));
+            let _open = queue_for_hook_chat(&c, tool, work, &on);
+            let mut h = StubHost::new(&c);
+            let args = live_go(&c, &mut h, "exit 0\n");
+            assert_ne!(args.first().map(String::as_str), Some("offer-run"));
+            if tool == Tool::Antigravity {
+                assert!(args.is_empty(), "{name}: {args:?}");
+                let j = job_file(&c);
+                assert_eq!(j["state"], "queued", "{name}: {j}");
+                assert!(j["deferUntil"].is_string(), "{name}: {j}");
+            }
+        }
+    }
+}
+
+/// An agy open in a terminal has a server of its own, which takes a prompt as
+/// it works and at rest. A stand-in for it holds the chat's lock.
+#[cfg(any(windows, target_os = "macos"))]
+#[test]
+fn a_prompt_for_an_antigravity_chat_in_a_terminal_goes_by_its_server() {
+    let init = AGY_INIT.replace('\\', "\\\\");
+    for (name, work, kind, goes) in [
+        ("work", true, "resume", true),
+        ("idle", false, "resume", true),
+        ("idle-continue", false, "continue", true),
+        // it goes on by itself
+        ("work-continue", true, "continue", false),
+    ] {
+        let c = ctx(&format!("agy-terminal-{name}"));
+        queue_job(&c, "do it");
+        let home = Path::new(&c.args.root).join("antigravity-cli");
+        let chat = home.join(format!(
+            "brain/{AGY_ID}/.system_generated/logs/transcript.jsonl"
+        ));
+        let lock = home.join(format!("presence/{AGY_ID}.lock"));
+        for f in [&chat, &lock, &home.join("daemon/x")] {
+            fs::create_dir_all(f.parent().unwrap()).unwrap();
+        }
+        let last = if work {
+            json!({"type": "GENERIC", "status": "RUNNING"})
+        } else {
+            json!({"type": "PLANNER_RESPONSE", "status": "DONE", "content": "done"})
+        };
+        fs::write(&chat, format!("{last}\n")).unwrap();
+        edit_job(&c, |j| {
+            j["kind"] = json!(kind);
+            j["provider"] = json!("antigravity");
+            j["sessionId"] = json!(AGY_ID);
+            j["path"] = json!(chat.to_string_lossy());
+        });
+        let mut how = fs::OpenOptions::new();
+        how.write(true).create(true).truncate(true);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut how, 0);
+        let (exe, args): (_, &[&str]) = if cfg!(windows) {
+            ("ping", &["-n", "60", "127.0.0.1"])
+        } else {
+            ("sleep", &["60"])
+        };
+        let mut agy = std::process::Command::new(exe)
+            .args(args)
+            .stdin(how.open(&lock).unwrap())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let server = json!({"subclientType": "cli", "pid": agy.id(), "httpPort": 4321,
+            "csrfToken": "never-shown"});
+        fs::write(home.join("daemon/cli_4321.json"), server.to_string()).unwrap();
+
+        let mut h = StubHost::new(&c);
+        let said: String = [init.as_str(), AGY_STEP, AGY_DONE]
+            .map(|l| format!("out-text {l}\\n\n"))
+            .concat();
+        let args = live_go(&c, &mut h, &format!("wait-stdin\n{said}exit 0\n"));
+        let _ = agy.kill();
+        let _ = agy.wait();
+        let j = job_file(&c);
+        if !goes {
+            assert!(args.is_empty(), "{name}: {args:?}");
+            assert_eq!(j["state"], "queued", "{name}: {j}");
+            continue;
+        }
+        let store = home.to_string_lossy().into_owned();
+        assert_eq!(args[..3], ["hub-run", "--root", &c.args.root], "{name}");
+        assert_eq!(args[3], "--home");
+        assert_eq!(Path::new(&args[4]), Path::new(&store));
+        assert_eq!(args[5..], ["--port", "4321", "--id", AGY_ID]);
+        assert_eq!(j["state"], "done", "{name}: {j} {:?}", h.seen.dlog);
+        let seen_in = fs::read(Path::new(&c.args.root).join("fake/rec/stdin.bin")).unwrap();
+        assert_eq!(seen_in == b"do it", kind == "resume", "{name}");
+        assert!(!seen_in.is_empty(), "{name}");
+    }
+}
+
+/// One try: then it is waited for. An offer left by a killed run goes with
+/// the run.
+#[cfg(windows)]
+#[test]
+fn a_prompt_another_clis_chat_did_not_take_waits_for_it() {
+    for tool in HELD {
+        let c = ctx(&format!("hook-live-not-sent-{}", tool.word()));
+        let _open = queue_for_hook_chat(&c, tool, true, &Value::Null);
+        let offer = c.p.live_offer(tool.word(), AGY_ID);
+        fs::create_dir_all(offer.parent().unwrap()).unwrap();
+        fs::write(&offer, "{}").unwrap();
+        let mut h = StubHost::new(&c);
+        let script = "wait-stdin\nerr-text its turn ended first\\n\nexit 80\n";
+        live_go(&c, &mut h, script);
+        assert!(!offer.exists());
+        let j = job_file(&c);
+        assert_eq!((&j["state"], &j["attempts"]), (&json!("queued"), &json!(0)));
+        assert_eq!(j["liveOff"], true, "{j}");
+        let args = live_go(&c, &mut h, "exit 0\n");
+        assert_ne!(args.first().map(String::as_str), Some("offer-run"));
     }
 }
 

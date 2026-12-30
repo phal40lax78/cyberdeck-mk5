@@ -25,9 +25,13 @@ $psEnv = @{ GIT_AUTHOR_NAME = 'sync'; GIT_AUTHOR_EMAIL = 'sync@example.invalid';
 foreach ($psK in $psEnv.Keys) { Set-Item "Env:$psK" $psEnv[$psK] }
 $psPwsh = if ($PSVersionTable.PSEdition -eq 'Core') { (Get-Process -Id $PID).Path } else { 'pwsh' }
 $psSync = Join-Path (Join-Path $root 'tools') 'sync-public.ps1'
+# each run says its process id first: the ref it works on is named by it,
+# and another suite run in this tree has one of its own at the same time
+# (no double quotes in it: Windows PowerShell drops them from an argument)
+$psRun = "'pid ' + `$PID; & '$($psSync -replace "'", "''")' -Url '$($psBare -replace "'", "''")'"
 try {
-    try { $psSaid = @(& $psPwsh -NoProfile -File $psSync -Url $psBare | ForEach-Object { "$_" }) } catch { $psSaid = @("threw: $_") }
-    try { $psAgain = @(& $psPwsh -NoProfile -File $psSync -Url $psBare | ForEach-Object { "$_" }) } catch { $psAgain = @("threw: $_") }
+    try { $psSaid = @(& $psPwsh -NoProfile -Command $psRun | ForEach-Object { "$_" }) } catch { $psSaid = @("threw: $_") }
+    try { $psAgain = @(& $psPwsh -NoProfile -Command $psRun | ForEach-Object { "$_" }) } catch { $psAgain = @("threw: $_") }
 } finally { foreach ($psK in $psEnv.Keys) { Remove-Item "Env:$psK" -EA SilentlyContinue } }
 & git clone -q $psBare $psPub
 $psHead = @(& git -C $root ls-tree -r --name-only HEAD)
@@ -66,9 +70,10 @@ $psDead = @(foreach ($psMd in @($psGot | Where-Object { $_ -like '*.md' })) {
     })
 Check 'no link in the public repo''s .md files names a file that stayed private' (-not $psDead.Count -and $psGot -contains 'README.md') "dead $($psDead -join ', ')"
 $psSubject = @(& git -C $psPub log --format=%s)
-$psLeft = @(& git -C $root for-each-ref --format='%(refname)' refs/sync-public/)
+$psPids = @(@($psSaid) + @($psAgain) | ForEach-Object { if ($_ -match '^pid (\d+)$') { $Matches[1] } })
+$psLeft = @(foreach ($psId in $psPids) { & git -C $root for-each-ref --format='%(refname)' "refs/sync-public/$psId" })
 Check 'one commit on the seed, a second run pushes nothing, and its ref is gone' (
-    $psSubject.Count -eq 2 -and $psSubject[1] -eq 'seed' -and ($psAgain -join ' ') -match 'already current' -and -not $psLeft.Count) "subjects $($psSubject -join ' | ') / again $($psAgain -join ' / ') / left $($psLeft -join ', ')"
+    $psSubject.Count -eq 2 -and $psSubject[1] -eq 'seed' -and ($psAgain -join ' ') -match 'already current' -and $psPids.Count -eq 2 -and -not $psLeft.Count) "subjects $($psSubject -join ' | ') / again $($psAgain -join ' / ') / left $($psLeft -join ', ')"
 
 # -Candidate: the same public files to the test repo's main (here a bare repo
 # of the sandbox's own), no release; -NativeTree says the tree hash native/

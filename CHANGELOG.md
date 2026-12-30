@@ -1,14 +1,14 @@
 # Changelog
 
-## 1.6.49 — one engine in Rust, on Windows and a Mac, and deletes that go to the Recycle Bin
+## 1.6.50 — queued prompts go into open Antigravity, Codex and Copilot CLI chats
 
-**The PowerShell engine is gone**: the commands now need `chatq-cli`, so
-open a new terminal and reload every VS Code window after the update. A deleted
-chat of any AI goes to the Recycle Bin (the Trash on a Mac) and leaves that
-AI's history; none is deleted for good. A Mac runs the watcher and the overlay
-too, not yet tried by hand on one. A prompt for a Claude chat at work goes into
-it at once, a question Claude asks can be answered from the chat's card, the
-default character is Sparky, and the desk device has new firmware.
+**A queued prompt no longer waits for the chat to be closed.** It goes into an
+open Antigravity, Codex or Copilot CLI chat, as it does into a Claude one, and
+the chat does it in its own window. chatq adds a hook to each program's own
+hooks file for this: in Codex, type `/hooks` once and trust chatq's, and open
+chats from before the update again. `chatq -LiveIn none` turns it off. A run
+also ends when its watcher is killed, and queued prompts run in Antigravity
+chats on a Mac. The Mac parts are not yet tried by hand on one.
 
 ## 1.6.46 — A new GitHub home, cyberdeck-mk5
 

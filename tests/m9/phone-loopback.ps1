@@ -48,6 +48,8 @@ New-Item -ItemType File -Force (Join-Path $Root $marker) | Out-Null
 # the sandbox root: the loader and src/ beside data/, as an install has them
 Copy-Item -LiteralPath (Join-Path $Repo 'Chat-Session-Agent-Mk5.ps1') $Root
 Copy-Item -LiteralPath (Join-Path $Repo 'src') (Join-Path $Root 'src') -Recurse
+. (Join-Path $Repo 'tests\live\rig-exe.ps1')
+Copy-RigExe -Repo $Repo -Tool $Root
 $drive = Join-Path $Data 'drive'
 $fake = Join-Path $Data 'fake'
 $textDir = Join-Path $Data 'drive-text'

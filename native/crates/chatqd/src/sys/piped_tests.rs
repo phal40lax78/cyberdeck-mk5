@@ -30,9 +30,11 @@ fn start(exe: &str, args: &[&str], dir: &Path, env: Option<&[String]>) -> Piped 
 }
 
 /// chatqd's own environment as a block, then `extra`: what a test hands a
-/// child that needs the system's variables as well as its own.
+/// child that needs the system's variables as well as its own. Nothing the
+/// probe's test sets for its fakes meanwhile: one would record over theirs.
 fn own_env(extra: &[(&str, &Path)]) -> Vec<String> {
     std::env::vars()
+        .filter(|(k, _)| !k.starts_with("FAKE_"))
         .map(|(k, v)| format!("{k}={v}"))
         .chain(extra.iter().map(|(k, v)| format!("{k}={}", v.display())))
         .collect()
@@ -446,7 +448,7 @@ mod win {
             fake()
         );
         let rec = run_fake(&r, |env| {
-            spawn_piped_line(&line, r.to_str().unwrap(), Some(env)).unwrap()
+            spawn_piped_line(&line, r.to_str().unwrap(), Some(env), None).unwrap()
         });
         assert_eq!(recorded_line(&rec), line);
     }
@@ -477,7 +479,7 @@ mod win {
     fn a_line_with_a_nul_is_refused_before_a_process_starts() {
         let r = root("nul-line");
         let line = format!("\"{}\" a\0b", fake());
-        let e = spawn_piped_line(&line, r.to_str().unwrap(), None)
+        let e = spawn_piped_line(&line, r.to_str().unwrap(), None, None)
             .err()
             .unwrap();
         assert_eq!(e.kind(), std::io::ErrorKind::InvalidInput);
@@ -494,7 +496,7 @@ mod win {
             "SystemRoot=".to_string() + &std::env::var("SystemRoot").unwrap(),
         ];
         let line = format!("\"{}\"", fake());
-        let mut p = spawn_piped_line(&line, r.to_str().unwrap(), Some(&block)).unwrap();
+        let mut p = spawn_piped_line(&line, r.to_str().unwrap(), Some(&block), None).unwrap();
         drop(p.stdin);
         assert_eq!(text(p.stdout), "");
         assert_eq!(p.child.wait(WAIT), Some(0));
@@ -538,24 +540,105 @@ mod win {
         let script = r.join("script.txt");
         let env = own_env(&[("FAKE_SCRIPT", script.as_path())]);
         let line = format!("\"{}\"", fake());
-        let mut p = spawn_piped_line(&line, r.to_str().unwrap(), Some(&env)).unwrap();
-        let until = Instant::now() + WAIT;
-        let grandchild: u32 = loop {
-            if let Ok(t) = fs::read_to_string(r.join("pid.txt"))
-                && let Ok(pid) = t.trim().parse()
-            {
-                break pid;
-            }
-            assert!(Instant::now() < until, "the grandchild never started");
-            std::thread::sleep(Duration::from_millis(50));
-        };
+        let mut p = spawn_piped_line(&line, r.to_str().unwrap(), Some(&env), None).unwrap();
+        let grandchild = pid_in(&r.join("pid.txt"));
         assert!(alive(grandchild));
         kill_tree(p.child.pid());
         assert!(p.child.wait(WAIT).is_some(), "the child outlived the kill");
+        until_gone(grandchild);
+    }
+
+    /// The pid a started process writes, once it is there.
+    fn pid_in(file: &Path) -> u32 {
         let until = Instant::now() + WAIT;
-        while alive(grandchild) {
-            assert!(Instant::now() < until, "the grandchild outlived the kill");
+        loop {
+            if let Ok(t) = fs::read_to_string(file)
+                && let Ok(pid) = t.trim().parse()
+            {
+                return pid;
+            }
+            assert!(Instant::now() < until, "the pid was never written");
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    fn until_gone(grandchild: u32) {
+        let until = Instant::now() + WAIT;
+        while alive(grandchild) {
+            assert!(Instant::now() < until, "the grandchild outlived it");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// fake-cli in `tie`'s job, hanging, and the pid of what it started.
+    fn tied(name: &str, tie: &Tie) -> (Piped, u32) {
+        let r = root(name);
+        let script = r.join("script.txt");
+        fs::write(&script, "grandchild pid.txt\nhang\n").unwrap();
+        let env = own_env(&[("FAKE_SCRIPT", script.as_path())]);
+        let line = format!("\"{}\"", fake());
+        let p = spawn_piped_line(&line, r.to_str().unwrap(), Some(&env), Some(tie)).unwrap();
+        let grandchild = pid_in(&r.join("pid.txt"));
+        assert!(alive(grandchild));
+        (p, grandchild)
+    }
+
+    /// The handle closed is all the system does for a killed chatqd.
+    #[test]
+    fn a_tied_child_and_what_it_started_end_with_the_tie() {
+        let tie = Tie::new().unwrap();
+        let (mut p, grandchild) = tied("tie", &tie);
+        assert_eq!(p.child.wait(Duration::from_millis(300)), None);
+        drop(tie);
+        assert!(p.child.wait(WAIT).is_some(), "the child outlived the tie");
+        until_gone(grandchild);
+    }
+
+    #[test]
+    fn a_tie_let_go_ends_nothing() {
+        let tie = Tie::new().unwrap();
+        let (mut p, grandchild) = tied("tie-let-go", &tie);
+        tie.let_go().unwrap();
+        let ended = p.child.wait(Duration::from_secs(1));
+        let there = alive(grandchild);
+        kill_tree(p.child.pid());
+        assert_eq!(ended, None);
+        assert!(there, "the grandchild ended with a tie let go");
+    }
+
+    const LEAVER: &str = "CHATQ_TEST_LEAVER";
+
+    /// No check of its own: this test binary as the child of
+    /// [what_leaves_the_job_outlives_the_tie]. It launches a ping out of its
+    /// job, writes the ping's pid and stays.
+    #[test]
+    fn leaver() {
+        let Some(file) = std::env::var_os(LEAVER) else {
+            return;
+        };
+        let args = ["/d", "/c", "ping -n 60 127.0.0.1 >nul"].map(String::from);
+        let dir = Path::new(&file).parent().unwrap().to_str().unwrap();
+        let pid = launch(&comspec(), &args, dir, dir, true, &mut |_| {}).unwrap();
+        fs::write(&file, pid.to_string()).unwrap();
+        std::thread::sleep(Duration::from_secs(60));
+    }
+
+    /// As the supervisor of a `chatqd run start` made in a run does.
+    #[test]
+    fn what_leaves_the_job_outlives_the_tie() {
+        let r = std::path::absolute(root("tie-leaver")).unwrap();
+        let file = r.join("pid.txt");
+        let env = own_env(&[(LEAVER, file.as_path())]);
+        let me = std::env::current_exe().unwrap();
+        let line = format!("\"{}\" --exact sys::piped_tests::win::leaver", me.display());
+        let tie = Tie::new().unwrap();
+        let mut p = spawn_piped_line(&line, r.to_str().unwrap(), Some(&env), Some(&tie)).unwrap();
+        let left = pid_in(&file);
+        drop(tie);
+        let ended = p.child.wait(WAIT).is_some();
+        let there = alive(left);
+        kill_tree(left);
+        assert!(ended, "the child outlived the tie");
+        assert!(there, "what left the job ended with it");
     }
 }

@@ -21,6 +21,7 @@ use crate::board::prompt_stats;
 use crate::fsx::list_dir;
 use crate::gates::lane;
 use crate::handover::{self, Handed};
+use crate::hooklive::Tool;
 use crate::jobs::set_prop;
 use crate::json::{eq_str, get, ieq, to_ps_string, truthy};
 use crate::lane::Alert;
@@ -28,6 +29,7 @@ use crate::live::stop::{Judged, Old};
 use crate::live::tail::Chunk;
 use crate::live::transcript::slug_in;
 use crate::live::types::Entry;
+use crate::livesend::Way;
 use crate::paths::{Paths, join};
 use crate::permitrun::{self, PermitRun};
 use crate::prelive::{self, Act, LiveAction};
@@ -209,13 +211,24 @@ pub trait PreIo {
     fn live_into(&mut self, _job: &Value, _act: &LiveAction) -> Option<i32> {
         None
     }
-    /// The launch of that: `chatqd live-run` on the process `pid`.
+    /// The port of the server of the agy that has the chat open in a terminal
+    /// ([agy_server]), where the job's prompt can go in through it. Rust only,
+    /// as [PreIo::live_into].
+    fn agy_terminal(&mut self, _job: &Value) -> Option<u32> {
+        None
+    }
+    /// Whether an open chat of another CLI can be given the job's prompt
+    /// ([crate::hooklive]). Rust only, as [PreIo::live_into].
+    fn hook_live(&mut self, _job: &Value, _tool: Tool) -> bool {
+        false
+    }
+    /// The launch of any: `chatqd live-run`, `hub-run` or `offer-run`.
     fn live_launch(
         &mut self,
         _job: &Value,
         _prompt: &str,
         _files: &[String],
-        _pid: i32,
+        _way: Way,
     ) -> Result<Launch, String> {
         Err("no way into an open chat here".into())
     }
@@ -369,26 +382,30 @@ pub fn copilot_dir(job: &Value, home: &str) -> String {
     join(&join(home, "session-state"), &sid)
 }
 
-/// Whether a chat's folder holds an `inuse.<pid>.lock` of a process in
-/// `procs` named `copilot` or `node` (the CLI from npm). A killed CLI leaves
-/// its file, so the pid alone does not say.
+/// Whether a Copilot CLI has the chat of this folder open ([copilot_pid]).
 pub fn copilot_holder(dir: &str, procs: &[crate::live::types::Proc]) -> bool {
-    let Ok(read) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    read.flatten().any(|e| {
+    copilot_pid(dir, procs).is_some()
+}
+
+/// The pid of an `inuse.<pid>.lock` in a chat's folder whose process is in
+/// `procs` and named `copilot` or `node` (the CLI from npm). A killed CLI
+/// leaves its file, so the pid alone does not say.
+pub fn copilot_pid(dir: &str, procs: &[crate::live::types::Proc]) -> Option<u32> {
+    std::fs::read_dir(dir).ok()?.flatten().find_map(|e| {
         let name = e.file_name().to_string_lossy().into_owned();
         let pid = name
-            .strip_prefix("inuse.")
-            .and_then(|n| n.strip_suffix(".lock"))
-            .and_then(|n| n.parse::<u32>().ok());
-        pid.is_some_and(|pid| {
-            procs.iter().any(|p| {
+            .strip_prefix("inuse.")?
+            .strip_suffix(".lock")?
+            .parse::<u32>()
+            .ok()?;
+        procs
+            .iter()
+            .any(|p| {
                 p.pid == pid
                     && (p.name.eq_ignore_ascii_case("copilot")
                         || p.name.eq_ignore_ascii_case("node"))
             })
-        })
+            .then_some(pid)
     })
 }
 
@@ -448,13 +465,50 @@ pub fn agy_hub_file(
     home: &str,
     start_of: &dyn Fn(u32) -> Option<u64>,
 ) -> Option<(AgyHub, std::path::PathBuf)> {
+    server_file(home, "hub", &|_| true, start_of)
+}
+
+/// The language server that has a chat open, and its file: a sidebar chat's
+/// is its home's hub ([agy_hub_file]). One of agy in a terminal has a server
+/// of its own, in the same process, named in `<home>\daemon\cli_<port>.json`:
+/// it is the one whose process holds the chat's presence lock. `holders` are
+/// the processes that have a file open ([crate::fsx::holders]).
+pub fn agy_server(
+    store: &AgyStore,
+    holders: &dyn Fn(&Path) -> Vec<u32>,
+    start_of: &dyn Fn(u32) -> Option<u64>,
+) -> Option<(AgyHub, std::path::PathBuf)> {
+    if app_data_dir(store).is_some() {
+        return agy_hub_file(&store.home, start_of);
+    }
+    let lock = join(
+        &join(&store.home, "presence"),
+        &format!("{}.lock", store.id),
+    );
+    let held = holders(Path::new(&lock));
+    if held.is_empty() {
+        return None;
+    }
+    server_file(&store.home, "cli", &|pid| held.contains(&pid), start_of)
+}
+
+/// The newest `<home>\daemon\<kind>_*.json` of a live server of that kind
+/// whose pid `wanted` takes.
+fn server_file(
+    home: &str,
+    kind: &str,
+    wanted: &dyn Fn(u32) -> bool,
+    start_of: &dyn Fn(u32) -> Option<u64>,
+) -> Option<(AgyHub, std::path::PathBuf)> {
     const EPOCH: u64 = 11_644_473_600;
     let mut files: Vec<(u64, std::path::PathBuf)> = list_dir(Path::new(&join(home, "daemon")))
         .ok()?
         .into_iter()
         .filter(|e| {
             let n = e.file_name().to_string_lossy().to_ascii_lowercase();
-            n.starts_with("hub_") && n.ends_with(".json") && e.path().is_file()
+            n.strip_prefix(kind).is_some_and(|n| n.starts_with('_'))
+                && n.ends_with(".json")
+                && e.path().is_file()
         })
         .filter_map(|e| {
             let m = e.metadata().ok()?.modified().ok()?;
@@ -471,15 +525,15 @@ pub fn agy_hub_file(
         let Ok(f) = serde_json::from_str::<HubFile>(text.trim_start_matches('\u{feff}')) else {
             continue;
         };
-        let is_hub =
-            matches!(&f.subclient_type, Some(Value::String(s)) if s.eq_ignore_ascii_case("hub"));
+        let is_kind =
+            matches!(&f.subclient_type, Some(Value::String(s)) if s.eq_ignore_ascii_case(kind));
         let (Some(pid), Some(port)) = (
             f.pid.as_ref().and_then(int_field),
             f.http_port.as_ref().and_then(int_field),
         ) else {
             continue;
         };
-        if !is_hub || port <= 0 || pid < 0 {
+        if !is_kind || port <= 0 || pid < 0 || !wanted(pid as u32) {
             continue;
         }
         match start_of(pid as u32) {
@@ -582,8 +636,8 @@ struct Pend {
     fresh: bool,
     act: LiveAction,
     was_live: bool,
-    /// [PreIo::live_into]
-    into: Option<i32>,
+    /// [PreIo::live_into], [PreIo::agy_terminal], [PreIo::hook_live]
+    into: Option<Way>,
     judge: Option<Judged>,
     prompt: String,
     files: Vec<String>,
@@ -749,8 +803,8 @@ fn start(
         return Ok(None);
     }
     let mut act = io.live_action(&job, &live, now);
-    let into = if act.action == Act::Defer || act.beside {
-        io.live_into(&job, &act)
+    let mut into = if act.action == Act::Defer || act.beside {
+        io.live_into(&job, &act).map(Way::Claude)
     } else {
         None
     };
@@ -790,7 +844,17 @@ fn start(
     if ieq(&text(&job, "provider"), "antigravity") && !fresh && !hub {
         let home = io.agy_home();
         let lock = agy_lock_path(&job, &home);
-        match io.agy_presence(&lock) {
+        let presence = io.agy_presence(&lock);
+        if presence == Presence::Held {
+            into = match io.agy_terminal(&job) {
+                Some(port) => Some(Way::Server(port)),
+                None => io
+                    .hook_live(&job, Tool::Antigravity)
+                    .then_some(Way::Hook(Tool::Antigravity)),
+            };
+        }
+        match presence {
+            Presence::Held if into.is_some() => {}
             Presence::Held => {
                 let why = Cli::Antigravity.held_why();
                 let already = eq_str(get(Some(&job), "deferWhy"), why);
@@ -824,7 +888,10 @@ fn start(
     // folder, and refuses a second process: the job waits, nothing written.
     if ieq(&text(&job, "provider"), "copilotcli") && !fresh {
         let home = io.copilot_home();
-        if io.copilot_held(&copilot_dir(&job, &home)) {
+        let held = io.copilot_held(&copilot_dir(&job, &home));
+        if held && io.hook_live(&job, Tool::Copilot) {
+            into = Some(Way::Hook(Tool::Copilot));
+        } else if held {
             let why = Cli::CopilotCli.held_why();
             let already = eq_str(get(Some(&job), "deferWhy"), why);
             let wait = Wait {
@@ -844,6 +911,12 @@ fn start(
             }
             return Ok(None);
         }
+    }
+    // A Codex chat at work, in the sidebar or a terminal. One that takes
+    // nothing goes as it did: the sidebar queues it behind the turn, and a
+    // terminal's is tried again later.
+    if ieq(&text(&job, "provider"), "codex") && !fresh && io.hook_live(&job, Tool::Codex) {
+        into = Some(Way::Hook(Tool::Codex));
     }
     let was_live = matches!(act.action, Act::Stop | Act::Warn);
     if act.beside {
@@ -1146,7 +1219,7 @@ fn going(
     let title = text(&p.job, "title");
     io.watch_log(&format!("#{seq} running: {title}{ultra_say}"));
     if p.into.is_some() {
-        io.watch_log(&format!("#{seq} the chat is at work - sent into it"));
+        io.watch_log(&format!("#{seq} the chat is open - sent into it"));
     }
     let by = p.carry.held_by.clone().unwrap_or_default();
     if !held.is_empty() && (ieq(&by, "deny") || ieq(&by, "ask")) {
@@ -1210,7 +1283,7 @@ fn going(
         None
     };
     let launch = match p.into {
-        Some(pid) => io.live_launch(&p.job, &p.prompt, &p.files, pid)?,
+        Some(way) => io.live_launch(&p.job, &p.prompt, &p.files, way)?,
         None => io.new_run_launch(&p.job, &p.prompt, &p.files, permit.as_ref(), &p.carry)?,
     };
     let what = if p.sends_continue {
@@ -1267,6 +1340,56 @@ fn going(
             was: p.was.clone(),
         },
     })))
+}
+
+#[cfg(test)]
+mod server_tests {
+    use super::*;
+
+    /// A terminal chat's server is the one of the process that holds its lock.
+    #[test]
+    fn a_terminal_chats_server_is_its_lock_holders() {
+        let d = std::env::temp_dir().join(format!("core-agy-server-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let home = |leaf: &str| {
+            let h = d.join(leaf);
+            std::fs::create_dir_all(h.join("daemon")).unwrap();
+            h.to_string_lossy().into_owned()
+        };
+        let put = |home: &str, name: &str, kind: &str, pid: u32, port: u32| {
+            let f = json!({"subclientType": kind, "pid": pid, "httpPort": port, "csrfToken": "t"});
+            std::fs::write(Path::new(home).join("daemon").join(name), f.to_string()).unwrap();
+        };
+        let cli = home("antigravity-cli");
+        put(&cli, "cli_1.json", "cli", 11, 1);
+        put(&cli, "cli_2.json", "cli", 22, 2);
+        put(&cli, "hub_3.json", "hub", 22, 3);
+        let of = |home: &str, held: &[u32], start: Option<u64>| {
+            let store = AgyStore {
+                home: home.into(),
+                id: "c1".into(),
+            };
+            let held = held.to_vec();
+            let holders = move |p: &Path| {
+                assert!(p.ends_with("presence/c1.lock"), "{}", p.display());
+                held.clone()
+            };
+            agy_server(&store, &holders, &|_| start).map(|(h, f)| (h.port, f))
+        };
+        let (port, file) = of(&cli, &[7, 22], Some(1)).unwrap();
+        assert_eq!(port, 2);
+        assert!(file.ends_with("cli_2.json"));
+        assert_eq!(of(&cli, &[], Some(1)), None, "nobody has it");
+        assert_eq!(of(&cli, &[7], Some(1)), None, "one with no server");
+        assert_eq!(of(&cli, &[22], None), None, "one that is gone");
+        assert_eq!(of(&cli, &[22], Some(u64::MAX)), None, "its pid's next");
+        // a sidebar's chat is its hub's, whoever holds the lock
+        let side = home("antigravity");
+        put(&side, "hub_4.json", "hub", 5, 4);
+        put(&side, "cli_6.json", "cli", 5, 6);
+        assert_eq!(of(&side, &[], Some(1)).unwrap().0, 4);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }
 
 #[cfg(test)]

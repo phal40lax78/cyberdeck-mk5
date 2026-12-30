@@ -20,11 +20,12 @@ const FIND: [&str; 11] = [
     "  chatindex              rebuild the tab-completion index",
 ];
 
-const QUEUE: [&str; 12] = [
+const QUEUE: [&str; 13] = [
     "  chatq \"title\" [-Prompt s]  queue a prompt for that chat",
     "  chatq \"title\" -Prompt s -Every 2h|daily 09:00|weekdays 09:00  repeat it on a schedule",
     "  chatq \"title\" -Prompt s -WhenSpare [30]  run it only in the 5h window's last minutes, if quota is left",
     "  chatq -Checkpoint 90|off  near the usage limit, chats at work write a handoff note the continue quotes",
+    "  chatq -LiveIn all|none|codex,...  which of Antigravity, Codex and Copilot CLI take a prompt into an open chat",
     "  chatprompts [-Save n t]  saved prompts; chatq \"title\" -Use n sends one",
     "  chatqlist [-Board]     what is queued, when it sends, what ran",
     "  chatq -New \"folder\" -Worktree [-Prompt s]  a new chat on a branch of its own, in a worktree beside the repo",

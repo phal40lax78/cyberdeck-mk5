@@ -9,7 +9,7 @@ checks with no number.
 What runs for real: the native console (chatq-overlay.exe --console), cloaked,
 never in front, on a sandbox data folder, driven by CHATQ_CONSOLE_DRIVE
 (native/overlay/src/console/drive.rs), which sends and acts in its own
-process; the real watcher (chatqd watch, native\target\release\chatqd.exe,
+process; the real watcher (chatqd watch, the sandbox's copy of chatqd.exe (rig-exe.ps1),
 over a copy of the tool in the sandbox) running the queued jobs against the
 stand-in agent tests/fake-claude.cmd. No real claude, codex, gh, VS Code, ntfy or Join,
 no network: the stand-ins are CHATQ_CLAUDE / CHATQ_CODEX, CHATQ_GH, CHATQ_CODE
@@ -60,6 +60,8 @@ function New-CcBox([string]$Box) {
     $cs = New-ConsoleSandbox $Box
     Copy-Item -LiteralPath (Join-Path $script:ConsoleRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $cs.Base
     Copy-Item -LiteralPath (Join-Path $script:ConsoleRoot 'src') -Destination $cs.Base -Recurse
+    . (Join-Path $PSScriptRoot 'rig-exe.ps1')
+    Copy-RigExe -Repo $script:ConsoleRoot -Tool $cs.Base
     foreach ($d in 'work', 'out', 'rec', 'bin', 'code-user') { $null = New-Item -ItemType Directory -Force (Join-Path $cs.Base $d) }
     $bin = Join-Path $cs.Base 'bin'
     # code.cmd: records its arguments, starts nothing
@@ -215,12 +217,14 @@ function Invoke-CcPs([string]$Name, [string]$Command, [hashtable]$More = @{}, [i
     Get-CcPsOut $p
 }
 # the real watcher, with the arguments a launch gives it
-function Start-CcWatcher([hashtable]$More = @{}) {
+function Start-CcWatcher([hashtable]$More = @{}, [hashtable]$ExtraSeams = @{}) {
     $base = $script:CS.Base
-    $exe = Join-Path $script:ConsoleRoot 'native\target\release\chatqd.exe'
-    if (-not [IO.File]::Exists($exe)) { throw "no $exe - build chatqd first" }
+    $exe = Join-Path $base 'bin\current\x86_64-pc-windows-msvc\chatqd.exe'   # New-CcBox's copy
+    if (-not [IO.File]::Exists($exe)) { throw "no $exe" }
     $seams = Join-Path $base 'out\seams.json'
-    Write-ConsoleUtf8 $seams (ConvertTo-Json @{ capture = (Join-Path $base 'out\alerts'); idleSeconds = 99999; connectForbidden = $true })
+    $all = @{ capture = (Join-Path $base 'out\alerts'); idleSeconds = 99999; connectForbidden = $true }
+    foreach ($k in $ExtraSeams.Keys) { $all[$k] = $ExtraSeams[$k] }
+    Write-ConsoleUtf8 $seams (ConvertTo-Json $all)
     $env1 = @{ CHATQ_NATIVE_SEAMS = $seams }
     foreach ($k in $More.Keys) { $env1[$k] = $More[$k] }
     Start-CcProc $exe ('watch --root "{0}" --script "{1}" --ps "{2}"' -f $base, (Join-Path $base 'Chat-Session-Agent-Mk5.ps1'), $script:CcPs51) $env1
@@ -352,18 +356,27 @@ Add-ConsoleScenario 'console-send.2' 'a job sent Next in line into a chat that i
     Write-CcIndex $chat
     Write-ConsoleSnap
     $rec = Get-CcDir 'rec'
-    $agents = Join-Path $script:CS.Base 'agents.json'
     $host1 = New-ConsoleHost
     $script:CS.Host = $host1
-    $entry = { param($st) '[{"sessionId":"' + $chat.Id + '","pid":' + $host1.Id + ',"status":"' + $st + '","kind":"interactive","entrypoint":"claude-vscode","startedAt":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + '}]' }
+    # the chat's line in Claude's sessions registry, which the watcher reads; its process is this rig's, so the
+    # seam `alive` answers for it
+    $sessions = Join-Path $script:CS.Data 'claude\sessions'
+    $null = New-Item -ItemType Directory -Force $sessions
+    $agents = Join-Path $sessions "$($host1.Id).json"
+    $entry = { param($st) '{"sessionId":"' + $chat.Id + '","pid":' + $host1.Id + ',"status":"' + $st + '","kind":"interactive","entrypoint":"claude-vscode","startedAt":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + '}' }
     Write-ConsoleUtf8 $agents (& $entry 'busy')
-    $more = @{ FAKE_RECORD = $rec; FAKE_AGENTS_FILE = $agents }
+    $more = @{ FAKE_RECORD = $rec }
     $p = Start-CcConsole $more
     $null = Wait-CcIndex 1
     $j = New-CcShellJob $chat 'go when you are idle' -Next
-    Assert-Console $id ($j -and $j.state -eq 'queued' -and $j.sendNow -eq $true) "queued as Next: $($j.state) sendNow $($j.sendNow)"
+    # the card's Next is chatq's -First and `sendNow` too, which no chatq flag sets: put on the record before the
+    # watcher starts
+    $jf = Join-Path $script:CS.Data "queue\$($j.id).json"
+    Write-ConsoleUtf8 $jf ([IO.File]::ReadAllText($jf) -replace '"sendNow"\s*:\s*false', '"sendNow": true')
+    $j = Get-CcJob $j.id
+    Assert-Console $id ($j -and $j.state -eq 'queued' -and $j.first -and $j.sendNow -eq $true) "queued as Next: $($j.state) first $($j.first) sendNow $($j.sendNow)"
     # the watcher in the background, the chat busy
-    $w = Start-CcWatcher $more
+    $w = Start-CcWatcher $more @{ alive = $true }
     # the watcher's first minute is its own start (plugin checks against the stand-in), then its first look at the job
     $got = Wait-ConsoleFor { $x = Get-CcJob $j.id; $x -and $x.deferUntil } 270000
     $j1 = Get-CcJob $j.id

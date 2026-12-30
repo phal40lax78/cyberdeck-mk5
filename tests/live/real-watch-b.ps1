@@ -264,7 +264,7 @@ $S['watcher-survival.1'] = @{ What = 'S9: a real hidden watcher waiting on a far
             $wp = Get-WbWatcherPid $sb
             $null = Assert-RealCheck 'watcher-survival.1' ($ra -match '^\d+ True' -and $up -and $wp -gt 0 -and (Test-WbAlive $wp)) "chatqrun from the terminal's shell ($ra) started a hidden watcher that holds the lock (pid $wp)"
             $parent = Get-WbParentPid $wp
-            $null = Assert-RealCheck 'watcher-survival.1' ($parent -eq $a.Proc.Id) "the watcher is the shell's child (parent $parent, shell $($a.Proc.Id)) - what a closing terminal could take with it"
+            $null = Assert-RealCheck 'watcher-survival.1' ($parent -gt 0 -and $parent -ne $a.Proc.Id -and -not (Test-WbAlive $parent)) "the watcher is no child of the shell's: the program that started it has ended (parent $parent, shell $($a.Proc.Id))"
             $waiting = Wait-WbFor { (Get-WbQueuedCount $sb) -ge 1 -and (Read-WbFile (Join-Path (Join-Path $sb.Data 'logs') 'watcher.log')) -match "watcher $wp started" } 20000
             $null = Assert-RealCheck 'watcher-survival.1' $waiting 'the watcher logged its start and the job is still queued (waiting)'
             Stop-Process -Id $a.Proc.Id -Force
@@ -325,6 +325,7 @@ $S['watcher-survival.1'] = @{ What = 'S9: a real hidden watcher waiting on a far
 function Get-WbOverlayExe {
     # the newest built chatq-overlay.exe this checkout holds: the live build, or one staged under bin/
     $c = @()
+    if ($env:CHATQ_RIG_BIN -and (Test-Path -LiteralPath (Join-Path $env:CHATQ_RIG_BIN 'chatq-overlay.exe'))) { return (Join-Path $env:CHATQ_RIG_BIN 'chatq-overlay.exe') }
     $c += Join-Path $script:WbRoot 'native\overlay\target\live\release\chatq-overlay.exe'
     $c += Join-Path $script:WbRoot 'native\overlay\target\release\chatq-overlay.exe'
     foreach ($d in @(Get-ChildItem -LiteralPath (Join-Path $script:WbRoot 'bin') -Directory -EA SilentlyContinue)) {
@@ -503,6 +504,7 @@ $S['overlay-launch-survival.1'] = @{ What = 'S33.12: a stand-in parent launches 
 $script:WbSoak = $null
 
 function Get-WbChatqdExe {
+    if ($env:CHATQ_RIG_BIN -and (Test-Path -LiteralPath (Join-Path $env:CHATQ_RIG_BIN 'chatqd.exe'))) { return [pscustomobject]@{ Path = (Join-Path $env:CHATQ_RIG_BIN 'chatqd.exe'); Release = $false } }
     $c = @()
     foreach ($d in @(Get-ChildItem -LiteralPath (Join-Path $script:WbRoot 'bin') -Directory -EA SilentlyContinue)) { $c += Join-Path $d.FullName 'x86_64-pc-windows-msvc\chatqd.exe' }
     $c += Join-Path $script:WbRoot 'native\target\release\chatqd.exe'

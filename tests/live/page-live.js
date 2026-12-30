@@ -1129,8 +1129,8 @@ sc('phone-board.4', [233], 'no answer in 45 s: the card with Try again; a messag
     pc.silent = true;
     const pg = await t.tab(ph, '');
     await pc.after(0, (x) => x.act === 'board');
-    await sleep(1500);
-    t.eq(await pg.eval('document.querySelectorAll("#bList .skel").length'), 3, 'it waits, polling every 4 s (here half a second)');
+    await sleep(3500);
+    t.eq(await pg.eval('document.querySelectorAll("#bList .skel").length'), 3, 'it waits, looking in the relay\'s store every second');
     const polls = t.env.net.reqs.filter((r) => r.method === 'GET').length;
     t.ok(polls >= 2 && polls <= 6, 'a poll each time, no more (' + polls + ')');
     await pg.eval('window.__time.off += 46000');

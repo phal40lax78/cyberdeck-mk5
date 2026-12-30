@@ -61,7 +61,7 @@ pub struct ReplyConfig {
     /// `PairUntil`: when that pairing expires
     pub pair_until: Option<Instant>,
     /// `Hours`, [replystate::reply_hours]; None where that is
-    /// [replystate::Error::PsOnly]
+    /// [replystate::Error::Hours]
     pub hours: Option<f64>,
     /// `PairQr`: that pairing is shown as a QR code
     pub pair_qr: bool,

@@ -194,14 +194,14 @@ fn chat(ask: &Ask) -> Chat {
 }
 
 /// The transcript's whole lines, read on from `pos`.
-struct Tail<'a> {
-    path: &'a Path,
-    pos: u64,
-    part: Vec<u8>,
+pub(crate) struct Tail<'a> {
+    pub path: &'a Path,
+    pub pos: u64,
+    pub part: Vec<u8>,
 }
 
 impl Tail<'_> {
-    fn lines(&mut self) -> Vec<String> {
+    pub fn lines(&mut self) -> Vec<String> {
         let mut got = Vec::new();
         if let Ok(mut f) = File::open(self.path)
             && f.seek(SeekFrom::Start(self.pos)).is_ok()

@@ -1725,6 +1725,7 @@ mod tests {
                 demo: true,
                 disguised: false,
                 vs_unsent: false,
+                live: chatq_core::hooklive::Tool::ALL.to_vec(),
             },
             std::time::Instant::now(),
         );

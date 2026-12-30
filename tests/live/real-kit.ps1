@@ -101,7 +101,8 @@ function New-RealSandbox {
     <#
     A throwaway repo-like root under data/live/<script>/<name>, wiped first:
       Root          the sandbox folder
-      Tool          a copy of Chat-Session-Agent-Mk5.ps1 + src/ (its data/ follows
+      Tool          a copy of Chat-Session-Agent-Mk5.ps1 + src/, with chatq-cli.exe
+                    and chatqd.exe in its bin/ (rig-exe.ps1) (its data/ follows
                     the script, so the copy gets a data folder of its own)
       Data          Tool\data - the "data folder" of the copy
       ClaudeHome    stand-in ~/.claude (CLAUDE_CONFIG_DIR)
@@ -132,6 +133,8 @@ function New-RealSandbox {
     if (-not $NoTool) {
         Copy-Item -LiteralPath (Join-Path $script:RealRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $sb.Tool
         Copy-Item -LiteralPath (Join-Path $script:RealRoot 'src') -Destination $sb.Tool -Recurse
+        . (Join-Path $script:RealKitDir 'rig-exe.ps1')
+        Copy-RigExe -Repo $script:RealRoot -Tool $sb.Tool
         $null = New-Item -ItemType Directory -Path $sb.Data -Force
     }
     return $sb

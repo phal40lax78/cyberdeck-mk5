@@ -223,7 +223,7 @@ fn extension(full: &str) -> String {
 }
 
 /// The attachment footer.
-fn footer(files: &[&str]) -> String {
+pub fn footer(files: &[&str]) -> String {
     if files.is_empty() {
         return String::new();
     }
@@ -323,10 +323,6 @@ pub fn launch<I: LaunchIo>(
     }
     // agy's prompt rides in its arguments, with nothing on stdin; a hub run's
     // words read it there
-    if agy && !cfg!(windows) {
-        l.out = Some(failed("Antigravity runs are Windows-only for now"));
-        return Ok(l);
-    }
     l.stdin = if agy && hub.is_none() {
         Vec::new()
     } else {
@@ -919,27 +915,6 @@ mod tests {
         assert_eq!(run(&mut io, &job, "hello", &[]).unwrap().args[0], "exec");
     }
 
-    #[cfg(not(windows))]
-    #[test]
-    fn an_antigravity_run_is_refused_off_windows() {
-        let job = json!({"provider": "antigravity", "id": "j", "seq": 1, "sessionId": "c1",
-            "path": "/g/antigravity/brain/c1/.system_generated/logs/transcript.jsonl"});
-        let mut io = Fake {
-            hub: Some(AgyHub { port: 4321, pid: 9 }),
-            ..Fake::default()
-        };
-        let out = run(&mut io, &job, "hello", &[]).unwrap().out.unwrap();
-        assert_eq!(out["kind"], "failed");
-        assert!(
-            out["reason"]
-                .as_str()
-                .unwrap()
-                .contains("Windows-only for now")
-        );
-    }
-
-    // its launch is Windows' alone
-    #[cfg(windows)]
     #[test]
     fn a_sidebar_chat_with_a_hub_runs_through_the_bridge_with_no_cli_needed() {
         let job = json!({"provider": "antigravity", "id": "j", "seq": 1, "sessionId": "c1",
@@ -1067,7 +1042,6 @@ mod tests {
         );
     }
 
-    #[cfg(windows)]
     #[test]
     fn a_new_antigravity_chat_with_a_hub_up_is_still_agys_own_run() {
         let job = json!({"provider": "antigravity", "id": "j", "seq": 1, "kind": "new"});

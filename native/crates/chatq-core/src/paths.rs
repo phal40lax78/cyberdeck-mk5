@@ -252,6 +252,14 @@ impl Paths {
     pub fn agy_hub_sent_dir(&self) -> PathBuf {
         PathBuf::from(join(&self.data, "agy-hub-sent"))
     }
+    /// D/live-offer/<tool>-<chat>.json: a prompt left for the hook of a chat
+    /// at work ([crate::hooklive]); `tool` is its `word`
+    pub fn live_offer(&self, tool: &str, chat: &str) -> PathBuf {
+        PathBuf::from(join(
+            &join(&self.data, "live-offer"),
+            &format!("{tool}-{}.json", crate::hubrun::note_name(chat)),
+        ))
+    }
     /// R/Chat-Session-Agent-Mk5.ps1, where `chatqd version` reads the
     /// loader's version
     pub fn loader(&self) -> PathBuf {

@@ -316,6 +316,10 @@ fn is_claude(job: &Value) -> bool {
     eq_str(get(Some(job), "provider"), "claude")
 }
 
+/// What the done alert adds for a prompt sent into the open chat.
+const INTO_SAID: &str =
+    "sent in as another session's message: Claude may not take an approval from it";
+
 /// The retry policy of the run's end and the outcome's switch: what the run
 /// that ended as `out` does to the job's fields and state, to W, and what it
 /// says. Returns true where it ended the run (a job given up on: W is saved
@@ -514,6 +518,11 @@ pub fn policy(
         // print mode's own ceiling - was cut
         if has(out, "note") {
             x = format!(" {DOT} {}{x}", text(out, "note"));
+        }
+        // Claude Code tells a chat that another session's message is never
+        // its user's consent ([crate::livesend]): a "yes" may be refused
+        if ctx.into && is_claude(job) {
+            x = format!(" {DOT} {INTO_SAID}{x}");
         }
         alerts.push(alert(
             "done",

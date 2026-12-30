@@ -1,11 +1,13 @@
 //! What a watcher that stopped mid-run left behind, put right as the loop
-//! starts: the interrupted jobs are repaired, then the plugin's ask hook is
+//! starts: the CLIs it left running are ended, the interrupted jobs are
+//! repaired, then the plugin's ask hook and the other CLIs' live hooks are
 //! synced. Every start runs it: with nothing left it reads a few files and
 //! starts nothing.
 
 use super::Ctx;
 use super::looping::{DOT, Host, text_of};
-use super::probe::{claude_home, spool};
+use super::orphan;
+use super::probe::{claude_home, copilot_home, spool};
 use super::runio::RunLive;
 use super::spawn::home;
 use crate::claudecli::Claude;
@@ -13,25 +15,29 @@ use chatq_core::askhook::leftovers;
 use chatq_core::askplugin;
 use chatq_core::board;
 use chatq_core::config::read_config;
+use chatq_core::hooklive::{self, Homes, Tool};
 use chatq_core::jobs::{self, INTERRUPTED, Written, files_with_id};
 use chatq_core::jobstore::new_guid;
 use chatq_core::json;
+use chatq_core::launch;
 use chatq_core::permitlive;
 use chatq_core::repair::permit_leftovers;
 use chatq_core::repeat;
 use chatq_core::runpre::PreAlert;
 use chatq_core::runstate::{self, Stamp};
-use chatq_core::time::{Zone, date_of_in};
+use chatq_core::time::{Flavour, Zone, date_of_in};
 use chrono::Utc;
 use serde_json::Value;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-/// The jobs a dead watcher left `running`, then what its runs left for the
+/// The CLIs a dead watcher left running, then the jobs it left `running`,
+/// which can be sent again from here on, then what its runs left for the
 /// phone's bridge, the question hook's requests whose hook is gone, and the
 /// plugin. None stops the next.
 pub fn repair(h: &mut dyn Host, ctx: &Ctx) {
     let (p, fl) = (&ctx.p, ctx.fl);
+    orphan::end_left(h, p);
     let mut ids: Vec<String> = Vec::new();
     for j in h.jobs() {
         let id = text_of(&j, "id");
@@ -58,6 +64,60 @@ pub fn repair(h: &mut dyn Host, ctx: &Ctx) {
     if let Some(said) = sync_plugin(ctx) {
         h.wlog(&said);
     }
+    for said in live_hooks(ctx) {
+        h.wlog(&said);
+    }
+}
+
+/// chatq's hook for a prompt into a chat at work ([hooklive]) in the hooks
+/// file of each CLI that is on and has been used here; the lines for
+/// watcher.log. Not for a chatqd named by hand, a build or a test: the user's
+/// own files are to name the installed one alone.
+fn live_hooks(ctx: &Ctx) -> Vec<String> {
+    let named = std::env::var_os("CHATQ_CHATQD").is_some_and(|v| !v.is_empty());
+    if cfg!(test) || named {
+        return Vec::new();
+    }
+    let (p, fl) = (&ctx.p, ctx.fl);
+    let user = home(ctx);
+    let homes = Homes {
+        codex: std::env::var_os("CODEX_HOME")
+            .filter(|v| !v.is_empty())
+            .map_or_else(|| Path::new(&user).join(".codex"), PathBuf::from),
+        copilot: copilot_home(std::env::var("COPILOT_HOME").ok(), &user),
+        user: user.into(),
+    };
+    let mut on = hooklive::tools_on(&read_config(&p.config(), fl));
+    on.retain(|t| homes.used(*t));
+    if on.is_empty() {
+        return Vec::new();
+    }
+    match launch::hooks_exe(p, crate::VERSION, Utc::now()) {
+        Some(exe) => put_live_hooks(&on, &homes, &exe, &p.root, fl),
+        None => Vec::new(),
+    }
+}
+
+fn put_live_hooks(on: &[Tool], homes: &Homes, exe: &str, root: &str, fl: Flavour) -> Vec<String> {
+    let one = |t: &Tool| {
+        let (name, file) = (t.name(), homes.file(*t));
+        let file = file.display();
+        let trust = if *t == Tool::Codex {
+            " - Codex runs it once you trust it: type /hooks in codex"
+        } else {
+            ""
+        };
+        match hooklive::sync(*t, homes, Some(exe), root, false, fl) {
+            Ok(false) => None,
+            Ok(true) => Some(format!(
+                "a prompt goes into a {name} chat at work: chatq's hook is in {file}{trust}"
+            )),
+            Err(why) => Some(format!(
+                "no prompt goes into a {name} chat at work: {file} was left alone: {why}"
+            )),
+        }
+    };
+    on.iter().filter_map(one).collect()
 }
 
 /// One job left `running`: failed, never sent again on its own, since it may
@@ -153,4 +213,34 @@ fn sync_plugin(ctx: &Ctx) -> Option<String> {
         spool: spool(ctx),
     };
     claude.with_setup(p, now, want, askplugin::sync)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_start_puts_each_hook_in_once_and_says_so() {
+        let d = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-data")
+            .join("chatqd-live-hooks");
+        let _ = fs::remove_dir_all(&d);
+        let homes = Homes {
+            user: d.clone(),
+            codex: d.join(".codex"),
+            copilot: d.join(".copilot"),
+        };
+        let go = |on: &[Tool]| put_live_hooks(on, &homes, "C:/c.exe", "C:/r", Flavour::Core);
+        let said = go(&[Tool::Codex, Tool::Copilot]);
+        assert_eq!(said.len(), 2, "{said:?}");
+        assert!(said[0].contains("/hooks in codex"), "{said:?}");
+        assert!(!said[1].contains("trust"), "{said:?}");
+        assert!(homes.file(Tool::Codex).exists() && homes.file(Tool::Copilot).exists());
+        assert!(!homes.file(Tool::Antigravity).exists());
+        assert!(go(&[Tool::Codex, Tool::Copilot]).is_empty());
+        fs::write(homes.file(Tool::Codex), "[]").unwrap();
+        let said = go(&[Tool::Codex]);
+        assert!(said[0].contains("left alone"), "{said:?}");
+        assert_eq!(fs::read(homes.file(Tool::Codex)).unwrap(), b"[]");
+    }
 }

@@ -50,6 +50,14 @@ impl Tool {
             Tool::Copilot => "permissionRequest",
         }
     }
+
+    /// Its hooks file, begun.
+    pub(crate) fn fresh(self) -> &'static str {
+        match self {
+            Tool::Codex => "{\n}\n",
+            Tool::Copilot => "{\n  \"version\": 1\n}\n",
+        }
+    }
 }
 
 /// What the hook files are edited from.
@@ -76,16 +84,29 @@ impl Ctx<'_> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Doubt(pub &'static str);
 
+/// One entry of chatq's in a hooks file: this module's, and
+/// [crate::hooklive]'s.
+pub(crate) struct Slot<'a> {
+    pub path: &'a Path,
+    pub event: &'a str,
+    /// the word of its command that no entry of the user's holds
+    pub mark: &'a str,
+    /// whether a handler is chatq's
+    pub ours: &'a dyn Fn(&Value) -> bool,
+    /// the file as begun where there is none
+    pub fresh: &'a str,
+}
+
 /// Why a file is left alone.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Fail {
+pub(crate) enum Fail {
     Doubt(Doubt),
     /// It is left alone, in these words.
     Kept(String),
 }
 
 impl Fail {
-    fn say(&self) -> &str {
+    pub(crate) fn say(&self) -> &str {
         match self {
             Fail::Doubt(d) => d.0,
             Fail::Kept(s) => s,
@@ -93,7 +114,7 @@ impl Fail {
     }
 }
 
-enum Act {
+pub(crate) enum Act {
     Nothing,
     Write { text: String, bom: bool },
     Delete,
@@ -153,10 +174,8 @@ fn text(v: Option<&Value>) -> String {
     }
 }
 
-/// Is one handler chatq's for that CLI: the exe's name, the word
-/// `permit-hook` and the provider, in that order. An entry naming PowerShell
-/// is not.
-fn is_ours(handler: &Value, tool: Tool) -> bool {
+/// What a handler runs, on one line: its command, or its exe and arguments.
+pub(crate) fn line_of(handler: &Value) -> String {
     let mut line = vec![
         text(get(Some(handler), "command")),
         text(get(Some(handler), "exec")),
@@ -165,8 +184,15 @@ fn is_ours(handler: &Value, tool: Tool) -> bool {
         Some(Value::Array(a)) => line.extend(a.iter().map(|v| text(Some(v)))),
         v => line.push(text(v)),
     }
+    line.join(" ")
+}
+
+/// Is one handler chatq's for that CLI: the exe's name, the word
+/// `permit-hook` and the provider, in that order. An entry naming PowerShell
+/// is not.
+fn is_ours(handler: &Value, tool: Tool) -> bool {
     let re = format!(r"(?i)chatqd.*\bpermit-hook\b.*--provider {}\b", tool.word());
-    regex::Regex::new(&re).is_ok_and(|re| re.is_match(&line.join(" ")))
+    regex::Regex::new(&re).is_ok_and(|re| re.is_match(&line_of(handler)))
 }
 
 // --- the text edit ---------------------------------------------------------
@@ -269,7 +295,7 @@ fn indented(value: &Value, pad: &str, unit: &str, eol: &str, fl: Flavour) -> Str
 
 /// `json` with one more member (`key`) or item at the end of the container at
 /// `at`, spaced as the one before it.
-fn add_part(
+pub(crate) fn add_part(
     json: &str,
     at: usize,
     value: &Value,
@@ -324,7 +350,7 @@ fn add_part(
 
 /// `json` without part `index` of the container at `at`; what [add_part] put
 /// is taken back to the byte.
-fn remove_part(json: &str, at: usize, index: usize) -> Option<String> {
+pub(crate) fn remove_part(json: &str, at: usize, index: usize) -> Option<String> {
     let (parts, close) = parts(json, at)?;
     let p = parts.get(index)?;
     let (from, to) = if parts.len() == 1 {
@@ -338,7 +364,7 @@ fn remove_part(json: &str, at: usize, index: usize) -> Option<String> {
 }
 
 /// The value of member `key` of the object at `at`, and its index.
-fn find(json: &str, at: usize, key: &str) -> Option<(usize, usize)> {
+pub(crate) fn find(json: &str, at: usize, key: &str) -> Option<(usize, usize)> {
     let (parts, _) = parts(json, at)?;
     parts
         .iter()
@@ -347,14 +373,14 @@ fn find(json: &str, at: usize, key: &str) -> Option<(usize, usize)> {
         .map(|(i, p)| (p.value, i))
 }
 
-/// A hooks file's text with chatq's handlers for `tool` taken out and, given
+/// A hooks file's text with chatq's handlers of the slot taken out and, given
 /// `add`, that one put at the end of the event's list. A group that held
 /// chatq's handler alone goes with it, and a list or a hooks object left
 /// empty by that goes too. The text has to be strict JSON ([strict]).
-fn edit(json: &str, tool: Tool, add: Option<&Value>, fl: Flavour) -> Result<String, Fail> {
+fn edit(json: &str, slot: &Slot, add: Option<&Value>, fl: Flavour) -> Result<String, Fail> {
     let broken = || Fail::Doubt(Doubt("it is not JSON"));
     let kept = |s: String| Err(Fail::Kept(s));
-    let ev = tool.event();
+    let ev = slot.event;
     let eol = if json.contains("\r\n") { "\r\n" } else { "\n" };
     let re = regex::Regex::new(r"\n([ \t]+)\S").map_err(|_| broken())?;
     let mut unit = match re.captures(json) {
@@ -404,9 +430,9 @@ fn edit(json: &str, tool: Tool, add: Option<&Value>, fl: Flavour) -> Result<Stri
                 return Err(Fail::Doubt(Doubt("a handler in it is no object")));
             }
             let mine: Vec<usize> = (0..inner.len())
-                .filter(|j| is_ours(inner[*j], tool))
+                .filter(|j| (slot.ours)(inner[*j]))
                 .collect();
-            let whole = is_ours(&o, tool) || (!mine.is_empty() && mine.len() == inner.len());
+            let whole = (slot.ours)(&o) || (!mine.is_empty() && mine.len() == inner.len());
             if whole {
                 out = remove_part(&out, list_at, i).ok_or_else(broken)?;
                 removed = true;
@@ -523,7 +549,7 @@ impl<'de> Visitor<'de> for Walk<'_> {
     }
 }
 
-fn strict(text: &str) -> Result<(), Doubt> {
+pub(crate) fn strict(text: &str) -> Result<(), Doubt> {
     let mut doubt = None;
     let mut d = serde_json::Deserializer::from_str(text);
     let ok = Walk {
@@ -543,7 +569,7 @@ fn strict(text: &str) -> Result<(), Doubt> {
 // --- the files -------------------------------------------------------------
 
 /// A link or another reparse point, which a swap would replace by a file.
-fn is_link(path: &Path) -> bool {
+pub(crate) fn is_link(path: &Path) -> bool {
     let Ok(m) = std::fs::symlink_metadata(path) else {
         return false;
     };
@@ -558,50 +584,58 @@ fn is_link(path: &Path) -> bool {
     }
 }
 
-/// Is `permit-hook` in it, in any case.
-fn names_hook(bytes: &[u8]) -> bool {
-    String::from_utf8_lossy(bytes)
-        .to_lowercase()
-        .contains("permit-hook")
+/// Is the word `mark` in it, in any case.
+fn names_hook(bytes: &[u8], mark: &str) -> bool {
+    String::from_utf8_lossy(bytes).to_lowercase().contains(mark)
 }
 
 /// What one file needs: its entry added or renewed with `want`, taken out
 /// without. Reads, and writes nothing.
 fn step(ctx: &Ctx, tool: Tool, want: bool) -> Result<Act, Fail> {
-    let path = ctx.file(tool);
-    let exe = ctx.exe.filter(|_| want);
-    let there = match std::fs::symlink_metadata(&path) {
+    let add = match ctx.exe.filter(|_| want) {
+        Some(x) => Some(entry(tool, x, ctx.root).ok_or_else(uncarried)?),
+        None => None,
+    };
+    let slot = Slot {
+        path: &ctx.file(tool),
+        event: tool.event(),
+        mark: "permit-hook",
+        ours: &|h| is_ours(h, tool),
+        fresh: tool.fresh(),
+    };
+    step_of(&slot, add.as_ref(), ctx.fl)
+}
+
+pub(crate) fn uncarried() -> Fail {
+    Fail::Kept("chatq's folder has a character no command line carries".to_string())
+}
+
+/// [step] of any slot: `add` put in or renewed, or chatq's entry taken out.
+pub(crate) fn step_of(slot: &Slot, add: Option<&Value>, fl: Flavour) -> Result<Act, Fail> {
+    let path = slot.path;
+    let there = match std::fs::symlink_metadata(path) {
         Ok(_) => true,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
         Err(e) => return Err(Fail::Kept(e.to_string())),
     };
-    if !there && exe.is_none() {
+    if !there && add.is_none() {
         return Ok(Act::Nothing);
     }
-    let add = match exe {
-        Some(x) => Some(entry(tool, x, ctx.root).ok_or_else(|| {
-            Fail::Kept("chatq's folder has a character no command line carries".to_string())
-        })?),
-        None => None,
-    };
     // a swap would put a file where the link was
-    if there && is_link(&path) {
-        let holds = std::fs::read(&path).is_ok_and(|b| names_hook(&b));
+    if there && is_link(path) {
+        let holds = std::fs::read(path).is_ok_and(|b| names_hook(&b, slot.mark));
         if add.is_none() && !holds {
             return Ok(Act::Nothing);
         }
         return Err(Fail::Doubt(Doubt("it is a link")));
     }
     let mut bom = false;
-    let mut old = match tool {
-        Tool::Codex => "{\n}\n".to_string(),
-        Tool::Copilot => "{\n  \"version\": 1\n}\n".to_string(),
-    };
+    let mut old = slot.fresh.to_string();
     if there {
-        let bytes = std::fs::read(&path).map_err(|e| Fail::Kept(e.to_string()))?;
+        let bytes = std::fs::read(path).map_err(|e| Fail::Kept(e.to_string()))?;
         bom = bytes.starts_with(&[0xEF, 0xBB, 0xBF]);
         let body = if bom { &bytes[3..] } else { &bytes[..] };
-        let holds = names_hook(body);
+        let holds = names_hook(body, slot.mark);
         old = match std::str::from_utf8(body) {
             Ok(t) => t.to_string(),
             Err(_) if add.is_some() || holds => {
@@ -618,14 +652,15 @@ fn step(ctx: &Ctx, tool: Tool, want: bool) -> Result<Act, Fail> {
         }
         strict(&old).map_err(Fail::Doubt)?;
     }
-    let new = edit(&old, tool, add.as_ref(), ctx.fl)?;
+    let new = edit(&old, slot, add, fl)?;
     strict(&new).map_err(Fail::Doubt)?;
     if there && new == old {
         return Ok(Act::Nothing);
     }
     // a file left holding nothing is one chatq made
-    let left: String = new.chars().filter(|c| !c.is_whitespace()).collect();
-    if add.is_none() && (left == "{}" || (tool == Tool::Copilot && left == "{\"version\":1}")) {
+    let bare = |s: &str| -> String { s.chars().filter(|c| !c.is_whitespace()).collect() };
+    let left = bare(&new);
+    if add.is_none() && (left == "{}" || left == bare(slot.fresh)) {
         return Ok(Act::Delete);
     }
     Ok(Act::Write { text: new, bom })
@@ -634,7 +669,7 @@ fn step(ctx: &Ctx, tool: Tool, want: bool) -> Result<Act, Fail> {
 /// The file as it was beside it as `.bak`, then the new one swapped in. A
 /// read-only `.bak` is written over, as `Copy-Item -Force` does; a file in
 /// `backed` has its `.bak` of this operation already, which stays.
-fn apply(path: &Path, act: &Act, backed: &mut Vec<PathBuf>) -> std::io::Result<()> {
+pub(crate) fn apply(path: &Path, act: &Act, backed: &mut Vec<PathBuf>) -> std::io::Result<()> {
     if path.exists() && !backed.iter().any(|p| p == path) {
         let mut bak = path.as_os_str().to_owned();
         bak.push(".bak");

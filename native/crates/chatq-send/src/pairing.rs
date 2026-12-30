@@ -135,11 +135,7 @@ pub fn start(s: &Sender, carry: &mut Carry, qr: bool, quick: bool) -> Result<Don
         let mut moved = false;
         // a file there that cannot be read would wedge replies for good
         // (a list among them, but no good file that a reply.hours cannot cut)
-        let bad = match e {
-            StateError::Unreadable(_) => true,
-            StateError::PsOnly(_) => fsx::read_json(&path, s.fl).is_some_and(|v| v.is_array()),
-            _ => false,
-        };
+        let bad = matches!(e, StateError::Unreadable(_));
         if bad && path.exists() {
             let aside = path.with_file_name("replies.json.bad");
             match fs::rename(&path, &aside) {

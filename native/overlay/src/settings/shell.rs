@@ -557,8 +557,8 @@ impl Shell {
         self.ui.invoke_let_go();
         // the keys are on a box now, not on what was pressed before
         self.pressed.borrow_mut().clear();
-        // on General and Skin a radio is a pick as a press is, and the one
-        // tick, the lines, picks what it now says
+        // on General and Skin a radio is a pick as a press is, a CLI's tick
+        // the other state, and the lines' tick picks what it now says
         if self.in_prefs.get().is_some() {
             match id {
                 "lines" => self.press(if on { "lines:on" } else { "lines:off" }),
@@ -611,6 +611,11 @@ impl Shell {
                     self.prefs.borrow_mut().wrote(says);
                     self.read_prefs();
                     self.look_for_theme();
+                }
+                prefs::Effect::Live(tool, on) => {
+                    let says = prefs::live(&self.data, tool, on);
+                    self.prefs.borrow_mut().wrote(says);
+                    self.read_prefs();
                 }
                 prefs::Effect::Rescan => self.rescan(),
                 prefs::Effect::Folder => self.open_skins(),

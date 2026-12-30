@@ -122,9 +122,7 @@ pub struct Seams {
     pub codex_rpc: Option<Duration>,
     /// `agyHubPollSec` and `agyHubStartSec`: `chatqd hub-run`'s waits, as the
     /// tests set `ChatAgyHubPollSec` and `ChatAgyHubStartSec` down
-    #[cfg_attr(not(windows), allow(dead_code))]
     pub agy_hub_poll: Option<Duration>,
-    #[cfg_attr(not(windows), allow(dead_code))]
     pub agy_hub_start: Option<Duration>,
 }
 

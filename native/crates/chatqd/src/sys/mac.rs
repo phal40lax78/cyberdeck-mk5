@@ -6,6 +6,7 @@
 use super::Piped;
 use super::proxy::{self, Entry, Picked, ProxyKind};
 use crate::http::{loopback, url_host};
+use chatq_core::live::procs;
 use chatq_core::time::Flavour;
 use core_foundation::array::{CFArray, CFArrayRef};
 use core_foundation::base::{CFEqual, CFType, TCFType, kCFAllocatorDefault};
@@ -252,6 +253,56 @@ pub fn spawn_piped(
         stdout: OwnedFd::from(stdout).into(),
         stderr: OwnedFd::from(stderr).into(),
     })
+}
+
+/// What ends a CLI and what it started when chatqd goes, however it goes: a
+/// `chatqd tie` beside it, whose stdin only chatqd holds open. The system
+/// closes that with a killed chatqd, and [hold] reads its end, as CPython's
+/// `resource_tracker` learns that its parent died.
+pub struct Tie(Child);
+
+impl Tie {
+    /// Ties `pid`, a CLI [spawn_piped] started and chatqd has not reaped, so
+    /// that its start is its own.
+    pub fn new(pid: u32) -> io::Result<Tie> {
+        let start = procs::start_of(pid).ok_or(io::ErrorKind::NotFound)?;
+        Command::new(std::env::current_exe()?)
+            .args(["tie", "--pid", &pid.to_string()])
+            .args(["--start", &start.to_string()])
+            .current_dir("/")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn()
+            .map(Tie)
+    }
+
+    /// Nothing ends with chatqd any more: the helper is killed first, so it
+    /// never reads the end.
+    pub fn let_go(mut self) -> io::Result<()> {
+        self.0.kill()?;
+        self.0.wait().map(drop)
+    }
+}
+
+/// Dropped and not let go, it ends the CLI, as the job object's last handle
+/// does on Windows.
+impl Drop for Tie {
+    fn drop(&mut self) {
+        drop(self.0.stdin.take());
+        wait_child(&mut self.0, REAP_WAIT);
+    }
+}
+
+/// `chatqd tie`: stays until its stdin ends, then ends the CLI at `pid` and
+/// its group. Not where `start` says the pid is another process's by now; one
+/// with no start is gone, and its group may still hold what it left.
+pub fn hold(pid: u32, start: u64) {
+    let _ = io::copy(&mut io::stdin(), &mut io::sink());
+    if procs::start_of(pid).is_none_or(|s| s == start) {
+        kill_tree(pid);
+    }
 }
 
 /// The same set as .NET's `Kill(true)` then `Kill()` (SPEC 2.6): SIGKILL to

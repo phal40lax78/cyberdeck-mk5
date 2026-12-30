@@ -4,9 +4,9 @@
 
 use super::handover::RunHandover;
 use super::world::RunWorld;
-use crate::livecli;
 use crate::watch::looping::complete;
 use crate::watch::probe::{self, parent_env};
+use crate::{copilotbox, hooklivecli, livecli};
 use chatq_core::argline::arg_line_for;
 use chatq_core::attach;
 use chatq_core::attachsync;
@@ -14,6 +14,7 @@ use chatq_core::board::read_prompt;
 use chatq_core::checkpoint;
 use chatq_core::fsx;
 use chatq_core::handover::Handed;
+use chatq_core::hooklive::{self, At, Tool};
 use chatq_core::jobs::{self, Updated};
 use chatq_core::jobstore::new_guid;
 use chatq_core::json::{get, to_ps_string};
@@ -23,8 +24,8 @@ use chatq_core::live::registry::registry_dir;
 use chatq_core::live::signals::noise;
 use chatq_core::live::stop::{Judged, StopAsk};
 use chatq_core::live::tail::Chunk;
-use chatq_core::live::types::Entry;
-use chatq_core::livesend;
+use chatq_core::live::types::{Entry, Proc};
+use chatq_core::livesend::{self, Way};
 use chatq_core::log::add_log_line;
 use chatq_core::paths::{self, Paths, join};
 use chatq_core::permitrun::{self, BridgeEnv, PermitIo, PermitRun};
@@ -33,7 +34,8 @@ use chatq_core::run::Launch;
 use chatq_core::runcarry::{self, CarryCx, RunCarry};
 use chatq_core::runlaunch::{self, ExeFound, LaunchIo, PermitArgs};
 use chatq_core::runpre::{
-    AgyHub, ContinuePrompt, PreIo, Presence, agy_hub, copilot_holder, move_state,
+    AgyHub, ContinuePrompt, PreIo, Presence, agy_hub, agy_lock_path, agy_server, agy_store,
+    app_data_dir, copilot_dir, copilot_holder, copilot_pid, move_state,
 };
 use chatq_core::runstate::{self, Phase, Run, Stamp};
 use chatq_core::state::WatchState;
@@ -113,6 +115,20 @@ impl RunWorld<'_> {
         )
     }
 
+    /// Whether the job's prompt can go into its open chat, which stands `at`.
+    fn goes_in(&mut self, job: &Value, tool: Tool, at: Option<At>) -> bool {
+        let prompt = if hooklive::continues(job) {
+            // made as the run starts
+            Some("continue".into())
+        } else {
+            PreIo::read_prompt(self, job)
+        };
+        prompt.is_some_and(|p| {
+            hooklive::takes(job, tool, &p, at)
+                && (tool != Tool::Copilot || at == Some(At::Work) || copilotbox::typable(&p))
+        })
+    }
+
     /// The run's `ended` state with away judged again now (the start's
     /// judgement standing where it cannot be made) and the handover's id only
     /// where a window closed the chat's tab (`tab_closed`), as the run's own
@@ -158,9 +174,10 @@ pub(super) fn ended_job(job: &Value) -> Value {
 /// sharing while it has the chat, so a sharing violation (32) is held; no file
 /// or folder is free; any other refusal is `Err` with its words, for the
 /// caller to log and run as free. The open can keep an agy that starts in that
-/// instant from the file for a moment.
+/// instant from the file for a moment. Off Windows a file is held where
+/// another process has it open.
 /// Deferred: DEFERRED.md "The Antigravity hold: one look before launch, and any holder"
-fn presence_of(lock: &str) -> Result<Presence, String> {
+pub(crate) fn presence_of(lock: &str) -> Result<Presence, String> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
@@ -176,12 +193,12 @@ fn presence_of(lock: &str) -> Result<Presence, String> {
             Err(e) => Err(e.to_string()),
         }
     }
-    // an agy run is failed closed off Windows before this is reached
     #[cfg(not(windows))]
-    {
-        let _ = lock;
-        Ok(Presence::Free)
-    }
+    Ok(if fsx::holders(Path::new(lock)).is_empty() {
+        Presence::Free
+    } else {
+        Presence::Held
+    })
 }
 
 impl PreIo for RunWorld<'_> {
@@ -533,14 +550,51 @@ impl PreIo for RunWorld<'_> {
             .map(|_| e.pid)
     }
 
-    /// claude's own launch, for its prompt, environment and refusals, with
-    /// chatqd put in claude's place.
+    fn agy_terminal(&mut self, job: &Value) -> Option<u32> {
+        let path = text(job, "path");
+        let store = agy_store(&path).filter(|s| app_data_dir(s).is_none())?;
+        let tool = Tool::Antigravity;
+        let at = hooklive::at(tool, Path::new(&path), Utc::now());
+        if !hooklive::tools_on(&self.live.config()).contains(&tool) || !self.goes_in(job, tool, at)
+        {
+            return None;
+        }
+        let list = procs::snapshot()?;
+        agy_server(&store, &fsx::holders, &running_in(&list)).map(|(h, _)| h.port)
+    }
+
+    // Deferred: DEFERRED.md "An idle Codex or Copilot CLI chat"
+    fn hook_live(&mut self, job: &Value, tool: Tool) -> bool {
+        let path = text(job, "path");
+        let chat = Path::new(&path);
+        if !hooklive::tools_on(&self.live.config()).contains(&tool)
+            // the other two are known to be open
+            || (tool == Tool::Codex && !hooklivecli::codex_open(chat))
+        {
+            return false;
+        }
+        let at = hooklive::at(tool, chat, Utc::now());
+        if !self.goes_in(job, tool, at) {
+            return false;
+        }
+        if at == Some(At::Work) || tool != Tool::Copilot {
+            return at == Some(At::Work);
+        }
+        // at rest no hook of it runs: its input box takes the prompt
+        let dir = copilot_dir(job, &PreIo::copilot_home(self));
+        procs::snapshot()
+            .and_then(|all| copilot_pid(&dir, &all))
+            .is_some_and(copilotbox::ready)
+    }
+
+    /// The CLI's own launch, for its prompt, environment and refusals, with
+    /// chatqd put in its place.
     fn live_launch(
         &mut self,
         job: &Value,
         prompt: &str,
         files: &[String],
-        pid: i32,
+        way: Way,
     ) -> Result<Launch, String> {
         let mut l = self.new_run_launch(job, prompt, files, None, &RunCarry::default())?;
         if l.out.is_some() {
@@ -549,24 +603,63 @@ impl PreIo for RunWorld<'_> {
         let ctx = self.ctx;
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let exe = exe.to_string_lossy().into_owned();
-        // the same text whatever the job, so one file does for all
-        let settings = ctx.p.native_file("live-relay.json");
-        fsx::save_text(&settings, &livesend::relay_settings(&exe)).map_err(|e| e.to_string())?;
+        let sid = text(job, "sessionId");
+        // the prompt with its files named under it, whatever the CLI's own
+        // launch does with them
+        if !matches!(way, Way::Claude(_)) {
+            let files: Vec<&str> = files.iter().map(String::as_str).collect();
+            l.stdin = format!("{prompt}{}", runlaunch::footer(&files)).into_bytes();
+        }
         // removed with the run, a killed one's too
-        let msg = ctx.p.run_settings_file(&text(job, "id"));
-        l.args = livecli::args(
-            &self.live.sessions_dir(&text(job, "home")),
-            &text(job, "sessionId"),
-            pid,
-            &text(job, "path"),
-            &settings,
-            &l.exe,
-        );
-        l.set_env.push((
-            livecli::MSG_ENV.into(),
-            Some(msg.to_string_lossy().into_owned()),
-        ));
-        l.own_set = Some(msg);
+        l.own_set = match way {
+            Way::Claude(pid) => {
+                // the same text whatever the job, so one file does for all
+                let settings = ctx.p.native_file("live-relay.json");
+                fsx::save_text(&settings, &livesend::relay_settings(&exe))
+                    .map_err(|e| e.to_string())?;
+                let msg = ctx.p.run_settings_file(&text(job, "id"));
+                l.args = livecli::args(
+                    &self.live.sessions_dir(&text(job, "home")),
+                    &sid,
+                    pid,
+                    &text(job, "path"),
+                    &settings,
+                    &l.exe,
+                );
+                l.set_env.push((
+                    livecli::MSG_ENV.into(),
+                    Some(msg.to_string_lossy().into_owned()),
+                ));
+                Some(msg)
+            }
+            Way::Server(port) => {
+                let store = agy_store(&text(job, "path")).ok_or("the chat has no folder")?;
+                let port = port.to_string();
+                l.args = ["hub-run", "--root", &ctx.p.root, "--home", &store.home]
+                    .into_iter()
+                    .chain(["--port", &port, "--id", &store.id])
+                    .map(String::from)
+                    .collect();
+                None
+            }
+            Way::Hook(tool) => {
+                let offer = ctx.p.live_offer(tool.word(), &sid);
+                let path = text(job, "path");
+                let open = match tool {
+                    Tool::Antigravity => {
+                        let home = PreIo::agy_home(self);
+                        agy_lock_path(job, &home)
+                    }
+                    Tool::Codex => path.clone(),
+                    Tool::Copilot => {
+                        let home = PreIo::copilot_home(self);
+                        copilot_dir(job, &home)
+                    }
+                };
+                l.args = hooklivecli::args(tool, &offer, &sid, &path, &open);
+                Some(offer)
+            }
+        };
         l.arg_line =
             arg_line_for(&l.args, &exe, ctx.fl).map_err(|no| String::from_utf16_lossy(&no))?;
         l.cmd_line = format!("\"{exe}\" {}", l.arg_line);
@@ -604,16 +697,20 @@ impl PermitIo for PermitAdapter<'_, '_> {
     }
 }
 
-/// The agy hub over the machine's processes: a pid runs when a fresh snapshot
-/// lists it, as `Get-Process -Id` does.
-fn live_hub(home: &str) -> Option<AgyHub> {
-    let list = procs::snapshot()?;
-    agy_hub(home, &|pid| {
+/// A process's start: it runs when the snapshot lists it, as `Get-Process
+/// -Id` does.
+fn running_in(list: &[Proc]) -> impl Fn(u32) -> Option<u64> {
+    |pid| {
         list.iter()
             .any(|p| p.pid == pid)
             .then(|| procs::start_of(pid))
             .flatten()
-    })
+    }
+}
+
+/// The agy hub over the machine's processes.
+fn live_hub(home: &str) -> Option<AgyHub> {
+    agy_hub(home, &running_in(&procs::snapshot()?))
 }
 
 /// Whether the Codex sidebar has the thread: the thread's rollout is

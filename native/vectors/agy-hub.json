@@ -319,7 +319,7 @@
       }
     },
     {
-      "name": "run: the user's own turn is waited out, and its steps are not ours",
+      "name": "run: a prompt goes into the user's own turn, and the steps before it are not ours",
       "input": {
         "kind": "run",
         "port": 5000,
@@ -333,6 +333,7 @@
               "status": "CASCADE_RUN_STATUS_RUNNING"
             }
           },
+          {"value": {}},
           {
             "value": {
               "trajectory": {
@@ -361,7 +362,6 @@
               "status": "CASCADE_RUN_STATUS_IDLE"
             }
           },
-          {"value": {}},
           {
             "value": {
               "trajectory": {
@@ -371,7 +371,7 @@
                     "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
                     "plannerResponse": {"response": "theirs"}
                   },
-                  {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+                  {"type": "CORTEX_STEP_TYPE_USER_INPUT", "userInput": {"items": [{"text": "Fix the build."}]}},
                   {
                     "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
                     "plannerResponse": {"response": "ours"}
@@ -402,16 +402,6 @@
             "sec": 30
           },
           {
-            "method": "GetCascadeTrajectory",
-            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
-            "sec": 30
-          },
-          {
-            "method": "GetCascadeTrajectory",
-            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
-            "sec": 30
-          },
-          {
             "method": "SendUserCascadeMessage",
             "body": {
               "cascadeId": "22222222-2222-4222-8222-222222222222",
@@ -423,10 +413,20 @@
             "method": "GetCascadeTrajectory",
             "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
             "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
+          },
+          {
+            "method": "GetCascadeTrajectory",
+            "body": {"cascadeId": "22222222-2222-4222-8222-222222222222"},
+            "sec": 30
           }
         ],
         "note": "22222222-2222-4222-8222-222222222222",
-        "noted": true,
+        "noted": false,
         "waited": 6
       }
     },

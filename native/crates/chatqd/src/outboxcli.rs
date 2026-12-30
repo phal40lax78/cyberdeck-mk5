@@ -60,9 +60,9 @@ pub(crate) fn config_theirs(paths: &Paths, fl: Flavour) -> bool {
     fsx::read_json_raw(&paths.config(), fl).is_some_and(|(_, t)| t.repaired || t.lossy)
 }
 
-/// `cfg`'s reply.hours does not read as written.
+/// `cfg`'s reply.hours is no plain number.
 pub(crate) fn hours_theirs(cfg: &Value) -> bool {
-    matches!(replystate::reply_hours(cfg), Err(Error::PsOnly(_)))
+    matches!(replystate::reply_hours(cfg), Err(Error::Hours(_)))
 }
 
 /// Why no alert is sent: config.json cannot be read. A reply state or a

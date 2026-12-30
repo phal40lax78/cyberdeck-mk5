@@ -3,27 +3,24 @@
 //! Claude's, Codex's or Antigravity's ([prompt_landed]). The console's Requeue
 //! button (the collector's `requeue`, no mode) is one caller; a phone's retry
 //! and allow are the other ([crate::phonejob]), with a mode and a job already
-//! judged. Vector:
-//! native/vectors/jobs-reset.json.
+//! judged. Vector: native/vectors/jobs-reset.json.
 //!
-//! What it leaves to PowerShell, [Reset::Step]: a transcript line that is a
-//! list of records (read member by member), in a Codex chat also a `payload`
-//! that is a list, or a `content` with a list among its parts (PowerShell's
-//! member enumeration reads each of them, this does not), a prompt file that
-//! will not read, a job with no `history` (there is nothing to add the move
-//! to), and a job whose file is gone or twice there. What differs from
-//! PowerShell, on purpose: the job is the file's as it is now, not the caller's
-//! copy, which the watcher may have moved on since (a running job is not put
-//! back in the queue); and a job removed in the moment between finding it and
-//! saving it is not made again (only a job still there is saved).
+//! What it does not decide, [Reset::Step], the job left as it is: a prompt
+//! file that will not read, a job whose file is gone or twice there, and one
+//! that changed since it was judged. What differs from the PowerShell the
+//! vectors are of, on purpose: a job with no `history` gets one; a transcript
+//! line that is a list of records says nothing, as at a run's end; the job is
+//! the file's as it is now, not the caller's copy, which the watcher may have
+//! moved on since (a running job is not put back in the queue); and a job
+//! removed in the moment between finding it and saving it is not made again
+//! (only a job still there is saved).
 
 use crate::jobedit::mode_refusal;
 use crate::jobs::{Updated, is_continue, set_prop, state_in, update_job};
 use crate::json::{get, to_ps_string, truthy};
 use crate::paths::{self, Paths};
-use crate::runenv::Cli;
 use crate::time::{Flavour, Instant, Zone, date_of_in, stamp_utc};
-use crate::transcript::{net_trim, prompt_landed_judged};
+use crate::transcript::{net_trim, prompt_landed};
 use crate::{log, utf8};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -53,7 +50,7 @@ pub enum Judged {
     Landed(bool),
     /// The requeue's refusal
     Refused(String),
-    /// Not decided here, PowerShell answers.
+    /// Not decided: the job is left as it is.
     Step,
 }
 
@@ -66,7 +63,7 @@ pub enum Reset {
     /// not finished, or a mode its provider does not take: nothing written,
     /// the job as its file has it ([judge] words why)
     Refused(Value),
-    /// Not decided here.
+    /// Not decided: nothing written.
     Step,
 }
 
@@ -105,8 +102,8 @@ static HEAD: LazyLock<Regex> = LazyLock::new(|| {
 
 /// The prompt of `job`: the prompt file as it is now, the head and the white
 /// space round it gone; empty where the file is not there, or not a file: a job
-/// naming no promptFile names the queue folder itself. None where the step is
-/// to read it: the file will not read.
+/// naming no promptFile names the queue folder itself. None where the
+/// file will not read.
 fn read_prompt(p: &Paths, job: &Value, fl: Flavour) -> Option<String> {
     let name = to_ps_string(get(Some(job), "promptFile"));
     let file = PathBuf::from(paths::join(&p.queue, &name));
@@ -119,36 +116,13 @@ fn read_prompt(p: &Paths, job: &Value, fl: Flavour) -> Option<String> {
     Some(net_trim(&HEAD.replace(t, "")).to_string())
 }
 
-/// Whether the chat at `path` holds a turn of the user's that opens with the
-/// first 60 characters of `prompt` (white space made one space), or, for a
-/// Codex chat (`codex`), holds them anywhere (the IDE wraps its prompts in
-/// context), among the last 40 of the last 4 MB with no tool result, and none
-/// stamped more than 5 seconds before `since` where there is one. Where there
-/// is none, the turn is any one in that stretch. A Codex turn is a line holding
-/// `"role":"user"`, else `"role": "user"` (the first of the two the text has at
-/// all), its words the `input_text` parts of `payload.content`; a Claude turn a
-/// `"type":"user"` line. None where a line is a list of records, which
-/// PowerShell reads member by member (a list of one on 5.1 is read as its
-/// record) and this does not. The reading is chatq-core's
-/// ([prompt_landed_judged]), the one body chatqd's post-run reads too (it goes
-/// on past such a line).
-fn prompt_landed(
-    path: &str,
-    prompt: &str,
-    since: Option<Instant>,
-    cli: Cli,
-    env: &Env,
-) -> Option<bool> {
-    prompt_landed_judged(Path::new(path), prompt, since, cli, env.fl, env.zone)
-}
-
 /// Whether the prompt of `job` reached its chat, as the requeue asks it:
 /// never for a job parked behind a question (`result.behindAsk`: it never
 /// went in), else yes for one `needs-input` or `done` or already retried as
 /// `continue`, else by the transcript, looked for from its start, a job that
 /// never started from its end - from nothing, any earlier turn opening with
-/// the same words would read as the prompt landed. None where the step
-/// decides.
+/// the same words would read as the prompt landed. None where the prompt file
+/// will not read.
 fn reached(env: &Env, job: &Value) -> Option<bool> {
     if truthy(get(get(Some(job), "result"), "behindAsk")) {
         return Some(false);
@@ -157,13 +131,21 @@ fn reached(env: &Env, job: &Value) -> Option<bool> {
         return Some(true);
     }
     let prompt = read_prompt(env.p, job, env.fl)?;
-    let cli = Cli::of(&to_ps_string(get(Some(job), "provider")));
     let from = match get(Some(job), "startedAt") {
         v if truthy(v) => v,
         _ => get(Some(job), "endedAt"),
     };
     let path = to_ps_string(get(Some(job), "path"));
-    prompt_landed(&path, &prompt, date_of_in(from, env.fl, env.zone), cli, env)
+    let since = date_of_in(from, env.fl, env.zone);
+    let provider = to_ps_string(get(Some(job), "provider"));
+    Some(prompt_landed(
+        Path::new(&path),
+        &prompt,
+        since,
+        &provider,
+        env.fl,
+        env.zone,
+    ))
 }
 
 /// The requeue's checks of `job` for `mode` (empty for none) and its
@@ -171,10 +153,6 @@ fn reached(env: &Env, job: &Value) -> Option<bool> {
 pub fn judge(env: &Env, job: &Value, mode: &str) -> Judged {
     if let Some(why) = refused(job, mode) {
         return Judged::Refused(why);
-    }
-    // no history to add the move to
-    if get(Some(job), "history").is_none() {
-        return Judged::Step;
     }
     reached(env, job).map_or(Judged::Step, Judged::Landed)
 }
@@ -200,9 +178,9 @@ fn requeue(env: &Env, job: &mut Value, mode: &str, known: Option<&Known>) -> Out
     if !mode.is_empty() {
         set_prop(job, "mode", json!(mode));
     }
-    // @($Job.history): a list as it is, anything else (null too) a list of one
+    // a list as it is, none a new one, anything else (null too) a list of one
     let mut history = match get(Some(job), "history") {
-        None => return Out::Step,
+        None => Vec::new(),
         Some(Value::Array(a)) => a.clone(),
         Some(x) => vec![x.clone()],
     };
@@ -311,6 +289,19 @@ mod tests {
         assert_eq!(got, Reset::Step);
         assert_eq!(fs::read_to_string(&file).unwrap(), raised.to_string());
         assert!(!p.log_dir().join("jobs.log").exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_job_with_no_history_gets_one() {
+        let (root, p, mut job) = made("no-history");
+        job.as_object_mut().unwrap().remove("history");
+        fs::write(p.queue_dir().join("j1.json"), job.to_string()).unwrap();
+        assert_eq!(judge(&env(&p), &job, ""), Judged::Landed(false));
+        let got = reset_job(&env(&p), "j1", "", None).unwrap();
+        assert_eq!(got, Reset::Queued(false));
+        let jobs = crate::jobs::read_jobs(&p.queue_dir(), Flavour::Core);
+        assert_eq!(jobs[0]["history"][0]["why"], "requeued");
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -4,6 +4,7 @@
 //! overlay stopped. Exit code 0 lets the script go on. The refusals for data
 //! that is the only copy are the script's, which keeps them with no exe.
 
+use super::chatqset::hook_homes;
 use super::queue::Ctx;
 use crate::out::{self, Colour};
 use crate::req::Request;
@@ -11,6 +12,7 @@ use crate::words::overlay;
 use chatq_core::askhook::config::ask_config;
 use chatq_core::askplugin::{self, Setup, Site, Want};
 use chatq_core::config::read_config;
+use chatq_core::hooklive::{self, Tool};
 use chatq_core::{clifind, fsx, launch, permitclifile};
 use chatq_overlay_collect::host::close;
 use chatq_overlay_collect::paths;
@@ -155,8 +157,9 @@ fn plugin(r: &Request, c: &Ctx, cfg: &Value, all: bool, preflight: bool) -> bool
     true
 }
 
-/// Approvals in Codex's and Copilot CLI's chats: a hook in their own files,
-/// taken out with -All. What is off is never put back on.
+/// Approvals in Codex's and Copilot CLI's chats, and prompts into theirs
+/// and Antigravity's: a hook in their own files, taken out with -All. What is
+/// off is never put back on.
 fn cli_hooks(r: &Request, c: &Ctx, cfg: &Value, all: bool) {
     if !all {
         for tool in permitclifile::chats_in(cfg) {
@@ -168,7 +171,31 @@ fn cli_hooks(r: &Request, c: &Ctx, cfg: &Value, all: bool) {
                 Colour::DarkGray,
             );
         }
+        let homes = hook_homes();
+        let there = |t: &Tool| homes.file(*t).exists();
+        if hooklive::tools_on(cfg).iter().any(there) {
+            out::say(
+                "  the hooks for prompts into open chats stay - chatq -LiveIn none removes them",
+                Colour::DarkGray,
+            );
+        }
         return;
+    }
+    let homes = hook_homes();
+    for tool in Tool::ALL {
+        let file = homes.file(tool);
+        let file = file.display();
+        match hooklive::sync(tool, &homes, None, &r.root, false, c.fl) {
+            Ok(true) => out::say(
+                &format!("  removed chatq's hook from {file}"),
+                Colour::DarkGray,
+            ),
+            Ok(false) => {}
+            Err(why) => out::say(
+                &format!("  chatq's hook is still in {file}: {why}"),
+                Colour::Yellow,
+            ),
+        }
     }
     let (codex, copilot) = (paths::codex_home(), paths::copilot_home());
     let ctx = permitclifile::Ctx {

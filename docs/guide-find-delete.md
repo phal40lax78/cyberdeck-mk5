@@ -177,16 +177,17 @@ CLI chat as into a Claude or Codex one. The watcher runs `agy -p <prompt>
   chats is not given to `agy`: a CLI turn into such a chat reaches the disk
   but never the open sidebar, which keeps showing its cached copy. Cyberdeck
   sends the prompt through the hub's own local API (a helper,
-  [bridge::hub_run](../native/crates/chatqd/src/bridge.rs), that the watcher
+  [hubcli::hub_run](../native/crates/chatqd/src/hubcli.rs), that the watcher
   starts in agy's place) and follows
   the turn there, so the sidebar shows it as it happens. No `agy` is needed
   for this, and the chat can stay open in the sidebar; a turn you are running
-  there is waited out first. The hub keeps the chat's own model: a job with a
+  there takes the prompt between two of its steps, but for a `/command`,
+  which waits it out. The hub keeps the chat's own model: a job with a
   mode other than `default`, a `-Model` or an effort is refused, "the
   Antigravity sidebar runs this chat - chatq sends it no mode, model or
   effort". Cancelling the job stops the sidebar's turn too, but only once the
-  prompt was sent; before that, a turn of yours that the job still waits out
-  is left running. With no hub running, the job is the CLI's
+  prompt was sent, and never a turn of yours that it was sent into or still
+  waits out. With no hub running, the job is the CLI's
   `agy -p ... --app_data_dir=antigravity`, after the presence lock as for any
   chat.
 - **Mode:** `default` passes no `--mode`, so your own agy preset decides;

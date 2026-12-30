@@ -288,6 +288,23 @@ function Get-ColorCount {
     [CardNative]::Count($Bitmap, 0, 0, $Bitmap.Width, $Bitmap.Height, $Rgb[0], $Rgb[1], $Rgb[2], $Tolerance)
 }
 
+# the y of a card capture's first rule: the first row under the border where nearly every sample of the
+# middle differs from the card's background; -1 for none
+function Get-CardRuleRow {
+    param([Parameter(Mandatory)]$Bitmap)
+    $bg = $Bitmap.GetPixel([int]($Bitmap.Width * 0.6), [int]($Bitmap.Height / 2))
+    foreach ($y in 6..([int]($Bitmap.Height / 3))) {
+        $n = 0; $hit = 0
+        for ($x = [int]($Bitmap.Width * 0.3); $x -lt $Bitmap.Width * 0.9; $x += 4) {
+            $c = $Bitmap.GetPixel($x, $y)
+            $n++
+            if ([Math]::Abs($c.R - $bg.R) + [Math]::Abs($c.G - $bg.G) + [Math]::Abs($c.B - $bg.B) -gt 24) { $hit++ }
+        }
+        if ($hit -ge 0.95 * $n) { return $y }
+    }
+    -1
+}
+
 # unseen, foreground unmoved: the run's constants
 function Test-CardUnseen {
     param([Parameter(Mandatory)]$Overlay, [Parameter(Mandatory)][string]$Id, [int64]$Foreground)
@@ -710,14 +727,18 @@ $sc['character-card-keys.2'] = @{ What = 'hover a quest row in Character view - 
         $w = Get-DrawnWindow $ov 4
         $bm = Grab-Drawn $ov 4 'bare-card'
         $px = [CardNative]::Dpi($w.Hwnd) / 96.0
+        $bare = Get-CardRuleRow $bm
         $bm.Dispose()
         $null = Stop-LiveOverlay $ov
-        # the box alone is the talk view's fixed height, so no fixed ceiling tells it from a whole card: the
-        # same chat's whole card (Panel view's, with its project and title) is taller
+        # no height tells the box alone from a whole card (both are as tall as the talk view), so look at
+        # where the first rule is: a whole card (Panel view's) has its project and title over it
         $c2 = New-KeysRig 'whole' -Panel
         $u2 = Show-CardOf $c2.ov $c2.idle.key (Get-CastModel $c2.idle) 600
         $w2 = if ($u2) { Get-DrawnWindow $c2.ov 4 } else { $null }
-        Check $id ([bool]$w2 -and $w.W -gt 0 -and $w.H -lt $w2.H) "the card is its box alone: $($w.W) x $($w.H) px at scale $px, shorter than the same chat's whole card ($($w2.W) x $($w2.H) px, with its project and title)"
+        $bm2 = if ($w2) { Grab-Drawn $c2.ov 4 'whole-card' } else { $null }
+        $whole = if ($bm2) { Get-CardRuleRow $bm2 } else { -1 }
+        if ($bm2) { $bm2.Dispose() }
+        Check $id ($bare -gt 0 -and $whole -gt 0 -and $bare -lt $whole - 25 * $px) "the card is its box alone: its first rule is $bare px down, the same chat's whole card has it $whole px down, under its project and title (scale $px)"
         Hand $id 'by eye: the card shows the box only (no project or title line); covered: a_quest_rows_card_is_its_box_alone, character_view_has_no_tooltips, a_quest_rows_card_opens_at_once, golden card-hud-usage'
         $null = Stop-LiveOverlay $c2.ov
     } }
@@ -1153,7 +1174,8 @@ $sc['cutoff-card-hud.1'] = @{ What = 'before the reset - the gauge at 100 % drai
         Check $id ($g1 -and $g3 -and (Get-LiveDiff $g1 $g3).Count -gt 0) "once the reset time has passed the gauge's text changes ($(if ($g1 -and $g3) { (Get-LiveDiff $g1 $g3).Count } else { 'none' }) pixels)"
         # the percentage drops: the bar fills again
         Write-LiveSnap $ov.Sandbox -Header @{ usage = @((New-CardUsage -Percent 30)) }
-        # the refill animates and the bar pulses: poll until its red outgrows the flat drained frame (r1), not a fixed sleep
+        # the bar shows what is left, so 30 % used has more red than 42 % used. The drained gauge is no
+        # measure: it pulses, and its red count moves several times over between two looks
         $g2 = $null; $r2 = 0
         $tm = [Diagnostics.Stopwatch]::StartNew()
         while ($true) {
@@ -1161,10 +1183,10 @@ $sc['cutoff-card-hud.1'] = @{ What = 'before the reset - the gauge at 100 % drai
             if ($g2) { $g2.Dispose() }
             $g2 = Grab-Drawn $ov 6 'gauge-30'
             $r2 = if ($g2) { Get-ColorCount $g2 $script:Red 60 } else { 0 }
-            if ($r2 -gt $r1 -or $tm.ElapsedMilliseconds -ge 9000) { break }
+            if (($r2 -gt $r0 -and (Get-LiveDiff $g1 $g2).Count -gt 500) -or $tm.ElapsedMilliseconds -ge 9000) { break }
             Start-Sleep -Milliseconds 200
         }
-        Check $id ($g2 -and $r2 -gt $r1) "the percentage dropping fills the bar again: $r2 red pixels at 30 % against the flat drained $r1 at 100 % (42 % had $r0)"
+        Check $id ($g2 -and $r2 -gt $r0 -and (Get-LiveDiff $g1 $g2).Count -gt 500) "the percentage dropping fills the bar again: $r2 red pixels at 30 % used, more than the $r0 at 42 %, and not the drained picture ($((Get-LiveDiff $g1 $g2).Count) pixels differ)"
         Remove-Frames @($g0, $g1, $g2, $g3, $c1)
         $null = Stop-LiveOverlay $ov
         Hand $id 'by eye: the red gauge, the magenta rows and the usage card''s rows (5h 100% and the reset mark with 13:00, in Panel view where the card is the open one) against the goldens; the tray tooltip - the run has no tray; a real subscription limit; covered: collect/tests/cutoff.rs, usage.rs, goldens card-hud-cutoff and card-usage-*, tests/sections/limits.ps1 and reset-ask.ps1, clock.rs tooltip tests'
@@ -1198,7 +1220,10 @@ $sc['hover-card.1'] = @{ What = 'rest on a working chat''s row in Panel view - t
                 if ($side -eq 'left') { Check $id ($c.X -ge $p.X + $p.W - 12) "the card is right of the panel, the roomier side (card x $($c.X), panel $($p.X)..$($p.X + $p.W))" }
                 else { Check $id ($c.X + $c.W -le $p.X + 12) "the card is left of the panel, the roomier side (card right edge $($c.X + $c.W), panel x $($p.X))" }
                 Check $id ($c.Y -ge $p.Y - 60 -and $c.Y -le $p.Y + $p.H) "the card is level with the row, beside the panel (card y $($c.Y), panel $($p.Y)..$($p.Y + $p.H))"
-                Check $id (($c.ExStyle -band $script:WS_EX_NOACTIVATE) -ne 0) 'the card window takes no activation (a typing window keeps its keys)'
+                # the card carries a message box: WS_EX_NOACTIVATE is off while it shows, so a click in
+                # the box can type there (win32::type_in). Coming up, it takes no front all the same
+                Check $id (($c.ExStyle -band $script:WS_EX_NOACTIVATE) -eq 0) "the card with its message box may take a click there (ex 0x$('{0:x}' -f $c.ExStyle))"
+                Check $id ((Get-LiveForeground) -ne $c.Hwnd) 'the card came up without taking the foreground (a typing window keeps its keys)'
                 $f0 = Grab-Drawn $ov 4 "card-$side"
                 if ($f0) { $f0.Dispose() }
             } else { Check $id $false "the panel and the card have windows (panel $([bool]$p), card $([bool]$c))" }
@@ -1217,7 +1242,7 @@ $sc['hover-card.1'] = @{ What = 'rest on a working chat''s row in Panel view - t
         Check $id ([bool]$u -and $f0 -and $f1 -and (Get-LiveDiff $f0 $f1).Count -gt 0) "the open card's clock counts: its picture moved in 2.3 s ($(if ($f0 -and $f1) { (Get-LiveDiff $f0 $f1).Count } else { 'none' }) pixels)"
         Remove-Frames @($f0, $f1)
         $null = Stop-LiveOverlay $ov
-        Hand $id 'by hand: in Panel view the short card is the row''s titles only - NOW and the call open it by the real pointer going onto the card (the drive''s pointer is a point on a row), so the clock above is Character view''s open card; a click through the card landing on the window under it, and typing in another window keeping its keys while the card is up (OS behaviour; the drive has no real pointer and the card is no-activate - checked above); the look against goldens card-chat-right and card-chat-left-light (cargo test goldens); covered: collect/tests/card.rs'
+        Hand $id 'by hand: in Panel view the short card is the row''s titles only - NOW and the call open it by the real pointer going onto the card (the drive''s pointer is a point on a row), so the clock above is Character view''s open card; a click through the card landing on the window under it, and typing in another window keeping its keys while the card is up (OS behaviour; the drive has no real pointer; a click outside the card''s message box is answered MA_NOACTIVATE); the look against goldens card-chat-right and card-chat-left-light (cargo test goldens); covered: collect/tests/card.rs'
     } }
 
 $sc['hover-card.2'] = @{ What = 'a chat waiting to run Bash and one asking a question - proves only that the overlay draws each host model (label, tool, command) as its own picture (three cards drawn and told apart); what the words read (WAITS, the command, Asks, the question) is HAND / Tier 0'; Run = {

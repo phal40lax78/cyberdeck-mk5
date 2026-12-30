@@ -299,7 +299,7 @@ fn id_of(text: &str) -> String {
 #[test]
 fn start_returns_while_the_command_still_runs() {
     let r = root("start");
-    let (code, text) = r.out(&["run", "start", &r.fake(3, 0), "--name", "quick"]);
+    let (code, text) = r.out(&["run", "start", &r.fake(8, 0), "--name", "quick"]);
     assert_eq!(code, 0, "{text}");
     let id = id_of(&text);
     let lines: Vec<&str> = text.lines().collect();

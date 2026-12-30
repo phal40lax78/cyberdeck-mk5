@@ -283,7 +283,6 @@ pub fn plan_requeue(
             known: go.known,
         },
         Some(Err(why)) => say(why),
-        None if get(Some(job), "history").is_none() => unable(NO_HISTORY),
         None => unable(UNJUDGED),
     }
 }

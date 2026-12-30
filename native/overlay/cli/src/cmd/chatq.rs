@@ -62,6 +62,9 @@ pub fn run(r: &Request) -> i32 {
     if r.args.contains_key("Checkpoint") {
         return chatqset::checkpoint(&c, r);
     }
+    if r.args.contains_key("LiveIn") {
+        return chatqset::live_in(&c, r);
+    }
     if r.args.contains_key("AutoContinue") {
         return chatqset::auto_continue(&c, r);
     }

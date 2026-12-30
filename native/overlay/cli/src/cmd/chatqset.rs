@@ -1,6 +1,6 @@
 //! chatq's switches that set a setting and queue nothing: -Reserve,
-//! -Checkpoint and -AutoContinue. Each is refused beside anything that would
-//! queue, so a prompt typed with one is never taken as queued.
+//! -Checkpoint, -LiveIn and -AutoContinue. Each is refused beside anything
+//! that would queue, so a prompt typed with one is never taken as queued.
 
 use crate::cmd::chatq::{is_number, no, pick_chat, print_pick};
 use crate::cmd::queue::Ctx;
@@ -9,10 +9,11 @@ use crate::out::{self, Colour};
 use crate::req::{self, Request};
 use crate::target::find_job;
 use chatq_core::autoscan::{self, conf};
+use chatq_core::hooklive::{self, Homes, Tool};
 use chatq_core::json::{get, ieq, to_ps_string};
-use chatq_core::{askplugin, config, configfile, fsx};
+use chatq_core::{askplugin, config, configfile, fsx, launch};
 use chatq_overlay_collect::actions::ActEnv;
-use chatq_overlay_collect::{autochat, autochip};
+use chatq_overlay_collect::{autochat, autochip, paths};
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
@@ -54,8 +55,13 @@ fn key(map: &Map<String, Value>, name: &str) -> String {
 
 /// usage.`name` in config.json set, or removed; the rest of usage as it was.
 fn set_usage(c: &Ctx, name: &str, value: Option<Value>) -> Result<(), String> {
+    set_in(c, "usage", name, value)
+}
+
+/// `block`.`name` in config.json, as [set_usage].
+fn set_in(c: &Ctx, block: &str, name: &str, value: Option<Value>) -> Result<(), String> {
     configfile::change(&c.p, c.fl, |map| {
-        let usage = key(map, "usage");
+        let usage = key(map, block);
         match value {
             Some(v) => {
                 let u = map.entry(usage).or_insert_with(|| json!({}));
@@ -276,6 +282,116 @@ pub fn checkpoint(c: &Ctx, r: &Request) -> i32 {
         );
     }
     0
+}
+
+/// The folders [hooklive]'s hooks files are in.
+pub fn hook_homes() -> Homes {
+    Homes {
+        user: paths::user_home(),
+        codex: paths::codex_home(),
+        copilot: paths::copilot_home(),
+    }
+}
+
+/// `-LiveIn all|none|antigravity,codex,copilotcli`: the CLIs whose chats take
+/// a queued prompt while they are open, and a hook of chatq's in each one's
+/// file, for the ways that need it.
+pub fn live_in(c: &Ctx, r: &Request) -> i32 {
+    if beside(r, &["LiveIn"]) {
+        return no("  -LiveIn sets a setting and queues nothing - run it on its own");
+    }
+    let given = r.list("LiveIn");
+    let words: Vec<&str> = given
+        .iter()
+        .flat_map(|s| s.split(','))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    let on = match words[..] {
+        [w] if ieq(w, "all") => Some(Tool::ALL.to_vec()),
+        [w] if ieq(w, "none") => Some(Vec::new()),
+        [] => None,
+        _ => words.iter().map(|w| Tool::of(w)).collect(),
+    };
+    let Some(on) = on else {
+        return no(&format!(
+            "  -LiveIn takes antigravity, codex, copilotcli or some of them, or all, or none - not '{}'",
+            words.join(",")
+        ));
+    };
+    let exe = launch::hooks_exe(&c.p, env!("CARGO_PKG_VERSION"), c.now);
+    if exe.is_none() && !on.is_empty() {
+        return no("  -LiveIn needs chatqd, which cannot be used here - nothing changed");
+    }
+    let on: Vec<Tool> = Tool::ALL.into_iter().filter(|t| on.contains(t)).collect();
+    // all is the setting left out, so a CLI chatq learns later is in it
+    let list = (on.len() < Tool::ALL.len())
+        .then(|| Value::from(on.iter().map(|t| t.word()).collect::<Vec<_>>()));
+    if let Err(e) = set_in(c, "live", "chatsIn", list) {
+        return unsaved(&e);
+    }
+    let names = |of: &dyn Fn(&Tool) -> bool| {
+        let all: Vec<&str> = (Tool::ALL.iter().filter(|t| of(t)).map(|t| t.name())).collect();
+        all.join(", ")
+    };
+    if !on.is_empty() {
+        green(&format!(
+            "  a queued prompt goes into an open chat: {}",
+            names(&|t| on.contains(t))
+        ));
+    }
+    if on.len() < Tool::ALL.len() {
+        green(&format!(
+            "  it waits for the turn to end, or the chat to be closed: {}",
+            names(&|t| !on.contains(t))
+        ));
+    }
+    let homes = hook_homes();
+    let mut code = 0;
+    for tool in Tool::ALL {
+        let (name, want) = (tool.name(), on.contains(&tool));
+        let file = homes.file(tool);
+        let shown = file.display();
+        if want && !homes.used(tool) {
+            dim(&format!(
+                "  {name} has no chats here yet - its hook goes in at a start of the watcher once it has"
+            ));
+            continue;
+        }
+        match hooklive::sync(
+            tool,
+            &homes,
+            exe.as_deref().filter(|_| want),
+            &c.p.root,
+            want,
+            c.fl,
+        ) {
+            Ok(true) if want => {
+                dim(&format!(
+                    "  {name}: chatq's hook is in {shown} - a chat open now has it once it is opened again"
+                ));
+                if tool == Tool::Codex {
+                    out::say(
+                        "  Codex runs no new hook until you trust it: start codex, type /hooks and pick chatq's",
+                        Colour::Yellow,
+                    );
+                }
+            }
+            Ok(true) => dim(&format!("  {name}: chatq's hook is taken out of {shown}")),
+            Ok(false) => {}
+            Err(why) if want => {
+                code = no(&format!(
+                    "  {name}: no hook, so its prompts wait as before - {shown} was left alone: {why}"
+                ));
+            }
+            Err(why) => {
+                code = no(&format!(
+                    "  {name}: chatq's hook is still in {shown} - {why}; it does nothing while this is off"
+                ));
+            }
+        }
+    }
+    code
 }
 
 /// A title short enough for a line that says something after it.

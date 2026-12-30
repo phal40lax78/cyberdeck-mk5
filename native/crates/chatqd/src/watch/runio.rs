@@ -667,6 +667,7 @@ impl<'a> RunLive<'a> {
 pub mod handover;
 mod post;
 mod pre;
+pub(crate) use pre::presence_of;
 pub mod world;
 // the run's Io, which watch/run.rs and the loop's host build
 #[allow(unused_imports)]

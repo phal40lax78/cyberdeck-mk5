@@ -36,9 +36,12 @@ $nvVer = if (Test-Path -LiteralPath (Join-Path $root 'native\Cargo.toml')) { [re
 $nvBuilt = $null
 if ($script:ChatqIsWindows -and (Test-Path -LiteralPath $nvExe) -and $nvVer) {
     $nvVi = Join-Path $sb 'native-version.txt'
-    $nvVp = Start-Process -FilePath $nvExe -ArgumentList 'version' -NoNewWindow -PassThru -RedirectStandardOutput $nvVi
+    # without --root it prints nothing and exits 64; a build of another
+    # version than the loader's refuses, still naming its own
+    $nvVe = Join-Path $sb 'native-version-err.txt'
+    $nvVp = Start-Process -FilePath $nvExe -ArgumentList 'version', '--root', "`"$root`"" -NoNewWindow -PassThru -RedirectStandardOutput $nvVi -RedirectStandardError $nvVe
     if (-not $nvVp.WaitForExit(10000)) { $nvVp.Kill() }
-    if ((Read-TestFile $nvVi) -match 'chatqd (\d+\.\d+\.\d+)') { $nvBuilt = $Matches[1] }
+    if ("$(Read-TestFile $nvVi) $(Read-TestFile $nvVe)" -match 'chatqd (\d+\.\d+\.\d+)') { $nvBuilt = $Matches[1] }
 }
 if (-not $script:ChatqIsWindows -or -not (Test-Path -LiteralPath $nvExe) -or -not $nvVer) {
     Write-Host "  skip  the real chatqd: no build at native\target\release or native\target\x86_64-pc-windows-msvc\release" -ForegroundColor Yellow

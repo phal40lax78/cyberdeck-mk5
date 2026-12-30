@@ -1,5 +1,5 @@
 //! chatq's switches that set a setting and queue nothing (-Reserve,
-//! -Checkpoint, -AutoContinue) through the built exe, on a scratch root. The
+//! -Checkpoint, -LiveIn, -AutoContinue) through the built exe, on a scratch root. The
 //! `claude` and `chatqd` that -Checkpoint runs are scripts of the test's.
 #![cfg(any(windows, target_os = "macos"))]
 
@@ -221,6 +221,96 @@ mod checkpoint {
         fn gate(&self) -> PathBuf {
             self.path("checkpoint").join("gate")
         }
+    }
+
+    /// The three hooks files of the scratch profile, whose homes are one
+    /// folder here, with the CLIs in `used` having chats in it.
+    fn hook_files(t: &Root, used: &[&str]) -> [PathBuf; 3] {
+        let home = t.0.join("home");
+        for u in used {
+            fs::create_dir_all(home.join(u)).unwrap();
+        }
+        [
+            home.join(".gemini/config/hooks.json"),
+            home.join("hooks.json"),
+            home.join("hooks/chatq-live.json"),
+        ]
+    }
+
+    const USED: [&str; 3] = [".gemini/antigravity-cli", "sessions", "session-state"];
+
+    /// Each hook in its CLI's file, beside the user's own.
+    #[test]
+    fn live_in_puts_the_hooks_in_and_takes_them_out() {
+        let t = Root::new("live-in");
+        t.fakes();
+        t.put("config.json", &json!({"usage": {"warnAt": 80}}));
+        let [agy, codex, copilot] = hook_files(&t, &USED);
+        fs::create_dir_all(agy.parent().unwrap()).unwrap();
+        let theirs = "{\n  \"mine\": {\"PreToolUse\": []}\n}\n";
+        fs::write(&agy, theirs).unwrap();
+
+        for (args, says) in [
+            (
+                json!({"LiveIn": ["all"], "Prompt": "go on"}),
+                "queues nothing",
+            ),
+            (json!({"LiveIn": ["claude"]}), "not 'claude'"),
+            (json!({"LiveIn": ["none", "codex"]}), "not 'none,codex'"),
+        ] {
+            let (code, out) = t.checkpoint(args);
+            assert_eq!(code, 1, "{out}");
+            has(&out, says);
+        }
+        assert_eq!(fs::read_to_string(&agy).unwrap(), theirs);
+        assert!(!codex.exists() && !copilot.exists());
+
+        let (code, out) = t.checkpoint(json!({"LiveIn": ["all"]}));
+        assert_eq!(code, 0, "{out}");
+        has(&out, "an open chat: Antigravity, Codex, Copilot CLI");
+        has(&out, "Codex runs no new hook until you trust it");
+        assert_eq!(t.json("config.json"), json!({"usage": {"warnAt": 80}}));
+        for (file, word) in [
+            (&agy, "antigravity"),
+            (&codex, "codex"),
+            (&copilot, "copilotcli"),
+        ] {
+            let text = fs::read_to_string(file).unwrap();
+            has(&text, "offer-hook");
+            has(&text, word);
+        }
+        has(&fs::read_to_string(&agy).unwrap(), "mine");
+
+        let (code, out) = t.checkpoint(json!({"LiveIn": ["copilotcli,Codex"]}));
+        assert_eq!(code, 0, "{out}");
+        has(&out, "or the chat to be closed: Antigravity");
+        assert_eq!(
+            t.json("config.json")["live"],
+            json!({"chatsIn": ["codex", "copilotcli"]})
+        );
+        assert_eq!(fs::read_to_string(&agy).unwrap(), theirs);
+        assert!(codex.exists() && copilot.exists());
+
+        let (code, out) = t.checkpoint(json!({"LiveIn": ["none"]}));
+        assert_eq!(code, 0, "{out}");
+        assert_eq!(t.json("config.json")["live"], json!({"chatsIn": []}));
+        assert!(!codex.exists() && !copilot.exists());
+    }
+
+    /// A file that cannot be edited stays, and a CLI not used here gets none.
+    #[test]
+    fn live_in_says_where_no_hook_went_in() {
+        let t = Root::new("live-in-refused");
+        t.fakes();
+        let [agy, codex, copilot] = hook_files(&t, &USED[..2]);
+        fs::create_dir_all(agy.parent().unwrap()).unwrap();
+        fs::write(&agy, "{\"a\": 1,}").unwrap();
+        let (code, out) = t.checkpoint(json!({"LiveIn": ["all"]}));
+        assert_eq!(code, 1, "{out}");
+        has(&out, "Antigravity: no hook");
+        has(&out, "Copilot CLI has no chats here yet");
+        assert_eq!(fs::read_to_string(&agy).unwrap(), "{\"a\": 1,}");
+        assert!(codex.exists() && !copilot.exists());
     }
 
     #[test]

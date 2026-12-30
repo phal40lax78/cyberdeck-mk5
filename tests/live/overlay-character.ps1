@@ -142,6 +142,13 @@ public static class CharWin {
         _th.Start();
     }
     public static long[][] BarWatchEnd() { _th.Join(); return _log.ToArray(); }
+    // the primary monitor's height, in physical pixels
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+    public static int ScreenHeight() {
+        var was = SetThreadDpiAwarenessContext(new IntPtr(-4));
+        try { return GetSystemMetrics(1); }
+        finally { SetThreadDpiAwarenessContext(was); }
+    }
     // pixels a unit on the primary display: 1.25 at 125 percent
     public static double Scale() {
         var was = SetThreadDpiAwarenessContext(new IntPtr(-4));
@@ -233,6 +240,9 @@ function New-CharFacePack {
     $j.moods = @('idle', 'pleased')
     $j.fallback = [pscustomobject]@{ ready = 'idle'; sad = 'idle'; angry = 'idle'; scared = 'idle'; smug = 'pleased' }
     $j.tray = [pscustomobject]@{ mood = 'idle'; frame = 0; crop = @(60, 60, 160, 160) }
+    # the art drawn here is 320 x 256: 2 pixels a unit, where the default pack's is 3
+    $j.mascot.scale = 2
+    $j.device = [pscustomobject]@{ crop = @(40, 32, 240, 192) }
     [IO.File]::WriteAllText($f, ($j | ConvertTo-Json -Depth 8))
     $meta = '{"frames":1,"fps":1,"w":320,"h":256,"cols":1,"play":"loop"}'
     foreach ($m in @(@('idle', 90, 100, 120, 150), @('pleased', 114, 70, 120, 150))) {
@@ -1198,7 +1208,7 @@ $sc['visor-bend.1'] = @{ What = 'the HUD at the screen''s left, centre and right
         Hand $id 'the curve itself on a real display (flat centre, crisp text, nothing cut off, stage not jumping) at 100% and 150%, a real window drag, a second monitor, and the hover card growing when the real pointer moves onto it'
     } }
 
-$sc['loading-screen.1'] = @{ What = 'the loading screen at start in Character view: bottom centre of the screen wherever the character stands, whole, filling; animations off still; again after a restart'; Run = {
+$sc['loading-screen.1'] = @{ What = 'the loading screen at start in Character view: centred and low on the screen wherever the character stands, whole, filling; animations off still; again after a restart'; Run = {
         $id = 'loading-screen.1'
         $wa = [CharWin]::WorkArea()
         $runs = @(@('on-left', 'on', ($wa[0] + 262)), @('on-right', 'on', ($wa[0] + $wa[2] - 136)), @('off', 'off', 800))
@@ -1213,8 +1223,10 @@ $sc['loading-screen.1'] = @{ What = 'the loading screen at start in Character vi
                 $w = $t.Rect
                 $cx = $w.X + $w.W / 2
                 $px = $w.W / 280.0
-                $foot = $wa[1] + $wa[3] - [Math]::Round(24 * $px)
-                Check $id ([Math]::Abs($cx - ($wa[0] + $wa[2] / 2)) -le 3 -and [Math]::Abs(($w.Y + $w.H) - $foot) -le 3) "[$name] it stands at the work area's bottom centre, whole: $(Format-CharRect $w) in $($wa -join ',')"
+                # the chip's middle 0.814 of the screen's height down, the window never past the
+                # work area (hud::loading_corner, LOAD_H 80 units, the chip 28 up from its foot)
+                $top = [Math]::Min([Math]::Round([CharWin]::ScreenHeight() * 0.814 - 52 * $px), $wa[1] + $wa[3] - $w.H)
+                Check $id ([Math]::Abs($cx - ($wa[0] + $wa[2] / 2)) -le 3 -and [Math]::Abs($w.Y - $top) -le 3) "[$name] it stands centred, its chip 0.814 down the screen (top $top): $(Format-CharRect $w) in $($wa -join ',')"
                 Check $id ((Test-CharInside $w $wa)) "[$name] wholly on the work area"
                 Check $id ($t.Frames.Count -ge 2) "[$name] its frames draw ($($t.Frames.Count) non-blank captured, $($t.Blank) blank captures retried)"
                 if ($t.Frames.Count -ge 2) {
@@ -1411,6 +1423,7 @@ $sc['host-supervisor.2'] = @{ What = 'a look that hangs or panics is given up, a
         # A source-text search proves nothing, so none is made. Both are a cargo Tier 0 matter: the look and the acts are the host's own code.
         Write-Host "TIER0 $id : a look past 30 s or one that panics is given up with its words: cargo test -p chatq-overlay-collect host::lookscan (a_scan_past_its_time_is_abandoned_with_its_words, a_scan_that_panicked_says_it_gave_no_answer)"
         Write-Host "TIER0 $id : an act that fails is logged: cargo test -p chatq-overlay-collect host::act (a_failure_is_logged_in_its_verbs_words_and_nothing_followed_up)"
+        Hand $id 'nothing is run here: a look that hangs, and an act that fails, in a running host are those cargo tests'
     } }
 
 exit (Invoke-LiveScenarios -Script 'overlay-character' -Scenarios $sc -Only $Only -List:$List)

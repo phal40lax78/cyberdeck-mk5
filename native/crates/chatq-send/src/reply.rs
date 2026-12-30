@@ -221,7 +221,7 @@ pub fn new_alert(
     let mut name = [0u8; 10];
     random(&mut name);
     let aid = random_name(&name);
-    let hours = rc.hours.ok_or("reply.hours is one only PowerShell reads")?;
+    let hours = rc.hours.ok_or("reply.hours is no plain number")?;
     let usage = r.usage_kind.filter(|k| !k.is_empty());
     let e = entry(ctx, hours, r, usage)?;
     let sealed = match r.card.filter(|c| !c.is_empty()) {
@@ -257,7 +257,7 @@ pub fn new_alert(
 /// went out, so the watcher listens until it expires, or longer when an
 /// earlier one is out longer still. Err when the state cannot be saved.
 pub fn open_window(ctx: &Ctx, rc: &ReplyConfig) -> Result<(), String> {
-    let hours = rc.hours.ok_or("reply.hours is one only PowerShell reads")?;
+    let hours = rc.hours.ok_or("reply.hours is no plain number")?;
     replystate::use_state(ctx.paths, hours, ctx.now, ctx.fl, ctx.zone, |st| {
         st.open_window(ctx.now, hours)
     })

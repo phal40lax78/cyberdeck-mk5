@@ -79,7 +79,8 @@ fn change_set_vectors() {
             let paired = i["paired"].as_bool().expect("paired");
             let got = phonechange::change_set(&i["form"], &i["was"], paired, fl);
             let got = match got {
-                Err(Stop::Theirs(_)) if theirs => {
+                // a number in other digits is refused in the form's own words
+                Err(Stop::Theirs(_) | Stop::Refused { .. }) if theirs => {
                     report.pass();
                     continue;
                 }

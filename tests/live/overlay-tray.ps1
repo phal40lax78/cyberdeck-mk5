@@ -57,13 +57,13 @@ function Tier0 { param([string]$Id, [string]$Text) Write-Host "TIER0 $Id : $Text
 
 $sc['tray.1'] = @{ What = 'a held chord is one press - MOD_NOREPEAT passed at registration, and no debounce of the app''s own (two hotkey events toggle twice)'; Run = {
         $id = 'tray.1'
-        $src = [IO.File]::ReadAllText((Join-Path $script:TrRoot 'native\overlay\src\trayicon.rs'))
+        $src = [IO.File]::ReadAllText((Join-Path $script:TrRoot 'native\overlay\src\trayicon\win.rs'))
         $reg = [regex]::Match($src, 'RegisterHotKey\(\s*Some\(self\.hwnd\),\s*id,\s*HOT_KEY_MODIFIERS\(k\.mods \| MOD_NOREPEAT\.0\),\s*k\.vk,')
-        if ($reg.Success) { Tier0 $id 'source text of trayicon.rs Tray::register: RegisterHotKey is called with k.mods | MOD_NOREPEAT (a regex over the source, not behaviour; no cargo test covers the flag)' }
-        else { Check $id $false 'trayicon.rs Tray::register no longer matches the MOD_NOREPEAT RegisterHotKey call this check reads (source changed: re-read it)' }
+        if ($reg.Success) { Tier0 $id 'source text of trayicon/win.rs Tray::register: RegisterHotKey is called with k.mods | MOD_NOREPEAT (a regex over the source, not behaviour; no cargo test covers the flag)' }
+        else { Check $id $false 'trayicon/win.rs Tray::register no longer matches the MOD_NOREPEAT RegisterHotKey call this check reads (source changed: re-read it)' }
         $ev = [regex]::Match($src, 'WM_HOTKEY => push\(hwnd, Ev::Hotkey\(wparam\.0 as i32\)\)')
         if ($ev.Success) { Tier0 $id 'source text of the window procedure: WM_HOTKEY => push Ev::Hotkey with no filter (a regex over the source, not behaviour; no cargo test covers it)' }
-        else { Check $id $false 'trayicon.rs window procedure no longer matches the WM_HOTKEY push this check reads (source changed: re-read it)' }
+        else { Check $id $false 'trayicon/win.rs window procedure no longer matches the WM_HOTKEY push this check reads (source changed: re-read it)' }
 
         $sb = New-LiveSandbox 'tray'
         Write-LiveSnap $sb -Rows @((New-LiveRow -Title 'tray idle' -Status 'idle' -Project 'alpha'))

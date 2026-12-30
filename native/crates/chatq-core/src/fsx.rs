@@ -291,6 +291,54 @@ mod win {
     }
 }
 
+/// libproc's own answer to who has a file open, which the libc crate does not
+/// declare (xnu's libproc.h).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+mod mac {
+    use std::ffi::{CString, c_char, c_int, c_void};
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    const PROC_ALL_PIDS: u32 = 1;
+    /// not one that only watches the file for changes
+    const PROC_LISTPIDSPATH_EXCLUDE_EVTONLY: u32 = 2;
+
+    // in libSystem, which std links
+    unsafe extern "C" {
+        fn proc_listpidspath(
+            kind: u32,
+            info: u32,
+            path: *const c_char,
+            flags: u32,
+            buffer: *mut c_void,
+            size: c_int,
+        ) -> c_int;
+    }
+
+    pub fn holders(path: &Path) -> Vec<u32> {
+        let Ok(path) = CString::new(path.as_os_str().as_bytes()) else {
+            return Vec::new();
+        };
+        let mut pids = vec![0 as c_int; 1024];
+        // SAFETY: the path ends with its NUL, and `size` is the buffer's.
+        let bytes = unsafe {
+            proc_listpidspath(
+                PROC_ALL_PIDS,
+                0,
+                path.as_ptr(),
+                PROC_LISTPIDSPATH_EXCLUDE_EVTONLY,
+                pids.as_mut_ptr().cast(),
+                size_of_val(pids.as_slice()) as c_int,
+            )
+        };
+        pids.truncate(usize::try_from(bytes).unwrap_or(0) / size_of::<c_int>());
+        pids.into_iter()
+            .filter_map(|p| u32::try_from(p).ok().filter(|&p| p > 0))
+            .collect()
+    }
+}
+
 /// How long [folder_there] is given by whoever cannot wait longer.
 pub const FOLDER_WAIT: Duration = Duration::from_secs(3);
 
@@ -517,17 +565,20 @@ pub fn write_held(_path: &Path) -> bool {
     false
 }
 
-/// The processes that have `path` open, by Windows' Restart Manager, this
-/// one left out: who runs the chat behind a rollout or a presence lock.
-/// Empty where it will not say, and off Windows.
-#[cfg(windows)]
+/// The processes that have `path` open, by Windows' Restart Manager or a
+/// Mac's libproc, this one left out: who runs the chat behind a rollout or a
+/// presence lock. Empty where it will not say, and on any other system.
+#[cfg(any(windows, target_os = "macos"))]
 pub fn holders(path: &Path) -> Vec<u32> {
+    #[cfg(windows)]
     let mut pids = win::holders(path);
+    #[cfg(target_os = "macos")]
+    let mut pids = mac::holders(path);
     pids.retain(|&p| p != std::process::id());
     pids
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn holders(_path: &Path) -> Vec<u32> {
     Vec::new()
 }
@@ -742,7 +793,7 @@ mod tests {
         assert!(!write_held(&d.join("missing")));
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn the_holders_of_a_file_are_the_other_processes_that_have_it_open() {
         use std::process::{Command, Stdio};
@@ -754,8 +805,13 @@ mod tests {
         assert!(holders(&p).is_empty());
         drop(mine);
         // a child that keeps the file as its stdin until it is ended
-        let mut child = Command::new("ping")
-            .args(["-n", "60", "127.0.0.1"])
+        let (exe, args): (_, &[&str]) = if cfg!(windows) {
+            ("ping", &["-n", "60", "127.0.0.1"])
+        } else {
+            ("sleep", &["60"])
+        };
+        let mut child = Command::new(exe)
+            .args(args)
             .stdin(File::open(&p).unwrap())
             .stdout(Stdio::null())
             .spawn()

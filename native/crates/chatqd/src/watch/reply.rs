@@ -172,7 +172,7 @@ pub const FORBIDDEN_LINE: &str =
 /// watcher.log's line and the page where replies.json does not read.
 const STATE_LINE: &str = "phone replies are not taken: data/replies.json does not read - \
                           it is left as it is; mend it or delete it";
-/// The same where `reply.hours` is no number every PowerShell reads alike.
+/// The same where `reply.hours` is no plain number.
 const HOURS_LINE: &str = "phone replies are not taken: reply.hours in data/config.json \
                           cannot be read - set a plain number";
 
@@ -423,7 +423,7 @@ impl Poller {
                 self.blocked(ctx, HOURS_LINE, "Phone replies are not read: set reply.hours in data/config.json on the PC to a plain number.", now);
                 return 0;
             }
-            Err(StateError::Unreadable(_) | StateError::Invalid(_) | StateError::PsOnly(_)) => {
+            Err(StateError::Unreadable(_)) => {
                 self.blocked(ctx, STATE_LINE, "Phone replies are not read: data/replies.json on the PC does not read. Mend it or delete it.", now);
                 return 0;
             }

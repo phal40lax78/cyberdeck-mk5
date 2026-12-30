@@ -5,8 +5,10 @@
 //! phone's browser an alert; `chatqd outbox` sends the alerts in data/outbox;
 //! `chatqd pair` takes a step of pairing a phone; `chatqd phone` reads and
 //! saves the phone setup window's settings; `chatqd hub-run` and `chatqd
-//! sidebar-run` are a run's own process where an IDE holds the chat (Windows),
-//! `chatqd live-run` where a Claude chat is open and at work.
+//! sidebar-run` are a run's own process where an Antigravity or a Codex
+//! sidebar (Windows) holds the chat, `chatqd live-run` where a Claude chat is
+//! open and at work, `chatqd offer-run` where another CLI's is open; `chatqd
+//! tie` ends a run's CLI with a killed watcher on a Mac.
 //!
 //! A library, for two programs: chatqd itself (main.rs), which a Mac runs and
 //! the tests here start, and the one Windows exe (native/overlay), which is
@@ -14,20 +16,26 @@
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
-// a run through the Antigravity hub or the Codex sidebar, a process each
+// a run through the Codex sidebar, a process
 #[cfg(windows)]
 mod bridge;
 // the probe's CLIs; watch/lane.rs uses them
 #[allow(dead_code)]
 pub mod claudecli;
 mod cli;
+// Copilot CLI's input box, typed into by a process of its own
+mod copilotbox;
 #[cfg(test)]
 mod fakecli;
 // the hooks' arms (native/SPEC.md 5.5.1): a Mac has the question's and a
 // queued run's permission bridge; the rest are Windows'
 #[cfg(any(windows, target_os = "macos"))]
 mod hooks;
+// a prompt offered to an open chat of another CLI, and that chat's hook
+mod hooklivecli;
 mod http;
+// a run through an Antigravity server, a process
+mod hubcli;
 // chatnotify's side effects, for chatq-cli
 pub mod notify;
 // a prompt sent into an open chat, and its relay's hook
@@ -86,6 +94,10 @@ pub fn wants(exe: &std::path::Path, first: Option<&str>) -> bool {
                     | "sidebar-run"
                     | "live-run"
                     | "live-hook"
+                    | "offer-run"
+                    | "offer-hook"
+                    | "console-box"
+                    | "tie"
             )
         )
 }
@@ -125,13 +137,18 @@ pub fn main() -> ExitCode {
         Some("permit-hook") => hooks::permit_hook(&args[1..]),
         Some("live-run") => livecli::live_run(&args[1..]),
         Some("live-hook") => livecli::live_hook(),
+        Some("offer-run") => hooklivecli::offer_run(&args[1..]),
+        Some("offer-hook") => hooklivecli::offer_hook(&args[1..]),
+        Some("console-box") => copilotbox::run(&args[1..]),
+        // Windows has a job object for it
+        #[cfg(unix)]
+        Some("tie") => tie(&args[1..]),
         // off Windows it is an unknown word: 64, and no command names it there
         #[cfg(windows)]
         Some("checkpoint-hook") => hooks::checkpoint_hook(&args[1..]),
         // the run's own exit code, codex's where it ran headless: past what
         // ExitCode holds
-        #[cfg(windows)]
-        Some("hub-run") => std::process::exit(bridge::hub_run(&args[1..])),
+        Some("hub-run") => std::process::exit(hubcli::hub_run(&args[1..])),
         #[cfg(windows)]
         Some("sidebar-run") => std::process::exit(bridge::sidebar_run(&args[1..])),
         // a live chat's approval is never held off Windows: the dialog stays
@@ -176,6 +193,20 @@ fn unfuse(args: &[String]) -> ExitCode {
         },
         _ => ExitCode::from(USAGE),
     }
+}
+
+/// `tie --pid P --start T`, as [sys::Tie] starts it. Never a pid that
+/// signals more than one process's group.
+#[cfg(unix)]
+fn tie(args: &[String]) -> ExitCode {
+    if let [p, pid, s, start] = args
+        && (p.as_str(), s.as_str()) == ("--pid", "--start")
+        && let (Ok(pid @ 2..), Ok(start)) = (pid.parse(), start.parse())
+    {
+        sys::hold(pid, start);
+        return ExitCode::SUCCESS;
+    }
+    ExitCode::from(USAGE)
 }
 
 /// SPEC 4.2 preflight: the compiled version, never the one read, so the
@@ -255,6 +286,10 @@ mod tests {
             "sidebar-run",
             "live-run",
             "live-hook",
+            "offer-run",
+            "offer-hook",
+            "console-box",
+            "tie",
         ] {
             assert!(wants(panel, Some(word)), "{word}");
         }

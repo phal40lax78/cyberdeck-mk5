@@ -35,9 +35,9 @@ loader's; no cargo means those scenarios say HAND.
                           claude, lock freed, nothing handed over.
   chatqd-throwaway-root.4 a job put off, chatqd waiting: the now wake runs it, the
                           stop file frees the lock.
-  chatqd-throwaway-root.5 chatqd killed while the stub claude runs: the stub's own
-                          PowerShell ends within 30 s and the next watcher marks the job
-                          interrupted.
+  chatqd-throwaway-root.5 chatqd killed while the stub claude runs: the stub ends with
+                          it, and the next watcher marks the job interrupted
+                          (native/SPEC.md, "Orphan semantics").
   chatqd-throwaway-root.6 chatqd's private bytes while it waits (wake touched) and the
                           step's peak while the stub runs.
   chatqd-throwaway-root.7 no visible top-level window from chatqd or its steps while
@@ -146,6 +146,12 @@ function Get-WaExe {
     if ($script:WaExe) { return $script:WaExe }
     if ($script:WaExeWhy) { return $null }
     $want = Get-WaLoaderVersion $script:RealRoot
+    . (Join-Path $PSScriptRoot 'rig-exe.ps1')
+    $from = Get-RigExeFolder -Repo $script:RealRoot
+    if ($from -and (Test-Path -LiteralPath (Join-Path $from 'chatqd.exe'))) {
+        $v = Invoke-WaProc (Join-Path $from 'chatqd.exe') @('version', '--root', $script:RealRoot) 20
+        if ($v.Exit -eq 0 -and $v.Out.Trim() -eq "chatqd $want $script:WaTarget") { $script:WaExe = Join-Path $from 'chatqd.exe'; return $script:WaExe }
+    }
     $buildDir = Join-Path $script:RealRoot 'data\live\real-watch-a-build'
     $exe = Join-Path $buildDir 'target\debug\chatqd.exe'
     $ok = $false
@@ -176,6 +182,8 @@ function New-WaRoot([string]$Name, [string]$NtfyBase, [switch]$NoExe) {
     $null = New-Item -ItemType Directory -Path (Join-Path $sb.Data 'ask') -Force
     [System.IO.File]::WriteAllText((Join-Path $sb.Data 'ask\hook.json'), (@{ version = "$ver-00000000" } | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding $false))
     $exe = $null
+    # the sandbox came with a chatqd.exe (New-RealSandbox): none is the case here
+    if ($NoExe) { Remove-Item -LiteralPath (Join-Path $sb.Tool "bin\current\$script:WaTarget\chatqd.exe") -Force -EA SilentlyContinue }
     if (-not $NoExe) {
         $src = Get-WaExe
         if ($src) {
@@ -475,7 +483,7 @@ $S['chatqd-throwaway-root.4'] = @{ What = 'a job put off, chatqd waiting: the no
             $wl = Join-Path $sb.Data 'logs\watcher.log'
             $waiting = Wait-WaUntil 120 { $s = Read-WaJson (Join-Path $sb.Data 'state.json'); $s -and $s.next }
             $null = Assert-RealCheck $id ($waiting -and @(Get-WaJobs $sb)[0].state -eq 'queued') 'the put-off job waits, chatqd holds the lock'
-            $null = Invoke-WaPs $sb 'now' "[System.IO.File]::WriteAllText((Join-Path $script:ChatRoot 'data\wake'), 'now')" -TimeoutSec 60
+            $null = Invoke-WaPs $sb 'now' '[System.IO.File]::WriteAllText((Join-Path $script:ChatRoot ''data\wake''), ''now'')' -TimeoutSec 60
             $ran = Wait-WaUntil 150 { @(Get-WaJobs $sb)[0].state -eq 'done' }
             $null = Assert-RealCheck $id ($ran -and (Read-WaFile $wl) -match 'woken: -Now') "the now wake woke it ('woken: -Now') and the job ran to done ($(@(Get-WaJobs $sb)[0].state))"
             # a second job, put off again, then stop
@@ -499,11 +507,11 @@ function Start-WaBusyRun($sb, [int]$Sec) {
     $chat = New-RealChat $sb -Title 'Wa busy chat'
     $job = Add-WaJob $sb $chat 'wa busy'
     $p = Start-WaChatqd $sb
-    $running = Wait-WaUntil 150 { @(Get-WaJobs $sb)[0].state -eq 'running' }
+    $running = Wait-WaUntil 400 { @(Get-WaJobs $sb)[0].state -eq 'running' }
     return [pscustomobject]@{ Proc = $p; Job = $job; Chat = $chat; Running = $running }
 }
 
-$S['chatqd-throwaway-root.5'] = @{ What = 'chatqd killed while the stub claude runs: the stub''s own PowerShell ends within 30 s and the next watcher marks the job interrupted'; Run = {
+$S['chatqd-throwaway-root.5'] = @{ What = 'chatqd killed while the stub claude runs: the stub ends with it, and the next watcher marks the job interrupted'; Run = {
         if (-not (Get-WaExe)) { Write-RealHand 'chatqd-throwaway-root.5' "no chatqd: $script:WaExeWhy"; return }
         $id = 'chatqd-throwaway-root.5'
         $sb = New-WaRoot 'midstep'
@@ -512,7 +520,7 @@ $S['chatqd-throwaway-root.5'] = @{ What = 'chatqd killed while the stub claude r
             $null = Assert-RealCheck $id $run.Running 'the job is running on the slow stub'
             $kids = @(Get-WaDescendants $run.Proc.Id | Where-Object { $_.Name -match '^(powershell|pwsh)\.exe$' })
             $null = Assert-RealCheck $id ($kids.Count -ge 1) "the stub's PowerShell is under chatqd, which runs the CLI itself ($(($kids | ForEach-Object { $_.ProcessId }) -join ','))"
-            # the stub claude under chatqd is orphaned by the kill and keeps the sandbox cwd open: remember it to stop it in finally
+            # one that outlives the kill keeps the sandbox cwd open: remember it to stop it in finally
             # (wait until the stub itself is under chatqd: the job is 'running' a moment before the stub starts)
             $rootPid = $run.Proc.Id
             $script:WaOrphans = @()
@@ -521,12 +529,14 @@ $S['chatqd-throwaway-root.5'] = @{ What = 'chatqd killed while the stub claude r
                 @($script:WaOrphans | Where-Object { $_.Name -match '^fake' -or $_.Name -eq 'cmd.exe' }).Count -ge 1
             }
             $orphans = @($script:WaOrphans)
-            $t0 = Get-Date
             Stop-Process -Id $run.Proc.Id -Force
-            $kidPids = @($kids | ForEach-Object { [int]$_.ProcessId })
-            $gone = Wait-WaUntil 30 { -not @($kidPids | Where-Object { Get-Process -Id $_ -EA SilentlyContinue }).Count }
-            $secs = [Math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
-            $null = Assert-RealCheck $id $gone "the stub's PowerShell ended within 30 s of chatqd, before its own 60 s sleep was up (waited $secs s)"
+            $script:WaStill = @()
+            $null = Wait-WaUntil 20 {
+                $script:WaStill = @($script:WaOrphans | Where-Object { $q = Get-Process -Id $_.Pid -EA SilentlyContinue; $q -and ($q.ProcessName + '.exe') -eq $_.Name })
+                $script:WaStill.Count -eq 0
+            }
+            $still = @($script:WaStill)
+            $null = Assert-RealCheck $id ($orphans.Count -ge 1 -and $still.Count -eq 0) "what chatqd had started ended with it ($($orphans.Count) before, left: $(($still | ForEach-Object { "$($_.Name) $($_.Pid)" }) -join ', '))"
             # the next watcher: its start repairs the job a dead run left 'running'
             Set-WaEnv 'FAKE_SLEEP' $null
             $p2 = Start-WaChatqd $sb

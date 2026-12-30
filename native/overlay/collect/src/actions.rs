@@ -593,8 +593,8 @@ pub fn reply_standing(env: &ActEnv, cfg: &Map<String, Value>) -> bool {
 }
 
 /// Why the start does nothing: a config that will not read, or, where a
-/// standing is wanted, a replies.json or a reply.hours that will not. The
-/// host runs on with its defaults and writes neither.
+/// standing is wanted, a replies.json that is a list or a reply.hours that is
+/// no plain number. The host runs on with its defaults and writes neither.
 pub fn startup_unreadable(env: &ActEnv) -> Option<&'static str> {
     let Ok(cfg) = read_cfg(env) else {
         return Some("config.json cannot be read - the overlay runs on its defaults.");
@@ -602,13 +602,14 @@ pub fn startup_unreadable(env: &ActEnv) -> Option<&'static str> {
     if !standing_wanted(&cfg) {
         return None;
     }
-    let file = replystate::read(&env.paths.replies(), env.fl, env.zone);
-    (matches!(file, Err(replystate::Error::PsOnly(_)))
-        || matches!(
-            replystate::reply_hours(&Value::Object(cfg)),
-            Err(replystate::Error::PsOnly(_))
-        ))
-    .then_some("replies.json or reply.hours cannot be read - phone replies are not started.")
+    // one that does not parse is only not taken as standing ([reply_standing]):
+    // the watcher says that it does not read
+    let list = matches!(
+        fsx::read_json(&env.paths.replies(), env.fl),
+        Some(Value::Array(_))
+    );
+    (list || replystate::reply_hours(&Value::Object(cfg)).is_err())
+        .then_some("replies.json or reply.hours cannot be read - phone replies are not started.")
 }
 
 /// `startup`: the reply standing, the watcher asked for when it stands (its

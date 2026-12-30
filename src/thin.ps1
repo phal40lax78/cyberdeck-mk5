@@ -279,6 +279,7 @@ function Write-ChatqCheatSheet {
     Write-Host '  chatq [<title>] -AutoContinue ask|on|off|never  what the limit cuts off: ask, continue by itself, or leave' -ForegroundColor Cyan
     Write-Host '  chatq -Reserve 5h=20,week=15|off  keep that % of the usage windows free for you: queued jobs wait' -ForegroundColor Cyan
     Write-Host '  chatq -Checkpoint 90|off    near the usage limit, chats at work write a handoff note the continue quotes' -ForegroundColor Cyan
+    Write-Host '  chatq -LiveIn all|none|codex,...  which chats open in a terminal take a queued prompt' -ForegroundColor Cyan
     Write-Host '  chatq <n>                   open queued prompt n' -ForegroundColor Cyan
     Write-Host '  chatqlist [-Board]          the queue; -Board = live board in VS Code' -ForegroundColor Cyan
     Write-Host '  chatqrm <n> [-Force]        drop a job; -Force cancels a running one' -ForegroundColor Cyan
@@ -448,6 +449,18 @@ function chatq {
     needs a reload for the chats open in it. It reads the overlay's usage
     figure, so with none fresh no chat is told. Run it on its own - it
     queues nothing.
+    .PARAMETER LiveIn
+    Which chats open in a terminal take a queued prompt without being
+    closed: all (the default), none, or a list of antigravity, codex and
+    copilotcli. Antigravity takes it at any time, codex in the middle of its
+    turn, copilotcli in or after its turn and, on Windows, at rest. A hook of
+    chatq's in that program's own hooks file does it where the program has no
+    other way in; the watcher puts it there when it starts, and
+    one left out of the list has its hook taken out, and a prompt for a chat
+    open in it waits as before. Codex runs no hook you have not trusted:
+    trust chatq's once, under /hooks in Codex. A chat open since before the
+    hook was there has to be opened again. A Claude chat and one in the
+    Antigravity sidebar need no hook. Run it on its own - it queues nothing.
     .PARAMETER WhenSpare
     Run this job only in the last minutes of the current Claude 5-hour usage
     window, while that window still has quota left (under the reserve, when
@@ -482,6 +495,8 @@ function chatq {
     chatq -Reserve '5h=20,week=15'
     .EXAMPLE
     chatq -Checkpoint 90
+    .EXAMPLE
+    chatq -LiveIn antigravity,codex
     .PARAMETER Worktree
     With -New: the new chat's first run starts in a git worktree of its own,
     on a branch of its own - chatq/<n>-<name>, from HEAD of the folder's
@@ -526,6 +541,7 @@ function chatq {
         [string]$New,
         [string]$Reserve,
         [string]$Checkpoint,
+        [string[]]$LiveIn,
         [string]$Every,
         [string]$Use,
         [switch]$WhenSpare,
@@ -550,7 +566,7 @@ function chatq {
     $full = { param($p) try { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($p) } catch { $p } }
     if ($PSBoundParameters.ContainsKey('New') -and ([string]$New).Trim()) { $PSBoundParameters['New'] = [string](& $full $New) }
     if ($Attach) { $PSBoundParameters['Attach'] = [string[]]@($Attach | Where-Object { $_ } | ForEach-Object { & $full $_ }) }
-    $alone = @('New', 'Reserve', 'Checkpoint', 'AutoContinue', 'Use', 'Every', 'Worktree' | Where-Object { $PSBoundParameters.ContainsKey($_) })
+    $alone = @('New', 'Reserve', 'Checkpoint', 'LiveIn', 'AutoContinue', 'Use', 'Every', 'Worktree' | Where-Object { $PSBoundParameters.ContainsKey($_) })
     if (-not $alone -and -not (@($Target) -join ' ').Trim()) { Write-ChatqCheatSheet }
     $PSBoundParameters['Ps'] = (Get-Process -Id $PID).Path
     $PSBoundParameters['Culture'] = Get-ChatqCultureArg

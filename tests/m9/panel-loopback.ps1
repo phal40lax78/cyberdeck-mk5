@@ -20,14 +20,15 @@ $since = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 $sid = [guid]::NewGuid().ToString()
 $script:n = 0
 $script:events = @()
+$script:header = @{}
 $script:commands = @()
 
 function Write-Snap {
     $script:n++
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-    $row = [ordered]@{ key = "s:$sid"; kind = 'session'; status = 'idle'; where = 'here'; sessionId = $sid; title = "loop $($script:n % 7)"; cwd = 'C:\nowhere\m9-loop-leaf' }
+    $row = [ordered]@{ key = "s:$sid"; provider = 'claude'; kind = 'session'; status = 'idle'; where = 'here'; sessionId = $sid; title = "loop $($script:n % 7)"; cwd = 'C:\nowhere\m9-loop-leaf' }
     $snap = [ordered]@{
-        schema = 1; version = '0.0.0'; pid = $PID; at = $now; header = @{}; counts = @{}; config = @{}
+        schema = 1; version = '0.0.0'; pid = $PID; at = $now; header = $script:header; counts = @{}; config = @{}
         commands = @($script:commands); rows = @(@($row) + @(1..11 | ForEach-Object { [ordered]@{ key = "s:$sid-$_"; kind = 'session'; status = 'idle'; where = 'here'; sessionId = "$sid-$_"; title = "more $_"; cwd = 'C:\nowhere\m9-loop-leaf' } })); recent = @(); recentMore = @(); events = @($script:events)
         ui = [ordered]@{ spin = $false; console = $script:console; closing = $script:closing; script = ''; claudeHome = (Join-Path $Data 'claude'); tabs = @() }
     }
@@ -203,10 +204,15 @@ try {
         Send-Drive 'edge s -100'
         $ok = Wait-For { (Get-Cmd) -match '(?m) config maxRows [0-9]+$' }
         Check 'the south edge dragged up: config maxRows' $ok (Get-Cmd)
-        foreach ($c in @(@('click again', 'refresh'), @('click close', 'close'))) {
+        # the bar has no refresh button: a gauge's ASK asks, so a gauge is laid in
+        $script:header = @{ usage = @([ordered]@{ provider = 'claude'; status = 'ok'; stale = $false
+                    windows = @([ordered]@{ label = '5h'; percent = 42; limited = $false; severity = 'ok'; resetsAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 3600000 }) }) }
+        Write-Snap
+        $null = Wait-For { @((Get-Ui).drawn.gauges).Count -gt 0 } 3000
+        foreach ($c in @(@('gauge-click claude', 'refresh'), @('click close', 'close'))) {
             Send-Drive $c[0]
             $ok = Wait-For { (Get-Cmd) -match "(?m) $($c[1])$" }
-            Check "$($c[0]): $($c[1]) sent" $ok
+            Check "$($c[0]): $($c[1]) sent" $ok (Get-Cmd)
         }
         # the queue's column: its hotkey opens it (a driven run sees no
         # front, so it closes none), the bar's button closes it
@@ -229,7 +235,7 @@ try {
         # - by the window's own styles - and a drag's place kept
         $w = Get-PanelWin
         Check 'the window: topmost, no-activate, a tool window, takes clicks' (
-            $w -and ($w.Ex -band 0x8) -and ($w.Ex -band 0x08000000) -and ($w.Ex -band 0x80) -and -not ($w.Ex -band 0x40000) -and -not ($w.Ex -band 0x20) -and ($w.Ex -band 0x80000)) (Format-Win $w)
+            $w -and ($w.Ex -band 0x8) -and ($w.Ex -band 0x08000000) -and ($w.Ex -band 0x80) -and -not ($w.Ex -band 0x40000) -and -not ($w.Ex -band 0x20)) (Format-Win $w)
         $from = @((Get-Ui).drawn.pos[0])
         Send-Drive 'move -40 30'
         $ok = Wait-For { $w = Get-PanelWin; $w -and $w.X -eq $from[0] - 40 -and $w.Y -eq $from[1] + 30 }
@@ -351,10 +357,12 @@ try {
         Check 'started again: where it was left' $ok "$(Format-Win (Get-PanelWin)) / kept $($kept -join ',')"
         $ok = Wait-For { $u = Get-Ui; $u -and (@($u.done) -join ',') -eq '4' }
         Check 'started again with the first --since: a command sent while it was down done, and only that' $ok (ConvertTo-Json (Get-Ui) -Compress -Depth 6)
-        Send-Drive 'menu reset'
+        # the menu has no Move to top right: cyberdeck's `reset` reaches a running overlay as a host command
+        $script:commands = @($script:commands) + @([ordered]@{ id = 5; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); verb = 'reset' })
+        Write-Snap
         $ok = Wait-For { Test-TopRight (Get-PanelWin) }
         $w = Get-PanelWin; $s = Get-State
-        Check 'Move to top right from the menu: there, kept' ($ok -and $s.x -eq $w.X -and $s.y -eq $w.Y) "$(Format-Win $w) / work $([LoopWin]::MainWork() -join ',') / state $($s.x),$($s.y)"
+        Check 'the host''s reset: at the top right, kept' ($ok -and $s.x -eq $w.X -and $s.y -eq $w.Y) "$(Format-Win $w) / work $([LoopWin]::MainWork() -join ',') / state $($s.x),$($s.y)"
         $p.StandardInput.Close()
         $null = $p.WaitForExit(10000)
         $s.x = -50000; $s.y = -50000

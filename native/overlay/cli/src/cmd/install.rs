@@ -44,16 +44,9 @@ pub fn run(r: &Request) -> i32 {
             "    building the index for Tab completion (~30s)...",
             Colour::DarkGray,
         );
-        let n = rows::sync_said(&ctx, &[], false).rows.len();
-        if index.exists() {
-            let s = if n == 1 { "" } else { "s" };
-            out::say(&format!("    indexed {n} chat{s}"), Colour::DarkGray);
-        } else {
-            out::say(
-                "    could not build it - run chatindex when convenient",
-                Colour::Yellow,
-            );
-        }
+        let done = rows::sync_said(&ctx, &[], false);
+        let (line, colour) = index_line(done.rows.len(), done.save_error.is_some());
+        out::say(&line, colour);
     }
 
     let env = clifind::Env::process(&paths::user_home(), &ctx.homes.claude);
@@ -142,6 +135,19 @@ fn version_lines(was: Option<&str>, ours: &str, built: &str) -> Vec<(String, Col
     }
 }
 
+/// What became of the index a first install builds; no chat yet is no failure,
+/// though nothing is written then.
+fn index_line(chats: usize, failed: bool) -> (String, Colour) {
+    if failed {
+        return (
+            "    could not build it - run chatindex when convenient".into(),
+            Colour::Yellow,
+        );
+    }
+    let s = if chats == 1 { "" } else { "s" };
+    (format!("    indexed {chats} chat{s}"), Colour::DarkGray)
+}
+
 /// Each CLI chatq runs: its version and where it came from, since which of
 /// two installs runs the jobs is otherwise invisible.
 fn cli_lines(env: &clifind::Env) {
@@ -216,6 +222,17 @@ mod tests {
         assert!(
             text.contains("the codex on PATH (0.150.0) is older than"),
             "{text}"
+        );
+    }
+
+    #[test]
+    fn no_chat_to_index_is_no_failure() {
+        let said = |n, failed| index_line(n, failed).0.trim().to_string();
+        assert_eq!(said(0, false), "indexed 0 chats");
+        assert_eq!(said(1, false), "indexed 1 chat");
+        assert_eq!(
+            said(3, true),
+            "could not build it - run chatindex when convenient"
         );
     }
 

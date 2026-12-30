@@ -164,13 +164,28 @@ fn log_lines(p: &Paths) -> Vec<String> {
     parts.into_iter().map(|l| unstamp(l).to_string()).collect()
 }
 
+/// A `viaStep` case's answer, whose .json files the vector holds as text.
+fn parsed(want: &Value) -> Value {
+    let mut want = want.clone();
+    for (name, v) in want["files"].as_object_mut().unwrap() {
+        if name.ends_with(".json")
+            && let Some(j) = v.as_str().and_then(|t| serde_json::from_str(t).ok())
+        {
+            *v = j;
+        }
+    }
+    want
+}
+
 fn run(case: &Case, root: &Path, fl: Flavour, report: &mut Report) {
     let input = &case.input;
     let _ = fs::remove_dir_all(root);
     let p = Paths::new(root.to_str().unwrap());
     let data = Path::new(&p.data);
     make_state(data, input);
-    let via_step = input["viaStep"] == true;
+    // once left to PowerShell, and answered here now
+    let list = case.name == "step: a Codex chat whose payload is a list";
+    let via_step = input["viaStep"] == true && !list;
     let before = files(data, via_step);
 
     let now = instant(input["now"].as_str().unwrap());
@@ -237,6 +252,15 @@ fn run(case: &Case, root: &Path, fl: Flavour, report: &mut Report) {
         "files": files,
         "log": log_lines(&p),
     });
+    if list {
+        let want = parsed(case.expect(fl));
+        if common::same(&want, &got) {
+            report.pass();
+        } else {
+            report.fail(case, fl, format!("want {want}, got {got}"));
+        }
+        return;
+    }
     report.check(case, fl, &got);
 }
 

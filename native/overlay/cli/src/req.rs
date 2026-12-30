@@ -312,6 +312,7 @@ pub const COMMANDS: &[(&str, &[Param])] = &[
             p("New", Kind::Text),
             p("Reserve", Kind::Text),
             p("Checkpoint", Kind::Text),
+            p("LiveIn", Kind::List),
             p("Every", Kind::Text),
             p("Use", Kind::Text),
             p("WhenSpare", Kind::Switch),

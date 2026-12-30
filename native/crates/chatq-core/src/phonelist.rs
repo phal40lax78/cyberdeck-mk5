@@ -183,7 +183,7 @@ fn read_meta(i: &ListIn, r: &Row, metas: &mut Metas) -> Result<Meta, String> {
             // known all the same, which this reader does not give
             let info = chat_info(i.paths, &row, &env)
                 .and_then(Result::ok)
-                .ok_or("a Codex chat's info is PowerShell's to read")?;
+                .ok_or("a Codex chat's folder and sandbox could not be read")?;
             Meta {
                 cwd: Some(info.cwd),
                 mode: info.mode,
@@ -194,7 +194,7 @@ fn read_meta(i: &ListIn, r: &Row, metas: &mut Metas) -> Result<Meta, String> {
             .map_or_else(|| i.gemini_home.join(AGY_CLI), |s| PathBuf::from(s.home));
         let sum = metas
             .summary(data, &home, &r.id, fl)
-            .ok_or("agy's summaries are PowerShell's to read")?;
+            .ok_or("Antigravity's list of chats could not be read")?;
         Meta {
             cwd: sum.cwd.filter(|c| !c.is_empty()).or_else(|| r.cwd.clone()),
             mode: Some("default".into()),

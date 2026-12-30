@@ -374,13 +374,15 @@ function trace(folder, logs) {
         const ft = trace(fresh, flog);
         setup._copyPayload(arg.payload, fresh, (l) => flog.push(l), 'win32');
         ft.done();
-        const bins = ft.order.filter(p => p.startsWith('bin/'));
+        // bin/current/, the copy a shortcut names, follows the loader: it goes by the loader's version
+        const main = ft.order.filter(p => !p.startsWith('bin/current/'));
+        const bins = main.filter(p => p.startsWith('bin/'));
         const srcs = ft.order.filter(p => p.startsWith('src/'));
         const iBinLast = ft.order.lastIndexOf(bins[bins.length - 1]);
         const iSrcFirst = ft.order.indexOf(srcs[0]);
         const iSrcLast = ft.order.lastIndexOf(srcs[srcs.length - 1]);
         const iLoader = ft.order.indexOf('Chat-Session-Agent-Mk5.ps1');
-        out.fresh = { n: ft.order.length, bins, srcCount: srcs.length, binBeforeSrc: iBinLast < iSrcFirst, srcBeforeLoader: iSrcLast < iLoader, loaderLast: iLoader === ft.order.length - 1,
+        out.fresh = { n: ft.order.length, bins, srcCount: srcs.length, binBeforeSrc: iBinLast < iSrcFirst, srcBeforeLoader: iSrcLast < iLoader, loaderLast: iLoader === main.length - 1,
             exe: exists(path.join(fresh, 'bin', arg.newVer, T, 'chatq-overlay.exe')), notices: exists(path.join(fresh, 'bin', arg.newVer, T, 'THIRD-PARTY-NOTICES.html')),
             loaderVer: setup._readVersion(fs.readFileSync(path.join(fresh, 'Chat-Session-Agent-Mk5.ps1'), 'latin1')), log: flog };
         // an update over a running panel: bin/<old> has its exe running
@@ -639,7 +641,7 @@ $S['vsix.3'] = @{ What = 'S60.3: an update over a running panel copies the new b
         [void](Assert-RealCheck $id ($u.idleGone -eq $true -and $log -match [regex]::Escape('setup: removed bin\0.9.9') -and $u.mine -eq $true) 'a version folder with nothing running is removed; a build of one''s own (bin/mybuild) stays')
         $m = $res.mac
         [void](Assert-RealCheck $id ($m.noNew -eq $true -and $m.oldKept -eq $true -and $m.loader -eq $true) 'off Windows no exe is copied and nothing in bin/ is pruned; the scripts still land')
-        [void](Assert-VsChecks $id 'the prune of Tier 0' @('^bin: other versions'' folders pruned; one whose exe runs kept whole and never renamed, and said', '^bin: an exe that cannot be written is logged and left', '^bin: off Windows no exe is copied'))
+        [void](Assert-VsChecks $id 'the prune of Tier 0' @('^bin: other versions'' folders pruned; one whose exe runs kept whole and never renamed, and said', '^bin: an exe that cannot be written is logged and left', '^bin: a package with no Mac part copies no exe'))
         Out-VsHand $id 'the real Rust panel running from bin/<v>, restarted onto bin/<v2> by the overlay after a real reload'
     } }
 

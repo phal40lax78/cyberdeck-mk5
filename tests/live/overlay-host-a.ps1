@@ -66,6 +66,8 @@ function New-HaRig {
     }
     Copy-Item -LiteralPath (Join-Path $script:HaRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $tool
     Copy-Item -Recurse -LiteralPath (Join-Path $script:HaRoot 'src') -Destination $tool
+    . (Join-Path $PSScriptRoot 'rig-exe.ps1')
+    Copy-RigExe -Repo $script:HaRoot -Tool $tool
     $ov = [ordered]@{ liveUsage = $false; copilotUsage = $false; codexUsage = $false; antigravityUsage = $false; autoStart = $false }
     if ($Overlay) { foreach ($k in $Overlay.Keys) { $ov[$k] = $Overlay[$k] } }
     $cfg = [ordered]@{ overlay = $ov }
@@ -586,7 +588,7 @@ function Add-HaEvents {
 # the PowerShell processes seen under the host that are not the watcher it respawned (a step, or a check, is one of these)
 function Get-HaStrayPwsh {
     param($Rig, $Seen)
-    @($Seen | Where-Object { $_ -and (Get-HaCmdText $_) -notmatch 'Invoke-ChatqWatchLoop' })
+    @($Seen | Where-Object { $_ -and (Get-HaCmdText $_) -notmatch 'Invoke-ChatqWatchLoop|fake-agent\.ps1' })
 }
 
 # a process's command line, with a -EncodedCommand body decoded (the host starts the watcher that way)
@@ -726,7 +728,7 @@ $sc['auto-continue-switch.1'] = @{ What = 'S41.8/S42.6: the panel''s cut-off pic
         Remove-HaRig $rig } }
 
 # S42.6: the palette command
-$sc['auto-continue-switch.2'] = @{ What = 'S42.6: the Auto-continue palette command (chatManager.autoContinue) runs chatq -AutoContinue on|ask|off as extension-check.js stands it in, and is in the palette'; Run = {
+$sc['auto-continue-switch.2'] = @{ What = 'S42.6: the Auto-continue palette command (chatManager.autoContinue) runs chatq-cli auto-continue on|ask|off as extension-check.js stands it in, and is in the palette'; Run = {
         $id = 'auto-continue-switch.2'
         $node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $node) { Hand $id 'S42.6: node is not on PATH, so the palette command check (tests/extension-check.js) did not run'; return }
@@ -743,7 +745,7 @@ $sc['auto-continue-switch.2'] = @{ What = 'S42.6: the Auto-continue palette comm
         $text = $so.Result + $se.Result
         [IO.File]::WriteAllText($outf, $text)
         $lines = @($text -split "`r?`n")
-        $run = @($lines | Where-Object { $_ -match '^\s+ok\s+auto-continue: Continue, Ask and Leave run chatq -AutoContinue on\|ask\|off' })
+        $run = @($lines | Where-Object { $_ -match '^\s+ok\s+auto-continue: Continue, Ask and Leave run chatq-cli auto-continue on\|ask\|off' })
         $fail = @($lines | Where-Object { $_ -match '^\s+(FAIL|fail|not ok)\b' -and $_ -match 'auto-continue' })
         $pal = @($lines | Where-Object { $_ -match '^\s+ok\s+auto-continue: in the palette as Chat Manager' })
         $reg = @($lines | Where-Object { $_ -match '^\s+ok\s+and auto-continue' })
@@ -1004,7 +1006,10 @@ $sc['auto-continue-skip.1'] = @{ What = 'S42.5: Don''t continue from the panel''
         $txt = ([string]$row.stateText) -replace '[^\x20-\x7e]', '.'
         Check $id ((Get-HaQueued $rig).Count -eq 0 -and $txt -match 'skipped$') "and nothing runs or is queued over more passes: $((Get-HaQueued $rig).Count) job(s), stateText '$txt'"
         $calls = Join-Path $rig.Root 'claude-calls.txt'
-        Check $id (-not (Test-Path -LiteralPath $calls) -and @(Get-ChildItem -LiteralPath (Join-Path $rig.Data 'logs') -Filter 'watcher*' -ErrorAction SilentlyContinue).Count -eq 0) "no claude run and no watcher ran: $(@(Get-ChildItem -LiteralPath (Join-Path $rig.Data 'logs') -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', ')"
+        # queueing the continue starts a watcher; it must have run nothing
+        $wl = Join-Path $rig.Data 'logs\watcher.log'
+        $ran = @(if (Test-Path -LiteralPath $wl) { (Read-LiveFile $wl) -split "`r?`n" | Where-Object { $_ -match '#\d+ running' } })
+        Check $id (-not (Test-Path -LiteralPath $calls) -and $ran.Count -eq 0) "no claude run, and no job was ever run by a watcher ($($ran.Count) 'running' line(s) in watcher.log)"
         Hand $id 'S42.5 by hand: Don''t continue from the console and from the phone page''s two taps (the console''s is the Slint console''s own verb, covered by the console scenarios of the other live files; the page by tests/reply-page-check.js), and a press on Don''t continue dragged onto Open - a pointer gesture: Chip::release acts only on the part it was pressed on (native/overlay/src/chip.rs, its tests), which no drive line can press and release apart'
         Remove-HaRig $rig } }
 

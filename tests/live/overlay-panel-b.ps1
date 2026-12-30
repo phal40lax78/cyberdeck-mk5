@@ -218,6 +218,8 @@ function New-PbRig {
     }
     Copy-Item -LiteralPath (Join-Path $script:PbRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $tool
     Copy-Item -Recurse -LiteralPath (Join-Path $script:PbRoot 'src') -Destination $tool
+    . (Join-Path $PSScriptRoot 'rig-exe.ps1')
+    Copy-RigExe -Repo $script:PbRoot -Tool $tool
     $ov = [ordered]@{ liveUsage = $false; copilotUsage = $false; codexUsage = $false; antigravityUsage = $false; autoStart = $false }
     if ($Overlay) { foreach ($k in $Overlay.Keys) { $ov[$k] = $Overlay[$k] } }
     [IO.File]::WriteAllText((Join-Path $data 'config.json'), (ConvertTo-Json ([ordered]@{ overlay = $ov }) -Depth 5))
@@ -617,7 +619,9 @@ $sc['panel-lines-plate.1'] = @{ What = 'Lines in Panel view: off by default (no 
         $null = Send-PbDrive $ov 'click fold' -SettleMs 900
         $null = Wait-PbFor $ov { (Get-LiveUi $ov).drawn.collapsed } 15000
         $null = Send-LiveScene $ov 'fire crash' -SettleMs 300
-        $u = Wait-LiveUi $ov { param($u) $u.drawn.aside.shown } -Timeout 15000
+        # the crash's line, not one still up from before it
+        $u = Wait-LiveUi $ov { param($u) $u.drawn.aside.shown -and $u.drawn.aside.warn } -Timeout 15000
+        if (-not $u) { $u = Get-LiveUi $ov }
         Check $id ($u -and $u.drawn.collapsed -and $u.drawn.aside.warn) "folded with a P1 said: the card is up and a warning ('$($u.drawn.aside.text)', warn $($u.drawn.aside.warn))"
         Hand $id 'lines plate by hand: a real pointer on the card''s own window and a real drag from it (the drive''s aside-click and hover aside reach the same hit, panel-lines-plate.2 covers them; the logic is the cargo tests a_click_on_the_card_puts_the_line_away and the_drive_clicks_and_hovers_the_card, app.rs). How it looks (the panel''s frame, the words only, no voice name; the frame amber for a warning) is the goldens aside-dark, aside-light-warn and aside-dots-dark, which overlay-scene.ps1 goldens.1 compares and prints'
         $null = Stop-LiveOverlay $ov } }
@@ -1341,7 +1345,8 @@ Write-Output ('JOB ' + $j.id + ' ' + $j.seq + ' ' + $j.state)
         # no overlay at all: chatqlist itself skips a job whose chat was answered
         Stop-PbHost $rig
         $chat2 = New-PbChat $rig 'parked chat two' 'pjProj2' 6
-        $mk2 = $mk.Replace($chat.Id, $chat2.Id).Replace($chat.Path.Replace("'", "''"), $chat2.Path.Replace("'", "''"))
+        # the path first: it holds the chat's id, and with that swapped it would no longer be found
+        $mk2 = $mk.Replace($chat.Path.Replace("'", "''"), $chat2.Path.Replace("'", "''")).Replace($chat.Id, $chat2.Id)
         $r2 = Invoke-PbPs $rig 'mkjob2' $mk2 -TimeoutSec 120
         $m2 = [regex]::Match($r2.Out, 'JOB (\S+) (\d+) (\S+)')
         $typed2 = [ordered]@{ parentUuid = $null; isSidechain = $false; type = 'user'; message = [ordered]@{ role = 'user'; content = 'answered without the overlay' }; uuid = [guid]::NewGuid().ToString(); timestamp = (Get-Date).ToUniversalTime().AddSeconds(3).ToString('o'); cwd = $chat2.Cwd; sessionId = $chat2.Id }
@@ -1350,7 +1355,7 @@ Write-Output ('JOB ' + $j.id + ' ' + $j.seq + ' ' + $j.state)
         $ls2 = Invoke-PbPs $rig 'lstwo' 'chatqlist' -TimeoutSec 120
         $qf2 = Join-Path $rig.Tool "data\queue\$($m2.Groups[1].Value).json"
         $j2 = if ($m2.Success -and (Test-Path -LiteralPath $qf2)) { (Read-LiveFile $qf2) | ConvertFrom-Json } else { $null }
-        Check $id ($j2 -and $j2.state -eq 'skipped' -and $j2.result.reason -eq 'answered in the chat' -and $ls2.Out -notmatch 'parked chat two[^#]*needs you') "with no overlay running, chatqlist itself skips a job answered in its chat: $($j2.state) / $(($ls2.Out -split "`
+        Check $id ($j2 -and $j2.state -eq 'skipped' -and $j2.result.reason -eq 'answered in the chat' -and $ls2.Out -notmatch 'parked chat two[^#]*needs you') "with no overlay running, chatqlist itself skips a job answered in its chat: $($j2.state) (made: $($r2.Out.Trim()) $($r2.Err.Trim())) / $(($ls2.Out -split "`
 " | Where-Object { $_ -match 'parked chat two' } | ForEach-Object { $_.Trim() }) -join ' | ')"
         Hand $id 'item 6 by hand: answering from the phone with something the chat''s mode denies, and typing into the chat in a real VS Code window; the logic is collect/tests/jobrow.rs and the Rust tests, the fixtures above stand in for both'
         Remove-PbRig $rig } }
@@ -1400,7 +1405,7 @@ $sc['settings-box-placement.1'] = @{ What = 'item 7: with the panel at the scree
             $null = Send-PbDrive $ov 'menu-key right' -SettleMs 500
             $u = Get-LiveUi $ov
             if (-not $u.drawn.menu.sub) { $null = Send-PbDrive $ov 'menu-key right' -SettleMs 1200; $u = Get-LiveUi $ov }
-            $levels = @(13..14 | Where-Object { @($u.drawn.visible)[$_] })
+            $levels = @(14..15 | Where-Object { @($u.drawn.visible)[$_] })
             $wins = @($levels | ForEach-Object { Get-PbWin $ov $_ -Visible })
             $out = @($wins | Where-Object { -not (& $inside $_) })
             Check $id ($u.drawn.menu.open -and $levels.Count -ge 2 -and $wins.Count -eq $levels.Count -and $out.Count -eq 0 -and $u.drawn.menu.sub) "at the $place the menu and its Skin submenu are open ($($levels.Count) menu windows, lit $(@($u.drawn.menu.lit) -join '/'), sub $($u.drawn.menu.sub)) and every one of them is on the screen$(if ($out) { ' - outside: ' + (($out | ForEach-Object { Format-LiveWindow $_ }) -join ' | ') })"

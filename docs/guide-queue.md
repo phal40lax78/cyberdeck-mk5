@@ -204,17 +204,72 @@ taken like any other.
     names `CLAUDE.md`, `.claude` or `settings.json`, which a chat will not
     change for another session; a chat on Haiku, which often leaves such a
     message undone; a chat that bypasses permissions; one that
-    waits for your answer; one open twice, or with the name of another open
-    chat; and any chat of Codex, Antigravity or Copilot CLI, which have no way
-    in while a turn runs.
+    waits for your answer; and one open twice, or with the name of another
+    open chat. Antigravity, Codex and Copilot CLI chats have [their own
+    rules](#into-another-chat-at-work).
   - **A prompt that did not get in** goes back to waiting, once: the history
     says why. One that may have got in is never sent again: the job is `needs
     input`, or `failed` where the chat was closed or stopped in the turn.
   - **The chat may still say no,** as it knows the prompt came through another
-    session. The job is `done` all the same: its reply says what it did.
+    session. The job is `done` all the same: its reply says what it did. A
+    "yes" to something the chat asked in its text is the likeliest to be
+    refused, as Claude Code tells a chat that such a message is never your
+    consent. The `done` alert says so; type the yes in the chat itself.
   - **Cancelling** the job stops the watching. The chat has the prompt and
     goes on: stop it there.
   - With `parallel` set to 1, other jobs wait until that turn ends.
+- <a id="into-another-chat-at-work"></a>**Into an open Antigravity, Codex or
+  Copilot CLI chat.** The chat does the prompt in its own window. The job runs
+  until that is done, and its history says `sent into the open chat`.
+  Cancelling the job leaves the chat to finish.
+
+  | The chat | at work | at rest |
+  |---|---|---|
+  | Antigravity, sidebar or terminal | before its next reply | at once |
+  | Codex, sidebar or terminal | after its next command or other tool | not into the window: the job runs beside it, as [above](#into-a-chat-at-work) |
+  | Copilot CLI | while a command of its runs, or as the turn ends | on Windows, typed into its input box; on a Mac the job waits until the chat is closed |
+
+  - **Typing into Copilot CLI:** chatq pastes the prompt into the chat's input
+    box, reads it back and presses Enter, with no window brought to the front.
+    It does so only while the box is empty and nobody has touched the keyboard
+    or mouse for two seconds; until then the job waits. If the box shows
+    something else after the paste, the prompt is left there unsent and the job
+    is `needs input`: look at the chat. A prompt that begins with `/`, `!`, `&`
+    or `?` is not typed, as Copilot CLI reads those its own way.
+  - **chatq's hook.** Codex, Copilot CLI as its turn ends, and an Antigravity
+    chat whose own server cannot be reached take a prompt only from a hook. The
+    watcher puts one of chatq's in that program's own hooks file as it starts,
+    once you have used the program: `.gemini/config/hooks.json`,
+    `.codex/hooks.json` or `.copilot/hooks/chatq-live.json` in your profile.
+    The hook runs in every chat of yours there and adds something only to a
+    chat a prompt is queued for.
+    - **Codex: trust it once.** Start `codex`, type `/hooks` and pick chatq's.
+      Codex runs no hook you have not trusted, and chatq does not do that for
+      you.
+    - **A chat that was open before the hook was there** has to be opened
+      again. Until then its prompt waits, and the job's history says that
+      chatq's hook does not run in it.
+  - **Which programs** is `chatq -LiveIn all`, which it is until you change it,
+    `chatq -LiveIn none`, or a list: `chatq -LiveIn antigravity,codex`. The
+    hook of one left out is taken out of its file. The Settings window's
+    General page has the same as three ticks, **Queued prompts into open
+    chats**; what a tick could not do, and Codex's ask to trust the hook, are
+    said in the window's bottom line.
+  - A Codex turn that only writes its answer runs no tool, so it takes nothing.
+    With `parallel` set to 1, other jobs wait until the chat is done.
+  - **These still wait** for the turn to end, or for the terminal chat to be
+    closed: a continue, while the chat is at work; a `/command`; a job with a
+    mode, model or effort of its own; for Codex and Copilot CLI a prompt of
+    more than about 9,000 characters (3,000 in Korean), which their hooks cut;
+    and a prompt the chat did not take, which is tried once - it is taken back
+    when the turn ends first, or after 10 minutes (Copilot CLI: 30) in which
+    the chat wrote nothing, as in one long command.
+  - **A "yes" may not count in Codex.** A plain piece of work was done every
+    time it was tried. A bare "yes" to something the chat asked in its text was
+    not always taken as your approval: type that one in the chat.
+  - A picture attached for Codex goes in as the file's path.
+  - A background command an Antigravity chat starts for the prompt is waited
+    for too, 20 minutes at most.
 - **Not while the chat's own work is out.** Where the prompt cannot go into
   the open chat, a chat whose own process - a
   VS Code tab, a terminal - still has an agent or a workflow it started
@@ -266,6 +321,11 @@ taken like any other.
   never codex's own log noise on stderr; the wording is codex-cli 0.159.2's,
   and an overload worded otherwise still fails the job.
 - **A dropped connection** is retried after 1, 2 and 5 minutes, then fails.
+- **A watcher killed mid-run** (in Task Manager, say) takes the run's program
+  with it. For a chat in the Antigravity or Codex sidebar the turn goes on
+  instead, until the watcher starts again and ends it. That
+  start fails the job as `interrupted`, with an alert. It is not sent
+  again on its own, as half of it may be done: `chatqrun <number>` sends it.
 - **A refused login** — an expired login, or a subscription that ran out, which
   the API turns down the same way — holds that account's jobs, with one alert
   that quotes what Claude or Codex said: `Claude login refused: OAuth token has

@@ -838,13 +838,12 @@ try {
     Write-Snap
     $poolKey = "recent:$($g[5])"
     $null = Wait-For { (Get-Text 'list') -match [regex]::Escape($poolKey) } 6000
-    $was = Get-Text 'status'
     foreach ($round in 1, 2) {
         Send-Drive "click delete:session:$($g[2])`nclick delete:session:$($g[3])`nclick delete:$poolKey"
         Start-Sleep -Milliseconds 700
     }
     Check 'a delete sent twice to a chat open, held by a prompt or of the index does nothing: each transcript stays' (
-        (Test-Path -LiteralPath $t2) -and (Test-Path -LiteralPath $t3) -and (Test-Path -LiteralPath $t5) -and (Get-Text 'status') -eq $was) "status $(Get-Text 'status')"
+        (Test-Path -LiteralPath $t2) -and (Test-Path -LiteralPath $t3) -and (Test-Path -LiteralPath $t5) -and (Get-Text 'status') -like 'no button delete:*') "status $(Get-Text 'status')"
     Stop-Console $p
 
     $script:snapCustom = $null
@@ -952,7 +951,7 @@ try {
     $hd = Get-Head
     Check 'details: the top line has the number, title, state words and Remove; the lines the provider line and the command a background hold waits for' (
         $hd[0] -eq '#22' -and $hd[1] -eq 'write the notes' -and $hd[2] -like 'waits for a background command*' -and $hd[3] -eq 'queued' -and $hd[4] -eq 'Remove' -and $hd[5] -eq 'remove:jq-wait' -and
-        $jl[0] -like "faint`tclaude ? followup ? acceptEdits ? *" -and ($jl -contains "dim`tthe command: npm run build")) "head $($hd -join ' | ') lines $($jl -join ' | ')"
+        $jl[0] -eq "faint`tclaude" -and ($jl -contains "dim`tthe command: npm run build")) "head $($hd -join ' | ') lines $($jl -join ' | ')"
     Check 'details: a waiting job''s box holds its prompt, with the pencil, the plane and the bin, a When list on In turn; no Write to this chat, Try now, First, Remove, Log or Cancel button' (
         (Get-Text 'edit-shown') -eq 'true' -and (Get-Text 'edit') -like 'Summarise the build*' -and (Get-Zone 'pencil').W -gt 0 -and (Get-Zone 'plane').W -gt 0 -and (Get-Zone 'bin').W -gt 0 -and
         ($jl -contains "chips`tWhen`tNow`tNext in line`t*In turn") -and (Get-Bin 'jq-wait') -eq 'Remove' -and
@@ -1000,9 +999,9 @@ try {
         -not $ja.ContainsKey('Remove') -and -not $ja.ContainsKey('Log')) "lines $($jl -join ' | ') head $($hd -join ' | ')"
     Check 'details: a finished job whose chat has a transcript has Open in VS Code, on; one without has none' (
         $ja.ContainsKey('Open in VS Code') -and $ja['Open in VS Code'][1] -eq 'jobopen:jq-done' -and $ja['Open in VS Code'][2] -eq 'on' -and -not $ja.ContainsKey('Watch in VS Code')) "acts $(Get-Text 'job-acts')"
-    Check 'attachments: a line says the files and their names' (@($jl -like "faint`t2 files (*): a.txt, b.txt").Count -eq 1) "lines $($jl -join ' | ')"
+    Check 'attachments: a line says the files and their names' (@($jl -eq "faint`ta.txt, b.txt").Count -eq 1) "lines $($jl -join ' | ')"
     Check 'details: the last six rows of the history, not the first' (
-        @($jl -like "faint`t*  queued  step ?").Count -eq 6 -and -not (@($jl -like '*step 1').Count) -and @($jl -like '*step 7').Count -eq 1) "lines $($jl -join ' | ')"
+        @($jl -like "faint`t??-?? ??:??  step ?").Count -eq 6 -and -not (@($jl -like '*step 1').Count) -and @($jl -like '*step 7').Count -eq 1) "lines $($jl -join ' | ')"
     # K50: a log over 2 MB is read from its last 2 MB: the run's last words are its end's
     $bigLen = (Get-Item -LiteralPath (Join-Path $logsDir 'jq-big.jsonl')).Length
     Select-Job 'jq-big'

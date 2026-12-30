@@ -13,11 +13,15 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
+use chatq_core::hooklive::{self, Homes, Tool};
+use chatq_core::json::ieq;
 use chatq_core::time::Flavour;
+use chatq_core::{configfile, launch};
 use chatq_overlay_collect::actions::{self, ActEnv, Out};
 use chatq_overlay_collect::config::{Plat, config_value, read_overlay_config};
+use chatq_overlay_collect::paths::{self, OverlayPaths};
 use chatq_overlay_collect::types::Env;
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 
 use super::pages::PageId;
 use crate::maint::pages::{Act, Choice, Kind, Row, Tone};
@@ -68,6 +72,8 @@ pub(crate) struct Seen {
     /// no data/vscode-theme.json: VS Code has sent no colours, and the theme
     /// vscode draws the stock dark look
     pub vs_unsent: bool,
+    /// `live.chatsIn`: the CLIs whose open chats take a queued prompt
+    pub live: Vec<Tool>,
 }
 
 /// The packs' faces by id, and the offers'.
@@ -80,6 +86,9 @@ pub(crate) enum Effect {
     Send(String),
     /// no overlay runs: the verb carried out here ([write])
     Write(String),
+    /// a CLI's tick: `chatq -LiveIn`'s work, done here ([live]) with an
+    /// overlay or without, which has no verb for it
+    Live(Tool, bool),
     /// data/skins/ read again
     Rescan,
     /// data/skins/ in Explorer
@@ -197,6 +206,19 @@ impl Prefs {
         } else {
             self.choice("animations", "Animations")
         });
+        out.push(Row::gap());
+        out.push(Row::head("Queued prompts into open chats"));
+        for t in Tool::ALL {
+            let name = t.name();
+            let tip = format!(
+                "A queued prompt goes into an open {name} chat, with a hook in {name}'s hooks file for where one is needed. Unticked, it waits for the turn to end or the chat to close."
+            );
+            out.push(Row {
+                id: format!("live:{}", t.word()),
+                on: self.seen.live.contains(&t),
+                ..Row::new(Kind::Tick, name).tip(&tip)
+            });
+        }
     }
 
     /// The pages' one tick, on Skin, and on General in a panel-only build,
@@ -395,6 +417,10 @@ impl Prefs {
                     self.picked = Some((pack.to_string(), now));
                     vec![Effect::Send(format!("skin {pack}"))]
                 }
+                Some(("live", word)) => Tool::of(word)
+                    .map(|t| Effect::Live(t, !self.seen.live.contains(&t)))
+                    .into_iter()
+                    .collect(),
                 Some((name, choice)) => self.pick(name, choice, now),
                 None => Vec::new(),
             },
@@ -432,7 +458,7 @@ impl Prefs {
         vec![Effect::Pack(op)]
     }
 
-    /// What [write] had to say, in the status line.
+    /// What [write] or [live] had to say, in the status line.
     pub fn wrote(&mut self, says: Vec<String>) {
         self.status = says.join(" ");
     }
@@ -551,7 +577,101 @@ pub(crate) fn read(data: &Path) -> Seen {
         packs,
         demo: cfg!(windows),
         vs_unsent: !data.join("vscode-theme.json").exists(),
+        live: hooklive::tools_on(&chatq_core::config::read_config(
+            &data.join("config.json"),
+            Flavour::Desktop,
+        )),
     }
+}
+
+/// A CLI's tick written as `chatq -LiveIn` writes it, on this PC's own hooks
+/// files and chatqd. What it says back, for the status line.
+pub(crate) fn live(data: &Path, tool: Tool, on: bool) -> Vec<String> {
+    // the hook's command line names the root, so a whole path
+    let data = std::path::absolute(data).unwrap_or_else(|_| data.to_path_buf());
+    let p = OverlayPaths::from_data(&data.to_string_lossy()).core;
+    let homes = Homes {
+        user: paths::user_home(),
+        codex: paths::codex_home(),
+        copilot: paths::copilot_home(),
+    };
+    let exe = || launch::hooks_exe(&p, env!("CARGO_PKG_VERSION"), chrono::Utc::now());
+    live_in(&p, &homes, &exe, tool, on)
+}
+
+/// [live] over the folders and the chatqd given: `live.chatsIn`, then the
+/// one CLI's hook put in or taken out.
+fn live_in(
+    p: &chatq_core::paths::Paths,
+    homes: &Homes,
+    exe: &dyn Fn() -> Option<String>,
+    tool: Tool,
+    on: bool,
+) -> Vec<String> {
+    let name = tool.name();
+    // turning one off takes its hook out, which needs no chatqd
+    let exe = if on { exe() } else { None };
+    if on && exe.is_none() {
+        return vec![format!(
+            "{name} needs chatqd, which cannot be used here - nothing changed."
+        )];
+    }
+    let fl = Flavour::Desktop;
+    let saved = configfile::change(p, fl, |map| {
+        let named = |m: &Map<String, Value>, n: &str| {
+            let found = m.keys().find(|k| ieq(k, n));
+            found.map_or_else(|| n.to_string(), Clone::clone)
+        };
+        let had = hooklive::tools_on(&Value::Object(map.clone()));
+        let list: Vec<&str> = Tool::ALL
+            .into_iter()
+            .filter(|t| if *t == tool { on } else { had.contains(t) })
+            .map(Tool::word)
+            .collect();
+        let block = map.entry(named(map, "live")).or_insert_with(|| json!({}));
+        if !block.is_object() {
+            *block = json!({});
+        }
+        let Some(block) = block.as_object_mut() else {
+            return Ok(false);
+        };
+        let key = named(block, "chatsIn");
+        // all is the setting left out, so a CLI chatq learns later is in it
+        if list.len() == Tool::ALL.len() {
+            block.remove(&key);
+        } else {
+            block.insert(key, json!(list));
+        }
+        Ok(true)
+    });
+    if let Err(e) = saved {
+        return vec![format!("Not saved: {e}")];
+    }
+    if on && !homes.used(tool) {
+        return vec![format!(
+            "{name} has no chats here yet - its hook goes in at a start of the watcher once it has."
+        )];
+    }
+    let file = homes.file(tool);
+    let shown = file.display();
+    let said = match hooklive::sync(tool, homes, exe.as_deref(), &p.root, on, fl) {
+        Ok(true) if on && tool == Tool::Codex => {
+            "Codex runs no new hook until you trust it: start codex, type /hooks and pick chatq's."
+                .to_string()
+        }
+        Ok(true) if on => format!("{name}: a chat open now has the hook once it is opened again."),
+        Ok(true) => format!("{name}: chatq's hook is taken out of {shown}."),
+        Ok(false) => return Vec::new(),
+        Err(why) if on => format!(
+            "{name}: no hook, so its prompts wait as before - {shown} was left alone: {why}"
+        ),
+        Err(why) => {
+            format!(
+                "{name}: chatq's hook is still in {shown} - {why}; it does nothing while this is off"
+            )
+        }
+    };
+    vec![said]
 }
 
 /// With no overlay running: the verb carried out as its host does it, under
@@ -618,6 +738,7 @@ mod tests {
             packs: vec![pack("default", ""), pack("zed", "1.2.0")],
             demo: true,
             vs_unsent: false,
+            live: Tool::ALL.to_vec(),
         }
     }
 
@@ -689,7 +810,12 @@ mod tests {
                 (Kind::Choice, "crash"),
                 (Kind::Slider, "opacity"),
                 (Kind::Slider, "rows"),
-                (Kind::Choice, "animations")
+                (Kind::Choice, "animations"),
+                (Kind::Gap, ""),
+                (Kind::Head, ""),
+                (Kind::Tick, "live:antigravity"),
+                (Kind::Tick, "live:codex"),
+                (Kind::Tick, "live:copilotcli")
             ]
         );
         assert_eq!(
@@ -912,6 +1038,109 @@ mod tests {
         assert_eq!(choices(&rows, "theme").1, "Light");
         assert_eq!(choices(&rows, "crash").1, "Ask");
         assert_eq!(choices(&rows, "animations").1, "Off");
+    }
+
+    /// The three ticks' rows: which are on.
+    fn ticked(p: &Prefs) -> Vec<bool> {
+        let rows = p.rows(PageId::General);
+        Tool::ALL
+            .into_iter()
+            .map(|t| row(&rows, &format!("live:{}", t.word())).on)
+            .collect()
+    }
+
+    /// Homes where all three CLIs have been used.
+    fn homes(data: &Path) -> Homes {
+        let user = data.parent().unwrap().join("home");
+        for d in [
+            ".gemini/antigravity-cli",
+            ".codex/sessions",
+            ".copilot/session-state",
+        ] {
+            fs::create_dir_all(user.join(d)).unwrap();
+        }
+        Homes {
+            codex: user.join(".codex"),
+            copilot: user.join(".copilot"),
+            user,
+        }
+    }
+
+    fn a_chatqd() -> Option<String> {
+        Some(r"C:\chatq\chatqd.exe".to_string())
+    }
+
+    fn config(data: &Path) -> Value {
+        serde_json::from_str(&fs::read_to_string(data.join("config.json")).unwrap()).unwrap()
+    }
+
+    fn core(data: &Path) -> chatq_core::paths::Paths {
+        OverlayPaths::from_data(&data.to_string_lossy()).core
+    }
+
+    #[test]
+    fn the_ticks_show_the_clis_the_config_names_all_until_it_is_set() {
+        let d = data("live-read", "{}");
+        let mut p = Prefs::new(false);
+        p.take(read(&d), Instant::now());
+        assert_eq!(ticked(&p), [true, true, true]);
+        fs::write(d.join("config.json"), r#"{"live": {"chatsIn": ["codex"]}}"#).unwrap();
+        p.take(read(&d), Instant::now());
+        assert_eq!(ticked(&p), [false, true, false]);
+        // a press is the other state, with an overlay or without one
+        let now = Instant::now();
+        assert_eq!(
+            p.press("live:codex", now),
+            [Effect::Live(Tool::Codex, false)]
+        );
+        assert_eq!(
+            p.press("live:copilotcli", now),
+            [Effect::Live(Tool::Copilot, true)]
+        );
+    }
+
+    #[test]
+    fn a_tick_writes_the_list_and_its_hook() {
+        let d = data("live-write", FIXTURE);
+        let (p, homes) = (core(&d), homes(&d));
+        for tool in Tool::ALL {
+            let file = homes.file(tool);
+            let says = live_in(&p, &homes, &a_chatqd, tool, true);
+            assert!(says[0].contains("hook"), "{says:?}");
+            assert!(fs::read_to_string(&file).unwrap().contains("chatqd.exe"));
+            // off: out of the list and the file, with no chatqd needed
+            let says = live_in(&p, &homes, &|| None, tool, false);
+            assert!(says[0].contains("taken out of"), "{says:?}");
+            assert!(!file.exists() || !fs::read_to_string(&file).unwrap().contains("chatqd.exe"));
+            let rest: Vec<&str> = (Tool::ALL.into_iter().filter(|t| *t != tool))
+                .map(Tool::word)
+                .collect();
+            assert_eq!(config(&d)["live"], json!({"chatsIn": rest}));
+            // all three on again is the setting left out, the rest as it was
+            live_in(&p, &homes, &a_chatqd, tool, true);
+            assert_eq!(config(&d)["live"], json!({}));
+            assert_eq!(config(&d)["keep"], 1);
+        }
+    }
+
+    #[test]
+    fn a_tick_that_cannot_be_carried_out_says_why() {
+        let d = data("live-fail", "{not json");
+        let (p, homes) = (core(&d), homes(&d));
+        let says = live_in(&p, &homes, &a_chatqd, Tool::Codex, false);
+        assert!(says[0].starts_with("Not saved:"), "{says:?}");
+        fs::write(d.join("config.json"), "{}").unwrap();
+        let says = live_in(&p, &homes, &|| None, Tool::Codex, true);
+        assert!(says[0].contains("needs chatqd"), "{says:?}");
+        assert_eq!(config(&d), json!({}));
+        // a hooks file that does not read is left alone
+        fs::write(homes.file(Tool::Codex), "{not json").unwrap();
+        let says = live_in(&p, &homes, &a_chatqd, Tool::Codex, true);
+        assert!(says[0].contains("was left alone"), "{says:?}");
+        assert_eq!(
+            fs::read_to_string(homes.file(Tool::Codex)).unwrap(),
+            "{not json"
+        );
     }
 
     #[test]

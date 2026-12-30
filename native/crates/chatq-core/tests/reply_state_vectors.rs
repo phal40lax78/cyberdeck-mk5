@@ -228,12 +228,12 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
             Ok(saved) => answer(input, &saved, now, went),
             Err(e) => return report.fail(case, fl, format!("the saved file: {e}")),
         },
-        Err(e @ (Error::PsOnly(_) | Error::Io(_))) => return report.fail(case, fl, e),
+        Err(e @ Error::Io(_)) => return report.fail(case, fl, e),
         Err(e) => {
             let threw = match e {
                 Error::Locked => "locked",
                 Error::Unreadable(_) => "unreadable",
-                _ => "invalid",
+                _ => "invalid", // Error::Hours
             };
             let file = match &after {
                 None => Value::Null,

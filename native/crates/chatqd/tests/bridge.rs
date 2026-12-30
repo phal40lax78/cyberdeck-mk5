@@ -167,6 +167,74 @@ fn a_hub_run_and_its_cancel_carry_the_token_and_keep_it_to_the_header() {
     assert!(!all_text(&dir.join("data")).contains(TOKEN));
 }
 
+/// An agy in a terminal: found by who holds the chat's lock, and named so in
+/// what goes wrong. Before the prompt is handed over that is 80, after it 1.
+#[test]
+fn a_terminal_chats_run_is_its_own_agys_and_says_whether_the_prompt_went() {
+    let dir = root("terminal");
+    let agy = dir.join("antigravity-cli");
+    fs::create_dir_all(agy.join("daemon")).unwrap();
+    fs::create_dir_all(agy.join("presence")).unwrap();
+    let idle = json!({"trajectory": {"steps": []}, "status": "CASCADE_RUN_STATUS_IDLE"});
+    let done = json!({"trajectory": {"steps": [
+        {"type": "CORTEX_STEP_TYPE_USER_INPUT"},
+        {"type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE", "plannerResponse": {"response": "done it"}}
+    ]}, "status": "CASCADE_RUN_STATUS_IDLE"});
+    // the last one hangs up on the send
+    let (port, calls) = hub(vec![idle.clone(), json!({}), done, idle]);
+    let mut session = Command::new("ping")
+        .args(["-n", "60", "127.0.0.1"])
+        .stdin(fs::File::create(agy.join("presence").join("c1.lock")).unwrap())
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let file = json!({"subclientType": "cli", "pid": session.id(),
+        "httpPort": port, "csrfToken": "tok"});
+    let named = agy.join("daemon").join("cli_1.json");
+    fs::write(&named, file.to_string()).unwrap();
+    // agy writes it once its server listens; written this soon after the
+    // start, a file's coarser clock can put it before its process
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(1);
+    let named = fs::OpenOptions::new().write(true).open(named).unwrap();
+    named.set_modified(later).unwrap();
+    drop(named);
+    let (root, home, port) = (
+        dir.to_str().unwrap(),
+        agy.to_str().unwrap(),
+        port.to_string(),
+    );
+    let run = || {
+        let args = [
+            "hub-run", "--root", root, "--home", home, "--port", &port, "--id", "c1",
+        ];
+        let o = chatqd(&dir, &args, "Fix the build.");
+        (
+            o.status.code(),
+            String::from_utf8(o.stdout).unwrap(),
+            String::from_utf8(o.stderr).unwrap(),
+        )
+    };
+    let went = run();
+    let lost = run();
+    let _ = session.kill();
+    let _ = session.wait();
+    let closed = run();
+
+    assert_eq!(went.0, Some(0), "{went:?}");
+    assert!(went.1.contains("done it"), "{went:?}");
+    assert_eq!(lost.0, Some(1), "it may have gone in: {lost:?}");
+    assert!(lost.1.contains("the Antigravity session"), "{lost:?}");
+    assert_eq!(
+        (closed.0, closed.2.trim()),
+        (
+            Some(80),
+            "the Antigravity session closed before the prompt was sent"
+        )
+    );
+    let calls = calls.lock().unwrap();
+    assert_eq!(calls.len(), 4, "{calls:?}");
+}
+
 #[test]
 fn a_sidebar_run_the_sidebar_let_go_gives_codex_the_prompt_on_stdin() {
     let dir = root("sidebar");

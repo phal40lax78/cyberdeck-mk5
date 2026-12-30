@@ -11,7 +11,8 @@ code is the number of files that differ. tests/sections/native.ps1 runs it so
 under each PowerShell. -Write writes the files instead, keeping the other
 PowerShell's answers wherever an input is unchanged: after changing a generator, run it under Windows PowerShell 5.1 and under
 pwsh 7, then cargo test. -Report <file> writes the result as JSON. -Keep
-leaves the sandbox behind, tests/.sandbox/vectors-<edition>. -Shard i/n
+leaves the sandbox behind, tests/.sandbox/vectors-<edition>-<pid> (the
+next run removes it). -Shard i/n
 makes every n-th vector from the i-th (0-based), in a sandbox of its own,
 so n processes can share the work: tests/sections/native.ps1 runs four.
 
@@ -42,11 +43,16 @@ $root = Split-Path -Parent $here
 $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($Report) { $Report = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Report) }
 if ($Live) { $Live = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Live) }
-# a sandbox of its own, so -Live can run while the suite makes vectors.
-# Two runs of one edition and shard share it, and the later one removes it
-# under the first: run one at a time
-$sb = Join-Path (Join-Path $here '.sandbox') "vectors-$(if ($Live) { 'live-' })$($PSVersionTable.PSEdition)$(if ($Shard) { '-' + ($Shard -replace '/', 'of') })"
-if (Test-Path -LiteralPath $sb) { Remove-Item -LiteralPath $sb -Recurse -Force }
+# a sandbox of this run's own, as the suite's run-<pid>: two runs at once
+# in one tree wiped each other's. A run that was killed, or kept with -Keep,
+# leaves its folder; the next run sweeps any whose process is gone.
+$sbRoot = Join-Path $here '.sandbox'
+$sb = Join-Path $sbRoot "vectors-$(if ($Live) { 'live-' })$($PSVersionTable.PSEdition)$(if ($Shard) { '-' + ($Shard -replace '/', 'of') })-$PID"
+foreach ($old in @(Get-ChildItem -LiteralPath $sbRoot -Directory -Filter 'vectors-*' -EA SilentlyContinue)) {
+    if ($old.Name -notmatch '^vectors-(live-)?(Desktop|Core)(-\d+of\d+)?-(\d+)$') { continue }
+    $id = [int]$Matches[4]
+    if ($id -eq $PID -or -not (Get-Process -Id $id -EA SilentlyContinue)) { Remove-Item -LiteralPath $old.FullName -Recurse -Force -EA SilentlyContinue }
+}
 $utf8 = New-Object System.Text.UTF8Encoding $false
 
 function U([string]$s) { [regex]::Unescape($s) }

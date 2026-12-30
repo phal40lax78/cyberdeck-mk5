@@ -99,6 +99,8 @@ pub struct Synced {
     pub took: usize,
     /// names asked that are no provider
     pub unknown: Vec<String>,
+    /// why the index was not written; None too with no chat to write
+    pub save_error: Option<String>,
 }
 
 /// The index synced: the rows of the providers asked (all for
@@ -120,6 +122,7 @@ pub fn sync(ctx: &Ctx, asked: &[&str], force: bool) -> Synced {
         rows,
         took: done.took,
         unknown,
+        save_error: done.save_error,
     }
 }
 

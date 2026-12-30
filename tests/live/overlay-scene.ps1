@@ -942,7 +942,7 @@ $sc['quest-banners.1'] = @{ What = 'a chat finishing in Character view blinks it
         Hand $id 'the flash rate and the teal wash judged by eye (the step text says six flashes in under a second; the card draws 400 ms a period for 1.95 s - see the notes); a click on a quest row no longer blinks it (obsolete: an open does not restamp the sign, a_click_on_a_quest_row_restamps_its_sign_and_a_swipe_does_not was removed) and no cyan rectangle is drawn by a chip on a quest (chip-quest-says)'
     } }
 
-$sc['quest-banners.2'] = @{ What = 'a second quest deleted while the banner shows replaces it; a fold to Panel view mid-banner and back leaves none'; Run = {
+$sc['quest-banners.2'] = @{ What = 'a second quest deleted while the banner shows waits its turn and plays after it; a fold to Panel view mid-banner and back leaves none'; Run = {
         $id = 'quest-banners.2'
         $sb = New-LiveSandbox 'replace'
         $rows = New-QuestRows @('first quest alpha', 'second quest bravo longer title', 'third quest charlie', 'fourth quest delta')
@@ -957,25 +957,33 @@ $sc['quest-banners.2'] = @{ What = 'a second quest deleted while the banner show
         $sh1 = Save-SceneShot $ov 8 'banner-first-held' -Visible
         # the second, while it shows
         Send-SceneQuestKey $ov $rows[1].key 'key:delete'
-        # sample as fast as PrintWindow goes for 1.2 s and take the barest frame: a banner that began again shows
-        # a near-bare frame in that window, one that did not stays at the held count in every frame
+        # banners take turns (stage::banner_put): the one on keeps its place, the second's waits
         $up = Get-SceneWin $ov 8 -Visible
         Check $id ([bool]$up) 'a second quest deleted: the banner window is still up'
+        $now = Save-SceneShot $ov 8 'banner-first-still' -Visible
+        $d0 = if ($sh1 -and $now) { (Get-LiveDiff $sh1 $now).Count } else { -1 }
+        Check $id ($d0 -ge 0 -and $d0 -le 150) "the first banner keeps its place: $d0 pixels differ from it held"
+        if ($now) { $now.Dispose() }
+        # the second's beginning is a near-bare frame once the first is over
         $minGreen = [int]::MaxValue; $frames = 0
-        $t = [Diagnostics.Stopwatch]::StartNew()
-        while ($up -and $t.ElapsedMilliseconds -lt 1200) {
+        $t = [Diagnostics.Stopwatch]::StartNew(); $next = 0
+        while ($b1 -and $t.ElapsedMilliseconds -lt 9000 -and $minGreen -ge 0.5 * $b1.Hues.Green) {
+            if ($t.ElapsedMilliseconds -ge $next) { Write-LiveSnap $ov.Sandbox; $next += 1000 }
+            $up = Get-SceneWin $ov 8 -Visible
+            if (-not $up) { continue }
             $bm = Save-LiveCapture $up.Hwnd
             try { $g = (Get-SceneHues $bm).Green } finally { $bm.Dispose() }
             $frames++
             if ($g -lt $minGreen) { $minGreen = $g }
         }
-        Check $id ($b1 -and $frames -gt 5 -and $minGreen -lt 0.5 * $b1.Hues.Green) "the banner began again (some frame is nearly bare): barest of $frames frames has green $minGreen against $($b1.Hues.Green) held"
-        Wait-LiveMs $ov 1300
+        Check $id ($b1 -and $minGreen -lt 0.5 * $b1.Hues.Green) "the second banner begins after the first: a frame of $frames has green $minGreen against $($b1.Hues.Green) held"
+        Wait-LiveMs $ov 2300
         $sh2 = Save-SceneShot $ov 8 'banner-second-held' -Visible
         if ($sh1 -and $sh2) {
             $d = Get-LiveDiff $sh1 $sh2
-            Check $id ($d.Count -gt 150) "held again, it names the second quest: $($d.Count) pixels differ from the first (title region $($d.Box -join ','))"
+            Check $id ($d.Count -gt 150) "held, it names the second quest: $($d.Count) pixels differ from the first (title region $($d.Box -join ','))"
         } else { Check $id $false 'no banner captures to compare' }
+        Check $id (Wait-SceneDone $ov $false 9000) 'and it goes by itself'
         foreach ($s in $sh1, $sh2) { if ($s) { $s.Dispose() } }
         # a fold mid-banner: gone, and not resumed at the unfold
         Set-SceneRows $ov @($rows[2], $rows[3])

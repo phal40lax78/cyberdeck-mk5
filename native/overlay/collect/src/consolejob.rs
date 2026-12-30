@@ -7,8 +7,8 @@
 //! ([crate::requeue]); vector: native/vectors/overlay-consolejob-requeue.json.
 //!
 //! [answer] says None for an act that is no button, and for a job it cannot
-//! decide - a job with no history, a requeue whose chat's transcript has a
-//! list PowerShell reads member by member ([crate::requeue]'s header), a
+//! decide - a job with no history (but for a requeue, which gives it one), a
+//! requeue whose prompt file will not read ([crate::requeue]'s header), a
 //! write that came to nothing - so the step answers them, in the words it
 //! has. Adding an act is one arm in [arm] and a function of its own.
 //!
@@ -98,7 +98,6 @@ fn with_history(act: &ActEnv, j: &Value, args: &Value) -> Option<Value> {
     }
     let states: &[&str] = match args.get("act").and_then(Value::as_str)? {
         "cancel" => &["running"],
-        "requeue" => &["failed", "needs-input", "done", "skipped"],
         _ => return None,
     };
     if !state_in(j, states) {
@@ -120,10 +119,7 @@ fn with_history(act: &ActEnv, j: &Value, args: &Value) -> Option<Value> {
 /// then work, and nothing else would say why the native write did not.
 fn wrote<T>(act: &ActEnv, j: &Value, what: &str, r: io::Result<T>) -> Option<T> {
     r.map_err(|e| {
-        let line = format!(
-            "console-job {what} #{}: {e} - left to the step",
-            seq_text(j)
-        );
+        let line = format!("console-job {what} #{}: {e} - left as it is", seq_text(j));
         // a log that will not write is let go, as PowerShell's catch does
         let _ = add_log_line(&act.paths.log_dir(), "overlay.log", &line, (act.now)());
     })

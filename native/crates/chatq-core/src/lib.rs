@@ -39,6 +39,7 @@ pub mod fresh;
 pub mod fsx;
 pub mod gates;
 pub mod handover;
+pub mod hooklive;
 pub mod hubrun;
 pub mod idle;
 pub mod jobedit;

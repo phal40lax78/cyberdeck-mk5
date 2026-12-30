@@ -947,12 +947,12 @@ Add-ConsoleScenario 'console-open-delete.1' 'Open on a chat starts the VS Code t
     Assert-Console $id ($seam -like "*open -SessionId '$cid' -Cwd '$($script:CS.Data)'*" -and $seam -like "*-ConfigDir '$(Join-Path $script:CS.Data 'claude')'*" -and (Get-ConsoleVerbs "opened s:$cid 0") -eq 1 -and (Get-ConsoleText 'status') -like "now tracking*") "Open: the seam has the chat's id and folder and the claude home, the host is told opened, status [$(Get-ConsoleText 'status')]"
     # a chat is deleted on the panel, never here
     $file = $c[0].Path
-    $was = Get-ConsoleText 'status'
+    # there is no delete button here: the console says so and nothing goes
     Send-ConsoleDrive "click delete:session:$cid"
     Start-Sleep -Milliseconds 700
     Send-ConsoleDrive "click delete:session:$cid"
     Start-Sleep -Milliseconds 700
-    Assert-Console $id ([IO.File]::Exists($file) -and (Get-ConsoleText 'status') -eq $was) "a delete sent twice does nothing: the transcript stays, status [$(Get-ConsoleText 'status')]"
+    Assert-Console $id ([IO.File]::Exists($file) -and (Get-ConsoleText 'status') -like 'no button delete:*') "a delete sent twice does nothing: the transcript stays, status [$(Get-ConsoleText 'status')]"
     $null = Close-ChromeBack $p
     Write-ConsoleHand $id 'the real VS Code tab coming forward (the seam is what the open would have started, and CHATQ_CODE is not used) stays by hand'
 }

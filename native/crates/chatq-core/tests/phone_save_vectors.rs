@@ -2,7 +2,8 @@
 //! that wrote the answers: native/vectors/phone-save.json.
 //! The plan, the edit under config.json's
 //! lock and what is left to do after it, put together as the save op
-//! answers. An input marked `declines` is one this side hands back.
+//! answers. An input marked `declines` is one this side hands back, or
+//! refuses in words of its own; either way nothing is written.
 #![cfg(windows)]
 
 mod common;
@@ -161,7 +162,7 @@ fn save_vectors() {
                 _ => false,
             };
             match save(&p, i, fl) {
-                None if theirs => {
+                got if theirs && got.as_ref().is_none_or(|g| g["code"] == "refused") => {
                     assert_eq!(fs::read(p.config()).ok(), before, "{}: written", case.name);
                     report.pass();
                 }

@@ -13,6 +13,7 @@
 //! rows of native/vectors/timers.json.
 
 use super::looping::{Host, pick_failed, send_about, sendable, text_of};
+use super::orphan;
 use super::permittick::PermitAsk;
 use super::probe::parent_env;
 use super::reply::PollArgs;
@@ -108,8 +109,8 @@ pub trait RunProc {
 
 /// Kills the CLI's tree on drop unless disarmed: a panic inside [run_job]
 /// unwinds through it before `watch::run`'s `catch_unwind` hands over (spec
-/// 3.8).
-// Deferred: DEFERRED.md "What a dead chatqd leaves of a run"
+/// 3.8). A chatqd killed or aborted runs no Drop: [sys::Tie] ends the CLI with
+/// it, and [orphan] has the next one end what is left.
 pub struct RunGuard {
     pid: u32,
     kill: fn(u32),
@@ -165,16 +166,20 @@ pub struct LiveProc {
     /// a hub or sidebar run: its exe and args with `--cancel`, run after the
     /// kill
     hub_cancel: Option<(String, Vec<String>)>,
+    /// what names this CLI to the next chatqd ([orphan::note])
+    note: Option<PathBuf>,
+    /// what ends this CLI with a killed chatqd ([tied])
+    tie: Option<sys::Tie>,
 }
 
 /// How long [LiveProc::kill] waits for the run's `--cancel` (the hub call's
 /// own limit is 10 s)
-const HUB_CANCEL_WAIT: Duration = Duration::from_secs(15);
+pub(super) const HUB_CANCEL_WAIT: Duration = Duration::from_secs(15);
 
 /// Runs a run's `--cancel` and waits up to `wait`; Some says what failed. It
 /// starts in the exe's own folder: the run's may be gone by now, and an empty
 /// folder fails the start on Windows.
-fn send_cancel(exe: &str, args: &[String], wait: Duration) -> Option<String> {
+pub(super) fn send_cancel(exe: &str, args: &[String], wait: Duration) -> Option<String> {
     let dir = Path::new(exe)
         .parent()
         .and_then(Path::to_str)
@@ -205,17 +210,30 @@ fn hub_cancel_of(l: &Launch) -> Option<(String, Vec<String>)> {
     Some((l.exe.clone(), args))
 }
 
+/// Whether the run's CLI ends with a killed chatqd. Not a hub or sidebar
+/// run's: its turn is in another program, which only the cancel ends, and
+/// [orphan::end_left] sends that where it finds the run's own process.
+/// Deferred: DEFERRED.md "What a dead chatqd leaves of a run"
+fn tied(l: &Launch) -> bool {
+    hub_cancel_of(l).is_none()
+}
+
 /// A run's command line is given whole on Windows; Unix spawns from the
-/// plan's exe and args.
+/// plan's exe and args. The tie is None too where it cannot be made: [orphan]
+/// is left.
 #[cfg(windows)]
-fn spawn_child(l: &Launch, env: &[String], _fl: Flavour) -> io::Result<Piped> {
-    sys::spawn_piped_line(&l.cmd_line, &l.cwd, Some(env))
+fn spawn_child(l: &Launch, env: &[String], _fl: Flavour) -> io::Result<(Piped, Option<sys::Tie>)> {
+    let tie = tied(l).then(sys::Tie::new).and_then(Result::ok);
+    let p = sys::spawn_piped_line(&l.cmd_line, &l.cwd, Some(env), tie.as_ref())?;
+    Ok((p, tie))
 }
 
 /// Deferred: DEFERRED.md "A run's environment off Windows"
 #[cfg(unix)]
-fn spawn_child(l: &Launch, env: &[String], fl: Flavour) -> io::Result<Piped> {
-    sys::spawn_piped(&l.exe, &l.args, &l.cwd, Some(env), fl)
+fn spawn_child(l: &Launch, env: &[String], fl: Flavour) -> io::Result<(Piped, Option<sys::Tie>)> {
+    let p = sys::spawn_piped(&l.exe, &l.args, &l.cwd, Some(env), fl)?;
+    let tie = tied(l).then(|| sys::Tie::new(p.child.pid()));
+    Ok((p, tie.and_then(Result::ok)))
 }
 
 /// The real [Spawn]: `claude` or `codex` started as `launch.cmd_line` says,
@@ -224,12 +242,16 @@ pub fn spawn_live(at: &SpawnAt) -> io::Result<Box<dyn RunProc>> {
     let (l, fl) = (at.launch, at.fl);
     let sys = System::HERE;
     let env = block(&child_env(&parent_env(), &l.set_env, fl, sys), fl, sys);
+    let (piped, tie) = spawn_child(l, &env, fl)?;
     let Piped {
         child,
         stdin,
         stdout,
         stderr,
-    } = spawn_child(l, &env, fl)?;
+    } = piped;
+    let hub_cancel = hub_cancel_of(l);
+    let cancel = hub_cancel.as_ref().map(|(_, args)| args.as_slice());
+    let note = orphan::note(at.stdin, child.pid(), cancel);
     write_stdin(stdin, Vec::new(), Some(at.stdin));
     let err_end = spool_stderr(stderr, at.spool);
     let reader = Reader::start_on(at.events, stdout, fl, Some(&l.log));
@@ -240,7 +262,9 @@ pub fn spawn_live(at: &SpawnAt) -> io::Result<Box<dyn RunProc>> {
         spool: at.spool.to_path_buf(),
         stdin: at.stdin.to_path_buf(),
         fl,
-        hub_cancel: hub_cancel_of(l),
+        hub_cancel,
+        note,
+        tie,
     }))
 }
 
@@ -271,6 +295,10 @@ impl RunProc for LiveProc {
 
     fn wait(&mut self) -> Waited {
         let exit_code = self.child.wait(EXIT_WAIT).unwrap_or(-1);
+        // the run is over: what its CLI left at work is the chat's
+        if let Some(tie) = self.tie.take() {
+            let _ = tie.let_go();
+        }
         let stderr_done = self.err_end.recv_timeout(ERR_WAIT).is_ok();
         let std_err = if stderr_done {
             fs::read(&self.spool)
@@ -281,6 +309,9 @@ impl RunProc for LiveProc {
         };
         let reader_left = !self.reader.join(ERR_WAIT);
         let _ = fs::remove_file(&self.stdin);
+        if let Some(note) = &self.note {
+            let _ = fs::remove_file(note);
+        }
         Waited {
             exit_code,
             stderr_done,

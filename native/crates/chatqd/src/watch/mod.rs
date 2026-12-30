@@ -6,6 +6,8 @@ mod boardlist;
 mod lane;
 #[path = "loop.rs"]
 mod looping;
+// the CLI a dead watcher left running, ended at the next start
+mod orphan;
 // the overlay's exe, run for the board's list and open
 mod panelexe;
 pub(crate) mod probe;
@@ -21,6 +23,7 @@ mod resume;
 pub(crate) mod run;
 // the native run's live seam and Ios
 mod runio;
+pub(crate) use runio::presence_of;
 mod spawn;
 mod wait;
 

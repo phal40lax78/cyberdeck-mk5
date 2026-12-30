@@ -4,13 +4,13 @@
 //! sends. No secret, pairing link or topic is in a payload, and a decline
 //! names no value. Vector: native/vectors/phone-read.json.
 //!
-//! [read] declines where a PowerShell could read the files another way than
-//! this does.
+//! [read] declines a config.json that does not read as written, and a setting
+//! of the wrong kind (a list or an object where text goes), so the window
+//! never shows, and then saves, a guess.
 
 use crate::askhook::config::ask_config;
 use crate::culture::Culture;
 use crate::json::{self, eq_true, get, ieq, to_ps_string, truthy};
-use crate::live::registry::core_date;
 use crate::paths::Paths;
 use crate::phonechange::EVENTS;
 use crate::replyconfig::{self, ReplyConfig, eq_false, reply_block};
@@ -225,45 +225,30 @@ pub fn device_list(
 /// Why a read is declined: no value of a file is in it.
 pub type Decline = &'static str;
 
-const DATE_TEXT: Decline = "a date where pwsh 7 reads text";
-const NUMBER_TEXT: Decline = "a number PowerShell may write another way";
-const DIGITS: Decline = "digits other than 0 to 9";
+const NO_TEXT: Decline = "a list or an object where text is read";
 
-/// `[string]$x`, where both editions give one text.
-fn text(v: Option<&Value>, fl: Flavour) -> Result<String, Decline> {
-    fn scalar(v: &Value, fl: Flavour) -> Result<(), Decline> {
-        match v {
-            Value::String(s) if fl == Flavour::Core && core_date(s).is_some() => Err(DATE_TEXT),
-            Value::Number(n) if !n.is_i64() && !n.is_u64() => Err(NUMBER_TEXT),
-            Value::Array(_) | Value::Object(_) => Err("a list or an object where text is read"),
-            _ => Ok(()),
-        }
+/// The text of a value, a list of them joined by a space; declined where one
+/// is itself a list or an object.
+fn text(v: Option<&Value>) -> Result<String, Decline> {
+    let nested = |v: &Value| v.is_array() || v.is_object();
+    let bad = match v {
+        Some(Value::Array(a)) => a.iter().any(nested),
+        Some(v) => nested(v),
+        None => false,
+    };
+    if bad {
+        Err(NO_TEXT)
+    } else {
+        Ok(to_ps_string(v))
     }
-    match v {
-        None => {}
-        Some(Value::Array(a)) => a.iter().try_for_each(|x| scalar(x, fl))?,
-        Some(v) => scalar(v, fl)?,
-    }
-    Ok(to_ps_string(v))
 }
 
 /// `@($x) | ForEach-Object { [string]$_ }`
-fn texts(v: &Value, fl: Flavour) -> Result<Vec<String>, Decline> {
+fn texts(v: &Value) -> Result<Vec<String>, Decline> {
     match v {
-        Value::Array(a) => a.iter().map(|x| text(Some(x), fl)).collect(),
-        v => Ok(vec![text(Some(v), fl)?]),
+        Value::Array(a) => a.iter().map(|x| text(Some(x))).collect(),
+        v => Ok(vec![text(Some(v))?]),
     }
-}
-
-/// .NET's `\d` takes any decimal digit, the readers here 0 to 9 alone.
-fn ascii_digits(v: Option<&Value>) -> Result<(), Decline> {
-    let other = |s: &str| s.chars().any(|c| c.is_numeric() && !c.is_ascii());
-    let found = match v {
-        Some(Value::String(s)) => other(s),
-        Some(Value::Array(a)) => a.iter().any(|x| x.as_str().is_some_and(other)),
-        _ => false,
-    };
-    if found { Err(DIGITS) } else { Ok(()) }
 }
 
 /// config.json, `{}` where there is none.
@@ -304,7 +289,7 @@ fn config(paths: &Paths, fl: Flavour) -> Result<Value, Decline> {
 /// The quiet minutes as `[string][int]` casts them, for null, a bool, a number
 /// and a plain decimal text; any other cast is declined.
 fn quiet(cfg: &Value) -> Result<String, Decline> {
-    const OTHER: Decline = "quietMinutes is read by PowerShell's cast alone";
+    const OTHER: Decline = "quietMinutes is no plain number";
     let minutes = match get(Some(cfg), "quietMinutes") {
         Some(Value::String(s)) if s.is_empty() => 0.0,
         Some(Value::String(s)) if !replystate::simple_decimal(s.trim()) => return Err(OTHER),
@@ -318,40 +303,14 @@ fn quiet(cfg: &Value) -> Result<String, Decline> {
     Ok((r as i64).to_string())
 }
 
-/// The reply block's values that are read as text or as a time.
-fn reply_texts(cfg: &Value, fl: Flavour) -> Result<(), Decline> {
+/// The reply block's values that are read as text.
+fn reply_texts(cfg: &Value) -> Result<(), Decline> {
     let rp = reply_block(cfg);
     for n in ["phone", "tunnel", "relay", "listen"] {
-        text(get(rp, n), fl)?;
+        text(get(rp, n))?;
     }
-    let time = |v: Option<&Value>| match v {
-        None | Some(Value::Null | Value::String(_)) => Ok(()),
-        v if !truthy(v) => Ok(()),
-        _ => Err("a time that is no text"),
-    };
-    time(get(rp, "pairedAt"))?;
-    let pairing = get(rp, "pairing");
-    let id = get(pairing, "id");
-    if truthy(id) {
-        text(id, fl)?;
-        let expires = get(pairing, "expires");
-        time(expires)?;
-        // pwsh 7 writes a time that had no zone with none
-        if let Some(Value::String(s)) = expires
-            && fl == Flavour::Core
-            && core_date(s).is_some()
-            && !zoned(s)
-        {
-            return Err("a pairing time with no zone");
-        }
-    }
+    text(get(get(rp, "pairing"), "id"))?;
     Ok(())
-}
-
-/// Ends with `Z` or an offset.
-fn zoned(s: &str) -> bool {
-    let after_time = s.split_once('T').map_or("", |(_, t)| t);
-    after_time.ends_with(['Z', 'z']) || after_time.contains(['+', '-'])
 }
 
 // ---------------------------------------------------------------------------
@@ -485,14 +444,10 @@ pub fn read(
     }
     let cfg = config(paths, fl)?;
     let state = replystate::read(&paths.replies(), fl, zone).ok();
-    if matches!(
-        replystate::reply_hours(&cfg),
-        Err(replystate::Error::PsOnly(_))
-    ) {
-        return Err("reply.hours is PowerShell's to read");
+    if replystate::reply_hours(&cfg).is_err() {
+        return Err("reply.hours is no plain number");
     }
-    reply_texts(&cfg, fl)?;
-    // PowerShell reads a field through a list in one place and not in another
+    reply_texts(&cfg)?;
     if ["join", "ntfy"]
         .iter()
         .any(|n| get(Some(&cfg), n).is_some_and(Value::is_array))
@@ -510,7 +465,7 @@ fn form(cfg: &Value, fl: Flavour, zone: Zone, now: Instant) -> Result<Value, Dec
     let has = |o, n: &str| {
         get(o, n).filter(|v| truthy(o) && !v.is_null() && !(to_ps_string(Some(v)).is_empty()))
     };
-    let has_text = |o, n: &str| has(o, n).map_or(Ok(String::new()), |v| text(Some(v), fl));
+    let has_text = |o, n: &str| has(o, n).map_or(Ok(String::new()), |v| text(Some(v)));
     let join = has(c, "join");
     let ntfy = has(c, "ntfy");
     let secret = |o, n: &str| truthy(get(unroll(has(o, n)), "value"));
@@ -527,7 +482,7 @@ fn form(cfg: &Value, fl: Flavour, zone: Zone, now: Instant) -> Result<Value, Dec
 
     // an empty list out of the `if` is $null: every event
     let chosen = match get(c, "phoneEvents").filter(|v| !v.is_null()) {
-        Some(v) => Some(texts(v, fl)?).filter(|p| !p.is_empty()),
+        Some(v) => Some(texts(v)?).filter(|p| !p.is_empty()),
         None => None,
     };
     let among = |list: &[String], e: &str| list.iter().any(|x| ieq(x, e));
@@ -537,11 +492,11 @@ fn form(cfg: &Value, fl: Flavour, zone: Zone, now: Instant) -> Result<Value, Dec
         .collect();
     let qh_block = get(c, "quietHours").filter(|v| truthy(Some(v)));
     let urgent = match get(qh_block, "urgent").filter(|v| !v.is_null()) {
-        Some(v) => texts(v, fl)?,
+        Some(v) => texts(v)?,
         None => vec!["failed".into()],
     };
     let say = match get(join, "say").filter(|v| !v.is_null()) {
-        Some(v) => texts(v, fl)?,
+        Some(v) => texts(v)?,
         None => Vec::new(),
     };
     let say_events: Vec<&str> = EVENTS.into_iter().chain(["test"]).collect();
@@ -549,10 +504,7 @@ fn form(cfg: &Value, fl: Flavour, zone: Zone, now: Instant) -> Result<Value, Dec
     let quiet = quiet(cfg)?;
     let permit = permitrun::config(cfg, fl);
     let usage = unroll(get(c, "usage").filter(|v| truthy(Some(v))));
-    ascii_digits(get(usage, "at"))?;
     let usage_on = |n: &str| !matches!(unroll(get(usage, n)), Some(Value::Bool(false)));
-    let tasks = unroll(get(c, "tasks").filter(|v| truthy(Some(v))));
-    ascii_digits(get(tasks, "minSeconds"))?;
     let (task_alerts, task_min) = task_config(cfg);
     let hours = gates::quiet_hours(cfg);
     let (from, to) = match &hours {
@@ -621,14 +573,9 @@ fn reply(
         (Some(id), Some(st)) => st.waiting_candidates(id),
         _ => Vec::new(),
     };
-    for c in &waiting {
-        for s in [&c.id, &c.label, &c.code] {
-            text(Some(&Value::String(s.clone())), fl)?;
-        }
-    }
     let rp = reply_block(cfg);
     let phone = match get(rp, "phone").filter(|v| !v.is_null()) {
-        Some(v) => Some(text(Some(v), fl)?),
+        Some(v) => Some(text(Some(v))?),
         None => None,
     };
     let paired_at = date_of_in(get(rp, "pairedAt"), fl, zone);
@@ -674,20 +621,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_text_pwsh_would_read_another_way_is_declined() {
+    fn a_text_is_read_and_a_list_or_an_object_in_one_declined() {
         let date = json!("2026-10-15T09:00:00Z");
-        assert_eq!(text(Some(&date), Flavour::Core), Err(DATE_TEXT));
-        assert_eq!(
-            text(Some(&date), Flavour::Desktop).as_deref(),
-            Ok("2026-10-15T09:00:00Z")
-        );
-        assert_eq!(text(Some(&json!(1.5)), Flavour::Desktop), Err(NUMBER_TEXT));
-        assert_eq!(
-            text(Some(&json!(["a", 2])), Flavour::Core).as_deref(),
-            Ok("a 2")
-        );
-        assert_eq!(ascii_digits(Some(&json!(["\u{661}"]))), Err(DIGITS));
-        assert!(!zoned("2026-10-15T09:00:00") && zoned("2026-10-15T09:00:00+09:00"));
+        assert_eq!(text(Some(&date)).as_deref(), Ok("2026-10-15T09:00:00Z"));
+        assert_eq!(text(Some(&json!(1.5))).as_deref(), Ok("1.5"));
+        assert_eq!(text(Some(&json!(["a", 2]))).as_deref(), Ok("a 2"));
+        assert_eq!(text(Some(&json!({"a": 1}))), Err(NO_TEXT));
+        assert_eq!(text(Some(&json!([["a"]]))), Err(NO_TEXT));
     }
 
     #[test]

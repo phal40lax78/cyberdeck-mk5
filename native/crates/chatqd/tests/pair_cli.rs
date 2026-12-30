@@ -433,7 +433,7 @@ fn a_replies_file_of_nuls_is_put_aside() {
 #[test]
 fn a_good_replies_file_is_not_put_aside_for_an_odd_reply_hours() {
     let mut cfg = channels();
-    cfg["reply"]["hours"] = json!(1.00000001);
+    cfg["reply"]["hours"] = json!(1e12);
     let root = Root::new("odd-hours", cfg);
     let good = r#"{"alerts":{},"nonces":{}}"#;
     fs::write(root.paths.replies(), good).unwrap();

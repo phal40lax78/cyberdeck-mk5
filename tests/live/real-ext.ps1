@@ -198,6 +198,10 @@ const settle = () => new Promise(r => setTimeout(r, 20));
         out.claude = ext._isClaudeTab(claude);
         out.text = ext._isClaudeTab(text);
         out.logged = logged.slice();
+    } else if (mode === 'overlaystart') {
+        cfg['chatManager.folder'] = arg.tool;
+        out.said = await ext._startOverlay({});
+        out.logged = logged.filter(l => /^overlay/.test(l));
     } else if (mode === 'hoststart') {
         const ws = {};
         const ctx = { workspaceState: { get: (k) => ws[k], update: async (k, v) => { ws[k] = v; } } };
@@ -361,7 +365,7 @@ $script:ExtSpecs["$G.10"] = @{ Steps = '305'; What = 'the picker re-reads after 
 $script:ExtSpecs["$G.11"] = @{ Steps = '315'; What = 'Open chat... across two windows: open in another window, Show it there hands over, a working chat handed, own side bar, tab closed mid-question'
     Checks = @('hand: working in another window, no tab here - handed to that window through data/open-request', 'hand: open idle in another window - asked, Show it there handing it over', 'hand: held in this window outside its tabs',
         'hand: Show it there, the chat since in this window.s side bar', 'hand: Show it there, the chat closed since - opened here from disk', 'hand: data/open-request that cannot be written',
-        'proc: the picker says where - in this window, in another window', 'proc: CIM.s lines by pid', 'proc: a chat.s place - every panel here')
+        'proc: the picker says where - in this window, in another window', 'proc: the program.s answer by pid', 'proc: a chat.s place - every panel here')
     Src = @("'handed to ' + hosts", 'in another window')
     Hand = 'two real VS Code windows on one folder (B really bringing its tab forward; A''s log reading handed to <B pid>, B''s revealed)' }
 
@@ -565,5 +569,69 @@ $S = [ordered]@{}
 foreach ($k in $script:ExtSpecs.Keys) {
     $S[$k] = @{ What = "[step $($script:ExtSpecs[$k].Steps)] $($script:ExtSpecs[$k].What)"; Run = [scriptblock]::Create("Invoke-ExtCover '$k'") }
 }
+
+# --- the extension's own start of the overlay, the real exes ------------------------
+
+function Invoke-ExtAutoStart([string]$Id, [bool]$AutoStart) {
+    # startOverlay as at activation: the real chatq-cli and chatq-overlay.exe on
+    # a sandbox tool folder, the panel cloaked, no tray icon, nothing in front
+    . (Join-Path $script:RealKitDir 'rig-exe.ps1')
+    $from = Get-RigExeFolder -Repo $script:RealRoot
+    $overlay = if ($from) { Join-Path $from 'chatq-overlay.exe' }
+    if (-not $overlay -or -not (Test-Path -LiteralPath $overlay)) { Write-RealHand $Id 'no chatq-overlay.exe beside the built exes (CHATQ_RIG_BIN, native\target\release)'; return }
+    $sb = New-RealSandbox $Id
+    Use-RealStubs $sb
+    $ver = [regex]::Match([System.IO.File]::ReadAllText((Join-Path $sb.Tool 'Chat-Session-Agent-Mk5.ps1')), '(?m)^\$script:ChatVersion = ''([^'']+)''').Groups[1].Value
+    $dir = Join-Path $sb.Tool "bin\$ver\x86_64-pc-windows-msvc"
+    $null = New-Item -ItemType Directory -Path $dir -Force
+    Copy-Item -LiteralPath $overlay -Destination $dir
+    $cfg = [ordered]@{ overlay = [ordered]@{ autoStart = $AutoStart; hotkey = 'none'; liveUsage = $false; copilotUsage = $false; codexUsage = $false; antigravityUsage = $false; serviceStatus = $false; leakGB = 0 } }
+    [System.IO.File]::WriteAllText((Join-Path $sb.Data 'config.json'), ($cfg | ConvertTo-Json -Depth 5), $script:RealUtf8)
+    $vars = Get-ExtEnv $sb
+    $vars['APPDATA'] = Join-Path $sb.Home 'AppData\Roaming'
+    $vars['LOCALAPPDATA'] = Join-Path $sb.Home 'AppData\Local'
+    $vars['CHATQ_CLI_TEST_ROOT'] = $null
+    $lock = Join-Path $sb.Data 'overlay.lock'
+    $held = {
+        if (-not (Test-Path -LiteralPath $lock)) { return $false }
+        try { $fs = [System.IO.File]::Open($lock, 'Open', 'ReadWrite', 'None'); $fs.Dispose(); return $false } catch { return $true }
+    }
+    $pidFile = Join-Path $sb.Data 'overlay.pid'
+    try {
+        $js = Join-Path $sb.Out 'ext-harness.js'
+        [System.IO.File]::WriteAllText($js, $script:ExtHarnessJs, $script:RealUtf8)
+        $af = Join-Path $sb.Out 'h-overlaystart.arg.json'
+        [System.IO.File]::WriteAllText($af, (@{ tool = $sb.Tool } | ConvertTo-Json -Compress), $script:RealUtf8)
+        $r = Invoke-RealCmd -Sandbox $sb -Name 'h-overlaystart' -File (Get-ExtNode) -Arguments @($js, $script:RealRoot, 'overlaystart', $af) -TimeoutSec 90 -Env $vars
+        $m = [regex]::Match($r.Out, '(?m)^RESULT (\{.*\})\s*$')
+        if (-not $m.Success) { Write-RealFail $Id "harness: exit $($r.Exit) $(Get-ExtShort (($r.Out + ' ' + $r.Err) -replace '\s+', ' ') 300)"; return }
+        $o = $m.Groups[1].Value | ConvertFrom-Json
+        $said = "$($o.said) ($(@($o.logged) -join ' | '))"
+        $end = [DateTime]::UtcNow.AddSeconds($(if ($AutoStart) { 30 } else { 5 }))
+        while ([DateTime]::UtcNow -lt $end -and -not (& $held)) { Start-Sleep -Milliseconds 200 }
+        if ($AutoStart) {
+            $null = Assert-RealCheck $Id ($o.said -eq 'started' -and (& $held)) "auto-start on: startOverlay says started and the sandbox's overlay holds its lock - $said"
+        }
+        else {
+            $null = Assert-RealCheck $Id ($o.said -eq 'off' -and -not (& $held) -and -not (Test-Path -LiteralPath $pidFile)) "auto-start off: startOverlay says off and no overlay starts - $said"
+        }
+    }
+    finally {
+        if (& $held) {
+            [System.IO.File]::WriteAllText((Join-Path $sb.Data 'overlay-cmd'), [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffffffZ', [Globalization.CultureInfo]::InvariantCulture) + " stop`n")
+            $end = [DateTime]::UtcNow.AddSeconds(20)
+            while ([DateTime]::UtcNow -lt $end -and (& $held)) { Start-Sleep -Milliseconds 200 }
+            if (& $held) {
+                # only the pid its own file names, and only if its exe is this sandbox's
+                $p = Get-Process -Id ([int][System.IO.File]::ReadAllText($pidFile).Trim()) -EA SilentlyContinue
+                if ($p -and $p.Path -and $p.Path.StartsWith($sb.Root, [StringComparison]::OrdinalIgnoreCase)) { Stop-Process -Id $p.Id -Force }
+                Write-RealFail $Id 'the overlay did not stop when asked'
+            }
+        }
+    }
+}
+
+$S['overlay-autostart.1'] = @{ What = 'the extension starts the overlay, auto-start on: the real exes, cloaked'; Run = { Invoke-ExtAutoStart 'overlay-autostart.1' $true } }
+$S['overlay-autostart.2'] = @{ What = 'the extension starts nothing with auto-start off'; Run = { Invoke-ExtAutoStart 'overlay-autostart.2' $false } }
 
 exit (Invoke-RealScenarios -Name 'real-ext' -Scenarios $S -Only $Only -List:$List -Real:$Real)

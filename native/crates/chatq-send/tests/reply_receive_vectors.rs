@@ -17,7 +17,7 @@ use chatq_core::board::read_prompt;
 use chatq_core::culture::Culture;
 use chatq_core::fsx::read_json;
 use chatq_core::paths::Paths;
-use chatq_core::phonejob::{RequeuePlan, plan_reply, plan_requeue, read_job};
+use chatq_core::phonejob::{plan_reply, plan_requeue, read_job};
 use chatq_core::prelive::auto_marker_path;
 use chatq_core::replyacts::{self as acts, Act, AskSaid, Route, Wake};
 use chatq_core::replyconfig;
@@ -488,16 +488,6 @@ fn run(report: &mut Report, case: &Case, fl: Flavour, dir: &Path) {
         };
         plan_reply(&p, entry, &payload, cap, &env, &var, now)
     });
-    // what PowerShell reads and this PC cannot judge: refused in words, the
-    // rest of the case PowerShell's own
-    if input["handed"] == true {
-        return match &requeue {
-            Some(RequeuePlan::Say { say, moved: false }) if say.starts_with("cannot ") => {
-                report.pass()
-            }
-            _ => report.fail(case, fl, "an act this PC cannot judge was not refused"),
-        };
-    }
     let got = replystate::use_state(&p, hours, now, fl, zone, |s| s.receive(&m, now));
 
     let mut w = World {

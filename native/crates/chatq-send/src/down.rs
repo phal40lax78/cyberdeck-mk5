@@ -1511,7 +1511,7 @@ pub fn add_down_count(cx: &Ctx, kind: DownKind) -> bool {
         150
     };
     let day = cx.zone.wall(cx.now).format("%Y-%m-%d").to_string();
-    // a reply.hours only PowerShell reads is 0 here, which use_state reads from
+    // a reply.hours that is no plain number is 0 here, which use_state reads from
     // config.json again and fails on, as it does for the registry's writes
     let hours = cx.rc.hours.unwrap_or(0.0);
     replystate::use_state(cx.paths, hours, cx.now, cx.fl, cx.zone, |st| {

@@ -3,8 +3,8 @@
 //! answer (no way to the phone, the first setup, Pair turning replies on, Ask
 //! taken out). Pure: nothing is read or written here.
 //!
-//! A form or `was` field of a type the window never sends, and a text .NET
-//! may read otherwise, is [Stop::Theirs]: the save is declined.
+//! A form or `was` field of a type the window never sends is [Stop::Theirs]:
+//! the save is declined.
 //! Vectors: native/vectors/phone-setup.json (kind changeSet) and
 //! phone-save.json.
 
@@ -260,15 +260,6 @@ pub fn same_device(device: &str, picked: &[(String, String)]) -> bool {
         })
 }
 
-/// A number's or a time's text that .NET reads as Rust does: ASCII, with no
-/// NUL, which `[int]::TryParse` skips at the end.
-fn plain(s: &str) -> Result<&str, Stop> {
-    if !s.is_ascii() || s.contains('\0') {
-        return Err(Stop::Theirs("a number or time .NET may read otherwise"));
-    }
-    Ok(s)
-}
-
 fn digits(s: &str, most: usize) -> Option<u32> {
     if s.is_empty() || s.len() > most || !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -387,7 +378,7 @@ pub fn change_set(form: &Value, was: &Value, paired: bool, fl: Flavour) -> Resul
         });
     }
     let (quiet, quiet_was) = (f.text("quiet")?, w.text("quiet")?);
-    let Some(qm) = plain(&quiet)?
+    let Some(qm) = quiet
         .trim()
         .parse::<i32>()
         .ok()
@@ -398,7 +389,7 @@ pub fn change_set(form: &Value, was: &Value, paired: bool, fl: Flavour) -> Resul
             "Quiet minutes: a whole number from 0 to 1440.",
         ));
     };
-    if qm != plain(&quiet_was)?.trim().parse::<i32>().unwrap_or(0) {
+    if qm != quiet_was.trim().parse::<i32>().unwrap_or(0) {
         c.quiet_minutes = Some(qm);
     }
     c.while_present = diff(f.flag("present")?, w.flag("present")?);
@@ -474,9 +465,12 @@ fn board(f: &Fields, w: &Fields, c: &mut Changes) -> Result<(), Stop> {
     }
     let relay = f.text("relay")?.trim().trim_end_matches('/').to_string();
     if relay != w.text("relay")? {
-        // .NET's Uri reads a host past ASCII its own way
+        // the page and the watcher could each make another host of it
         if !relay.is_ascii() {
-            return Err(Stop::Theirs("a relay .NET may read otherwise"));
+            return Err(refused(
+                "refused",
+                "the relay's address has letters past a to z - use its xn-- form",
+            ));
         }
         c.relay = Some(off(&relay));
     }
@@ -497,7 +491,7 @@ fn extras(
     let at = f.text("usageAt")?.trim().to_string();
     let at_was = w.text("usageAt")?;
     if usage || !ieq(&at, &at_was) {
-        match thresholds(plain(&at)?) {
+        match thresholds(&at) {
             None if usage => {
                 return Err(refused(
                     "bad-usage",
@@ -521,7 +515,7 @@ fn extras(
         let min_was = w.text("taskMin")?;
         if tasks || !ieq(&min, &min_was) {
             // the least seconds of a task alert
-            match digits(plain(&min)?, 5).filter(|n| *n <= 86_400) {
+            match digits(&min, 5).filter(|n| *n <= 86_400) {
                 None if tasks => {
                     return Err(refused(
                         "bad-task-min",
@@ -536,8 +530,8 @@ fn extras(
     }
     if f.flag("quietHours")? {
         let (from, to) = (f.text("from")?, f.text("to")?);
-        let from = clock(plain(from.trim())?);
-        let to = clock(plain(to.trim())?);
+        let from = clock(from.trim());
+        let to = clock(to.trim());
         let (Some(from), Some(to)) = (from, to) else {
             return Err(bad_quiet_hours());
         };

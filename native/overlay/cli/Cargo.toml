@@ -3,7 +3,7 @@
 # The version is the loader's, as the panel's is (build.rs).
 [package]
 name = "chatq-cli"
-version = "1.6.49"
+version = "1.6.50"
 edition = "2024"
 publish = false
 

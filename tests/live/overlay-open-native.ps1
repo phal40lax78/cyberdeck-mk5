@@ -167,6 +167,8 @@ function New-OnRig {
     }
     Copy-Item -LiteralPath (Join-Path $script:OnRoot 'Chat-Session-Agent-Mk5.ps1') -Destination $tool
     Copy-Item -Recurse -LiteralPath (Join-Path $script:OnRoot 'src') -Destination $tool
+    . (Join-Path $PSScriptRoot 'rig-exe.ps1')
+    Copy-RigExe -Repo $script:OnRoot -Tool $tool
     $cfg = [ordered]@{ overlay = [ordered]@{ liveUsage = $false; copilotUsage = $false; codexUsage = $false; antigravityUsage = $false; autoStart = $false; recent = 5 } }
     [IO.File]::WriteAllText((Join-Path $data 'config.json'), (ConvertTo-Json $cfg -Depth 8))
     $calls = Join-Path $bin 'code-calls.txt'
@@ -461,11 +463,11 @@ function Invoke-OnClick {
     if ($Times -gt 1) { Start-Sleep -Seconds 4 }
     $p = Get-OnNew (Get-OnLog $Rig 'overlay-panel.log') $pOff
     $w = Get-OnNew (Get-OnLog $Rig 'watcher.log') $wOff
-    $pl = @($p -split "`r?`n" | Where-Object { $_ -match "open: $sid8 " })
+    $pl = @($p -split "`r?`n" | Where-Object { $_ -match "open: $sid8( |$)" })
     $endedLines = @($pl | Where-Object { $_ -match "open: $sid8 ended" })
     $m = [regex]::Match("$($endedLines | Select-Object -First 1)", 'ended (-?\d+) after (\d+) ms')
     $j = [regex]::Match(($pl -join "`n"), "open: $sid8 judged (-?\d+) after (\d+) ms")
-    $fb = [regex]::Match(($pl -join "`n"), "open: $sid8 native fell back - ([^\r\n]*)")
+    $fb = [regex]::Match(($pl -join "`n"), "open: $sid8 not opened - ([^\r\n]*)")
     $fr = @($pl | Where-Object { $_ -match "to the front" }) | Select-Object -First 1
     $wl = @($w -split "`r?`n" | Where-Object { $_ -match "show \(chip\) ${sid8}:" })
     $sm = [regex]::Match("$($wl | Select-Object -Last 1)", "show \(chip\) ${sid8}: (.*?) -> (\S+) in (\d+) ms \((.*)\)")
@@ -474,7 +476,7 @@ function Invoke-OnClick {
     if (Test-Path -LiteralPath $Rig.CodeCalls) { $calls = @(Get-Content -LiteralPath $Rig.CodeCalls | ForEach-Object { ([string]$_).Replace($Rig.Root, '<R>').Trim() }) }
     [pscustomobject]@{
         Ended = $ended; Code = $code; Ms = $(if ($m.Success) { [int]$m.Groups[2].Value } else { $null }); EndedN = $endedLines.Count
-        Native = [bool]($pl | Where-Object { $_ -match "open: $sid8 native$" }); NativeN = @($pl | Where-Object { $_ -match "open: $sid8 native$" }).Count
+        Native = [bool]($pl | Where-Object { $_ -match "open: $sid8$" }); NativeN = @($pl | Where-Object { $_ -match "open: $sid8$" }).Count
         Judged = $(if ($j.Success) { [int]$j.Groups[1].Value } else { $null }); JudgedMs = $(if ($j.Success) { [int]$j.Groups[2].Value } else { $null })
         Fell = $(if ($fb.Success) { $fb.Groups[1].Value.Trim() } else { '' })
         Front = [string]$fr
@@ -593,7 +595,7 @@ function Invoke-OnCase {
     Write-Host "  code $($nat.Code) in $(Format-OnMs $nat.Ms) ms, judged $(Format-OnMs $nat.JudgedMs) ms; show (chip) '$($nat.ShowLine)'"
     Write-Host "  request $($nat.Req) ($($nat.ReqN)); code.cmd $($nat.Calls.Count) call(s) $($nat.Calls -join ' | '); front '$($nat.Front)'"
     Check $id $nat.Ended "the open ended: $($nat.Ended)"
-    Check $id ($nat.NativeN -eq 1) "the panel logged 'open: <sid8> native' once ($($nat.NativeN))"
+    Check $id ($nat.NativeN -eq 1) "the panel logged 'open: <sid8>' once ($($nat.NativeN))"
     Check $id ($nat.Code -in $case.Expect) "code $($nat.Code) is the spec's $($case.Expect -join ' or ')"
     Check $id ($nat.EndedN -eq 1) "one ended line ($($nat.EndedN))"
     if ($case.Times -gt 1) { Check $id ($nat.ReqN -eq 1) "one request for $($case.Times) clicks ($($nat.ReqN))" }
@@ -700,7 +702,7 @@ function Invoke-OnRealClick {
     if ($ended) { Start-Sleep -Seconds 2; $fg = Get-OnForeground }
     $null = Wait-OnFor { [regex]::IsMatch((Get-OnNew (Read-LiveFile $pf) $pOff), "open: $sid8 to the front") } 8000
     $p = Get-OnNew (Read-LiveFile $pf) $pOff
-    $pl = @($p -split "`r?`n" | Where-Object { $_ -match "open: $sid8 " })
+    $pl = @($p -split "`r?`n" | Where-Object { $_ -match "open: $sid8( |$)" })
     $m = [regex]::Match(($pl -join "`n"), "open: $sid8 ended (-?\d+) after (\d+) ms")
     $j = [regex]::Match(($pl -join "`n"), "open: $sid8 judged (-?\d+) after (\d+) ms")
     $fr = "$(@($pl | Where-Object { $_ -match 'to the front' }) | Select-Object -First 1)"
@@ -715,8 +717,8 @@ function Invoke-OnRealClick {
     $null = Send-OnDrive $Ov 'hover -' -SettleMs 700
     [pscustomobject]@{
         Label = $Label; Sid8 = $sid8; Skipped = ''; Ended = $ended; Code = $(if ($m.Success) { [int]$m.Groups[1].Value } else { $null }); Ms = $(if ($m.Success) { [int]$m.Groups[2].Value } else { $null })
-        Judged = $(if ($j.Success) { [int]$j.Groups[2].Value } else { $null }); EndedN = @($pl | Where-Object { $_ -match 'ended' }).Count; NativeN = @($pl | Where-Object { $_ -match "open: $sid8 native$" }).Count
-        Fell = "$(@($pl | Where-Object { $_ -match 'native fell back' }) | Select-Object -First 1)"
+        Judged = $(if ($j.Success) { [int]$j.Groups[2].Value } else { $null }); EndedN = @($pl | Where-Object { $_ -match 'ended' }).Count; NativeN = @($pl | Where-Object { $_ -match "open: $sid8$" }).Count
+        Fell = "$(@($pl | Where-Object { $_ -match 'not opened - ' }) | Select-Object -First 1)"
         Front = $fr; FrontMs = $frMs; Show = "$($w | Select-Object -Last 1)"; Ext = $extLine
         Foreground = $(if ($fg) { $fg.Name } else { '-' })
     }
@@ -832,7 +834,7 @@ function Invoke-OnReal {
                 Write-OnRealResult $r $pass
                 if ($r.Skipped) { continue }
                 Check $id ([bool]$r.Ended) "$pass $($c[0]): an ended line (code $($r.Code), $(Format-OnMs $r.Ms) ms)"
-                Check $id (($r.NativeN -ge 1) -or [bool]$r.Fell) "$pass $($c[0]): the native open ran ('open: $($r.Sid8) native')"
+                Check $id (($r.NativeN -ge 1) -or [bool]$r.Fell) "$pass $($c[0]): the open ran ('open: $($r.Sid8)')"
                 if ($c[2] -eq 2) { Check $id ($r.EndedN -eq 1) "$pass $($c[0]): one ended line for two clicks ($($r.EndedN))" }
                 Start-Sleep -Seconds 2
             }

@@ -31,7 +31,8 @@ fn rig(name: &str, config: &str) -> Rig {
     let ver = env!("CARGO_PKG_VERSION");
     fs::write(paths.loader(), format!("$script:ChatVersion = '{ver}'\r\n")).unwrap();
     let seams = dir.join("seams.json");
-    let body = json!({"capture": capture, "spawn": true});
+    // idle for long: whoever sits at this PC holds no phone alert back
+    let body = json!({"capture": capture, "spawn": true, "idleSeconds": 99999});
     fs::write(&seams, body.to_string()).unwrap();
     Rig {
         paths,
