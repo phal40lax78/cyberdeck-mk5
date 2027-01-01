@@ -571,11 +571,33 @@ html:not([data-look="panel"]) .rs .ic + span { color: var(--c, var(--muted)); }
 .who { margin: 0 0 4px; font: 700 10.5px/1.1 var(--hud); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .who.you { align-self: flex-end; text-align: right; margin-bottom: -4px; }
 /* what this page just sent, at the talk's foot: how it went under it */
-.sentbox { display: flex; flex-direction: column; }
-.sentbox > * { animation: sentin .2s; }
+/* (its own clip, with room over it for the slide's rise: a bubble on its way
+   in must not make the talk's scroll taller) */
+.sentbox { display: flex; flex-direction: column; margin-top: -8px; padding-top: 8px; overflow: hidden; }
 .sstate { display: block; margin-top: 2px; font-size: 11px; text-align: right; opacity: .8; }
-@keyframes sentin { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .sentbox > * { animation: none; } }
+/* A message new to the talk slides up from under its place, passes it and
+   settles, as on the PC's card (SLIDE, native/overlay/src/card/phone.rs) */
+.sentbox > *, .abody > .came { animation: msgin .23s linear; }
+.abody:has(> .came) { overflow: hidden; }
+@keyframes msgin {
+    0% { transform: translateY(41px); opacity: .61; }
+    14% { transform: translateY(13px); opacity: .82; }
+    29% { transform: translateY(-3px); opacity: .92; }
+    43% { transform: translateY(-8px); opacity: .95; }
+    57% { transform: translateY(-8px); opacity: .98; }
+    71% { transform: translateY(-4px); opacity: .99; }
+    86% { transform: translateY(-1px); }
+}
+/* what was picked is on its way as a message: the choices go, their room kept */
+.talk[data-sending] > .more > * { visibility: hidden; }
+/* "Claude is typing", the last message of a chat at work: three dots that
+   rise one after the other, timed as the PC's (dot_lift there) */
+.typing { display: flex; align-items: baseline; gap: 2px; font-size: 13px; }
+.typing i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; animation: dotup 1s ease-in-out infinite; }
+.typing i:nth-of-type(2) { animation-delay: .1s; }
+.typing i:nth-of-type(3) { animation-delay: .2s; }
+@keyframes dotup { 0%, 36%, 100% { transform: none; } 10%, 23% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .sentbox > *, .abody > .came, .typing i { animation: none; } }
 /* the bubble says it was sent: the log need not */
 #app:has(#aSent:not([hidden])) .log { display: none; }
 .cprompt { align-self: flex-end; margin: 0 0 8px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -951,9 +973,12 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
     </section>
     <div id="aTalk" class="talk" data-who="Claude">
         <div id="aEarlier" class="earlier" hidden><button id="aMore" class="linkish emore" type="button"></button><div id="aPages"></div></div>
+        <p id="aWho" class="who you" hidden>YOU</p>
+        <p id="aPrompt" class="cprompt msg sent" hidden></p>
         <div id="ask" class="ask" hidden></div>
         <div id="answer" class="answer" hidden></div>
         <div id="aSent" class="sentbox" hidden></div>
+        <p id="aTyping" class="msg typing" hidden></p>
         <div id="more" class="more" hidden></div>
     </div>
     <p id="about" class="about" hidden></p>
@@ -1051,6 +1076,7 @@ html[data-look="panel"] .msg { padding-bottom: 7px; }
         <div id="cAsk" class="ask" hidden></div>
         <div id="cAnswer" class="answer" hidden></div>
         <div id="cSent" class="sentbox" hidden></div>
+        <p id="cTyping" class="msg typing" hidden></p>
         <div id="cActs" class="more" hidden></div>
     </div>
     <label for="cSearch" class="sr">Search folders</label>
@@ -2331,7 +2357,7 @@ var ChatqBoard = (function () {
     function rowView(type, r, nowMs) {
         var sub = [], chips = [], proj = r.f || '', cut = '';
         // gone quiet, on an open chat's row and on a run's in the queue
-        if ((type === 'open' || type === 'queue') && r.quiet) chips.push({ text: 'quiet ' + ageText(r.quiet, nowMs), tone: 'waiting' });
+        if ((type === 'open' || type === 'queue') && r.quiet) chips.push({ text: 'no response ' + ageText(r.quiet, nowMs), tone: 'waiting' });
         if (type === 'queue') {
             if (r.p) sub.push(r.p);
             if (r.k === 'continue') sub.push('continue');
@@ -2346,6 +2372,8 @@ var ChatqBoard = (function () {
             if (r.q) chips.push({ text: r.q + ' queued', tone: 'queue' });
             return { title: r.t || '', proj: proj, sub: sub.join(DOT), prompt: '', age: ageText(r.age, nowMs), chips: chips, dot: '' };
         }
+        // the provider only where it is not Claude: an open row of another AI
+        if (r.p && r.p !== 'claude') sub.push(r.p);
         if (whereText(r.where)) sub.push(whereText(r.where));
         if (type === 'open' && r.state === 'waiting' && r.what) sub.push(r.what);
         // a reset with its time is the icon and the time; what else the PC
@@ -2382,6 +2410,19 @@ var ChatqBoard = (function () {
         for (var i = 0; i < all.length; i++) if (all[i].id8 === j.id8) return all[i];
         return null;
     }
+    // Where the board has the chat of this id now: { sec, type, row }, or null
+    function chatNow(b, id8) {
+        var all = [];
+        projects(b, '').forEach(function (g) { all = all.concat(g.rows); });
+        ((b && b.recent) || []).forEach(function (r) { all.push({ sec: 'recent', type: 'recent', row: r }); });
+        return all.filter(function (c) { return !!id8 && c.row.id8 === id8; })[0] || null;
+    }
+    // Is the row's newest prompt, which the PC may have cut short, this text
+    function isPrompt(prompt, text) {
+        var flat = function (x) { return String(x || '').replace(/\s+/g, ' ').trim(); };
+        var p = flat(prompt).replace(/(\u2026|\.\.\.)$/, '').trim();
+        return !!p && flat(text).indexOf(p) === 0;
+    }
     // What the chat view offers, one act each, bound to a handle from the
     // board: a job's Send now, Skip (Don't continue for a continue),
     // Stop, Continue, Allow edits & continue (Claude's alone), Retry; a cut
@@ -2402,7 +2443,8 @@ var ChatqBoard = (function () {
                 out.push({ act: 'stop', label: 'Stop #' + j.n, h: j.h, n: j.n });
             } else if (j.s === 'needs-input') {
                 out.push({ act: 'retry', label: 'Continue', h: j.h, n: j.n });
-                if ((j.p || 'claude') === 'claude') out.push({ act: 'allow', label: 'Allow edits & continue', h: j.h, n: j.n });
+                // a row's own jobs say no provider: the row does
+                if ((j.p || row.p || 'claude') === 'claude') out.push({ act: 'allow', label: 'Allow edits & continue', h: j.h, n: j.n });
                 out.push({ act: 'skip', label: 'Skip #' + j.n, h: j.h, n: j.n });
             } else if (j.s === 'failed') {
                 out.push({ act: 'retry', label: 'Retry #' + j.n, h: j.h, n: j.n });
@@ -2439,6 +2481,13 @@ var ChatqBoard = (function () {
         var also = queued ? '; ' + queued : '';
         if (ni) return '#' + ni.n + ' needs input - a message does not answer it; Continue or Allow does';
         if (run) return '#' + run.n + ' is running now - a message goes after it';
+        // another AI's open chat takes a message in its own window, so no tab
+        // of it closes
+        if (type === 'open' && row.p && row.p !== 'claude') {
+            if (row.state === 'waiting') return 'waits on you at the PC - a message goes once that is answered there' + also;
+            if (row.state === 'busy') return 'working now - a message goes into it' + also;
+            return q ? queued : 'a message goes next';
+        }
         // a print-mode run no job of chatq's is (someone's claude -p)
         if (type === 'open' && row.where === 'run') return 'a queued prompt is running in it - a message goes after it' + also;
         if (type === 'open' && row.state === 'waiting') return 'waits on you at the PC - a message goes once that is answered there' + also;
@@ -2464,7 +2513,7 @@ var ChatqBoard = (function () {
     // brought down to it. A chat whose own mode the PC read (known) - the
     // list's, and the board's open chats - says it, once capped. A queue
     // row whose chat the board has no row of (job: chatOfJob found none) -
-    // a Codex chat's always - says what the job itself runs in, its m:
+    // a chat not open at the PC - says what the job itself runs in, its m:
     // for Codex its sandbox, not a permission mode. The PC brings it down
     // to the cap as the view's Retry would (mc), so the chip never names
     // one the phone's own action will not run
@@ -2885,7 +2934,7 @@ var ChatqBoard = (function () {
         attachmentCheck: attachmentCheck, inlineSpans: inlineSpans, mdBlocks: mdBlocks, answerModel: answerModel, bubbleModel: bubbleModel, answerText: answerText,
         hhmm: hhmm, ageText: ageText, sections: sections, projects: projects, olderRows: olderRows, rowSign: rowSign, turnOf: turnOf, needCount: needCount, rowView: rowView, whereText: whereText, norm: norm, filterRows: filterRows,
         chatOfJob: chatOfJob, chatActions: chatActions, chatTools: chatTools, stateLine: stateLine, stateMark: stateMark, modeText: modeText, listenText: listenText, listenShort: listenShort, tunnelUrl: tunnelUrl, tunnelFolderUrl: tunnelFolderUrl, rowDir: rowDir,
-        usageLines: usageLines, notices: notices, cardText: cardText, answerHead: answerHead, whoOf: whoOf, hasTalk: hasTalk, cutText: cutText, askView: askView, ASK_SETTLED: ASK_SETTLED,
+        usageLines: usageLines, notices: notices, cardText: cardText, answerHead: answerHead, whoOf: whoOf, hasTalk: hasTalk, cutText: cutText, chatNow: chatNow, isPrompt: isPrompt, askView: askView, ASK_SETTLED: ASK_SETTLED,
         EARLIER: EARLIER, earlierModel: earlierModel, pullWanted: pullWanted, PULL_PX: PULL_PX,
         whyText: whyText, answerState: answerState, answerDraft: answerDraft, pickOption: pickOption, pickOther: pickOther, typeOther: typeOther,
         unanswered: unanswered, answerWire: answerWire, answerForm: answerForm, cleanOther: cleanOther, pageLook: pageLook
@@ -4001,8 +4050,10 @@ var ChatqBoard = (function () {
         b.appendChild(st);
         box.appendChild(b);
         box.hidden = false;
+        t.setAttribute('data-sending', '');
         t.scrollTop = t.scrollHeight;
         return function (ok) {
+            t.removeAttribute('data-sending');
             if (ok) { drawSaid(st, 'sent'); return; }
             if (Array.prototype.indexOf.call(box.children, b) >= 0) box.removeChild(b);
             box.hidden = !box.children.length;
@@ -4013,8 +4064,10 @@ var ChatqBoard = (function () {
         var p = pending;
         if (!p) return;
         setBusy(true, p.btn);
-        // only under a talk: an alert with none has its log line
-        var bubble = p.b.act === 'prompt' && !($('answer').hidden && $('ask').hidden) ? sentBubble(SURF.alert, p.text) : null;
+        // only under a talk: an alert with none has its log line. An act is
+        // its name; an answer stays in its card, and Status is no reply
+        var bubble = p.b.act !== 'answer' && p.btn !== $('stat') && !($('answer').hidden && $('ask').hidden) ?
+            sentBubble(SURF.alert, p.b.act === 'prompt' ? p.text : p.b.label) : null;
         show('wait', 'Sending\u2026', false);
         var host = P.hostOf(phone.server);
         var r = await postPatient(P.postUrl(phone), p.message, function (tried) { show('wait', P.limitWaitText(host, tried), false); });
@@ -4033,6 +4086,8 @@ var ChatqBoard = (function () {
             saveDraft();
         }
         if (p.b.act === 'answer') askSent('ask', p.rid);
+        // these set the chat going
+        if (['prompt', 'answer', 'retry', 'allow'].indexOf(p.b.act) >= 0) wentTo(SURF.alert, p.b.act === 'prompt' ? p.text : '');
         // what was sent is not sent again by the next tap on Send: the pick
         // goes back to the default, not to the same act (Status, tapped
         // apart from the choices, leaves the pick alone)
@@ -4603,8 +4658,9 @@ var ChatqBoard = (function () {
             if (!live()) return;
             bd.asking = false;
             $('bRefresh').disabled = false;
-            if (failed) return;
             var p = res && res.payload;
+            if (!p || p.kind !== 'board') unfollow();
+            if (failed) return;
             if (p && p.kind === 'board' && did !== bd.did) return askBoard();
             if (p && p.kind === 'board') {
                 bd.b = p;
@@ -4612,6 +4668,7 @@ var ChatqBoard = (function () {
                 if (!bd.report) bHide();
                 keepLook(p);
                 if (mode === 'board') drawBoard();
+                follow(p);
                 scheduleRefresh();
             } else if (p && p.kind === 'ack') {
                 if (mode === 'board') say('bad', p.say || 'The PC refused.', false);
@@ -4622,15 +4679,17 @@ var ChatqBoard = (function () {
             }
         }, null, ['board']);
     }
-    // every 30 s while the board is in view, for 10 minutes; hidden, it
-    // waits for the page to be seen again
+    // every 30 s while the board is in view, or a chat it follows (followed),
+    // for 10 minutes; hidden, it waits for the page to be seen again
     function scheduleRefresh() {
         clearTimeout(bd.refresh);
         var my = bd.gen;
         bd.refresh = setTimeout(function () {
-            if (my !== bd.gen || mode !== 'board') return;
-            if (Date.now() - bd.started > REFRESH_FOR_MS) { bd.paused = true; drawNotes(); return; }
+            if (my !== bd.gen || (mode !== 'board' && !followed())) return;
+            if (Date.now() - bd.started > REFRESH_FOR_MS) { bd.paused = true; drawNotes(); unfollow(); return; }
             if (hiddenPage()) { bd.waitVisible = true; return; }
+            // the view's own send comes first (follow would not take the board)
+            if (followed() && followed().busy()) return scheduleRefresh();
             askBoard();
         }, REFRESH_MS);
     }
@@ -4917,6 +4976,8 @@ var ChatqBoard = (function () {
         $('cSend').classList.toggle('lone', false);
         $('cSent').textContent = '';
         $('cSent').hidden = true;
+        $('cTalk').removeAttribute('data-sending');
+        $('cTyping').hidden = true;
         mode = 'chat';
         clearTimeout(bd.refresh);
         views('chat');
@@ -4959,11 +5020,23 @@ var ChatqBoard = (function () {
         if (/does not answer|waits on you/.test(said.text)) $('cLine').setAttribute('data-keep', 'state'); else $('cLine').removeAttribute('data-keep');
     }
     function openChat(type, row, sec) {
-        var b = bd.b;
-        var chat = type === 'queue' ? B.chatOfJob(b, row) : row;
-        chatView({ type: type, row: row, chat: chat });
+        chatView({ type: type, row: row, chat: type === 'queue' ? B.chatOfJob(bd.b, row) : row });
         document.title = (row.t || 'chat') + ' - chatq';
         $('cTitle').textContent = type === 'queue' ? '#' + row.n + ' ' + (row.t || '') : (row.t || '');
+        if (type === 'open' && row.prompt) { $('cPrompt').textContent = row.prompt; $('cPrompt').hidden = false; $('cWho').hidden = false; }
+        drawChat(sec);
+        // the last answer is asked for as the chat opens, as the PC card shows it
+        readNow(SURF.chat);
+        if (cv.canSend) $('cText').value = readDraftC();
+        refreshC();
+        if (cv.working) startFollow();
+        keepFoot('cAnswer');
+    }
+    // the chat as its row (cv.row) has it: all but its title, its talk and
+    // the text being typed
+    function drawChat(sec) {
+        var b = bd.b, type = cv.type, row = cv.row, chat = cv.chat;
+        cv.working = type === 'open' && row.state === 'busy';
         // headed as its quest row on the board: the badge, the project line
         if (sec) {
             var badge = $('cBadge'), sign = B.rowSign(sec);
@@ -4984,15 +5057,9 @@ var ChatqBoard = (function () {
         // the board says the folder
         var tu = B.tunnelFolderUrl(b, B.rowDir(b, chat));
         if (tu) { $('cTunnel').href = tu; $('cTunnel').hidden = false; }
-        if (type === 'open' && row.prompt) { $('cPrompt').textContent = row.prompt; $('cPrompt').hidden = false; $('cWho').hidden = false; }
         drawTools();
-        // the question it waits on, every option with its description
-        if (type === 'open' && row.state === 'waiting') drawAsk('cAsk', row.ask);
-        var acts = B.chatActions(type, row, b);
-        // Status and Read the last answer are not choices here: the last
-        // answer is asked for as the chat opens, as the PC card shows it
-        cv.acts = acts.filter(function (a) { return a.act !== 'status' && a.act !== 'read'; });
-        acts.forEach(function (a) { if (a.act === 'read') readChat(a.h); });
+        // Status and Read the last answer are not choices here
+        cv.acts = B.chatActions(type, row, b).filter(function (a) { return a.act !== 'status' && a.act !== 'read'; });
         // a message needs a chat to go to: a queue row whose chat the board
         // does not show offers only its job's acts
         var canSend = !!(chat && chat.h && b.compose);
@@ -5000,9 +5067,91 @@ var ChatqBoard = (function () {
         $('cCompose').hidden = !canSend;
         $('cHint').textContent = canSend ? 'goes into this chat as a queued prompt' : '';
         $('cText').placeholder = 'Next prompt for this chat';
-        if (canSend) $('cText').value = readDraftC();
+        // the question it waits on, every option with its description
+        drawAsk('cAsk', type === 'open' && row.state === 'waiting' ? row.ask : null);
         drawPicksC();
-        keepFoot('cAnswer');
+    }
+    function readNow(s, turn) {
+        var st = s.st();
+        B.chatActions(st.type, st.row, bd.b).forEach(function (a) { if (a.act === 'read') readChat(s, a.h, turn); });
+    }
+
+    // --- a chat, followed ----------------------------------------------------------
+    // While a chat works, or has something sent from here to work on, its view
+    // is on the board's clock (scheduleRefresh), so that the talk moves on as
+    // it does on the PC: "Claude is typing" while it works, and its new
+    // messages once it stops. Kept in the view's state (cv, or av of an
+    // alert's page, which follows only once something was sent from it):
+    // working: at work, by the last board; went: { text } of what was sent
+    // and not seen taken yet, '' for an act. A job's view, headed by its
+    // number, is not followed.
+    function followed() {
+        var s = mode === 'chat' ? SURF.chat : mode === 'alert' ? SURF.alert : null, st = s && s.st();
+        return st && s.id8() && (st.working || st.went) ? s : null;
+    }
+    function startFollow() {
+        var s = followed();
+        if (!s) return;
+        bd.started = Date.now();
+        bd.paused = false;
+        if (!bd.asking) scheduleRefresh();
+        drawTyping(s);
+    }
+    // the PC is not asked any more, so nothing says it still works
+    function unfollow() {
+        var s = followed();
+        if (!s) return;
+        s.st().working = false;
+        s.st().went = null;
+        drawTyping(s);
+    }
+    function drawTyping(s) {
+        var box = $(s.typing), on = followed() === s && s.st().working;
+        if (on === !box.hidden) return;
+        box.textContent = '';
+        box.hidden = !on;
+        if (!on) return;
+        box.appendChild(el('span', '', B.whoOf(s.who()).split(' ')[0] + ' is typing'));
+        for (var i = 0; i < 3; i++) box.appendChild(el('i'));
+        keepFoot(s.answer);
+    }
+    function wentTo(s, text) {
+        s.st().went = { text: text };
+        startFollow();
+    }
+    function rowMark(type, r) { return [type, r.state, r.prompt, r.age].join('\n'); }
+    // A new board, with the chat of this view followed. Still at work, or not
+    // begun yet: nothing to draw. Else the view takes its new row, and where
+    // the chat has stopped its answer is read, the new messages sliding in.
+    function follow(b) {
+        var s = followed();
+        // a send that is out keeps its choices: the next board does it
+        if (!s || s.busy()) return;
+        var st = s.st(), now = B.chatNow(b, s.id8());
+        if (!now) return unfollow();
+        var row = now.row, out = st.went, was = st.working, works = now.type === 'open' && row.state === 'busy';
+        // an alert's page has no row before its first board: it has begun only
+        // if it works, or what was sent is its newest prompt
+        var same = st.row ? rowMark(now.type, row) === rowMark(st.type, st.row) : !(out && out.text && B.isPrompt(row.prompt, out.text));
+        if (!st.row) { st.type = now.type; st.row = row; }
+        if (works ? was : !was && same) return;
+        st.type = now.type;
+        st.row = row;
+        st.working = works;
+        if (s === SURF.chat) { cv.chat = row; drawChat(now.sec); }
+        if (!works) {
+            var waits = (row.jobs || []).some(function (j) { return j.s === 'queued' || j.s === 'running'; });
+            var taken = !!out && (!out.text || (row.prompt ? B.isPrompt(row.prompt, out.text) : !waits));
+            if (taken) st.went = null;
+            readNow(s, function () {
+                // the prompt this answer is to stands over it, no more under it
+                var said = taken && out.text ? out.text : row.prompt;
+                if (said) { put(s.prompt, said); $(s.you).hidden = false; }
+                if (taken) { $(s.sent).textContent = ''; $(s.sent).hidden = true; }
+            });
+        }
+        drawTyping(s);
+        keepFoot(s.answer);
     }
     function openFolders() {
         var b = bd.b;
@@ -5186,8 +5335,10 @@ var ChatqBoard = (function () {
         what.sealed = await sendAct(p.act, p.x, cShow, function () { return cv && cv.gen === my; }, function (res, sealed, failed) {
             if (!cv || cv.gen !== my) return;
             what.sealed = sealed;
-            bubble(!failed && !!(res && res.payload && res.payload.ok));
+            var ok = !failed && !!(res && res.payload && res.payload.ok);
+            bubble(ok);
             onAckC(res, sealed, failed, what);
+            if (ok && p.act === 'send') wentTo(SURF.chat, p.x.text);
         }, keep);
         // nothing sealed (this browser's crypto): said already, and not busy
         if (!what.sealed && cv && cv.gen === my) { bubble(false); setBusyC(false); }
@@ -5205,14 +5356,20 @@ var ChatqBoard = (function () {
         if (!cv || cv.busy) return;
         var my = cv.gen;
         setBusyC(true);
+        // under a talk it is a message, by its name; a job alone has none
+        var bubble = $('cPrompt').hidden && $('cAnswer').hidden && $('cAsk').hidden ? function () { } : sentBubble(SURF.chat, a.label);
         var went = await sendAct(a.act, { h: a.h, n: a.n }, cShow, function () { return cv && cv.gen === my; }, function (res, sealed, failed) {
             if (!cv || cv.gen !== my) return;
+            var ok = !failed && !!(res && res.payload && res.payload.ok);
+            bubble(ok);
             onAckC(res, sealed, failed, null);
             // sent: the pick goes back to the default, not to the same act
             if (!failed && cv && cv.gen === my) drawPicksC();
+            // these set the chat going
+            if (ok && ['now', 'retry', 'allow'].indexOf(a.act) >= 0) wentTo(SURF.chat, '');
         });
         // nothing sealed (this browser's crypto): said already, and not busy
-        if (!went && cv && cv.gen === my) setBusyC(false);
+        if (!went && cv && cv.gen === my) { bubble(false); setBusyC(false); }
     }
 
     // --- the chat itself at the PC: open, read, archive, delete ---------------------
@@ -5356,26 +5513,35 @@ var ChatqBoard = (function () {
         cShow('ok', say || 'Done.');
         drawTools();
     }
-    // a chat's last answer, asked for by its handle
-    async function readChat(h) {
-        var id = 'cAnswer', p = panel(id), my = ++p.gen;
-        p.payload = null;
-        p.full = false;
+    // a chat's last answer, asked for by its handle. turn: the chat has
+    // stopped with its view open (follow) - the answer shown stays until the
+    // new one is here, and stays if none comes; turn() is called as it is drawn
+    async function readChat(s, h, turn) {
+        var id = s.answer, p = panel(id), my = ++p.gen, keep = !!turn && !!p.payload, st = s.st();
+        if (!keep) { p.payload = null; p.full = false; }
         if (!B.canInflate()) return drawPanel(id, 'nodecomp');
-        drawPanel(id, 'loading');
-        var live = function () { return panel(id).gen === my && mode === 'chat'; };
-        var quiet = function (kind, text) { if (kind === 'bad') drawPanel(id, 'none', { text: text }); };
+        if (!keep) drawPanel(id, 'loading');
+        var live = function () { return panel(id).gen === my && mode === s.mode && s.st() === st; };
+        var quiet = function (kind, text) { if (kind === 'bad' && !keep) drawPanel(id, 'none', { text: text }); };
         await sendAct('read', { h: h }, quiet, live, function (res, sealed, failed) {
             if (!live() || failed) return;
+            var is = !!(res && res.payload && res.payload.kind === 'reply');
+            if (keep && !is) return;
+            if (turn && is) turn();
+            p.came = keep;
             // a chat's answer says where its turn began: from there the
             // talk can be read further back, a page at a time
             var pl = res && res.payload;
-            if (cv && pl && pl.kind === 'reply' && typeof pl.from === 'number' && isFinite(pl.from) && pl.from >= 0) {
-                cv.earlier = { h: h, from: pl.from, top: pl.from === 0, state: pl.from === 0 ? 'top' : 'idle', say: '', loading: false, pages: [] };
-                drawEarlier(SURF.chat);
-                if (res.kept) aheadEarlier(SURF.chat);
+            // (the same turn, further on: the pages over it stay)
+            if (st && pl && pl.kind === 'reply' && typeof pl.from === 'number' && isFinite(pl.from) && pl.from >= 0 && !(keep && st.earlier && st.earlier.turn === pl.from)) {
+                st.earlier = { h: h, turn: pl.from, from: pl.from, top: pl.from === 0, state: pl.from === 0 ? 'top' : 'idle', say: '', loading: false, pages: [] };
+                drawEarlier(s);
+                if (res.kept) aheadEarlier(s);
             }
-            settlePanel(id, res, null);
+            // what the chat asks now is another question than the alert's: no
+            // answer sealed for that alert is one to it
+            if (s === SURF.alert && is && pl.ask) pl.ask = Object.assign({}, pl.ask, { can: undefined });
+            settlePanel(id, res, null, null, s === SURF.alert);
         }, null, ['reply', 'ack']);
     }
 
@@ -5389,10 +5555,11 @@ var ChatqBoard = (function () {
     // a failure leaves from alone, so trying again asks the same page.
     // The chat view and the alert page do it alike, each by its surface: the
     // ids of its talk and its line, the view holding it, the mode it is shown
-    // in and the state that keeps it (cv, av).
+    // in and the state that keeps it (cv, av). follow() too: id8 is the chat
+    // it follows, null for none, busy a send of its own that is out.
     var SURF = {
-        chat: { talk: 'cTalk', sent: 'cSent', box: 'cEarlier', more: 'cMore', pages: 'cPages', view: 'chat', mode: 'chat', st: function () { return cv; }, who: function () { return cv && cv.chat && cv.chat.p; }, pull: null },
-        alert: { talk: 'aTalk', sent: 'aSent', box: 'aEarlier', more: 'aMore', pages: 'aPages', view: 'app', mode: 'alert', st: function () { return av; }, who: function () { return f && f.provider; }, pull: null }
+        chat: { talk: 'cTalk', answer: 'cAnswer', typing: 'cTyping', prompt: 'cPrompt', you: 'cWho', busy: function () { return cv.busy; }, id8: function () { return cv && cv.type !== 'queue' && cv.chat ? cv.chat.id8 : null; }, sent: 'cSent', box: 'cEarlier', more: 'cMore', pages: 'cPages', view: 'chat', mode: 'chat', st: function () { return cv; }, who: function () { return cv && cv.chat && cv.chat.p; }, pull: null },
+        alert: { talk: 'aTalk', answer: 'answer', typing: 'aTyping', prompt: 'aPrompt', you: 'aWho', busy: function () { return busy; }, id8: function () { return av && av.id8; }, sent: 'aSent', box: 'aEarlier', more: 'aMore', pages: 'aPages', view: 'app', mode: 'alert', st: function () { return av; }, who: function () { return f && f.provider; }, pull: null }
     };
     // the provider of the talk a surface shows, and its name on the heading
     function surfOf(id) { return id === 'cAnswer' ? SURF.chat : id === 'answer' ? SURF.alert : null; }
@@ -5529,6 +5696,9 @@ var ChatqBoard = (function () {
     function drawPanel(id, state, extra) {
         var p = panel(id), box = $(id), s = surfOf(id), who = s ? markWho(s) : '';
         extra = extra || {};
+        // the messages there before one came (p.came), by their words
+        var had = p.came ? bubblesIn(box).map(function (m) { return m.textContent; }) : null;
+        p.came = false;
         box.hidden = false;
         box.textContent = '';
         box.setAttribute('data-state', state);
@@ -5548,6 +5718,10 @@ var ChatqBoard = (function () {
             // a fence is one line in both views, as the PC's card shows it
             drawBubbles(body, pl, { codeShort: true, who: who });
             box.appendChild(body);
+            // what was not there slides in; one whose words grew stands still
+            if (had) bubblesIn(box).forEach(function (m) {
+                if (!had.some(function (t) { return !!t && m.textContent.indexOf(t) === 0; })) m.className += ' came';
+            });
             // at the end of the answer, where the reading ends
             var tail = el('div', 'acopy'), copy = el('button', 'linkish', 'Copy');
             copy.type = 'button';
@@ -5566,6 +5740,12 @@ var ChatqBoard = (function () {
         st.appendChild(el('span', '', extra.text || B.PANEL[state] || ''));
         box.appendChild(st);
         keepFoot(id, extra.stay);
+    }
+    // the agent's messages in a panel, top to bottom
+    function bubblesIn(box) {
+        var kids = function (e) { return Array.prototype.slice.call(e.children); };
+        var body = kids(box).filter(function (k) { return k.className === 'abody'; })[0];
+        return body ? kids(body).filter(function (k) { return /^msg/.test(k.className); }) : [];
     }
     // The agent's turn as the game's phone shows it: a small "CLAUDE - time"
     // (opts.who: the chat's provider, named by B.whoOf)
@@ -5874,6 +6054,7 @@ var ChatqBoard = (function () {
             if (p && p.ok) askSent(id, rid);
             onAckC(res, sealed, failed, null);
             if (asks[id] === st) askSync(st);
+            if (p && p.ok) wentTo(SURF.chat, '');
         }, keep);
         // nothing sealed (this browser's crypto): said already, and not busy
         if (!went && cv && cv.gen === my) { setBusyC(false); askSync(st); }
@@ -5892,6 +6073,8 @@ var ChatqBoard = (function () {
         if (pl && pl.kind === 'reply') {
             p.payload = pl;
             p.note = '';
+            // the alert's chat, by the id its board row has (a PC before this says none)
+            if (id === 'answer' && av && typeof pl.id8 === 'string') av.id8 = pl.id8;
             // a chat view drew its row's question already: an answer read
             // without one leaves it be
             if (pl.ask || fresh) drawAsk(askBoxOf(id), pl.ask || null);
@@ -5915,11 +6098,15 @@ var ChatqBoard = (function () {
         p.note = '';
         p.asked = false;
         // each alert opened starts at the foot of its talk with no earlier pages
-        av = { gen: ++avSeq, foot: true, earlier: null };
+        av = { gen: ++avSeq, foot: true, earlier: null, id8: null, working: false, went: null, type: '', row: null };
         clearEarlier(SURF.alert);
         openCode = {};
         $('aSent').textContent = '';
         $('aSent').hidden = true;
+        $('aTyping').hidden = true;
+        $('aPrompt').hidden = true;
+        $('aWho').hidden = true;
+        $('aTalk').removeAttribute('data-sending');
         $('aTalk').scrollTop = 0;
         $(id).hidden = true;
         drawAsk('ask', null);
@@ -5955,7 +6142,8 @@ var ChatqBoard = (function () {
         drawEarlier(SURF.alert);
     }
     // act read, bound to the alert: the PC sends the whole answer again.
-    // The page's one send without a tap, and the only one: asked for once
+    // The page's one send without a tap until something is sent from it
+    // (follow): asked for once
     // per alert opened (p.asked - answerInit, or settlePanel when the wait
     // found nothing), never again from here, and it changes nothing on the
     // PC. Every end of it leaves askMode called, so an early data-asking
@@ -6152,7 +6340,7 @@ var ChatqBoard = (function () {
     if (typeof document.addEventListener === 'function') {
         // a board waiting for the page to be seen again asks once it is
         document.addEventListener('visibilitychange', function () {
-            if (!hiddenPage() && mode === 'board' && bd.waitVisible) { bd.waitVisible = false; askBoard(); }
+            if (!hiddenPage() && (mode === 'board' || followed()) && bd.waitVisible) { bd.waitVisible = false; askBoard(); }
             if (!hiddenPage() && settledWatch && settledWatch.waitVisible) { settledWatch.waitVisible = false; lookSettled(settledWatch); }
         });
     }
